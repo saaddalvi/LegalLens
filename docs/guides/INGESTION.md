@@ -1,6 +1,6 @@
 # LegalLens: ingestion
 
-How the **Corpus** is built: where each **Act** comes from, how its text becomes **Provisions** (Chunks), how old-to-new links are recorded, how the build is checked, and how the result is stored for search. Terms in **bold** are defined in `GLOSSARY.md`. For how the Corpus is used at question time, see `DATA_FLOW.md`; for the HTTP side, `API_ROUTES.md`. Design decisions are in `docs/adr/0002` (one Chunk per Provision) and `docs/adr/0003` (embedding model).
+How the **Corpus** is built: where each **Act** comes from, how its text becomes **Provisions** (Chunks), how old-to-new links are recorded, how the build is checked, and how the result is stored for search. Terms in **bold** are defined in `GLOSSARY.md`. For how the Corpus is used at question time, see [pipeline.md](pipeline.md) and [DATA_FLOW.md](DATA_FLOW.md); for the HTTP side, [API_ROUTES.md](API_ROUTES.md). Users' uploaded Contracts do **not** go through this build; see [the pointer below](#a-separate-path-users-contract-uploads). Design decisions are in `docs/adr/0002` (one Chunk per Provision), `docs/adr/0003` (embedding model) and `docs/adr/0005` (the Corpus stays in Chroma while Contract Clauses go to Postgres).
 
 ## At a glance
 
@@ -21,7 +21,7 @@ cd backend && python -m legallens.build_corpus
 
 Entry point: `backend/src/legallens/build_corpus.py`. The package `backend/src/legallens/ingestion/` holds everything else.
 
-**Result:** 3,693 Provisions across 15 Acts, stored in a local Chroma vector store at `backend/data/chroma` (gitignored).
+**Result:** 3,693 Provisions across 15 Acts (the Constitution and 14 statutes), stored as 6,602 searchable pieces in a local Chroma vector store at `backend/data/chroma` (gitignored). By Status: 2,317 `in_force`, 1,329 `repealed` and 47 `model`.
 
 | Act | Provisions | Status stored | Source |
 |---|---|---|---|
@@ -41,7 +41,21 @@ Entry point: `backend/src/legallens/build_corpus.py`. The package `backend/src/l
 | Code on Social Security | 164 | `in_force` | Gazette PDF (via PRS) |
 | Occupational Safety, Health and Working Conditions Code | 143 | `in_force` | Gazette PDF (via PRS) |
 
-The counts are the exact expected totals enforced by the build (see [Validation](#validation)). The Constitution is held to a range (480 to 520); the built Corpus has 499.
+The counts are the exact expected totals enforced by the build (see [Validation](#5-validation)). The Constitution is held to a range (480 to 520); the built Corpus has 499.
+
+### A separate path: users' Contract uploads
+
+A Contract a user uploads is ingested at request time by `ContractIntake.process` (`contract_intake.py`) and shares very little with the build described here. [CONTRACTS.md](CONTRACTS.md) covers it.
+
+| | Corpus build (this document) | Contract upload |
+|---|---|---|
+| Input | pinned dataset and PDFs | a user's PDF, DOCX or pasted text |
+| Text extraction | `pypdf` plus per-Act adapters | a PDF is read by Gemini (`pypdf` only counts its pages); DOCX is parsed locally |
+| Unit | Provision | Clause (`clauses.split_clauses`) |
+| Long units | `corpus.split_text`: cut at line ends only | `clauses._pieces`: cut at a line end, else a sentence end, else a space, else mid-word |
+| Store | Chroma, rebuilt from scratch | Postgres with pgvector, one `clauses` row per piece |
+
+What is shared in code is the **embedder**: Clause pieces are embedded by the same `LocalEmbedder` object the Corpus holds (`Corpus.embedder`, with `is_query=False`). The two splitters are separate functions, each with its own `PIECE_CHARS = 800` constant. The Contract path also *reads* the Corpus (to find Provisions for the Contract brief and for answers, and to check Citations) but never writes Contract text to Chroma.
 
 ---
 
@@ -132,7 +146,7 @@ Used for BNS, BNSS, BSA, Consumer Protection Act, Code on Wages, Industrial Rela
 
 - drops the cover block (the Hindi-font cover and the assent block on page 1) and everything before section 1;
 - drops running heads (`2 THE GAZETTE OF INDIA …`, `SEC. 1] THE GAZETTE …`);
-- drops the marginal block: side-headings are detected by a length heuristic (short, not all caps, not starting with `(` / `Explanation` / `Illustration` / `Provided` / `Exception`, not ending in `;` `:` or a dash), in runs of at least 4 lines. A trailing Act-citation note glued onto a line (`enactments.10 of 1897.`) is stripped;
+- drops the marginal block: side-headings are detected by a length heuristic (24 characters or fewer, not all caps, not starting with `(` / `Explanation` / `Illustration` / `Provided` / `Exception`, not ending in `;` `:` or a dash). Such lines at the foot of a page are removed however few they are; a block left in mid-page, or at the foot of the Act's last page, is removed only if it has at least 4 lines. A trailing Act-citation note glued onto a line (`enactments.10 of 1897.`) is stripped;
 - tracks `CHAPTER …` headings to set each record's chapter;
 - requires section numbers to **follow the previous number** (`follows()`), so stray numbered lines in the body do not start a new section;
 - stops at the Act's end (`THE SCHEDULE`, a rule of dashes).
@@ -147,7 +161,7 @@ India Code PDF. The adapter skips the table of contents (its headings lack the `
 
 ### 2.4 Indian Evidence Act (`iea_sections`)
 
-India Code consolidated text. Skips the contents list (everything before the preamble), footnotes, page numbers, PART headings and amendment markers. A heading counts only if it is **the next section number and has the `––` between title and text**. 185 Chunks: 167 numbered sections plus 18 lettered insertions (22A, 45A, 47A, 53A, 65A, 65B, 67A, 73A, 81A, 85A-85C, 88A, 90A, 111A, 113A, 113B, 114A). Section 2 (and 22A, 82, 88, 113, 166) are kept as repealed or deleted Chunks. Footnote reference digits inside text (`Judges 9 and Magistrates 10`) stay, because they cannot be told from real numbers safely.
+India Code consolidated text. Skips the contents list (everything before the preamble), footnotes, page numbers, PART headings and amendment markers. A heading counts only if it is **the next section number and has the `––` between title and text** (with a fallback for section 86, where the PDF leaves two spaces instead, and for a footnote digit glued onto the number). 185 Chunks: 167 numbered sections plus 18 lettered insertions (22A, 45A, 47A, 53A, 65A, 65B, 67A, 73A, 81A, 85A-85C, 88A, 90A, 111A, 113A, 113B, 114A). Section 2 (and 22A, 82, 88, 113, 166) are kept as repealed or deleted Chunks. Footnote reference digits inside text (`Judges 9 and Magistrates 10`) stay, because they cannot be told from real numbers safely.
 
 ### 2.5 Indian Penal Code (`kanoon_ipc_sections` + `repair_kanoon`)
 
@@ -166,7 +180,7 @@ Only **Chapter V (leases), sections 105-117 plus the inserted 114A**: 14 Chunks.
 
 ### 2.7 Model Tenancy Act (`model_tenancy_sections`)
 
-The LiveLaw print interleaves each clause's side-heading and Act citations (`41 of` / `2006.`) into the text. The adapter reads the **table of contents titles** and removes each clause's title by matching it, including a title wrapped across lines or placed in a neighbouring clause's text. Page furniture (`Page N of M`, `WWW.LIVELAW.IN`) is dropped. The body ends at the First Schedule, whose forms also number lines `1.`, `2.`. 47 clauses in 8 chapters.
+The LiveLaw print interleaves each section's side-heading and Act citations (`41 of` / `2006.`) into the text. The adapter reads the **table of contents titles** and removes each section's title by matching it, including a title wrapped across lines or placed in a neighbouring section's text. Page furniture (`Page N of M`, `WWW.LIVELAW.IN`) is dropped. The body ends at the First Schedule, whose forms also number lines `1.`, `2.`. 47 sections (the Act's own files call them clauses) in 8 chapters.
 
 Its Chunks use the Status `model`: it is a template that States may adopt (its own text reads `(Name of State/Union territory) Tenancy Act`), not law in force by itself. The LLM prompt and the `/law` page say so.
 
@@ -180,7 +194,7 @@ The Legislative Department print puts each section as `27. Agreement in restrain
 - accepts a heading only if it is the next section number (`follows()`), and lets a title wrap over up to three lines;
 - leaves out repealed sections (entries like `76.[…] Rep. by s. 65`) and the repealed Chapters VII and XI, and stops at the repealed Schedule. A section's unnumbered paragraphs (section 1's "Extent, Commencement") stay in its text.
 
-The Chunks are 1-75 (with 19A) and 124-238 (with 178A), in Preliminary and Chapters I-VI, VIII, IX and X. `scripts/verify_everyday_acts.py` checks them against the Act's published numbering and the print's contents list; `scripts/smoke_retrieval.py` checks that s.27 and s.74 are retrievable.
+The Chunks are 1-75 (with 19A) and 124-238 (with 178A), in Preliminary and Chapters I-VI, VIII, IX and X. `scripts/verify_everyday_acts.py` checks them against the Act's published numbering and the print's contents list; `scripts/smoke_retrieval.py` checks that s.27 and s.74 each come up in the top 10 for a plain-language Query. The Act was added for the Contract feature, so that Flagged clauses such as a non-compete (s.27) or a penalty (s.74) have a Provision to cite. When it was added (24 November 2026, ticket `contract-explainer/03`), s.27 ranked only 10th for its smoke Query and s.74 3rd.
 
 ### 2.8 Section numbers, ordering, and Status
 
@@ -228,7 +242,7 @@ For BNSS the new section's heading is a plain number opening a line, above the l
 - the old Provision gets `superseded_by`, the new one gets `supersedes`, both as `"<Act> <number>"` references joined by `"; "` when there are several (see `refs.py`);
 - **a mapping that names a Provision not in the Corpus is an error** (the mapping or the source is wrong).
 
-Provisions with no counterpart get **no link**: CrPC sections marked `Deleted`, BNSS sections marked `New Section` (10 and 9 respectively; `verify_criminal_codes.py` lists them), IEA sections 2, 22A, 82, 88, 113 and 166, BSA sections 61 and 170, and BNS sections 48, 69, 95, 111, 112, 113, 152, 226, 304 and 358. 29 IPC sections for which the NCRB table has no row are recorded under `not_in_mapping_table` in `criminal_codes.json`.
+Provisions with no counterpart get **no link**: CrPC sections marked `Deleted`, BNSS sections marked `New Section` (10 and 9 respectively; `verify_criminal_codes.py` lists them), IEA sections 2, 22A, 82, 88, 113 and 166, BSA sections 61 and 170, and BNS sections 48, 69, 95, 111, 112, 113, 152, 226, 304 and 358. 29 IPC sections for which the NCRB table has no row are recorded under `not_in_mapping_table` in `criminal_codes.json`. A further 16 IPC sections (for example 124A, 377 and 497) are listed by the table as deleted and get no link either, making 45 unlinked IPC sections in all.
 
 These links are what let LegalLens answer an IPC-numbered Query with the BNS Provision (for example IPC 302 to BNS 103) and show the Trust label and repeal note.
 
@@ -267,9 +281,9 @@ Validation happens in two layers: inside every build, and in separate verify scr
 
 `build_report()` produces per-Act counts and a list of warnings. **Any warning makes the build fail.**
 
-- Count outside the Act's expected range (`EXPECTED_COUNTS`). All 13 statutes are exact (min = max); the Constitution is 480-520.
+- Count outside the Act's expected range (`EXPECTED_COUNTS`). All 14 statutes are exact (min = max); the Constitution is 480-520.
 - An Act with Chunks but **no configured range**.
-- A **required Act with no Chunks at all** (a build that silently lost a whole Act). `build_corpus` requires the Constitution and all 13 statutes.
+- A **required Act with no Chunks at all** (a build that silently lost a whole Act). `build_corpus` requires the Constitution and all 14 statutes.
 - Duplicate `(act, number)`.
 - Any Provision with empty text.
 
@@ -277,20 +291,24 @@ On top of that, the parsers themselves raise on duplicate numbers, unparseable n
 
 ### 5.2 Verify scripts (`backend/scripts/`, run on demand)
 
+The three `verify_*` scripts re-parse the pinned sources with the same code as the build; they do not read the Chroma store. `smoke_retrieval.py` does the opposite: it searches the built store.
+
 | Script | Checks |
 |---|---|
 | `verify_constitution.py OFFICIAL.pdf` | Every word of each Article appears **in order** in the official PDF, and no official Article is missing. Catches stale or wrong text; **cannot** detect text that is merely truncated. Headings it cannot locate are listed for manual check. |
 | `verify_criminal_codes.py` | Counts and gap-free numbering; section numbers against an independent index (NCRB's own index for BNS/BNSS/BSA; CrPC and IEA tables of contents); for BNS/BNSS/BSA, every word of each Chunk in order in the NCRB's separately extracted reprint (accepted differences are listed in `criminal_codes.json`); mapping coverage in both directions (every section is a mapping target/source, `New Section`, `Deleted`, or listed as absent from the table); IPC compared word for word with two older copies, **failing if the list of unverified sections changes**. |
-| `verify_everyday_acts.py` | Section and chapter totals against the published ones; gap-free numbering; Code on Social Security section numbers against the "Arrangement of Sections" of the India Code copy as on 21 Nov 2025; Transfer of Property Act is exactly 105-117 + 114A in Chapter V; no leftover Gazette furniture, footnotes or amendment marks. |
+| `verify_everyday_acts.py` | CPA, Model Tenancy Act and the four Labour Codes: section and chapter totals against the published ones, gap-free numbering. Code on Social Security: section numbers against the "Arrangement of Sections" of the India Code copy as on 21 Nov 2025. Transfer of Property Act: exactly 105-117 + 114A in Chapter V. Indian Contract Act: exactly the live sections (1-75 with 19A, 124-238 with 178A), the expected chapters, the same numbers in the same order as the print's own contents list, the operative words of ss.27 and 74, and no stray markers (of the contents-list titles, only those of 27 and 74 are checked). All Acts: no leftover Gazette furniture or footnotes (amendment marks are checked for the Transfer of Property Act and Contract Act). Run it from `backend/` (its default `--raw-dir` is relative). |
+| `smoke_retrieval.py` | With the real embedding model and the store at `CHROMA_PATH`: Contract Act s.27 and s.74 are each in the top 10 for one plain-language Query. On an empty store it seeds the sample fixture (see [section 8](#8-after-the-build)) and fails. |
 
 ### 5.3 What is NOT verified
 
 Stated plainly in the source files so it is not mistaken for verified text:
 
-- **Not diffed against India Code itself:** the BNS/BNSS/BSA/CrPC/IEA/IPC text (ticket 08, last checkbox), and the CPA, Wages, IR and OSH Codes and Transfer of Property Act text (India Code returned 504s when tried 16 Nov 2026). Count and numbering do agree with the published totals.
+- **Not diffed against India Code itself:** the BNS/BNSS/BSA/CrPC/IEA/IPC text (ticket 08, last checkbox), and the CPA, Wages, IR and OSH Codes and Transfer of Property Act text (India Code returned 504s when tried 16 Nov 2026). For the Code on Social Security only the section numbers are compared with an India Code copy, not the text. Count and numbering do agree with the published totals.
+- **Indian Contract Act:** count, numbering and order are checked against the same print's contents list, but the body text has not been diffed against any independent copy, and the dropped amendment footnotes (which would date its currency) are not checked.
 - **CrPC and IEA have no second copy** to diff against, so their body text rests on one PDF plus the table-of-contents check.
 - **IPC:** 62 sections match only the 2016 copy and 31 match neither older copy (amended or added after 2016, repealed-section notes, small wording differences). For those, only the Kanoon print supports the text. The exact lists are `ipc_verification.only_2016_copy` and `neither_copy` in `criminal_codes.json`.
-- **Model Tenancy Act:** only checked for 47 clauses in 8 chapters, numbered 1..47 without a gap, with each side-heading removed. It is not on India Code.
+- **Model Tenancy Act:** only checked for 47 sections in 8 chapters, numbered 1..47 without a gap (side-heading removal is exercised by the adapter's tests). It is not on India Code.
 - Page footnote reference digits left inside IEA text, and side-heading stripping being a length heuristic (see [2.2](#22-gazette-acts-bns-bnss-bsa-and-five-everyday-acts-gazette_sections)).
 
 ---
@@ -301,7 +319,7 @@ Stated plainly in the source files so it is not mistaken for verified text:
 
 ### 6.1 Splitting long Provisions into pieces
 
-The embedding model reads only about 512 tokens, so a long Provision (BNS 303 is 5.9 KB) was matched on its opening alone and a plain-language Query could not reach the part that answered it. `split_text()` therefore splits any Provision longer than **800 characters (`PIECE_CHARS`)** into pieces of at most about 800 characters, **breaking only at line ends** (a line is never cut). Each piece is embedded separately.
+The embedding model reads only about 512 tokens, so a long Provision (BNS 303 is 5.9 KB) was matched on its opening alone and a plain-language Query could not reach the part that answered it. `split_text()` therefore splits any Provision longer than **800 characters (`PIECE_CHARS`)** into pieces of at most about 800 characters, **breaking only at line ends** (a line is never cut, so a piece can run slightly over). Each piece is embedded separately.
 
 A Provision is still one unit everywhere outside the store: `get`, `count`, `list_act` and `search` return whole Provisions, and one Citation maps to one Provision (ADR 0002 amendment).
 
@@ -327,11 +345,13 @@ Writes are **upserts in batches of 1,000** because Chroma rejects a single upser
 - The model loads lazily on first `embed()` call.
 - **Vectors from different models do not mix.** Changing `MODEL_NAME` requires a full rebuild.
 
-Chosen over `multilingual-e5-small/base/large` and `bge-m3` by measurement on the golden set (expected Provision in the top 10 for 23 of 26 retrieval cases, up from 20 for e5-small), at roughly 8 times the embedding time of e5-small. The full Corpus builds in about 4 minutes on an Apple-silicon laptop. Numbers and trade-offs are in ADR 0003; `scripts/compare_embeddings.py MODEL (whole|pieces)` reproduces them without touching the Corpus.
+Chosen over `multilingual-e5-small/base/large` and `bge-m3` by measurement on the golden set (expected Provision in the top 10 for 23 of 26 retrieval cases, up from 20 for e5-small), at roughly 8 times the embedding time of e5-small. The full Corpus built in about 4 minutes on an Apple-silicon laptop. Numbers and trade-offs are in ADR 0003. Both measurements were taken on the 3,501-Provision Corpus, before the Indian Contract Act was added; the ticket that added it records that raw retrieval stayed at 23 of 26. None of the golden-set cases expects a Contract Act Provision, so its retrieval is covered by `smoke_retrieval.py` and the Contract evaluation cases (`backend/fixtures/contracts/cases.json`) instead.
+
+`scripts/compare_embeddings.py MODEL (whole|pieces)` scores a model on those 26 cases by plain vector similarity. It reads the Provisions from `backend/data/chroma` and leaves them as they are, so a rerun now covers 3,693 Provisions and need not match the ADR's table exactly.
 
 ### 6.4 Search
 
-`Corpus.search(query, k)` embeds the Query, fetches `k × 5` pieces, then keeps the first `k` **distinct Provisions** in order of their best piece, and returns whole Provisions.
+`Corpus.search(query, k)` embeds the Query, fetches `k × 5` pieces, then keeps the first `k` **distinct Provisions** in order of their best piece, and returns whole Provisions (fewer than `k` if those pieces belong to fewer Provisions).
 
 ---
 
@@ -355,7 +375,7 @@ Steps:
 6. Print Chunk counts per Act and any `WARNING:` lines.
 7. **Swap only a clean result.** With any warning: exit 1, **leave the existing store alone** and keep the rejected build in the staging directory for inspection. Otherwise delete the old store, rename staging into place, and print `Built Corpus at … (N Chunks stored)`.
 
-Exit codes: `0` built, `1` validation warnings (nothing replaced), `2` missing source file or `--out` is not a Chroma store.
+Exit codes: `0` built, `1` validation warnings (nothing replaced), `2` missing PDF or `--out` is not a Chroma store. Other failures (a hash mismatch, a failed dataset download, a patch that no longer fits, a mapping naming a missing Provision) are uncaught exceptions: a traceback, exit status 1, and the existing store left as it was.
 
 The build always rebuilds **from scratch**. There is no incremental update. A bad parse can never destroy a good store.
 
@@ -363,9 +383,9 @@ The build always rebuilds **from scratch**. There is no incremental update. A ba
 
 ## 8. After the build
 
-- **Sample fixture:** if the store is empty, the app (not the build) seeds 3 sample Provisions from `backend/fixtures/sample_provisions.json` (Articles 14 and 21, IPC 302) so a fresh clone runs. Setting `REQUIRE_CORPUS=1` turns that into an error instead. `GET /ready` reports `"fixture": true` when only the sample is loaded.
-- **Deployment:** the Corpus and PDFs are gitignored, so the repository alone cannot be built. `scripts/deploy_space.py` copies the built store next to the Dockerfile and code and uploads them to the Hugging Face Space. It **refuses to ship an empty Corpus or the sample fixture**. The image sets `REQUIRE_CORPUS=1`.
-- **Reading it back:** the `/acts`, `/acts/{act}` and `/provision/{act}/{number}` routes read the Corpus directly (see `API_ROUTES.md`); question answering searches it (see `DATA_FLOW.md`). The Hallucinated-citation check looks every cited Provision up in this store.
+- **Sample fixture:** if the store is empty, the app (not the build; anything that calls `default_corpus()`) seeds 3 sample Provisions from `backend/fixtures/sample_provisions.json` (Articles 14 and 21, IPC 302) so a fresh clone runs. Setting `REQUIRE_CORPUS=1` turns that into an error instead. `GET /ready` reports `"fixture": true` when only the sample is loaded.
+- **Deployment:** the Corpus and PDFs are gitignored, so a fresh clone cannot build the image. `backend/scripts/deploy_space.py STAGE_DIR` copies the Dockerfile, `constraints.txt`, `pyproject.toml`, `src/`, `fixtures/` and the built store into an empty directory, and uploads it to a Hugging Face Space only with `--push USER/SPACE`. It **refuses to ship an empty Corpus or the sample fixture**. The image bakes in the store and the embedding model (so a rebuilt Corpus needs a new upload) and sets `CHROMA_PATH`, `REQUIRE_CORPUS=1`, `WARM_START=1` and `HF_HUB_OFFLINE=1`. `scripts/deploy-wizard.sh` runs the upload among its steps. As of 26 November 2026 there is no live deployment: it is deferred (ticket `launch-readiness/07`, where creating the Space returned 402).
+- **Reading it back:** the `/acts`, `/acts/{act}` and `/provision/{act}/{number}` routes read the Corpus directly (see [API_ROUTES.md](API_ROUTES.md)); answering an `/ask` Query searches it (see [pipeline.md](pipeline.md)), as do the Contract brief and Contract conversations (see [CONTRACTS.md](CONTRACTS.md)). The Hallucinated-citation check looks every cited Provision up in this store.
 
 ---
 
@@ -377,6 +397,8 @@ The build always rebuilds **from scratch**. There is no incremental update. A ba
 cd backend && python -m legallens.build_corpus
 ```
 
+Changing the embedding model reaches further than this build (ADR 0005): every stored Contract's Clause vectors must be re-embedded too (there is no script for that in the repo), the vector width is fixed at 1024 (`EMBEDDING_DIMENSIONS` in `db.py` and migration `0002`), and the `Dockerfile` names the model it pre-downloads.
+
 **Re-verify**
 
 ```bash
@@ -384,6 +406,7 @@ cd backend
 python scripts/verify_constitution.py path/to/official.pdf
 python scripts/verify_criminal_codes.py
 python scripts/verify_everyday_acts.py
+python scripts/smoke_retrieval.py      # needs the built store
 ```
 
 **Add a correction to the Constitution:** add an entry to `backend/sources/constitution_patches.json` with `op`, `number`, `text`, `reason`, and what you verified it against. Rebuild.
@@ -397,9 +420,12 @@ python scripts/verify_everyday_acts.py
 3. Register it in `CRIMINAL_ACTS` or `EVERYDAY_ACTS` with its name, Status and **exact** expected count; load it in `load_criminal_codes` / `load_everyday_acts`.
 4. Add alias spellings to `ACT_ALIASES` in `refs.py` so Queries can name it.
 5. If it replaces an old Act, add a mapping-table parser and feed it to `apply_mappings`.
-6. Add a verify script or check, rebuild, and add Queries to `backend/evaluation/golden_set.json`.
+6. Update the frontend's copies of the Act list: `CORPUS_ACTS` in `frontend/src/lib/corpus.ts` and the aliases in `frontend/src/lib/mentions.ts` (which mirror `ACT_ALIASES`).
+7. Add a verify check (for an everyday Act, `verify_everyday_acts.py` expects an entry in `PUBLISHED` or its own branch), record provenance in `backend/sources/*.json`, rebuild, and add Queries to `backend/evaluation/golden_set.json`.
 
-**Tests:** `cd backend && pytest`. Ingestion tests: `test_ingestion.py`, `test_criminal_ingestion.py`, `test_criminal_sources.py`, `test_everyday_ingestion.py`, the per-source adapter tests (`test_gazette_adapter.py`, `test_crpc_adapter.py`, `test_iea_adapter.py`, `test_ipc_kanoon_adapter.py`, `test_tpa_adapter.py`, `test_model_tenancy_adapter.py`, `test_everyday_gazette_adapter.py`), the mapping tests (`test_mapping_table.py`, `test_bns_table.py`, `test_bsa_table.py`), `test_record_patches.py`, `test_long_provisions.py` and `test_embeddings.py`. Their fixtures are in `backend/tests/fixtures/`.
+**Tests:** `cd backend && pytest`. Ingestion tests: `test_ingestion.py`, `test_criminal_ingestion.py`, `test_criminal_sources.py`, `test_everyday_ingestion.py`, the per-source adapter tests (`test_gazette_adapter.py`, `test_crpc_adapter.py`, `test_iea_adapter.py`, `test_ipc_kanoon_adapter.py`, `test_tpa_adapter.py`, `test_model_tenancy_adapter.py`, `test_everyday_gazette_adapter.py`, `test_contract_act_adapter.py`), the mapping tests (`test_mapping_table.py`, `test_bns_table.py`, `test_bsa_table.py`), `test_record_patches.py`, `test_refs.py`, `test_long_provisions.py` and `test_embeddings.py`. `test_constitution_endpoint.py`, `test_repeal_endpoint.py` and `test_everyday_endpoint.py` run `build()` and query the result through the API; `test_ready.py` covers the sample fixture and `REQUIRE_CORPUS`. The adapter and table tests mostly keep their PDF excerpts inline; shared JSON records are in `backend/tests/fixtures/`.
+
+Only `test_criminal_sources.py` parses real PDFs (skipped when they are absent). No test does so for the eight everyday Acts, the Contract Act included: `verify_everyday_acts.py` and the build's counts are what check those.
 
 ---
 
@@ -418,11 +444,14 @@ python scripts/verify_everyday_acts.py
 | `backend/src/legallens/ingestion/report.py` | Count ranges and build warnings |
 | `backend/src/legallens/corpus.py` | Piece splitting, Chroma store, `get` / `search` / listing |
 | `backend/src/legallens/embeddings.py` | `LocalEmbedder` (Qwen3-Embedding-0.6B) |
-| `backend/src/legallens/refs.py` | Act aliases and reference formatting |
+| `backend/src/legallens/refs.py` | Act aliases, reference formatting and parsing, `find_references` |
 | `backend/sources/*.json` | Recorded patches, verification notes and accepted differences |
 | `backend/data/raw/` | Source PDFs and dataset (gitignored) |
 | `backend/data/chroma/` | Built Corpus (gitignored) |
-| `backend/scripts/verify_*.py` | Independent checks of the built text |
+| `backend/scripts/verify_*.py` | Checks of the parsed text against independent evidence |
+| `backend/scripts/smoke_retrieval.py` | Retrieval check for Contract Act ss.27 and 74 on the built store |
 | `backend/scripts/compare_embeddings.py` | Embedding-model comparison |
 | `backend/scripts/deploy_space.py` | Packages the built Corpus for deployment |
+| `scripts/deploy-wizard.sh` | Guided deployment; calls `deploy_space.py` |
+| `backend/evaluation/golden_set.json` | Evaluation Queries, used to compare embedding models |
 | `backend/fixtures/sample_provisions.json` | 3-Provision sample used when no Corpus is built |
