@@ -212,7 +212,7 @@ answered), out-of-scope (6) and poor-retrieval (5, topics the Corpus does not co
 cd backend && python -m legallens.evaluate   # needs GOOGLE_API_KEY, WEB_SEARCH_API_KEY and a built Corpus
 ```
 
-It writes `backend/evaluation/report.md`. Requests are throttled to 15 per minute (`--per-minute`)
+It writes its results into `backend/evaluation/report.md`. Requests are throttled to 15 per minute (`--per-minute`)
 for the Gemini free tier, so a full run takes about 20 minutes and uses roughly 300 requests.
 
 - **Retrieval hit-rate**: the response cites at least one of the case's expected Provisions (cases with expected Provisions only).
@@ -272,6 +272,54 @@ Other notes:
 
 Per-case detail is in `backend/evaluation/report.md`.
 
+### Retrieval evaluation
+
+Measures the app's retrieval on its own: where it ranks each golden case's expected Provisions. No
+scope check, Grader, generation or Fallback runs, so it needs a built Corpus but no Gemini or web search
+key, uses no quota, and can be rerun after any change to retrieval or embeddings.
+
+```bash
+cd backend && python -m legallens.evaluate --retrieval   # --category limits the cases
+```
+
+It measures the cases that have expected Provisions and don't expect a refusal (30 of the 41: English,
+Hindi, repealed-code and remedies) and replaces the "Retrieval evaluation" section of
+`backend/evaluation/report.md`, which lists the rank of every expected Provision. A case that expects a
+Provision the Corpus does not hold is reported as a golden-set error and left out of every figure.
+
+A rank is a position in the list the app retrieves: Provisions the Query names, then semantic matches from a
+top-10 search with superseded ones behind, then any Superseding provisions pulled in, so the list can be
+longer than 10.
+
+- **Recall@k**: the share of a case's expected Provisions in the first k retrieved.
+- **Recall over all retrieved**: the same share over the whole list, which is what the Grader and the generator are given.
+- **Hit@k**: whether at least one expected Provision is in the first k.
+- **MRR**: 1 divided by the rank of the first expected Provision, or 0 if none is retrieved.
+
+Each is averaged over cases, so a case with three expected Provisions weighs the same as a case with one.
+
+Run of 2026-12-01 (`Qwen/Qwen3-Embedding-0.6B`, built Corpus of 3,693 Provisions); a second run the same
+day gave the same figures:
+
+| Category | Cases | Recall@5 | Recall@10 | Recall (all retrieved) | Hit@5 | Hit@10 | MRR |
+|---|---|---|---|---|---|---|---|
+| Overall | 30 | 79% | 84% | 91% | 87% | 93% | 0.75 |
+| English | 15 | 100% | 100% | 100% | 100% | 100% | 0.86 |
+| Hindi | 5 | 67% | 67% | 73% | 80% | 80% | 0.47 |
+| Repealed-code | 6 | 75% | 75% | 100% | 100% | 100% | 1.00 |
+| Remedies | 4 | 25% | 62% | 62% | 25% | 75% | 0.31 |
+
+- Every English case has all its expected Provisions in the first five.
+- Hindi and remedies Queries retrieve worse. Two cases retrieve none of their expected Provisions: `hi-mta-deposit` and `rem-wages-hi`. The English `rem-wages` finds Code on Wages 17 only at rank 10 and misses 45.
+- Repealed-code recall rises from 75% at 10 to 100% over all retrieved because in three cases the Superseding provision is pulled in after the tenth place (rank 11 or 12).
+
+Limits:
+
+- The set is small. One case moves the overall hit figures by about 3 points, and the Hindi or remedies ones by 20 to 25.
+- Every listed expected Provision counts as wanted. Where a case lists alternatives, recall reads lower than hit@k.
+- All six repealed-code Queries name a section, which is found by direct lookup (hence MRR 1.00), so that category says little about the embeddings.
+- These figures are not comparable with the retrieval hit-rate above (which counts what the answer cites) or with the embedding comparison's 23 of 26 (which ranks Provisions in its own way, on 26 cases).
+
 ### Contract evaluation
 
 Three sample Contracts written for testing (no real personal data) in `backend/fixtures/contracts/`: a
@@ -290,8 +338,8 @@ cd backend && python -m legallens.evaluate --contracts --database-url <migrated 
 
 It needs the same keys as the `/ask` evaluation and a migrated Postgres with pgvector. It does not read
 `DATABASE_URL`, so it cannot be pointed at production by accident. It replaces the "Contract evaluation"
-section of `backend/evaluation/report.md` and leaves the `/ask` results alone; a later `/ask` run keeps that
-section too.
+section of `backend/evaluation/report.md` only. Likewise, an `/ask` or retrieval run replaces only its own
+results.
 
 - **Flag recall / precision**: an expected flag is found when the brief flags that Clause (or a sub-Clause or parent of it) and cites one of the expected Provisions. Precision is the share of flags the brief returned that were expected, so a legitimate extra flag counts against it.
 - **Hallucinated clause references (expected 0)**: Clause numbers or quoted Clause text in the brief or an answer that do not match the stored Clauses. Like citation validity this is a guard, since the app blocks them.

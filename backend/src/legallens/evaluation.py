@@ -96,8 +96,9 @@ def _with_retries(fn, *, sleep=None):
             (sleep or time.sleep)(5 * (attempt + 1))
 
 
-def _ratio(flags: list[bool]) -> float | None:
-    return sum(flags) / len(flags) if flags else None
+def _mean(values: list[float]) -> float | None:
+    """The average of the values (for flags, the share that are True); None when empty."""
+    return sum(values) / len(values) if values else None
 
 
 def _metrics(outcomes: list[CaseOutcome]) -> Metrics:
@@ -105,10 +106,10 @@ def _metrics(outcomes: list[CaseOutcome]) -> Metrics:
     hits = [o.retrieval_hit for o in outcomes if o.retrieval_hit is not None]
     return Metrics(
         cases=len(outcomes),
-        retrieval_hit_rate=_ratio(hits),
-        answer_accuracy=_ratio([o.accurate for o in outcomes]) or 0.0,
-        citation_validity=_ratio([o.citations_valid for o in outcomes]) or 0.0,
-        hallucinated_before_block_rate=_ratio(
+        retrieval_hit_rate=_mean(hits),
+        answer_accuracy=_mean([o.accurate for o in outcomes]) or 0.0,
+        citation_validity=_mean([o.citations_valid for o in outcomes]) or 0.0,
+        hallucinated_before_block_rate=_mean(
             [
                 o.hallucinated_before_block
                 for o in outcomes

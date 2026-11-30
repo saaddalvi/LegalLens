@@ -28,7 +28,8 @@ from typing import Literal, Protocol
 
 from pydantic import BaseModel
 
-from .evaluation import GoldenCase, Judge, _pct, _ratio, _with_retries
+from .evaluation import GoldenCase, Judge, _mean, _pct, _with_retries
+from .evaluation_report import CONTRACT
 from .llm import ProvisionRef
 from .models import AskResponse, ClauseOut, ClauseReference, ContractAnswer
 
@@ -37,8 +38,6 @@ log = logging.getLogger(__name__)
 FollowUpKind = Literal[
     "clause_supported", "contract_silent", "law", "sign_refusal", "hindi", "follow_up"
 ]
-SECTION_TITLE = "## Contract evaluation"
-SECTION_END = "<!-- end contract evaluation -->"
 
 
 class ExpectedFlag(BaseModel):
@@ -147,14 +146,14 @@ class ContractEvaluation(BaseModel):
 
     @property
     def followup_accuracy(self) -> float | None:
-        return _ratio([f.accurate for f in self._followups()])
+        return _mean([f.accurate for f in self._followups()])
 
     @property
     def followup_accuracy_by_kind(self) -> dict[str, float | None]:
         grouped: dict[str, list[bool]] = defaultdict(list)
         for f in self._followups():
             grouped[f.kind].append(f.accurate)
-        return {k: _ratio(v) for k, v in grouped.items()}
+        return {k: _mean(v) for k, v in grouped.items()}
 
 
 class _Client(Protocol):
@@ -459,7 +458,7 @@ def render_contracts_report(result: ContractEvaluation) -> str:
     """The Contract evaluation as a Markdown section: totals, then each Contract's expected
     against found flags, Hallucinated clause references and follow-up results."""
     out = [
-        SECTION_TITLE,
+        CONTRACT.title,
         "",
         "| Metric | Result |",
         "|---|---|",
@@ -495,33 +494,5 @@ def render_contracts_report(result: ContractEvaluation) -> str:
             f"{len(errored)} follow-ups failed after retries and are excluded from the metrics.",
             "",
         ]
-    out.append(SECTION_END)
+    out.append(CONTRACT.end)
     return "\n".join(out) + "\n"
-
-
-def write_report(path: Path, section: str) -> None:
-    """Puts the Contract evaluation section into the report, replacing an earlier one and leaving
-    the rest (the `/ask` evaluation) as it is. Creates the file when there is none."""
-    existing = path.read_text() if path.exists() else ""
-    start = existing.find(SECTION_TITLE)
-    if start != -1:
-        end = existing.find(SECTION_END, start)
-        existing = existing[:start] + (
-            existing[end + len(SECTION_END) :].lstrip("\n") if end != -1 else ""
-        )
-    path.write_text(existing.rstrip("\n") + "\n\n" + section if existing else section)
-
-
-def keep_contract_section(path: Path, new_report: str) -> str:
-    """`new_report` (a fresh `/ask` report) with the Contract evaluation section already in the
-    file at `path` carried over, so re-running `/ask` does not erase it."""
-    if not path.exists():
-        return new_report
-    old = path.read_text()
-    start = old.find(SECTION_TITLE)
-    if start == -1:
-        return new_report
-    end = old.find(SECTION_END, start)
-    if end == -1:
-        return new_report
-    return new_report.rstrip("\n") + "\n\n" + old[start : end + len(SECTION_END)] + "\n"

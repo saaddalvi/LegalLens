@@ -27,12 +27,10 @@ from legallens.contract_evaluation import (
     ExpectedFlag,
     FollowUp,
     SampleContract,
-    keep_contract_section,
     load_samples,
     render_contracts_report,
     run_contract_evaluation,
     unverified_clause_references,
-    write_report,
 )
 from legallens.corpus import Corpus
 from legallens.db import Database
@@ -308,28 +306,6 @@ def test_the_report_lists_expected_against_found_flags_hallucinations_and_follow
     assert "Hallucinated clause references: 0" in report
     assert "sign_refusal" in report
     assert "Flag recall" in report and "Flag precision" in report
-
-
-def test_write_report_replaces_only_the_contract_section(tmp_path):
-    path = tmp_path / "report.md"
-    path.write_text("# LegalLens evaluation\n\nask results\n")
-    write_report(path, "## Contract evaluation\n\nfirst\n")
-    write_report(path, "## Contract evaluation\n\nsecond\n")
-    text = path.read_text()
-    assert text.startswith("# LegalLens evaluation\n\nask results\n")
-    assert "second" in text and "first" not in text
-    assert text.count("## Contract evaluation") == 1
-
-
-def test_a_fresh_ask_report_keeps_the_contract_section(tmp_path):
-    path = tmp_path / "report.md"
-    write_report(
-        path, "## Contract evaluation\n\nkept\n<!-- end contract evaluation -->\n"
-    )
-    merged = keep_contract_section(path, "# LegalLens evaluation\n\nnew ask results\n")
-    assert merged.startswith("# LegalLens evaluation\n\nnew ask results\n")
-    assert "kept" in merged
-    assert keep_contract_section(tmp_path / "none.md", "x\n") == "x\n"
 
 
 # --- the checked-in samples -----------------------------------------------------------------

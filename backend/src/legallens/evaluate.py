@@ -1,12 +1,15 @@
 """Run the evaluation: `python -m legallens.evaluate` (needs GOOGLE_API_KEY, and a built Corpus).
 
 Asks every golden case through the endpoint in plain-RAG and CRAG modes against the real
-Corpus and writes a Markdown report (default `backend/evaluation/report.md`) and prints it.
+Corpus, writes its results into a Markdown report (default `backend/evaluation/report.md`) and
+prints them. Every kind of run replaces only its own results in the report.
+
+`python -m legallens.evaluate --retrieval` measures the app's retrieval alone: where it
+ranks each golden case's expected Provisions. It needs a built Corpus and no keys.
 
 `python -m legallens.evaluate --contracts` runs the Contract evaluation instead: the sample
 Contracts in `backend/fixtures/contracts/` are uploaded and asked about through the Contract
-endpoints, and its section replaces the Contract section of the report, leaving the `/ask`
-results alone. It needs a Postgres with pgvector, migrated, that it may write to
+endpoints. It needs a Postgres with pgvector, migrated, that it may write to
 (`--database-url`, or EVAL_DATABASE_URL; it does not fall back to DATABASE_URL, which is
 usually production). Each sample Contract is deleted when it has been scored.
 """
@@ -14,18 +17,19 @@ usually production). Each sample Contract is deleted when it has been scored.
 import argparse
 import os
 import sys
+from datetime import date
 from pathlib import Path
 
 from .auth import InvalidToken
 from .contract_evaluation import (
-    keep_contract_section,
     load_samples,
     render_contracts_report,
     run_contract_evaluation,
-    write_report,
 )
+from .embeddings import MODEL_NAME
 from .evaluation import (
     GeminiJudge,
+    GoldenCase,
     RateLimiter,
     ThrottledJudge,
     ThrottledLLM,
@@ -33,9 +37,11 @@ from .evaluation import (
     render_report,
     run_evaluation,
 )
+from .evaluation_report import write_report
 from .fallback import default_fallback
 from .llm import GeminiLLM
 from .main import BACKEND_DIR, default_corpus
+from .retrieval_evaluation import render_retrieval_report, run_retrieval_evaluation
 
 EVAL_USER = "legallens-evaluation"
 
@@ -94,10 +100,36 @@ def run_contracts(args, corpus, limiter: RateLimiter) -> int:
             client=client,
             judge=ThrottledJudge(GeminiJudge(), limiter),
         )
-    section = render_contracts_report(result)
-    write_report(args.report, section)
-    print(section)
-    print(f"Wrote {args.report}")
+    return _publish(args.report, render_contracts_report(result))
+
+
+def run_retrieval(args, corpus) -> int:
+    result = run_retrieval_evaluation(_golden_cases(args), corpus=corpus)
+    if not result.outcomes:
+        print(
+            "No case to measure: none selected has expected Provisions and expects no "
+            "refusal. The report is unchanged.",
+            file=sys.stderr,
+        )
+        return 1
+    section = render_retrieval_report(
+        result, run_date=date.today(), embedding_model=MODEL_NAME
+    )
+    return _publish(args.report, section)
+
+
+def _golden_cases(args) -> list[GoldenCase]:
+    return [
+        c
+        for c in load_golden_set(args.golden)
+        if not args.category or c.category in args.category
+    ]
+
+
+def _publish(report: Path, results: str) -> int:
+    write_report(report, results)
+    print(results)
+    print(f"Wrote {report}")
     return 0
 
 
@@ -115,10 +147,16 @@ def main() -> int:
     ap.add_argument(
         "--category", action="append", help="run only these categories (repeatable)"
     )
-    ap.add_argument(
+    kind = ap.add_mutually_exclusive_group()
+    kind.add_argument(
         "--contracts",
         action="store_true",
         help="run the Contract evaluation instead of the /ask golden set",
+    )
+    kind.add_argument(
+        "--retrieval",
+        action="store_true",
+        help="measure retrieval alone on the golden set (no keys needed)",
     )
     ap.add_argument(
         "--contract-cases",
@@ -137,25 +175,19 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
+    if args.retrieval:
+        return run_retrieval(args, corpus)
     limiter = RateLimiter(args.per_minute)  # one quota shared by the LLM and the judge
     if args.contracts:
         return run_contracts(args, corpus, limiter)
     result = run_evaluation(
-        [
-            c
-            for c in load_golden_set(args.golden)
-            if not args.category or c.category in args.category
-        ],
+        _golden_cases(args),
         corpus=corpus,
         llm=ThrottledLLM(GeminiLLM(), limiter),
         fallback=default_fallback(),
         judge=ThrottledJudge(GeminiJudge(), limiter),
     )
-    report = render_report(result)
-    args.report.write_text(keep_contract_section(args.report, report))
-    print(report)
-    print(f"Wrote {args.report}")
-    return 0
+    return _publish(args.report, render_report(result))
 
 
 if __name__ == "__main__":

@@ -159,3 +159,52 @@
 | follow_up | What happens if I disclose the confidential information? → Can they claim that amount even if they lose nothing? | correct (answer, contract_and_corpus, 6 Clause refs) |
 
 <!-- end contract evaluation -->
+
+## Retrieval evaluation
+
+Run on 2026-12-01 with the embedding model Qwen/Qwen3-Embedding-0.6B. Categories: english, hindi, repealed_code, remedies. Cases measured: 30. Excluded: 0. Selected but not measured (they have no expected Provisions or expect a refusal): 11.
+
+The app's own retrieval is run on each Query, with no LLM call. A rank is a position in the list it returns: Provisions named in the Query, then the semantic matches with superseded ones behind, then any Superseding provisions pulled in. Recall@k is the share of a case's expected Provisions in the first k, hit@k whether at least one is there, and MRR 1 divided by the rank of the first one (0 if none is retrieved). Each is averaged over cases. Every listed expected Provision counts as wanted, so where a case lists alternatives, recall reads lower than hit@k.
+
+| Category | Cases | Recall@5 | Recall@10 | Recall (all retrieved) | Hit@5 | Hit@10 | MRR |
+|---|---|---|---|---|---|---|---|
+| Overall | 30 | 79% | 84% | 91% | 87% | 93% | 0.75 |
+| english | 15 | 100% | 100% | 100% | 100% | 100% | 0.86 |
+| hindi | 5 | 67% | 67% | 73% | 80% | 80% | 0.47 |
+| repealed_code | 6 | 75% | 75% | 100% | 100% | 100% | 1.00 |
+| remedies | 4 | 25% | 62% | 62% | 25% | 75% | 0.31 |
+
+| Case | Retrieved | Expected Provisions: rank |
+|---|---|---|
+| en-const-arrest | 11 | Constitution of India 22: 1; Bharatiya Nagarik Suraksha Sanhita 47: 4; Bharatiya Nagarik Suraksha Sanhita 48: 2 |
+| en-const-speech | 10 | Constitution of India 19: 1 |
+| en-const-education | 10 | Constitution of India 21A: 1 |
+| en-bns-murder | 11 | Bharatiya Nyaya Sanhita 103: 1 |
+| en-bns-theft | 12 | Bharatiya Nyaya Sanhita 303: 2 |
+| en-bnss-fir | 12 | Bharatiya Nagarik Suraksha Sanhita 173: 1 |
+| en-bsa-electronic | 11 | Bharatiya Sakshya Adhiniyam 63: 2 |
+| en-cpa-complaint | 10 | Consumer Protection Act 35: 1 |
+| en-mta-deposit | 10 | Model Tenancy Act 11: 1 |
+| en-tpa-lease | 10 | Transfer of Property Act 106: 2 |
+| en-wages-payment | 10 | Code on Wages 17: 1 |
+| en-wages-overtime | 10 | Code on Wages 14: 1; Occupational Safety, Health and Working Conditions Code 27: 2 |
+| en-osh-hours | 10 | Occupational Safety, Health and Working Conditions Code 25: 1 |
+| en-ss-gratuity | 10 | Code on Social Security 53: 3 |
+| en-ir-strike | 10 | Industrial Relations Code 62: 1 |
+| hi-const-arrest | 13 | Constitution of India 22: 1; Bharatiya Nagarik Suraksha Sanhita 47: not retrieved; Bharatiya Nagarik Suraksha Sanhita 48: 12 |
+| hi-mta-deposit | 11 | Model Tenancy Act 11: not retrieved |
+| hi-cpa-complaint | 10 | Consumer Protection Act 35: 2 |
+| hi-wages | 10 | Code on Wages 17: 3 |
+| hi-bns-murder | 13 | Bharatiya Nyaya Sanhita 103: 2 |
+| rep-ipc-302 | 17 | Indian Penal Code 302: 1; Bharatiya Nyaya Sanhita 103: 12 |
+| rep-ipc-420 | 14 | Indian Penal Code 420: 1; Bharatiya Nyaya Sanhita 318: 2 |
+| rep-ipc-498a | 13 | Indian Penal Code 498A: 1; Bharatiya Nyaya Sanhita 85: 2 |
+| rep-crpc-154 | 18 | Code of Criminal Procedure 154: 1; Bharatiya Nagarik Suraksha Sanhita 173: 11 |
+| rep-crpc-41 | 12 | Code of Criminal Procedure 41: 1; Bharatiya Nagarik Suraksha Sanhita 35: 3 |
+| rep-iea-65b | 17 | Indian Evidence Act 65B: 1; Bharatiya Sakshya Adhiniyam 63: 12 |
+| rem-wages | 10 | Code on Wages 17: 10; Code on Wages 45: not retrieved |
+| rem-wages-hi | 10 | Code on Wages 17: not retrieved; Code on Wages 45: not retrieved |
+| rem-deposit | 10 | Model Tenancy Act 11: 1 |
+| rem-defective | 11 | Consumer Protection Act 35: 8 |
+
+<!-- end retrieval evaluation -->
