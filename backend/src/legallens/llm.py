@@ -455,6 +455,15 @@ class GeminiLLM:
         self._chats: dict[str, Any] = {}
         self._reader_chat_factory = reader_chat_factory
 
+    @property
+    def model_name(self) -> str:
+        return self._model_name
+
+    @property
+    def fallback_model_name(self) -> str | None:
+        """None when a call is not retried on a second model."""
+        return self._fallback_name
+
     def _chat(self, name: str):
         if name not in self._chats:
             self._chats[name] = self._chat_factory(name)

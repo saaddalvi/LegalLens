@@ -13,7 +13,9 @@ class Section(NamedTuple):
 
 CONTRACT = Section("## Contract evaluation", "<!-- end contract evaluation -->")
 RETRIEVAL = Section("## Retrieval evaluation", "<!-- end retrieval evaluation -->")
-_DELIMITED = (CONTRACT, RETRIEVAL)  # in the order they follow the `/ask` results
+GRADER = Section("## Grader evaluation", "<!-- end grader evaluation -->")
+# In the order they follow the `/ask` results.
+_DELIMITED = (CONTRACT, RETRIEVAL, GRADER)
 
 
 def _split(report: str) -> tuple[str, dict[Section, str]]:
@@ -32,8 +34,8 @@ def _split(report: str) -> tuple[str, dict[Section, str]]:
 
 
 def write_report(path: Path, new: str) -> None:
-    """Puts `new`, the `/ask` results or one delimited section, into the report at `path` in
-    place of the earlier one, leaving the others as they are. Creates the file when there is
+    """Puts `new`, the `/ask` results or delimited sections, into the report at `path` in
+    place of the earlier ones, leaving the others as they are. Creates the file when there is
     none."""
     ask, sections = _split(path.read_text() if path.exists() else "")
     new_ask, new_sections = _split(new)

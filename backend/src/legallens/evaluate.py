@@ -5,7 +5,9 @@ Corpus, writes its results into a Markdown report (default `backend/evaluation/r
 prints them. Every kind of run replaces only its own results in the report.
 
 `python -m legallens.evaluate --retrieval` measures the app's retrieval alone: where it
-ranks each golden case's expected Provisions. It needs a built Corpus and no keys.
+ranks each golden case's expected Provisions. It needs a built Corpus and no keys. Adding
+`--grader` also runs the Grader on what was retrieved, to compare each Verdict with the one
+the case calls for. That needs GOOGLE_API_KEY and costs one Gemini call per graded case.
 
 `python -m legallens.evaluate --contracts` runs the Contract evaluation instead: the sample
 Contracts in `backend/fixtures/contracts/` are uploaded and asked about through the Contract
@@ -41,7 +43,11 @@ from .evaluation_report import write_report
 from .fallback import default_fallback
 from .llm import GeminiLLM
 from .main import BACKEND_DIR, default_corpus
-from .retrieval_evaluation import render_retrieval_report, run_retrieval_evaluation
+from .retrieval_evaluation import (
+    render_grader_report,
+    render_retrieval_report,
+    run_retrieval_evaluation,
+)
 
 EVAL_USER = "legallens-evaluation"
 
@@ -104,18 +110,43 @@ def run_contracts(args, corpus, limiter: RateLimiter) -> int:
 
 
 def run_retrieval(args, corpus) -> int:
-    result = run_retrieval_evaluation(_golden_cases(args), corpus=corpus)
-    if not result.outcomes:
+    llm = grader = None
+    if args.grader:
+        llm = GeminiLLM()
+        grader = ThrottledLLM(llm, RateLimiter(args.per_minute))
+    result = run_retrieval_evaluation(_golden_cases(args), corpus=corpus, grader=grader)
+    run = {"run_date": date.today(), "embedding_model": MODEL_NAME}
+    sections, status = [], 0
+    if result.outcomes:
+        sections.append(render_retrieval_report(result, **run))
+    else:
         print(
             "No case to measure: none selected has expected Provisions and expects no "
-            "refusal. The report is unchanged.",
+            "refusal. The retrieval results in the report are unchanged.",
             file=sys.stderr,
         )
+    grading = result.grader_evaluation
+    if grading and any(o.error is None for o in grading.outcomes):
+        sections.append(
+            render_grader_report(
+                grading,
+                **run,
+                gemini_model=llm.model_name,
+                fallback_model=llm.fallback_model_name,
+            )
+        )
+    elif grading:
+        status = 1
+        print(
+            "No case was graded. The Grader results in the report are unchanged.",
+            *(f"- {o.case_id}: {o.error}" for o in grading.outcomes),
+            sep="\n",
+            file=sys.stderr,
+        )
+    if not sections:
         return 1
-    section = render_retrieval_report(
-        result, run_date=date.today(), embedding_model=MODEL_NAME
-    )
-    return _publish(args.report, section)
+    _publish(args.report, "\n".join(sections))
+    return status
 
 
 def _golden_cases(args) -> list[GoldenCase]:
@@ -159,6 +190,12 @@ def main() -> int:
         help="measure retrieval alone on the golden set (no keys needed)",
     )
     ap.add_argument(
+        "--grader",
+        action="store_true",
+        help="with --retrieval, also run the Grader on what was retrieved (needs "
+        "GOOGLE_API_KEY; one call per graded case)",
+    )
+    ap.add_argument(
         "--contract-cases",
         type=Path,
         default=BACKEND_DIR / "fixtures" / "contracts" / "cases.json",
@@ -167,6 +204,11 @@ def main() -> int:
         "--database-url", help="Postgres for --contracts (default: EVAL_DATABASE_URL)"
     )
     args = ap.parse_args()
+    if args.grader and not args.retrieval:
+        ap.error("--grader needs --retrieval")
+    if args.grader and not os.environ.get("GOOGLE_API_KEY", "").strip():
+        print("Set GOOGLE_API_KEY to run the Grader.", file=sys.stderr)
+        return 1
 
     corpus = default_corpus()
     if corpus.count() < 1000:

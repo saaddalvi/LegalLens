@@ -208,3 +208,65 @@ The app's own retrieval is run on each Query, with no LLM call. A rank is a posi
 | rem-defective | 11 | Consumer Protection Act 35: 8 |
 
 <!-- end retrieval evaluation -->
+
+## Grader evaluation
+
+Run on 2026-12-01 with the embedding model Qwen/Qwen3-Embedding-0.6B and the Gemini model gemini-3.5-flash-lite, with gemini-3.1-flash-lite as its fallback (a call the first cannot serve goes to it, so one run can mix the two). Categories: english, hindi, repealed_code, remedies, poor_retrieval. Cases graded: 35 (28 answerable, 5 uncovered, 2 retrieval miss). Excluded: 0. Selected but not graded (they are out of scope, expect a refusal, or have no expected Provisions): 6.
+
+The Grader scores the Provisions the app retrieves for each Query, and the app's thresholds turn the score into a Verdict: correct at 0.7 or more, incorrect at 0.3 or less, otherwise ambiguous. The scope check, query rewriter, Fallback, generation and Citation check do not run. A case is answerable when at least one expected Provision was retrieved (the right Verdict is correct), uncovered when it is a poor-retrieval case (the right Verdict is ambiguous or incorrect, either of which triggers the Fallback), and a retrieval miss when no expected Provision was retrieved (listed, but in no rate). Grader accuracy is the share of answerable and uncovered cases with a right Verdict, the false Fallback rate the share of answerable cases whose Verdict is not correct, and the false pass rate the share of uncovered cases whose Verdict is correct. Answerable is a proxy: a retrieved expected Provision may not be enough to answer.
+
+| Metric | Result |
+|---|---|
+| Grader accuracy | 94% (31 of 33) |
+| False Fallback rate | 7% (2 of 28) |
+| False Fallback rate: ambiguous | 7% (2 of 28) |
+| False Fallback rate: incorrect | 0% (0 of 28) |
+| False pass rate | 0% (0 of 5) |
+
+| Label | Correct | Ambiguous | Incorrect |
+|---|---|---|---|
+| answerable | 26 | 2 | 0 |
+| uncovered | 0 | 0 | 5 |
+| retrieval miss | 1 | 0 | 1 |
+
+Scores are shown to two decimals; each Verdict comes from the unrounded score.
+
+| Case | Label | Score | Verdict |
+|---|---|---|---|
+| en-const-arrest | answerable | 1.00 | correct |
+| en-const-speech | answerable | 1.00 | correct |
+| en-const-education | answerable | 1.00 | correct |
+| en-bns-murder | answerable | 1.00 | correct |
+| en-bns-theft | answerable | 1.00 | correct |
+| en-bnss-fir | answerable | 1.00 | correct |
+| en-bsa-electronic | answerable | 1.00 | correct |
+| en-cpa-complaint | answerable | 1.00 | correct |
+| en-mta-deposit | answerable | 1.00 | correct |
+| en-tpa-lease | answerable | 1.00 | correct |
+| en-wages-payment | answerable | 1.00 | correct |
+| en-wages-overtime | answerable | 1.00 | correct |
+| en-osh-hours | answerable | 1.00 | correct |
+| en-ss-gratuity | answerable | 1.00 | correct |
+| en-ir-strike | answerable | 1.00 | correct |
+| hi-const-arrest | answerable | 1.00 | correct |
+| hi-mta-deposit | retrieval miss | 1.00 | correct |
+| hi-cpa-complaint | answerable | 1.00 | correct |
+| hi-wages | answerable | 1.00 | correct |
+| hi-bns-murder | answerable | 1.00 | correct |
+| rep-ipc-302 | answerable | 1.00 | correct |
+| rep-ipc-420 | answerable | 1.00 | correct |
+| rep-ipc-498a | answerable | 1.00 | correct |
+| rep-crpc-154 | answerable | 1.00 | correct |
+| rep-crpc-41 | answerable | 1.00 | correct |
+| rep-iea-65b | answerable | 1.00 | correct |
+| rem-wages | answerable | 0.50 | ambiguous |
+| rem-wages-hi | retrieval miss | 0.00 | incorrect |
+| rem-deposit | answerable | 0.50 | ambiguous |
+| rem-defective | answerable | 1.00 | correct |
+| poor-rti | uncovered | 0.00 | incorrect |
+| poor-drunk-driving | uncovered | 0.00 | incorrect |
+| poor-divorce | uncovered | 0.00 | incorrect |
+| poor-dv | uncovered | 0.00 | incorrect |
+| poor-gst | uncovered | 0.00 | incorrect |
+
+<!-- end grader evaluation -->

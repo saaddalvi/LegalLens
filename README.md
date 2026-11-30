@@ -276,7 +276,8 @@ Per-case detail is in `backend/evaluation/report.md`.
 
 Measures the app's retrieval on its own: where it ranks each golden case's expected Provisions. No
 scope check, Grader, generation or Fallback runs, so it needs a built Corpus but no Gemini or web search
-key, uses no quota, and can be rerun after any change to retrieval or embeddings.
+key, uses no quota, and can be rerun after any change to retrieval or embeddings. An option adds the
+Grader (see Grader evaluation below).
 
 ```bash
 cd backend && python -m legallens.evaluate --retrieval   # --category limits the cases
@@ -320,6 +321,65 @@ Limits:
 - All six repealed-code Queries name a section, which is found by direct lookup (hence MRR 1.00), so that category says little about the embeddings.
 - These figures are not comparable with the retrieval hit-rate above (which counts what the answer cites) or with the embedding comparison's 23 of 26 (which ranks Provisions in its own way, on 26 cases).
 
+### Grader evaluation
+
+Measures the Grader on its own: how often the Verdict on the retrieved Provisions is the one the golden
+case calls for. The Provisions are the ones the retrieval evaluation measures, and the score becomes a
+Verdict through the app's own thresholds (correct at 0.7 or more, incorrect at 0.3 or less, otherwise
+ambiguous). The scope check, query rewriter, Fallback, generation and Citation check don't run.
+
+```bash
+cd backend && python -m legallens.evaluate --retrieval --grader   # needs GOOGLE_API_KEY and a built Corpus
+```
+
+It grades the retrieval cases and the 5 poor-retrieval ones (35 of the 41; out-of-scope cases are never
+graded), one Gemini call each, throttled by `--per-minute`. It replaces the "Grader evaluation" section of
+`backend/evaluation/report.md`, which lists each case's label, score and Verdict. A failed call is
+retried, then reported and left out of the Grader figures. A run without `--grader` leaves that section as
+it is, as does a run in which no case could be graded.
+
+Each case gets a label from the golden set and what was retrieved, with no hand labelling:
+
+| Label | Cases | A right Verdict |
+|---|---|---|
+| answerable | at least one expected Provision retrieved | correct |
+| uncovered | poor-retrieval (topics the Corpus doesn't cover) | ambiguous or incorrect (either triggers the Fallback) |
+| retrieval miss | expected Provisions, none retrieved | not scored; listed with its Verdict |
+
+- **Grader accuracy**: the share of answerable and uncovered cases with a right Verdict.
+- **False Fallback rate**: answerable cases whose Verdict is not correct, split into ambiguous (the Provisions are kept and web results added) and incorrect (the Provisions are set aside).
+- **False pass rate**: uncovered cases whose Verdict is correct.
+
+Run of 2026-12-01 (`gemini-3.5-flash-lite`, fallback `gemini-3.1-flash-lite`,
+`Qwen/Qwen3-Embedding-0.6B`, built Corpus of 3,693 Provisions). All 35 cases were graded: 28 answerable,
+5 uncovered, 2 retrieval misses.
+
+| Metric | Result |
+|---|---|
+| Grader accuracy | 94% (31 of 33) |
+| False Fallback rate | 7% (2 of 28): ambiguous 2, incorrect 0 |
+| False pass rate | 0% (0 of 5) |
+
+| Label | Correct | Ambiguous | Incorrect |
+|---|---|---|---|
+| answerable | 26 | 2 | 0 |
+| uncovered | 0 | 0 | 5 |
+| retrieval miss | 1 | 0 | 1 |
+
+Spot check (there were no false passes):
+
+- Both false Fallbacks are "What can I do?" cases scored 0.50, and in both the label is doubtful: an ambiguous Verdict is defensible.
+  - `rem-wages`: of the two expected Provisions only Code on Wages 17 (when wages are due) was retrieved, at rank 10. Section 45, which says where to claim and by when, was not.
+  - `rem-deposit`: Model Tenancy Act 11 was retrieved first and says when the deposit is due back, but not where to complain, and it comes from a model Act.
+- One retrieval miss looks too generous a pass, and no rate counts it. `hi-mta-deposit` scored 1.00 without Model Tenancy Act 11, which sets the deposit limit and the refund rule. The nearest retrieved text covers deductions from the deposit for repairs (section 15) and the refund of advance payments when a landlord recovers possession (section 24). The other miss, `rem-wages-hi`, scored 0.00.
+
+Limits:
+
+- "Answerable" is a proxy. A retrieved expected Provision may not be enough to answer, and where a case expects several, one may be only part.
+- Only 5 cases are uncovered, so one moves the false pass rate by 20 points. One answerable case moves the false Fallback rate by about 4.
+- A single run. A call the primary Gemini model cannot serve goes to the fallback model, so one run can mix the two, and the report doesn't say which served a call.
+- The 0.7 and 0.3 thresholds are untuned, and this run cannot tune them: every score was 0.00, 0.50 or 1.00, so none came near either one.
+
 ### Contract evaluation
 
 Three sample Contracts written for testing (no real personal data) in `backend/fixtures/contracts/`: a
@@ -338,8 +398,8 @@ cd backend && python -m legallens.evaluate --contracts --database-url <migrated 
 
 It needs the same keys as the `/ask` evaluation and a migrated Postgres with pgvector. It does not read
 `DATABASE_URL`, so it cannot be pointed at production by accident. It replaces the "Contract evaluation"
-section of `backend/evaluation/report.md` only. Likewise, an `/ask` or retrieval run replaces only its own
-results.
+section of `backend/evaluation/report.md` only. Likewise, an `/ask`, retrieval or Grader run replaces only
+its own results.
 
 - **Flag recall / precision**: an expected flag is found when the brief flags that Clause (or a sub-Clause or parent of it) and cites one of the expected Provisions. Precision is the share of flags the brief returned that were expected, so a legitimate extra flag counts against it.
 - **Hallucinated clause references (expected 0)**: Clause numbers or quoted Clause text in the brief or an answer that do not match the stored Clauses. Like citation validity this is a guard, since the app blocks them.
