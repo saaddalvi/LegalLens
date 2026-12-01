@@ -454,7 +454,7 @@ The app reads only the process environment; locally, start it with `uvicorn lega
 | `ANSWER_CACHE_TTL_SECONDS` | `86400` | Cache lifetime |
 | `CHROMA_PATH` | `backend/data/chroma` | Where the Corpus store lives |
 | `REQUIRE_CORPUS` | unset | `1`: fail instead of seeding the 3-Provision sample Corpus when the store is empty |
-| `WARM_START` | unset | `1`: load the Corpus and embedding model at startup, so the first question is fast |
+| `WARM_START` | unset | `1`: load the Corpus and make one embedding request at startup, so the first question is fast and a bad `VOYAGE_API_KEY` shows at once |
 | `GOOGLE_API_KEY` | none | Gemini access, for answering and Contract intake |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | The Gemini model |
 | `GEMINI_FALLBACK_MODEL` | none | A second model tried when a call to the first still fails after its retries |
@@ -468,7 +468,7 @@ The app reads only the process environment; locally, start it with `uvicorn lega
 
 - `GET /health` → `200 {"status": "ok"}`. Only says the process is up; touches nothing else.
 - `GET /ready` → `200 {"status": "ready", "provisions": <int>, "fixture": <bool>}` once the Corpus loads. `fixture: true` means only the 3-Provision sample is loaded, which signals a deployment that lost its built Corpus. **503** `"The service is not ready."` if the dependencies fail to load (for example `REQUIRE_CORPUS=1` with an empty store).
-- `/ready` does not call Gemini, Tavily or the database, so a missing key or a database outage does not show there. Nor does it run a search: a `WARM_START` that failed only at loading the embedding model is logged, but `/ready` can still report ready.
+- `/ready` does not call Gemini, Tavily or the database, so a missing key or a database outage does not show there. Nor does it run a search: a `WARM_START` whose embedding request failed (for example a missing `VOYAGE_API_KEY`) is logged, but `/ready` can still report ready.
 
 ---
 

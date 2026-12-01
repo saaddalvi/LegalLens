@@ -25,8 +25,8 @@ class RecordingEmbedder(FakeEmbedder):
 
 @pytest.fixture(autouse=True)
 def fake_embedder_and_clean_env(monkeypatch):
-    """The default Corpus would download a 1.1 GB model; use the fake embedder instead."""
-    monkeypatch.setattr(main, "LocalEmbedder", FakeEmbedder)
+    """The default Corpus would call the Voyage API; use the fake embedder instead."""
+    monkeypatch.setattr(main, "VoyageEmbedder", FakeEmbedder)
     for name in ("REQUIRE_CORPUS", "WARM_START"):
         monkeypatch.delenv(name, raising=False)
 

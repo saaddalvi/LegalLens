@@ -15,7 +15,7 @@ flowchart LR
     subgraph Build["Build time: python -m legallens.build_corpus"]
         SRC[Source texts<br/>PDFs + JSON dataset] --> PARSE[Parse into<br/>Provisions]
         PARSE --> MAP[Link repealed to<br/>superseding Provisions]
-        MAP --> EMB[Split and embed<br/>with Qwen3 locally]
+        MAP --> EMB[Split and embed<br/>with Voyage]
         EMB --> DB[(Chroma store<br/>the Corpus)]
     end
     subgraph Run["Request time: signed-in user"]
@@ -77,7 +77,7 @@ Where the files live:
 | Golden set | `backend/evaluation/golden_set.json` | 41 test Queries for the `/ask` evaluation |
 | Sample Contracts | `backend/fixtures/contracts/` (a rent agreement, a job offer, an NDA, and `cases.json`) | The Contract evaluation. Written for testing, with no real personal data |
 | Evaluation report | `backend/evaluation/report.md` | The saved results of both evaluations (section 3 and section 5) |
-| Embedding model | `Qwen/Qwen3-Embedding-0.6B`, downloaded from Hugging Face (about 1.1 GB) | Turning Provisions, Clauses and Queries into vectors, locally (ADR 0003, ADR 0005) |
+| Embedding models | None run locally. `voyage-4-large` (Voyage) for the Corpus and `gemini-embedding-2` (Gemini) for Contract Clauses, both asked for 1,024 dimensions | Turning Provisions, Clauses and Queries into vectors over HTTP ([ADR 0007](../adr/0007-voyage-for-the-corpus-and-gemini-for-contract-clauses.md)) |
 
 ### 1.3 User data: where it lives and for how long
 
@@ -106,8 +106,9 @@ Two separate limits apply (`rate_limit.py`):
 | Google Gemini (default `gemini-3.5-flash-lite`, optional `GEMINI_FALLBACK_MODEL`) | `/ask`: the Query, retrieved Provision text, web snippets. Contracts: the uploaded PDF, Contract text, Clauses, Queries and earlier turns (section 7.1) | `GOOGLE_API_KEY` |
 | Tavily (web search) | An LLM-rewritten search query made from the user's Queries, only on the Fallback path | `WEB_SEARCH_API_KEY` (unset means no Fallback sources) |
 | Clerk (sign-in) | The user's sign-in details, directly from the browser. The backend reads the user id from the token, fetches Clerk's signing keys, and receives its webhook | `CLERK_ISSUER`, `CLERK_AUTHORIZED_PARTIES`, `CLERK_WEBHOOK_SECRET` (secret); frontend: `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` (secret) |
+| Voyage AI | Provision pieces when the Corpus is built; every Query that searches the Corpus; for a Contract, up to 40 Clause excerpts of 600 characters each at upload and the standalone Query in each Contract conversation. Voyage's terms allow training on it unless the organisation opts out, which needs a payment method and has not been done | `VOYAGE_API_KEY` (secret) |
 | Postgres with pgvector (Neon) | Everything in section 4.2 | `DATABASE_URL` (secret). Unset means the `/contracts` routes answer 503 and `/ask` still works |
-| Hugging Face | Nothing user-specific from the app's code; the embedding model is downloaded from it | none |
+| Hugging Face | Nothing from the app's code. It only hosts the Space the backend may be deployed to | none |
 
 The deployment scripts target a Hugging Face Docker Space for the backend and Vercel for the frontend (`backend/scripts/deploy_space.py`, `scripts/deploy-wizard.sh`). A host sees whatever passes through it. What each outside service retains is set by its own terms, not by this code.
 
@@ -126,7 +127,7 @@ Run with `cd backend && python -m legallens.build_corpus` (`backend/src/legallen
 5. **Assign Status.** The old codes are `repealed`, as are Constitution Articles whose text says they are omitted or repealed. The new codes and the other Acts are `in_force`, and the Model Tenancy Act is `model`.
 6. **Link old to new.** The NCRB tables are parsed (`ingestion/mapping_tables.py`). Each repealed Provision gets `superseded_by` (for example IPC 302 to BNS 103) and each in-force one gets `supersedes`. A mapping that names a Provision that does not exist is an error.
 7. **Split long Provisions.** A Provision over 800 characters is split at line ends into pieces, because the embedding model reads only about 512 tokens (ADR 0002 amendment).
-8. **Embed.** Each piece is embedded locally by Qwen3-Embedding-0.6B. Provisions are embedded as-is. Queries later get the model's built-in `query` instruction prefix.
+8. **Embed.** Each piece is embedded by Voyage (`voyage-4-large`, input type `document`), in requests of at most 12,000 characters. Queries later use input type `query`.
 9. **Store.** Pieces go into a Chroma collection (`provisions`, cosine distance). The first piece of each Provision carries the whole verbatim text, so a Provision can be fetched whole by `(Act, number)`. The build writes to a `.building` directory.
 10. **Report and gate.** `ingestion/report.py` checks each Act's Provision count (an exact number, or a range of 480 to 520 for the Constitution), missing Acts, duplicates and empty text. Any warning stops the build and the existing store is left untouched. Only a clean build replaces the live store at `CHROMA_PATH` (default `backend/data/chroma`).
 
@@ -262,7 +263,7 @@ Events sent to the browser: `stage`, then one of `answer` (`id`, `title`, `claus
 
 Foreign keys cascade. Deleting a conversation removes its messages; deleting a Contract removes its Clauses, conversations and messages; Clerk's `user.deleted` webhook removes the user and all of it. Reads and writes of Contract data are limited to the signed-in user's own Contracts, and someone else's id gets a 404. Schema, migrations and isolation: [AUTH_AND_DATABASE.md](AUTH_AND_DATABASE.md).
 
-Corpus vectors stay in Chroma and Clause vectors in Postgres (ADR 0005). Both use the same embedding model, so changing it means rebuilding the Corpus and re-embedding every stored Clause.
+Corpus vectors stay in Chroma and Clause vectors in Postgres (ADR 0005). They use different embedding models (Voyage and Gemini, [ADR 0007](../adr/0007-voyage-for-the-corpus-and-gemini-for-contract-clauses.md)), so changing either means re-embedding what it embedded: `build_corpus` for the Corpus, `reembed_contracts` for every stored Clause.
 
 ---
 

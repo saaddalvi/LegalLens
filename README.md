@@ -15,7 +15,7 @@ flowchart LR
     API --> RL[Rate limit and<br/>answer cache]
     RL --> S{Scope check<br/>Gemini}
     S -->|out of scope| R[Refusal]
-    S -->|in scope| RET[Retrieve top 10<br/>Chroma + Qwen3 embeddings]
+    S -->|in scope| RET[Retrieve top 10<br/>Chroma + Voyage embeddings]
     RET --> G{Grader<br/>Gemini}
     G -->|correct| GEN[Generate<br/>Gemini]
     G -->|ambiguous / incorrect| W[Web Fallback<br/>Tavily]
@@ -30,8 +30,7 @@ then blocks the answer. Answers reach the browser only after that check. See `do
 
 ## Backend setup
 
-Requires **Python 3.14** (recorded in `backend/pyproject.toml`). All dependencies, including torch,
-chromadb and sentence-transformers, install from prebuilt wheels on 3.14.
+Requires **Python 3.14** (recorded in `backend/pyproject.toml`). All dependencies install from prebuilt wheels on 3.14.
 
 ```bash
 cd backend
@@ -41,9 +40,10 @@ pip install -e ".[dev]"
 pytest
 ```
 
-The first embedding run downloads `Qwen/Qwen3-Embedding-0.6B` (about 1.1 GB) from Hugging Face.
-A Corpus built with another embedding model must be rebuilt (`python -m legallens.build_corpus`); vectors from different models do not mix.
-The torch wheel alone is ~140 MB, so the first install can be slow on a slow connection.
+No embedding model is downloaded or run locally (ADR 0007): the Corpus is embedded by Voyage and Contract Clauses by Gemini,
+both over HTTP. A Corpus built with another embedding model must be rebuilt (`python -m legallens.build_corpus`, which needs
+`VOYAGE_API_KEY`), and stored Contracts re-embedded (`python -m legallens.reembed_contracts`); vectors from different models
+do not mix.
 
 ## Build the Corpus
 
@@ -66,7 +66,7 @@ cd backend && python scripts/verify_constitution.py path/to/official.pdf
 ## Run locally
 
 Secrets come from environment variables only. Copy `backend/.env.example` to `backend/.env`
-and set `GOOGLE_API_KEY` and `WEB_SEARCH_API_KEY` (a Tavily key for the web Fallback). The other settings are optional; the table below lists them.
+and set `GOOGLE_API_KEY`, `VOYAGE_API_KEY` (embeds the Corpus) and `WEB_SEARCH_API_KEY` (a Tavily key for the web Fallback). The other settings are optional; the table below lists them.
 
 ```bash
 # backend (http://localhost:8000); uses the built Corpus; seeds a small fixture Corpus on first question if none is built
@@ -82,7 +82,7 @@ These are environment variables for the backend (`backend/.env.example` has them
 
 | Variable | Default | What it does |
 |---|---|---|
-| `GOOGLE_API_KEY`, `WEB_SEARCH_API_KEY` | none | Gemini, and Tavily for the web Fallback. Secrets. |
+| `GOOGLE_API_KEY`, `VOYAGE_API_KEY`, `WEB_SEARCH_API_KEY` | none | Gemini (generation and Contract Clause embeddings), Voyage (Corpus embeddings and every search of it), and Tavily for the web Fallback. Secrets. Without a payment method Voyage allows 3 requests a minute, and `VOYAGE_BATCH_CHARS` (default 12,000) can be raised once it has one. |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | The Gemini model. Free-tier quotas are per model. |
 | `GEMINI_FALLBACK_MODEL` | none | A second model tried once when the first still fails after 3 retries (503, spent quota). |
 | `CORS_ORIGINS` | `http://localhost:3000` | Comma-separated frontend addresses allowed to call the backend. |
@@ -94,7 +94,7 @@ These are environment variables for the backend (`backend/.env.example` has them
 | `DATABASE_URL` | none | Postgres (Neon) for users and, later, Contracts. A secret. Optional: `/ask` works without it. Run `python -m legallens.migrate` against it first. |
 | `CLERK_WEBHOOK_SECRET` | none | Clerk's Svix signing secret (`whsec_...`) for `POST /webhooks/clerk`. A `user.deleted` event deletes that user's row and, by cascade, their data. A secret. |
 | `REQUIRE_CORPUS` | off | Set to `1` to fail, instead of seeding the 3-Provision sample Corpus, when the store is empty. |
-| `WARM_START` | off | Set to `1` to load the Corpus and embedding model at startup instead of on the first question. |
+| `WARM_START` | off | Set to `1` to load the Corpus and make one embedding request at startup instead of on the first question. |
 
 Sign-in uses [Clerk](https://clerk.com). `/ask` and `/ask/stream` need a Clerk session token as a bearer token (the frontend sends it); `/health`, `/ready` and the `/law` data endpoints (`/acts`, `/provision`) need none. In the frontend (`frontend/.env.local`):
 
@@ -179,10 +179,10 @@ What it does, if you would rather do it by hand:
    `backend/Dockerfile`, the code and the built Corpus in `STAGE_DIR` and uploads them to the Space. Without
    `--push` it only assembles the files. It refuses to ship an empty Corpus or the sample.
    The image installs the versions pinned in `backend/constraints.txt`, because a Chroma store is only
-   guaranteed to load under the version that wrote it. It downloads the embedding model while building.
+   guaranteed to load under the version that wrote it. The image contains no embedding model.
 3. **Run the migrations before starting the Space** (`DATABASE_URL=... python -m legallens.migrate`, from
    your machine or any shell with the backend installed), and again after any release that adds one.
-   Then set the Space's secrets and variables: `GOOGLE_API_KEY`, `WEB_SEARCH_API_KEY`, `DATABASE_URL`
+   Then set the Space's secrets and variables: `GOOGLE_API_KEY`, `VOYAGE_API_KEY`, `WEB_SEARCH_API_KEY`, `DATABASE_URL`
    (the Neon connection string) and `CLERK_WEBHOOK_SECRET` (secrets), `CLERK_ISSUER` and
    `CLERK_AUTHORIZED_PARTIES`, and `CORS_ORIGINS` set to the Vercel address (variables). In Clerk, add a
    webhook endpoint `https://<space>/webhooks/clerk` subscribed to `user.deleted`.

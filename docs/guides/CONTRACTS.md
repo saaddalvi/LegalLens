@@ -118,7 +118,7 @@ Upload Stage labels are English only (`STAGE_LABELS`, `BRIEF_STAGE_LABELS`).
 | `reading` | PDF only: `read_document` sends the whole file to Gemini, which transcribes it (scans included), keeping Clause numbering. DOCX and text are already text | PDF: 1 |
 | `contract_check` | `check_contract` on the first 6,000 characters returns `is_contract`, `is_english`, `title` | 1 |
 | `splitting` | `split_clauses` (section 3) | none |
-| `indexing` | Every Clause piece is embedded locally with `Qwen/Qwen3-Embedding-0.6B` (1,024 dimensions) | none |
+| `indexing` | Every Clause piece is embedded by `GeminiEmbedder` (`gemini-embedding-2`, 1,024 dimensions). On the free tier that is 100 texts a minute, so a long Contract waits for the limit to reset | none |
 | `brief` | Corpus search for candidate Provisions, then `write_brief` (section 4) | 1 |
 | `citation_check` | `check_brief` | none |
 | `citation_recheck` | Only if something made up was found: `write_brief` again, then `check_brief` | 1 |
@@ -239,7 +239,7 @@ It returns a `BriefDraft`: `parties`, `purpose`, `key_terms` (label, value, Clau
 
 There is no rules engine and no separate comparison step. Flagging is two parts:
 
-**1. Candidate Provisions (code, `candidate_provisions`).** Clauses are walked in Contract order, skipping Clause `0`. For each, the first 600 characters are searched in the Corpus and the top 2 Provisions are kept. The walk stops after 40 Clauses **or once 20 distinct Provisions have been collected**. The Corpus is local, so no Contract text leaves the service for this search.
+**1. Candidate Provisions (code, `candidate_provisions`).** Clauses are walked in Contract order, skipping Clause `0`. For each, the first 600 characters are searched in the Corpus and the top 2 Provisions are kept. The walk stops after 40 Clauses **or once 20 distinct Provisions have been collected**. The 40 excerpts are embedded in **one call, sent as two Voyage requests** of at most 12,000 characters (about a minute on the free tier, which allows 3 requests a minute), so this search sends Voyage up to 24,000 characters of Contract text (the Corpus itself stays in Chroma).
 
 **2. Judgement (the model, in the same `write_brief` call).** The prompt asks it to flag a Clause only when a listed Provision genuinely bears on it, to cite that Provision, and to say neutrally how the Clause differs. No flags is a valid answer.
 
@@ -479,7 +479,9 @@ Deleting a Contract cascades to its Clauses, vectors, conversations and messages
 | Party | Sees |
 |---|---|
 | Gemini (Google) | the PDF, the first 6,000 characters, the whole text for the brief, retrieved Clauses, conversation history; the standalone Query in rewrite and grading calls |
-| Local embedding model, Chroma search | Clause text, inside the service |
+| Gemini embeddings | every Clause piece, to index it, and each Query about the Contract |
+| Voyage (Corpus embeddings) | up to 40 Clause excerpts of 600 characters at upload, and the standalone Query in each conversation, to search the Corpus |
+| Chroma search | nothing leaves the service in this step |
 | Postgres (Neon) | everything stored above |
 | Tavily (web Fallback) | intended: nothing from the Contract (see the gaps in 5.6) |
 | Server logs | the request line holds only metadata (Stage timings, scores, Verdict, Trust label, Query length and language), and Contract failures are logged by exception type. One exception for Query text is in 5.6 |
@@ -531,7 +533,7 @@ A Contract is text written by someone else. The prompts call it untrusted data. 
 
 | Decision | Why | Cost |
 |---|---|---|
-| Clauses in pgvector, Corpus stays in Chroma (ADR 0005) | Durable storage, per-user filtering, one cascading delete; `/ask` keeps working with no database | Two retrieval paths; changing the embedding model means re-embedding every stored Contract too |
+| Clauses in pgvector, Corpus stays in Chroma (ADR 0005) | Durable storage, per-user filtering, one cascading delete; `/ask` keeps working with no database | Two retrieval paths and two embedding models (ADR 0007); changing the Clause model means running `reembed_contracts` |
 | Split Clauses in code | Numbers match the paper, testable, free | Regular expressions miss layouts (3.5) |
 | Keep only the extracted text | Less private data held | The file cannot be re-read or checked later |
 | Brief from the whole text, Queries from retrieved Clauses | A brief must cover everything; a Query needs a small prompt | A relevant Clause outside the top 5 is invisible to the answer |

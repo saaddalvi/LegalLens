@@ -1,4 +1,5 @@
 import re
+from collections.abc import Iterator
 from pathlib import Path
 
 import chromadb
@@ -55,7 +56,7 @@ class Corpus:
 
     @property
     def embedder(self) -> Embedder:
-        """The embedding model, shared with Contract Clauses (ADR 0005: one model for both)."""
+        """The Corpus's embedding model. Contract Clauses use a different one (ADR 0007)."""
         return self._embedder
 
     def count(self) -> int:
@@ -127,14 +128,22 @@ class Corpus:
 
     def search(self, query: str, k: int = 5) -> list[Provision]:
         """The k Provisions whose best piece is closest to the Query, closest first."""
-        total = self._col.count()
-        if total == 0:
-            return []
-        res = self._col.query(
-            query_embeddings=self._embedder.embed([query], is_query=True),
-            n_results=min(k * _SEARCH_PIECES, total),
-        )
-        keys = list(
-            dict.fromkeys((m["act"], m["number"]) for m in res["metadatas"][0])
-        )[:k]
-        return [p for key in keys if (p := self.get(*key))]
+        return next(self.search_each([query], k))
+
+    def search_each(self, queries: list[str], k: int = 5) -> Iterator[list[Provision]]:
+        """`search` for each Query, in order. The Queries are embedded in one call (the
+        embedding service is remote and rate limited); each search runs only when its result
+        is asked for, so a caller that stops early skips the rest."""
+        if self._col.count() == 0:
+            yield from ([] for _ in queries)
+            return
+        vectors = self._embedder.embed(queries, is_query=True)
+        for vector in vectors:
+            res = self._col.query(
+                query_embeddings=[vector],
+                n_results=min(k * _SEARCH_PIECES, self._col.count()),
+            )
+            keys = list(
+                dict.fromkeys((m["act"], m["number"]) for m in res["metadatas"][0])
+            )[:k]
+            yield [p for key in keys if (p := self.get(*key))]

@@ -1,6 +1,6 @@
 """Retrieval smoke check against the built Corpus: is an expected Provision in the top 10?
 
-Uses the real embedding model and the store at CHROMA_PATH (default backend/data/chroma), so it
+Uses the Voyage API (VOYAGE_API_KEY must be set) and the store at CHROMA_PATH (default backend/data/chroma), so it
 is a script rather than part of the test suite. Exits non-zero if a check fails.
 
     python scripts/smoke_retrieval.py

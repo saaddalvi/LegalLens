@@ -7,7 +7,7 @@ The built Corpus (`data/chroma`) and the source PDFs are gitignored, so a Space 
 from this repository alone. This puts the Dockerfile, the code and the built Corpus side by
 side in STAGE_DIR, which is the layout the Dockerfile expects. The repository never holds the Corpus.
 
-Secrets are not handled here: set GOOGLE_API_KEY, WEB_SEARCH_API_KEY and CORS_ORIGINS in the
+Secrets are not handled here: set GOOGLE_API_KEY, VOYAGE_API_KEY, WEB_SEARCH_API_KEY and CORS_ORIGINS in the
 Space's settings. `--push` reads the Hub token from HF_TOKEN or a prior `hf auth login`.
 """
 
@@ -37,14 +37,14 @@ IGNORE = shutil.ignore_patterns("__pycache__", "*.egg-info", "*.pyc")
 def check_corpus(store: Path) -> int:
     """Count the built Corpus's Provisions; refuse one that is missing or only the sample."""
     from legallens.corpus import Corpus
-    from legallens.embeddings import LocalEmbedder
+    from legallens.embeddings import VoyageEmbedder
     from legallens.main import is_fixture_corpus
 
     if not (store / "chroma.sqlite3").exists():
         sys.exit(
             f"No built Corpus at {store}. Run `python -m legallens.build_corpus` first."
         )
-    corpus = Corpus(store, LocalEmbedder())  # counting does not load the model
+    corpus = Corpus(store, VoyageEmbedder())  # counting makes no API call
     count = corpus.count()
     if count == 0 or is_fixture_corpus(corpus):
         sys.exit(

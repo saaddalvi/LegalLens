@@ -44,7 +44,7 @@ from .models import (
     ConversationTurn,
 )
 
-EMBEDDING_DIMENSIONS = 1024  # Qwen3-Embedding-0.6B (ADR 0003)
+EMBEDDING_DIMENSIONS = 1024  # gemini-embedding-2 asked for 1024 dimensions (ADR 0007)
 TITLE_CHARS = 60  # the longest title of a Contract conversation, the ellipsis included
 
 
