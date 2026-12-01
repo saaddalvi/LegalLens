@@ -57,7 +57,7 @@ flowchart TD
     H3 --> OUT
 ```
 
-A Query makes **at most 5 Gemini calls** in this loop: scope check, grading (CRAG mode), query rewrite (only on the Fallback path), and generation (once, or twice if a Citation fails the check). A cache hit makes **none** and a refusal makes **one**. Retries and the optional second model (section 3) can add requests behind any one of these calls. Embedding the Query is local and costs no API call.
+A Query makes **at most 5 Gemini calls** in this loop: scope check, grading (CRAG mode), query rewrite (only on the Fallback path), and generation (once, or twice if a Citation fails the check). A cache hit makes **none** and a refusal makes **one**. Retries and the optional second model (section 3) can add requests behind any one of these calls. Embedding the Query is one Voyage request, not a Gemini call.
 
 ---
 
@@ -175,7 +175,7 @@ If the category is anything but `in_scope`, the pipeline **stops here**. It retu
 
 **(b) Semantic search.** `Corpus.search(query, 10)`:
 
-1. The Query is embedded locally with **Qwen3-Embedding-0.6B** (`embeddings.py`), with the model's built-in `query` instruction prefix, producing a normalised vector. Because the model is multilingual, a Hindi Query can land near the English Provision text without translation.
+1. The Query is embedded by **Voyage** (`voyage-4-large`, `VoyageEmbedder` in `embeddings.py`, [ADR 0007](../adr/0007-voyage-for-the-corpus-and-gemini-for-contract-clauses.md)) with input type `query`, producing a unit-length 1,024-dimension vector. Because the model is multilingual, a Hindi Query can land near the English Provision text without translation.
 2. Chroma is asked for the nearest `k × 5 = 50` stored **pieces** by cosine distance. (Long Provisions are stored as several pieces of about 800 characters, because the model reads about 512 tokens. See ADR 0002.)
 3. Pieces are collapsed to their Provision, keeping the order of each Provision's *best* piece, and the first 10 distinct Provisions are kept.
 4. Each is re-fetched whole from piece 0, which stores the full verbatim text. So **the pipeline only ever sees whole Provisions, never pieces.**
@@ -440,7 +440,7 @@ The settings that shape this pipeline. [API_ROUTES.md](API_ROUTES.md) covers the
 | `DATABASE_URL` | Postgres for users and Contracts; `/ask` works without it | unset |
 | `CHROMA_PATH` | Location of the built Corpus | `backend/data/chroma` |
 | `REQUIRE_CORPUS` | `1` refuses to use an empty Corpus | unset |
-| `WARM_START` | `1` loads the Corpus and embedding model at startup | unset |
+| `WARM_START` | `1` loads the Corpus and makes one embedding request at startup | unset |
 | `CORS_ORIGINS` | Allowed browser origins | `http://localhost:3000` |
 
 Constants in code: `TOP_K = 10`, `CORRECT_THRESHOLD = 0.7`, `INCORRECT_THRESHOLD = 0.3` (`pipeline.py`); `PIECE_CHARS = 800` (`corpus.py`); `PREFERRED_DOMAINS`, `MAX_SNIPPET_CHARS = 1000` (`fallback.py`); `KEEPALIVE_SECONDS = 10` (`main.py`).

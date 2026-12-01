@@ -117,17 +117,19 @@ def check_brief(draft: BriefDraft, clauses: dict[str, str], corpus: Corpus) -> C
 
 def candidate_provisions(clauses: dict[str, str], corpus: Corpus) -> list[Provision]:
     """Provisions from the Corpus that might bear on the Contract's Clauses, closest first
-    for each Clause. The Corpus is local, so no Contract text leaves the service."""
+    for each Clause. The Clause excerpts are embedded by the Corpus's embedding service
+    (Voyage, ADR 0007), so this is where Contract text leaves for it. They are embedded in one call."""
     found: dict[tuple[str, str], Provision] = {}
-    searched = 0
-    for number, text in clauses.items():
-        if number == "0":  # the parties and recitals
-            continue
-        if searched == MAX_CLAUSES_SEARCHED or len(found) >= MAX_PROVISIONS:
-            break
-        searched += 1
-        for p in corpus.search(text[:SEARCH_CHARS], PROVISIONS_PER_CLAUSE):
+    excerpts = [
+        text[:SEARCH_CHARS]
+        for number, text in clauses.items()
+        if number != "0"  # the parties and recitals
+    ][:MAX_CLAUSES_SEARCHED]
+    for hits in corpus.search_each(excerpts, PROVISIONS_PER_CLAUSE):
+        for p in hits:
             found.setdefault((p.act, p.number), p)
+        if len(found) >= MAX_PROVISIONS:
+            break
     return list(found.values())[:MAX_PROVISIONS]
 
 

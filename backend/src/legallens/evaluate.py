@@ -28,7 +28,7 @@ from .contract_evaluation import (
     render_contracts_report,
     run_contract_evaluation,
 )
-from .embeddings import MODEL_NAME
+from .embeddings import VOYAGE_MODEL
 from .evaluation import (
     GeminiJudge,
     GoldenCase,
@@ -115,7 +115,7 @@ def run_retrieval(args, corpus) -> int:
         llm = GeminiLLM()
         grader = ThrottledLLM(llm, RateLimiter(args.per_minute))
     result = run_retrieval_evaluation(_golden_cases(args), corpus=corpus, grader=grader)
-    run = {"run_date": date.today(), "embedding_model": MODEL_NAME}
+    run = {"run_date": date.today(), "embedding_model": VOYAGE_MODEL}
     sections, status = [], 0
     if result.outcomes:
         sections.append(render_retrieval_report(result, **run))

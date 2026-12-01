@@ -31,7 +31,7 @@ Be precise about the last sentence. The check proves that a cited Provision or C
 | **Corrective RAG** instead of plain RAG | Plain RAG answers from bad retrieval anyway. CRAG grades retrieval and corrects it. | [ADR 0001](../../docs/adr/0001-corrective-rag-with-general-web-fallback.md) |
 | **One Chunk per Provision** (not fixed-size token windows) | A Citation maps exactly to one retrievable unit, so the Hallucinated-citation check can be *exact*. | [ADR 0002](../../docs/adr/0002-one-chunk-per-provision.md) |
 | Long Provisions split into ~800-character pieces for embedding; search scores a Provision by its best piece | The embedding model reads ~512 tokens; long sections were matched only on their opening. | ADR 0002 amendment |
-| **Gemini for all LLM work**, **local multilingual embeddings** (Qwen3-Embedding-0.6B) | One provider and a free tier; Hindi Queries match English statute text without a paid embedding API. | [ADR 0003](../../docs/adr/0003-gemini-only-with-local-multilingual-embeddings.md) |
+| **Gemini for all LLM work**, **Voyage embeddings for the Corpus, Gemini embeddings for Contract Clauses** | A local embedding model was too big for 512 MB hosts. Voyage scored best on the retrieval cases (95% Recall@10 against 84% for the local model); Gemini already sees Contract text, so it adds no new party for Clauses. | [ADR 0007](../../docs/adr/0007-voyage-for-the-corpus-and-gemini-for-contract-clauses.md), earlier [ADR 0003](../../docs/adr/0003-gemini-only-with-local-multilingual-embeddings.md) |
 | **LLM-scored Verdict** with thresholds (≥0.7 correct, ≤0.3 incorrect, between = ambiguous) | Simple and tunable; the score is logged for later tuning. | [ADR 0004](../../docs/adr/0004-llm-scored-verdict-and-tavily-fallback.md) |
 | **Tavily web Fallback, official domains first** (gov.in, nic.in, prsindia.org, indiankanoon.org), open web only if those return nothing | Keeps broad recall but prefers government sources. | ADR 0004 amendment |
 | **Citation check blocks Hallucinated citations** | Every structured Citation is looked up in the Corpus; one regeneration, then the answer is blocked. | `citation_check.py` |
@@ -63,14 +63,14 @@ Browser ──► Next.js frontend (Clerk sign-in) ──bearer token──► F
   answer + Trust label          Contract brief           answer + Trust label
 
 Data:   Chroma (Corpus, local disk)       Postgres + pgvector on Neon (users, Contracts,
-Models: Gemini (LLM), Qwen3 (local)       Clauses, conversations, daily usage)
+Models: Gemini (LLM), Voyage, Gemini embed  Clauses, conversations, daily usage)
 Web:    Tavily
 ```
 
 All three POSTs stream **Stages** to the browser as server-sent events.
 
 **Stack** (from `pyproject.toml`, `constraints.txt` and `package.json`)
-- **Backend:** Python 3.14, FastAPI, ChromaDB, sentence-transformers (Qwen3-Embedding-0.6B), LangChain with Gemini (default `gemini-3.5-flash-lite`), Tavily, pydantic, pytest.
+- **Backend:** Python 3.14, FastAPI, ChromaDB, Voyage and Gemini embeddings over HTTP, LangChain with Gemini (default `gemini-3.5-flash-lite`), Tavily, pydantic, pytest.
 - **Accounts and data:** Clerk, PyJWT, Svix (webhook signatures), Postgres with pgvector on Neon, SQLAlchemy 2 (async), psycopg 3, Alembic, pypdf.
 - **Frontend:** Next.js 16, React 19, TypeScript, Tailwind 4, `@clerk/nextjs`, Vitest.
 - **Deploy (planned, not live):** frontend on Vercel, backend as a Hugging Face Docker Space, database on Neon.
@@ -369,7 +369,7 @@ It can try, for example text from the other party telling the model to flag noth
 The file is discarded; only extracted text, brief and conversations are stored, until the user deletes them. The design keeps Contract text out of web searches and logs (the starter-question heading above is a gap on the web side). But be candid: it **is** sent to Google's Gemini, and on the free tier Google may use it and human reviewers may read it. The upload screen says so. The text is stored unencrypted at the application level. `/ask` Queries are not saved to the database, though they go to Gemini (and a rewrite may go to Tavily).
 
 **Q: Is it deployed?**
-Not yet. The deployment scripts and Docker image exist and were checked locally; the free host I planned on now needs a paid plan, and a 512 MB tier was too small for the embedding model.
+Not yet. The deployment scripts and Docker image exist and were checked locally; the free host I planned on now needs a paid plan, and a 512 MB tier was too small for the local embedding model. The embeddings have since moved to APIs (ADR 0007), and the new image started and searched under a 512 MB limit (peak 422 MiB); a Contract upload was not tried there.
 
 ## 11. Limitations (be candid)
 

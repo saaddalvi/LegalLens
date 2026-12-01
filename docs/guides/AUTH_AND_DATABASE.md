@@ -256,7 +256,7 @@ One row per **piece** of a Clause: a long Clause is several rows with the same `
 | `contract_id` | References `contracts.id`. Indexed |
 | `number`, `heading`, `text` | The Contract's own numbering; `0` is the text before the first numbered Clause |
 | `piece` | 0 for the first or only piece |
-| `embedding` `vector(1024)` | Qwen3-Embedding-0.6B (`EMBEDDING_DIMENSIONS`) |
+| `embedding` `vector(1024)` | `gemini-embedding-2` at 1,024 dimensions (`EMBEDDING_DIMENSIONS`; ADR 0007) |
 
 There is no owner column: ownership comes through the Contract. There is no vector index either. A search first narrows to one Contract's rows and then orders them by cosine distance, which is cheap for a document of about 30 pages.
 

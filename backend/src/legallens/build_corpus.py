@@ -5,6 +5,9 @@ reads the pinned criminal-law PDFs from `<raw-dir>/criminal/` (all six Acts and 
 old-to-new mappings) and the Contract Act, consumer, tenancy and labour PDFs from
 `<raw-dir>/everyday/`, reports Chunk counts per Act, and writes a fresh vector store. Exits
 non-zero if any count or Chunk looks wrong, so a bad parse is not silently shipped.
+
+The Chunks are embedded with Voyage, so VOYAGE_API_KEY must be set. Without a payment method
+on the Voyage account (10,000 tokens a minute) the build takes about 80 minutes.
 """
 
 import argparse
@@ -14,7 +17,7 @@ import sys
 from pathlib import Path
 
 from .corpus import Corpus
-from .embeddings import LocalEmbedder
+from .embeddings import VoyageEmbedder
 from .ingestion import (
     Report,
     apply_mappings,
@@ -73,6 +76,12 @@ def main() -> int:
     )
     args = ap.parse_args()
 
+    if not os.environ.get("VOYAGE_API_KEY", "").strip():
+        print(
+            "Set VOYAGE_API_KEY: the Corpus is embedded with Voyage.", file=sys.stderr
+        )
+        return 2
+
     out = args.out.resolve()
     if out.exists() and not (out / "chroma.sqlite3").exists():
         print(f"Refusing to replace {out}: it is not a Chroma store", file=sys.stderr)
@@ -89,7 +98,7 @@ def main() -> int:
     # build never destroys a good store.
     staging = out.with_name(out.name + ".building")
     shutil.rmtree(staging, ignore_errors=True)
-    corpus = Corpus(staging, LocalEmbedder())
+    corpus = Corpus(staging, VoyageEmbedder())
     report = build(
         corpus,
         records,

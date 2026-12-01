@@ -33,7 +33,7 @@ from .contract_answering import ContractAnswerer
 from .contract_intake import MAX_UPLOAD_BYTES, ContractIntake, Refused, Source
 from .corpus import Corpus
 from .db import Database
-from .embeddings import Embedder, LocalEmbedder
+from .embeddings import Embedder, GeminiEmbedder, VoyageEmbedder
 from .fallback import WebFallback, default_fallback
 from .llm import LLM, GeminiLLM
 from .models import (
@@ -71,7 +71,7 @@ def default_corpus() -> Corpus:
     its built Corpus must not quietly answer from a handful of sample Provisions.
     """
     path = os.environ.get("CHROMA_PATH", str(BACKEND_DIR / "data" / "chroma"))
-    corpus = Corpus(path, LocalEmbedder())
+    corpus = Corpus(path, VoyageEmbedder())
     if corpus.count() == 0:
         if os.environ.get("REQUIRE_CORPUS") == "1":
             raise RuntimeError(
@@ -166,7 +166,8 @@ def create_app(
     cache remembers answers to repeated Queries; None means every Query is answered afresh.
     database holds users (and later Contracts); None means no database, and /ask needs none.
     webhook_secret is Clerk's Svix signing secret for /webhooks/clerk; None disables that route.
-    embedder embeds Contract Clauses; None uses the Corpus's embedding model (ADR 0005).
+    embedder embeds Contract Clauses; None uses Gemini (ADR 0007). The Corpus has its own
+    embedding model, because Clause vectors are only compared with Clause vectors.
     daily_caps limits new Contracts and Contract-conversation Queries per user per UTC day;
     None means no cap.
     The /contracts routes need a database and answer 503 without one.
@@ -174,13 +175,14 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
-        # WARM_START=1 loads the Corpus and the embedding model now, so the first
-        # question does not pay for it. A failure is logged and shows in /ready.
+        # WARM_START=1 loads the Corpus and makes one embedding request now, so the first
+        # question does not pay for it and a bad Voyage key shows at once. A failure is
+        # logged and shows in /ready.
         if os.environ.get("WARM_START") == "1":
 
             def warm() -> None:
                 c, _, _ = deps()
-                c.search("warm-up", 1)  # the first search loads the embedding model
+                c.search("warm-up", 1)  # the first search calls the embedding service
 
             try:
                 await asyncio.to_thread(warm)
@@ -201,6 +203,8 @@ def create_app(
         # Without this a page on another origin cannot read when a 429 resets.
         expose_headers=["Retry-After", "X-Limit-Scope"],
     )
+
+    clause_embedder = embedder or GeminiEmbedder()
 
     @lru_cache(maxsize=1)
     def deps() -> tuple[Corpus, LLM, WebFallback]:
@@ -445,9 +449,7 @@ def create_app(
     def intake() -> ContractIntake:
         db = contracts_db()
         c, l, _ = deps()
-        return ContractIntake(
-            llm=l, embedder=embedder or c.embedder, database=db, corpus=c
-        )
+        return ContractIntake(llm=l, embedder=clause_embedder, database=db, corpus=c)
 
     @app.post("/contracts/stream")
     async def upload_contract(
@@ -555,7 +557,7 @@ def create_app(
         db = contracts_db()
         c, l, f = deps()
         return ContractAnswerer(
-            corpus=c, llm=l, fallback=f, store=db, embedder=embedder or c.embedder
+            corpus=c, llm=l, fallback=f, store=db, embedder=clause_embedder
         )
 
     background: set[asyncio.Task] = set()  # keeps running answers from being collected

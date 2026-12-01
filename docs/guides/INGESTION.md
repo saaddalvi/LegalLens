@@ -55,7 +55,7 @@ A Contract a user uploads is ingested at request time by `ContractIntake.process
 | Long units | `corpus.split_text`: cut at line ends only | `clauses._pieces`: cut at a line end, else a sentence end, else a space, else mid-word |
 | Store | Chroma, rebuilt from scratch | Postgres with pgvector, one `clauses` row per piece |
 
-What is shared in code is the **embedder**: Clause pieces are embedded by the same `LocalEmbedder` object the Corpus holds (`Corpus.embedder`, with `is_query=False`). The two splitters are separate functions, each with its own `PIECE_CHARS = 800` constant. The Contract path also *reads* the Corpus (to find Provisions for the Contract brief and for answers, and to check Citations) but never writes Contract text to Chroma.
+What is shared in code is the **embedder**: Clause pieces are embedded by a different embedder from the Corpus's: `GeminiEmbedder` for Clauses, `VoyageEmbedder` for the Corpus (ADR 0007). The two splitters are separate functions, each with its own `PIECE_CHARS = 800` constant. The Contract path also *reads* the Corpus (to find Provisions for the Contract brief and for answers, and to check Citations) but never writes Contract text to Chroma.
 
 ---
 
@@ -298,7 +298,7 @@ The three `verify_*` scripts re-parse the pinned sources with the same code as t
 | `verify_constitution.py OFFICIAL.pdf` | Every word of each Article appears **in order** in the official PDF, and no official Article is missing. Catches stale or wrong text; **cannot** detect text that is merely truncated. Headings it cannot locate are listed for manual check. |
 | `verify_criminal_codes.py` | Counts and gap-free numbering; section numbers against an independent index (NCRB's own index for BNS/BNSS/BSA; CrPC and IEA tables of contents); for BNS/BNSS/BSA, every word of each Chunk in order in the NCRB's separately extracted reprint (accepted differences are listed in `criminal_codes.json`); mapping coverage in both directions (every section is a mapping target/source, `New Section`, `Deleted`, or listed as absent from the table); IPC compared word for word with two older copies, **failing if the list of unverified sections changes**. |
 | `verify_everyday_acts.py` | CPA, Model Tenancy Act and the four Labour Codes: section and chapter totals against the published ones, gap-free numbering. Code on Social Security: section numbers against the "Arrangement of Sections" of the India Code copy as on 21 Nov 2025. Transfer of Property Act: exactly 105-117 + 114A in Chapter V. Indian Contract Act: exactly the live sections (1-75 with 19A, 124-238 with 178A), the expected chapters, the same numbers in the same order as the print's own contents list, the operative words of ss.27 and 74, and no stray markers (of the contents-list titles, only those of 27 and 74 are checked). All Acts: no leftover Gazette furniture or footnotes (amendment marks are checked for the Transfer of Property Act and Contract Act). Run it from `backend/` (its default `--raw-dir` is relative). |
-| `smoke_retrieval.py` | With the real embedding model and the store at `CHROMA_PATH`: Contract Act s.27 and s.74 are each in the top 10 for one plain-language Query. On an empty store it seeds the sample fixture (see [section 8](#8-after-the-build)) and fails. |
+| `smoke_retrieval.py` | With the Voyage API (`VOYAGE_API_KEY`) and the store at `CHROMA_PATH`: Contract Act s.27 and s.74 are each in the top 10 for one plain-language Query. On an empty store it seeds the sample fixture (see [section 8](#8-after-the-build)) and fails. |
 
 ### 5.3 What is NOT verified
 
@@ -337,11 +337,13 @@ Piece 0 is therefore the canonical record: `get(act, number)` reads `"<act>|<num
 
 Writes are **upserts in batches of 1,000** because Chroma rejects a single upsert above about 5,400 records.
 
-### 6.3 Embeddings (`embeddings.py`, ADR 0003)
+### 6.3 Embeddings (`embeddings.py`, ADR 0007)
 
-- Model: **`Qwen/Qwen3-Embedding-0.6B`** via `sentence-transformers`, run locally (about 1.1 GB of weights, downloaded from Hugging Face on first use). Vectors are L2-normalised.
-- It is **multilingual**, so Hindi Queries match English Provisions without a paid embedding API.
-- It is asymmetric: Queries are embedded with the model's built-in `query` instruction prompt (`is_query=True`); Provisions are embedded with **no prompt** (`is_query=False`).
+- Model: **`voyage-4-large`** over HTTP (`VoyageEmbedder`, key `VOYAGE_API_KEY`), asked for 1,024 dimensions. Vectors come back unit length. Nothing is downloaded or run locally.
+- It is **multilingual**, so Hindi Queries match English Provisions.
+- It is asymmetric: Queries are sent with input type `query` (`is_query=True`) and Provisions with `document` (`is_query=False`).
+- Batches hold at most 128 texts and 12,000 characters (`VOYAGE_BATCH_CHARS`), which keeps each request under the free tier's 10,000 tokens a minute. A 429 or 5xx is retried, waiting as long as `Retry-After` says. Errors never quote the texts.
+- Contract Clauses use `GeminiEmbedder` (`gemini-embedding-2`) instead, with the task as a text prefix.
 - The model loads lazily on first `embed()` call.
 - **Vectors from different models do not mix.** Changing `MODEL_NAME` requires a full rebuild.
 
@@ -370,7 +372,7 @@ Steps:
 1. **Safety check:** if `--out` exists but is not a Chroma store (no `chroma.sqlite3`), exit 2 without touching it.
 2. **Fetch the Constitution** (hash-checked, see 1.1).
 3. **Load all PDFs** (`load_criminal_codes`, `load_everyday_acts`), each checked by hash, then run through its adapter. The IPC also gets `ipc_patches.json` applied. The three mapping tables are parsed. A missing PDF prints which file and where to put it, and exits 2.
-4. **Build in a staging directory** beside the target (`<out>.building`), removing any previous staging directory first. A real `LocalEmbedder` is used.
+4. **Build in a staging directory** beside the target (`<out>.building`), removing any previous staging directory first. A real `VoyageEmbedder` is used, so the build needs `VOYAGE_API_KEY` and, without a payment method on the Voyage account, takes about 80 minutes.
 5. **`build()`**: `parse_constitution` (with patches), `parse_criminal_code` for each of six Acts, `parse_everyday_act` for each of eight, `apply_mappings`, `Corpus.add` (split, embed, upsert), then `build_report`.
 6. Print Chunk counts per Act and any `WARNING:` lines.
 7. **Swap only a clean result.** With any warning: exit 1, **leave the existing store alone** and keep the rejected build in the staging directory for inspection. Otherwise delete the old store, rename staging into place, and print `Built Corpus at … (N Chunks stored)`.
@@ -384,7 +386,7 @@ The build always rebuilds **from scratch**. There is no incremental update. A ba
 ## 8. After the build
 
 - **Sample fixture:** if the store is empty, the app (not the build; anything that calls `default_corpus()`) seeds 3 sample Provisions from `backend/fixtures/sample_provisions.json` (Articles 14 and 21, IPC 302) so a fresh clone runs. Setting `REQUIRE_CORPUS=1` turns that into an error instead. `GET /ready` reports `"fixture": true` when only the sample is loaded.
-- **Deployment:** the Corpus and PDFs are gitignored, so a fresh clone cannot build the image. `backend/scripts/deploy_space.py STAGE_DIR` copies the Dockerfile, `constraints.txt`, `pyproject.toml`, `src/`, `fixtures/` and the built store into an empty directory, and uploads it to a Hugging Face Space only with `--push USER/SPACE`. It **refuses to ship an empty Corpus or the sample fixture**. The image bakes in the store and the embedding model (so a rebuilt Corpus needs a new upload) and sets `CHROMA_PATH`, `REQUIRE_CORPUS=1`, `WARM_START=1` and `HF_HUB_OFFLINE=1`. `scripts/deploy-wizard.sh` runs the upload among its steps. As of 26 November 2026 there is no live deployment: it is deferred (ticket `launch-readiness/07`, where creating the Space returned 402).
+- **Deployment:** the Corpus and PDFs are gitignored, so a fresh clone cannot build the image. `backend/scripts/deploy_space.py STAGE_DIR` copies the Dockerfile, `constraints.txt`, `pyproject.toml`, `src/`, `fixtures/` and the built store into an empty directory, and uploads it to a Hugging Face Space only with `--push USER/SPACE`. It **refuses to ship an empty Corpus or the sample fixture**. The image bakes in the store (so a rebuilt Corpus needs a new upload) and no embedding model, and sets `CHROMA_PATH`, `REQUIRE_CORPUS=1` and `WARM_START=1`. `scripts/deploy-wizard.sh` runs the upload among its steps. As of 26 November 2026 there is no live deployment: it is deferred (ticket `launch-readiness/07`, where creating the Space returned 402).
 - **Reading it back:** the `/acts`, `/acts/{act}` and `/provision/{act}/{number}` routes read the Corpus directly (see [API_ROUTES.md](API_ROUTES.md)); answering an `/ask` Query searches it (see [pipeline.md](pipeline.md)), as do the Contract brief and Contract conversations (see [CONTRACTS.md](CONTRACTS.md)). The Hallucinated-citation check looks every cited Provision up in this store.
 
 ---
@@ -397,7 +399,7 @@ The build always rebuilds **from scratch**. There is no incremental update. A ba
 cd backend && python -m legallens.build_corpus
 ```
 
-Changing the embedding model reaches further than this build (ADR 0005): every stored Contract's Clause vectors must be re-embedded too (there is no script for that in the repo), the vector width is fixed at 1024 (`EMBEDDING_DIMENSIONS` in `db.py` and migration `0002`), and the `Dockerfile` names the model it pre-downloads.
+Changing the Corpus model needs only this build. Changing the Clause model reaches further (ADR 0005, ADR 0007): run `python -m legallens.reembed_contracts` to re-embed every stored Contract, and note that the vector width is fixed at 1024 (`EMBEDDING_DIMENSIONS` in `db.py` and migration `0002`). Vectors from different models have the same width here, so a stale store gives wrong rankings without an error.
 
 **Re-verify**
 
@@ -443,7 +445,8 @@ Only `test_criminal_sources.py` parses real PDFs (skipped when they are absent).
 | `backend/src/legallens/ingestion/record_patches.py` | Patch applier for section records (IPC) |
 | `backend/src/legallens/ingestion/report.py` | Count ranges and build warnings |
 | `backend/src/legallens/corpus.py` | Piece splitting, Chroma store, `get` / `search` / listing |
-| `backend/src/legallens/embeddings.py` | `LocalEmbedder` (Qwen3-Embedding-0.6B) |
+| `backend/src/legallens/embeddings.py` | `VoyageEmbedder` (Corpus) and `GeminiEmbedder` (Clauses) |
+| `backend/src/legallens/reembed_contracts.py` | Re-embeds every stored Contract's Clauses |
 | `backend/src/legallens/refs.py` | Act aliases, reference formatting and parsing, `find_references` |
 | `backend/sources/*.json` | Recorded patches, verification notes and accepted differences |
 | `backend/data/raw/` | Source PDFs and dataset (gitignored) |

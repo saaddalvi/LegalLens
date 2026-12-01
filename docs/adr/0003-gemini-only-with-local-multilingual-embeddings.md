@@ -1,5 +1,7 @@
 # Gemini for all generation, local multilingual embeddings for retrieval
 
+> **Embeddings superseded by [ADR 0007](0007-voyage-for-the-corpus-and-gemini-for-contract-clauses.md)** (Voyage for the Corpus, Gemini for Contract Clauses). Gemini still does all generation. The model comparison below is kept as the record of why Qwen3 was chosen.
+
 The Grader, query rewriter and answer generator all use Gemini, to keep one provider and a free tier for a resume project. Embeddings come from a local open-source multilingual model (now Qwen3-Embedding-0.6B; see the last note) so Hindi Queries match English Provisions without a paid embedding API. Swapping the LLM later means re-tuning the Grader prompts and re-running evals.
 
 ## Note: bigger e5 models do not fix retrieval
