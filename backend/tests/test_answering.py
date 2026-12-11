@@ -126,7 +126,7 @@ def test_a_fallback_only_answer_never_returns_citations_even_if_the_model_cites(
     make_answerer,
 ):
     class CitingLLM(FakeLLM):
-        def generate(self, query, provisions, sources=(), language="en"):
+        def generate(self, query, provisions, sources=(), language="en", history=()):
             return Generation(
                 answer="x", citations=[ProvisionRef(act=ART_21.act, number="21")]
             )
@@ -276,10 +276,10 @@ class ScopedLLM(FakeLLM):
         self.decision = decision
         self.generated = False
 
-    def classify(self, query):
+    def classify(self, query, history=()):
         return self.decision
 
-    def generate(self, query, provisions, sources=(), language="en"):
+    def generate(self, query, provisions, sources=(), language="en", history=()):
         self.generated = True
         return super().generate(query, provisions, sources, language)
 
@@ -353,7 +353,7 @@ class MultilingualFakeEmbedder(FakeEmbedder):
 class LanguageAwareLLM(FakeLLM):
     """Answers in the language it is asked for, citing the top Provision."""
 
-    def generate(self, query, provisions, sources=(), language="en"):
+    def generate(self, query, provisions, sources=(), language="en", history=()):
         top = provisions[0]
         answer = (
             HINDI_ANSWER if language == "hi" else f"Summary of {top.act} {top.number}."
@@ -398,7 +398,7 @@ def test_a_mixed_script_query_that_is_mostly_hindi_is_hindi(hindi_answerer):
 
 def test_a_hindi_refusal_is_in_hindi(hindi_answerer):
     class Refusing(LanguageAwareLLM):
-        def classify(self, query):
+        def classify(self, query, history=()):
             return ScopeDecision(category="personal_advice")
 
     r = ask(hindi_answerer(Refusing()), "क्या मुझे मुकदमा करना चाहिए?").response
@@ -409,7 +409,7 @@ def test_a_hindi_refusal_is_in_hindi(hindi_answerer):
 
 def test_a_hindi_refusal_keeps_the_reason_the_llm_gave(hindi_answerer):
     class Refusing(LanguageAwareLLM):
-        def classify(self, query):
+        def classify(self, query, history=()):
             return ScopeDecision(
                 category="personal_advice", reason="मैं सलाह नहीं दे सकता।"
             )
@@ -467,9 +467,9 @@ class CountingLLM(FakeLLM):
         super().__init__(score)
         self.questions = 0
 
-    def classify(self, query):
+    def classify(self, query, history=()):
         self.questions += 1
-        return super().classify(query)
+        return super().classify(query, history)
 
 
 def test_a_repeated_query_is_served_from_the_cache_with_no_stages(make_answerer):
@@ -502,9 +502,9 @@ def test_a_refusal_is_cached(make_answerer):
     class CountingOutOfScope(OutOfScopeLLM):
         questions = 0
 
-        def classify(self, query):
+        def classify(self, query, history=()):
             self.questions += 1
-            return super().classify(query)
+            return super().classify(query, history)
 
     llm = CountingOutOfScope()
     answerer = make_answerer(llm, cache=AnswerCache())

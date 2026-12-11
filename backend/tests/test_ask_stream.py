@@ -112,9 +112,9 @@ def test_a_slow_stage_is_covered_by_keepalive_comments(make_app, monkeypatch):
     monkeypatch.setattr(main, "KEEPALIVE_SECONDS", 0.02)
 
     class SlowLLM(FakeLLM):
-        def classify(self, query):
+        def classify(self, query, history=()):
             time.sleep(0.2)
-            return super().classify(query)
+            return super().classify(query, history)
 
     r = signed_in(make_app(SlowLLM())).post("/ask/stream", json={"query": QUERY})
     assert ": keepalive\n\n" in r.text
@@ -136,9 +136,9 @@ def test_a_reader_who_leaves_cancels_the_work(make_app, caplog):
     class GatedLLM(FakeLLM):
         graded = False
 
-        def classify(self, query):
+        def classify(self, query, history=()):
             gate.wait(timeout=5)  # the reader leaves while this runs
-            return super().classify(query)
+            return super().classify(query, history)
 
         def grade(self, query, provisions):
             self.graded = True

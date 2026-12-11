@@ -201,7 +201,7 @@ A `stage` event is `{id, label}`. The backend writes the label (in the Query's l
 
 ## 6. `/ask`: Law conversations
 
-Ask is a chat, built from the same parts as the Contract chat (`app/chat/`). Each Query and its answer are saved by the backend to a **Law conversation**; nothing is kept in the browser.
+Ask is a chat, built from the same parts as the Contract chat (`app/chat/`). Each Query and its answer are saved by the backend to a **Law conversation**; nothing is kept in the browser. A **Follow-up** needs nothing special from the client: it sends `conversation_id`, the backend supplies the history, and the extra `follow_up` Stage shows like any other.
 
 ```mermaid
 sequenceDiagram

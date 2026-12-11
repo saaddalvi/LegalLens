@@ -368,7 +368,7 @@ There is no row-level security in Postgres, and the app uses a single database r
 5. **Not yours looks like not there.** Both give 404, so ids cannot be probed. `require_uuids` turns a malformed id into the same 404.
 6. **Writes check too.** `add_turn` raises `LookupError` if the Contract or conversation is not the user's. `delete_contract` and `delete_conversation` return false, which becomes 404.
 
-`/ask` has an **answer cache** shared between users, keyed on the Query (see [pipeline.md](pipeline.md)). Contract answers are never cached.
+`/ask` has an **answer cache** shared between users, keyed on the Query (see [pipeline.md](pipeline.md)). Only a conversation's first Query uses it, so nothing that depends on one user's history is cached. Contract answers are never cached.
 
 ---
 

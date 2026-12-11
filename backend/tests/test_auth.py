@@ -27,9 +27,9 @@ class CountingLLM(FakeLLM):
         super().__init__()
         self.classified = 0
 
-    def classify(self, query):
+    def classify(self, query, history=()):
         self.classified += 1
-        return super().classify(query)
+        return super().classify(query, history)
 
 
 @pytest.fixture

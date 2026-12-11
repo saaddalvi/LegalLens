@@ -325,9 +325,13 @@ class ThrottledLLM:
         self._limiter.wait()
         return self._llm.generate(*args, **kwargs)
 
-    def classify(self, query):
+    def classify(self, query, history=()):
         self._limiter.wait()
-        return self._llm.classify(query)
+        return self._llm.classify(query, history)
+
+    def standalone_law_query(self, query, history, language):
+        self._limiter.wait()
+        return self._llm.standalone_law_query(query, history, language)
 
     def grade(self, query, provisions):
         self._limiter.wait()

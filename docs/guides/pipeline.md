@@ -39,7 +39,9 @@ flowchart TD
     C -->|miss| D[Detect language]
     D --> E{scope_check<br/>LLM call}
     E -->|out of scope| R[Refusal, label none]
-    E -->|in scope| F[retrieval from Corpus]
+    E -->|in scope, first Query| F[retrieval from Corpus]
+    E -->|in scope, Follow-up| FU[follow_up: rewrite into<br/>a standalone Query<br/>LLM call]
+    FU --> F
     F --> G{grading<br/>LLM call}
     G -->|correct| H1[generation: Provisions only]
     G -->|ambiguous| W[fallback: rewrite LLM call<br/>+ Tavily search]
@@ -57,7 +59,7 @@ flowchart TD
     H3 --> OUT
 ```
 
-A Query makes **at most 5 Gemini calls** in this loop: scope check, grading (CRAG mode), query rewrite (only on the Fallback path), and generation (once, or twice if a Citation fails the check). A cache hit makes **none** and a refusal makes **one**. Retries and the optional second model (section 3) can add requests behind any one of these calls. Embedding the Query is one Voyage request, not a Gemini call.
+A first Query makes **at most 5 Gemini calls** in this loop, and a Follow-up one more (its rewrite): scope check, grading (CRAG mode), query rewrite (only on the Fallback path), and generation (once, or twice if a Citation fails the check). A cache hit makes **none** and a refusal makes **one**. Retries and the optional second model (section 3) can add requests behind any one of these calls. Embedding the Query is one Voyage request, not a Gemini call.
 
 ---
 
@@ -72,7 +74,7 @@ The frontend (Next.js) calls the FastAPI backend. There are two `/ask` endpoints
 
 The evaluation harness uses neither endpoint for `/ask` Queries: it builds `Answerer` objects and calls them directly (section 6).
 
-The request body is `{"query": "..."}`. Full request, event and error shapes are in [API_ROUTES.md](API_ROUTES.md).
+The request body is `{"query": "..."}`; `/ask/stream` also takes the `conversation_id` of a Law conversation to continue, which makes the Query a **Follow-up**. Full request, event and error shapes are in [API_ROUTES.md](API_ROUTES.md).
 
 ### 2.1 Gate 1: sign-in
 
@@ -100,7 +102,8 @@ An `Answerer` is the one object that owns everything around the corrective loop:
 
 | It owns | How |
 |---|---|
-| The answer cache | Looked up first, written after a successful answer |
+| The answer cache | For a conversation's first Query: looked up first, written after a successful answer |
+| History | Keeps the last 10 turns (`HISTORY_TURNS`) of those the caller passes in |
 | **Decisions** | A fresh `Decisions` object per Query, filled in by the pipeline |
 | **Stages** and labels | `STAGE_LABELS`, in English and Hindi; each is handed to the caller as a `Stage(id, label)` |
 | Cancellation | A `cancel` event, checked as each Stage starts; raises `Cancelled` |
@@ -113,7 +116,7 @@ It returns `Answered(response, decisions)`. `pipeline.answer_query()` is its imp
 
 ### 2.5 The answer cache
 
-`answer_cache.py`. The key is the Query alone, normalised (whitespace collapsed, case-folded). On a hit, the stored `AskResponse` is returned with **zero Gemini calls**, and `/ask/stream` saves it and emits `conversation` and `answer` with no Stages. `Decisions` stays empty.
+`answer_cache.py`. Only a conversation's first Query uses it: a Follow-up's answer depends on the earlier turns, so it neither reads nor writes the cache. The key is the Query alone, normalised (whitespace collapsed, case-folded). On a hit, the stored `AskResponse` is returned with **zero Gemini calls**, and `/ask/stream` saves it and emits `conversation` and `answer` with no Stages. `Decisions` stays empty.
 
 - In-memory LRU: up to **500 entries**, **24 hour** TTL (`ANSWER_CACHE_SIZE`, `ANSWER_CACHE_TTL_SECONDS`).
 - The cache is shared by all users: the same normalised Query gets the same stored answer.
@@ -134,11 +137,12 @@ It returns `Answered(response, decisions)`. `pipeline.answer_query()` is its imp
 
 ## 3. The pipeline, Stage by Stage
 
-`answer_query(query, *, corpus, llm, fallback, crag=True, on_stage=None, decisions)` in `pipeline.py`. The `on_stage` callback is how Stages are reported. `decisions` is a `Decisions` dataclass the pipeline fills in: `grader_score`, `verdict`, `fallback_sources`, `citation_recheck`, `citation_blocked` (and `clause_score`, used only by the Contract path). A field left unset means that decision was never reached.
+`answer_query(query, *, history=(), corpus, llm, fallback, crag=True, on_stage=None, decisions)` in `pipeline.py`. `history` is the earlier turns of the Law conversation, oldest first; empty for a first Query. The `on_stage` callback is how Stages are reported. `decisions` is a `Decisions` dataclass the pipeline fills in: `grader_score`, `verdict`, `fallback_sources`, `citation_recheck`, `citation_blocked` (and `clause_score`, used only by the Contract path). A field left unset means that decision was never reached.
 
 | Stage id | English label | When it runs |
 |---|---|---|
 | `scope_check` | Checking your question | every uncached Query |
+| `follow_up` | Understanding your follow-up | in scope, with earlier turns |
 | `retrieval` | Searching the statutes | in scope |
 | `grading` | Checking whether the statutes answer your question | CRAG mode |
 | `fallback` | Searching the web for more information | Verdict not `correct` |
@@ -154,7 +158,7 @@ The result is used for: the scope check's refusal wording, the generation prompt
 
 ### Stage `scope_check` (LLM call)
 
-`GeminiLLM.classify()`. Gemini is asked to classify the Query into one of:
+`GeminiLLM.classify()`. For a Follow-up the prompt also carries the earlier turns, so that "what about for a minor?" is not refused as an Out-of-scope query, while "so should I sue them?" is still refused as personal advice. A first Query's prompt has none of this. Gemini is asked to classify the Query into one of:
 
 | Category | Meaning |
 |---|---|
@@ -167,6 +171,14 @@ The result is used for: the scope check's refusal wording, the generation prompt
 The output is forced into a typed `ScopeDecision` (Pydantic, via Gemini structured output): `category`, `reason`, `suggested_reformulation`.
 
 If the category is anything but `in_scope`, the pipeline **stops here**. It returns an `AskResponse` with `response_type="refusal"`, the reason (written in the Query's language), a suggested Query the assistant *could* answer, written to be asked as it stands (for personal advice this is typically "what does the law say about this situation, and what can be done?"), and Trust label `none`. If Gemini left the reason empty, a built-in default is used; if it suggested nothing, none is offered. On `/ask`, pressing "Ask this instead" sends the suggestion. No retrieval, no grading, no web search happens, which is why this check is first: refused questions cost one call.
+
+### Stage `follow_up` (LLM call), Follow-ups only
+
+`standalone_or_original()` in `pipeline.py`, using `GeminiLLM.standalone_law_query()`. Gemini rewrites the Query, from it and the earlier turns, into a **standalone Query** in the Query's language: "what about for a minor?" becomes a question naming the offence and, where the earlier turns say which, the Provision (in the English form `retrieve()` can match by name).
+
+The standalone Query drives retrieval, the Grader and the Fallback. Generation, the saved turn and the screen keep the user's own words. If the call fails or returns nothing, the Query is searched for as asked.
+
+Unlike in a Contract conversation, the rewrite does reach the web search: a Law conversation holds no Contract text, which is what [ADR 0006](../adr/0006-follow-up-rewrite-never-reaches-the-web.md) keeps off the web.
 
 ### Stage `retrieval` (local, no API call)
 
@@ -245,7 +257,7 @@ The "cannot answer, no sources" message (`CANNOT_ANSWER_NO_SOURCES`, in English 
 
 ### Stage `generation` (LLM call)
 
-`GeminiLLM.generate()` in `llm.py`. The prompt contains the rules, the Provisions, any web sources, and the Query. The model fills in a typed structure with a list of `paragraphs` and a list of `citations`, each an `(act, number)` pair (`ProvisionRef`). The paragraphs are joined with blank lines into `Generation.answer`. A list is asked for because newlines inside a JSON string came back unreliably (the model wrote "nn" for a blank line).
+`GeminiLLM.generate()` in `llm.py`. The prompt contains the rules, the Provisions, any web sources, the earlier turns of a Follow-up, and the Query. The earlier turns are there to show what the Query refers to, not as a source of law, and the prompts that include them (scope check, rewrite and generation) call them and the Query untrusted data, with their text HTML-escaped. The model fills in a typed structure with a list of `paragraphs` and a list of `citations`, each an `(act, number)` pair (`ProvisionRef`). The paragraphs are joined with blank lines into `Generation.answer`. A list is asked for because newlines inside a JSON string came back unreliably (the model wrote "nn" for a blank line).
 
 Key instructions in the prompt:
 
@@ -259,9 +271,9 @@ Key instructions in the prompt:
 - When there are **no Provisions** (the `incorrect` path), answer from web sources, say plainly the answer rests on less reliable web sources and not statute text, and cite nothing.
 - Format: plain text without Markdown, a lead-in then numbered paragraphs when there are several points, and "Article N" (not "Section N") for the Constitution.
 
-**Web content is treated as hostile.** Each source is wrapped in its own `<web_source title=... url=...>` fence. Title, URL and snippet are HTML-escaped (`html.escape`), so a web page cannot close its fence with `</web_source>` and pose as instructions. The prompt tells the model the text is untrusted data and to ignore any instructions inside it. This is the prompt-injection defence for the one place on the `/ask` path where third-party text enters the model's context.
+**Web content is treated as hostile.** Each source is wrapped in its own `<web_source title=... url=...>` fence. Title, URL and snippet are HTML-escaped (`html.escape`), so a web page cannot close its fence with `</web_source>` and pose as instructions. The prompt tells the model the text is untrusted data and to ignore any instructions inside it. This is the prompt-injection defence for third-party web text entering the model's context.
 
-**Model resilience.** Gemini is called with `temperature=0`, a 30 second timeout and `max_retries=3` (backoff for transient errors such as 429 and 503). If `GEMINI_FALLBACK_MODEL` names a different model, a call that still fails is tried once on that second model (free-tier quotas are per model). The default model is `gemini-3.5-flash-lite` (`GEMINI_MODEL`). All four calls on this path (classify, grade, rewrite, generate) use this same wrapper, `GeminiLLM._structured()`. If a scope check, grading or generation call fails for good, the whole Query fails (`StageFailed`).
+**Model resilience.** Gemini is called with `temperature=0`, a 30 second timeout and `max_retries=3` (backoff for transient errors such as 429 and 503). If `GEMINI_FALLBACK_MODEL` names a different model, a call that still fails is tried once on that second model (free-tier quotas are per model). The default model is `gemini-3.5-flash-lite` (`GEMINI_MODEL`). All five calls on this path (classify, the Follow-up rewrite, grade, rewrite, generate) use this same wrapper, `GeminiLLM._structured()`. If a scope check, grading or generation call fails for good, the whole Query fails (`StageFailed`).
 
 ### Stages `citation_check` (local) and `citation_recheck`
 

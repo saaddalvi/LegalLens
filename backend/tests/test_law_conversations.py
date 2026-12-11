@@ -20,6 +20,7 @@ from conftest import (
     FakeVerifier,
     GenerationFailsLLM,
     OutOfScopeLLM,
+    RecordingFallback,
     auth_for,
     connect,
     parse_sse,
@@ -30,6 +31,7 @@ from svix.webhooks import Webhook
 
 from legallens.answer_cache import AnswerCache
 from legallens.db import Database
+from legallens.llm import ScopeDecision
 from legallens.main import create_app
 from legallens.rate_limit import DailyCaps, RateLimiter
 from legallens.request_log import LOGGER_NAME
@@ -47,11 +49,11 @@ def make_client(make_corpus, pg):
 
     def make(user="user_a", llm=None, **kw):
         kw.setdefault("database", Database(TEST_DB, pooled=False))
+        kw.setdefault("fallback", FakeFallback())
         app = create_app(
             verifier=FakeVerifier(),
             corpus=make_corpus(),
             llm=llm or FakeLLM(),
-            fallback=FakeFallback(),
             **kw,
         )
         return TestClient(app, headers=auth_for(user))
@@ -258,3 +260,172 @@ def test_deleting_a_user_deletes_their_law_conversations(make_client):
     assert r.status_code == 200
     assert saved_rows() == (1, 2)  # only user_b's
     assert turns(make_client("user_b"), theirs["id"])
+
+
+# --- Follow-ups ----------------------------------------------------------------------------
+
+FOLLOW_UP = "What about for a minor?"
+STANDALONE = "What is the punishment under IPC 302 when the offender is a minor?"
+
+
+class FollowUpLLM(FakeLLM):
+    """Rewrites any Follow-up to STANDALONE and records what the model is given."""
+
+    def __init__(self, score: float = 1.0):
+        super().__init__(score)
+        self.rewrites: list[tuple[str, list[str], str]] = []
+        self.graded: list[str] = []
+        self.web_rewrites: list[str] = []
+        self.generated: list[tuple[str, list[str]]] = []
+
+    def standalone_law_query(self, query, history, language):
+        self.rewrites.append((query, [t.query for t in history], language))
+        return STANDALONE
+
+    def grade(self, query, provisions):
+        self.graded.append(query)
+        return super().grade(query, provisions)
+
+    def rewrite(self, query):
+        self.web_rewrites.append(query)
+        return query
+
+    def generate(self, query, provisions, sources=(), language="en", history=()):
+        self.generated.append((query, [t.query for t in history]))
+        return super().generate(query, provisions, sources, language)
+
+
+def stages(response) -> list[str]:
+    return [data["id"] for name, data in parse_sse(response.text) if name == "stage"]
+
+
+def test_a_follow_up_is_searched_for_as_a_standalone_query(make_client):
+    llm, web = FollowUpLLM(), RecordingFallback()
+    client = make_client(llm=llm, fallback=web)
+    conversation, _ = asked(client)
+    llm.score = 0.5  # ambiguous, so the web is searched too
+
+    r = ask(client, FOLLOW_UP, conversation["id"])
+
+    answer = parse_sse(r.text)[-1][1]
+    assert stages(r)[:3] == ["scope_check", "follow_up", "retrieval"]
+    assert llm.rewrites == [(FOLLOW_UP, [QUERY], "en")]
+    assert answer["citations"][0]["number"] == "302"  # the Provision the rewrite names
+    assert llm.graded[-1] == STANDALONE
+    assert llm.web_rewrites == web.queries == [STANDALONE]
+    # The model writing the answer, and the saved conversation, have the user's own words.
+    assert llm.generated[-1] == (FOLLOW_UP, [QUERY])
+    assert turns(client, conversation["id"])[-1] == {
+        "query": FOLLOW_UP,
+        "response": answer,
+    }
+
+
+def test_a_first_query_is_not_rewritten(make_client):
+    llm = FollowUpLLM()
+    r = ask(make_client(llm=llm))
+    assert llm.rewrites == []
+    assert "follow_up" not in stages(r)
+    assert llm.graded == [QUERY]
+    assert llm.generated == [(QUERY, [])]
+
+
+def test_a_hindi_follow_up_is_rewritten_and_answered_in_hindi(make_client):
+    llm = FollowUpLLM()
+    client = make_client(llm=llm)
+    conversation, _ = asked(client)
+    hindi = "नाबालिग के लिए क्या?"
+
+    r = ask(client, hindi, conversation["id"])
+
+    assert llm.rewrites == [(hindi, [QUERY], "hi")]
+    assert parse_sse(r.text)[-1][1]["answer_language"] == "hi"
+    labels = {d["id"]: d["label"] for n, d in parse_sse(r.text) if n == "stage"}
+    assert labels["follow_up"] == "आपका अगला प्रश्न समझा जा रहा है"
+
+
+@pytest.mark.parametrize("rewrite", ["fails", "is blank"])
+def test_a_follow_up_whose_rewrite_gives_nothing_is_answered_as_asked(
+    make_client, rewrite
+):
+    class NoRewriteLLM(FollowUpLLM):
+        def standalone_law_query(self, query, history, language):
+            if rewrite == "fails":
+                raise RuntimeError("gemini 503")
+            return "  "
+
+    llm = NoRewriteLLM()
+    client = make_client(llm=llm)
+    conversation, _ = asked(client)
+
+    _, answer = asked(client, FOLLOW_UP, conversation["id"])
+
+    assert answer["response_type"] == "answer"
+    assert llm.graded[-1] == FOLLOW_UP
+
+
+def test_only_the_last_ten_turns_of_the_open_conversation_are_used(make_client):
+    llm = FollowUpLLM()
+    client = make_client(llm=llm)
+    asked(client, "Something from another conversation")
+    queries = [f"Question {n}" for n in range(12)]
+    conversation, _ = asked(client, queries[0])
+    for query in queries[1:]:
+        asked(client, query, conversation["id"])
+
+    asked(client, FOLLOW_UP, conversation["id"])
+
+    assert llm.rewrites[-1][1] == queries[-10:]
+    assert llm.generated[-1][1] == queries[-10:]
+
+
+def test_a_new_conversation_knows_nothing_of_earlier_ones(make_client):
+    llm = FollowUpLLM()
+    client = make_client(llm=llm)
+    asked(client)
+
+    asked(client, FOLLOW_UP)
+
+    assert llm.rewrites == []
+    assert llm.generated[-1] == (FOLLOW_UP, [])
+
+
+class HistoryScopeLLM(FollowUpLLM):
+    """A scope check that, like Gemini, can only place a Follow-up given what came before."""
+
+    def classify(self, query, history=()):
+        if query == "So should I sue them?":
+            return ScopeDecision(category="personal_advice", reason="Not for me.")
+        if query == FOLLOW_UP and not history:
+            return ScopeDecision(category="not_indian_law", reason="No legal topic.")
+        return ScopeDecision(category="in_scope")
+
+
+def test_the_scope_check_reads_a_follow_up_with_the_history(make_client):
+    llm = HistoryScopeLLM()
+    client = make_client(llm=llm)
+    conversation, _ = asked(client)
+
+    _, minor = asked(client, FOLLOW_UP, conversation["id"])
+    r = ask(client, "So should I sue them?", conversation["id"])
+
+    assert minor["response_type"] == "answer"
+    assert parse_sse(r.text)[-1][1]["response_type"] == "refusal"
+    assert stages(r) == ["scope_check"]  # refused before any rewrite or search
+    assert len(llm.rewrites) == 1
+
+
+def test_a_follow_up_neither_reads_nor_writes_the_answer_cache(make_client):
+    llm = FollowUpLLM()
+    client = make_client(llm=llm, cache=AnswerCache())
+    asked(client, FOLLOW_UP)  # cached as a first Query
+    conversation, _ = asked(client)
+
+    # The same words as the cached Query, asked as a Follow-up: answered afresh.
+    r = ask(client, FOLLOW_UP, conversation["id"])
+    assert "generation" in stages(r)
+
+    # And a Follow-up's answer is not served to someone asking those words first.
+    asked(client, SECOND, conversation["id"])
+    r = ask(client, SECOND)
+    assert "generation" in stages(r)

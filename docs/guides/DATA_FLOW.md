@@ -150,7 +150,9 @@ flowchart TD
     C -->|no| D[Detect language<br/>Devanagari majority = Hindi]
     D --> E{Scope check<br/>Gemini}
     E -->|not Indian law /<br/>personal advice| R[Refusal + suggested<br/>reformulation, label none]
-    E -->|in scope| F[Retrieve]
+    E -->|in scope, first Query| F[Retrieve]
+    E -->|in scope, Follow-up| FU[Rewrite into a<br/>standalone Query<br/>Gemini]
+    FU --> F
     F --> G{Grade<br/>Gemini, score 0 to 1}
     G -->|"≥ 0.7 correct"| H1[Generate from<br/>Provisions]
     G -->|"between: ambiguous"| W[Rewrite Query, web Fallback]
@@ -174,9 +176,10 @@ flowchart TD
 
 | # | Stage (id) | What happens | Data in, data out |
 |---|---|---|---|
-| 0 | Sign-in, rate limit, cache | A missing or invalid token gets HTTP 401, and an over-limit user HTTP 429, before any work. The Query is normalised (case and spacing ignored) and looked up in the in-memory cache. A hit returns the stored answer with no Gemini calls and no Stages. | Token and Query to cached answer or continue |
+| 0 | Sign-in, rate limit, cache | A missing or invalid token gets HTTP 401, and an over-limit user HTTP 429, before any work. The Query is normalised (case and spacing ignored) and looked up in the in-memory cache. A hit returns the stored answer with no Gemini calls and no Stages. A **Follow-up** (a Query in a conversation with earlier turns) skips the cache. | Token and Query to cached answer or continue |
 | 1 | Language | Hindi if most letters are Devanagari, otherwise English. The answer is written in that language. | Query to `en` / `hi` |
-| 2 | `scope_check` | Gemini classifies the Query as `in_scope`, `not_indian_law` or `personal_advice`. Out-of-scope queries stop here with a polite reason and a suggested reformulation. | Query to `ScopeDecision` |
+| 2 | `scope_check` | Gemini classifies the Query as `in_scope`, `not_indian_law` or `personal_advice`. Out-of-scope queries stop here with a polite reason and a suggested reformulation. A Follow-up is read with the conversation's last 10 turns. | Query (+ history) to `ScopeDecision` |
+| 2a | `follow_up` (Follow-ups only) | Gemini rewrites the Query into a standalone Query in its language, which Stages 3 to 5 use. Generation still gets the user's own words, with the history. A failed rewrite falls back to the Query as asked. | Query + history to standalone Query |
 | 3 | `retrieval` | Three things combine: (a) Provisions the Query names outright ("IPC 302", "BNS 103") are fetched directly; (b) the Query is embedded and the 10 nearest Provisions are found, each ranked by its best piece; (c) any repealed Provision found brings its superseding Provision along, and matches that have a superseding Provision rank behind those that do not. | Query to whole Provisions (Chunks) |
 | 4 | `grading` | Gemini scores 0.0 to 1.0 how well those Provisions answer the Query. The score becomes a **Verdict**: ≥ 0.7 correct, ≤ 0.3 incorrect, otherwise ambiguous (ADR 0004). | Query + Provisions to score and Verdict |
 | 5 | `fallback` (if not correct) | Gemini rewrites the Query as an English search query. Tavily searches official domains first (`gov.in`, `nic.in`, `prsindia.org`, `indiankanoon.org`), and the open web only if those return nothing. Up to 5 results, snippets cut to 1,000 characters. Any failure yields no sources. | Rewritten query to title, URL and snippet per source |
@@ -349,8 +352,10 @@ The line holds no user id, Contract id or text. Other log messages sit beside it
 
 | Call | Sent |
 |---|---|
-| `/ask` scope check, rewrite | The Query |
-| `/ask` grading, generation | The Query and Provisions (generation also gets web snippets) |
+| `/ask` scope check | The Query, and for a Follow-up up to 10 earlier turns |
+| `/ask` Follow-up rewrite | The Query and up to 10 earlier turns |
+| `/ask` web search rewrite | The Query, or a Follow-up's standalone rewrite, which is what Tavily's query is made from |
+| `/ask` grading, generation | Provisions and the Query (for a Follow-up, grading gets the standalone rewrite). Generation also gets web snippets and a Follow-up's earlier turns |
 | PDF reading | The whole PDF |
 | Contract check | The first 6,000 characters of the text |
 | Contract brief | The whole text, Clause numbers and Provisions |

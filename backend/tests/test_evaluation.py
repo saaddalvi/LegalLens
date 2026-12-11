@@ -28,7 +28,7 @@ class EvalLLM(FakeLLM):
     """Refuses 'should I sue' Queries, grades 'obscure' Queries as poorly retrieved,
     and answers from the web alone when it is given no Provisions."""
 
-    def classify(self, query):
+    def classify(self, query, history=()):
         if "should i sue" in query.lower():
             return ScopeDecision(category="personal_advice")
         return ScopeDecision(category="in_scope")
@@ -36,7 +36,7 @@ class EvalLLM(FakeLLM):
     def grade(self, query, provisions):
         return 0.1 if "obscure" in query else 0.9
 
-    def generate(self, query, provisions, sources=(), language="en"):
+    def generate(self, query, provisions, sources=(), language="en", history=()):
         if "ghost" in query:
             return Generation(
                 answer="ghost",

@@ -85,7 +85,7 @@ class GradingStub:
 
     score = 1.0
 
-    def classify(self, query):
+    def classify(self, query, history=()):
         return ScopeDecision(category="in_scope")
 
     def grade(self, query, provisions):
@@ -103,7 +103,7 @@ class FakeLLM(GradingStub):
         self.seen: list[Provision] = []
         self.sources_seen = ()
 
-    def generate(self, query, provisions, sources=(), language="en"):
+    def generate(self, query, provisions, sources=(), language="en", history=()):
         self.seen = provisions
         self.sources_seen = sources
         if not provisions:
@@ -144,7 +144,7 @@ class HallucinatingThenValidLLM(GradingStub):
     def __init__(self):
         self.calls = 0
 
-    def generate(self, query, provisions, sources=(), language="en"):
+    def generate(self, query, provisions, sources=(), language="en", history=()):
         self.calls += 1
         if self.calls == 1:
             return Generation(
@@ -164,7 +164,7 @@ class AlwaysHallucinatingLLM(GradingStub):
     def __init__(self):
         self.calls = 0
 
-    def generate(self, query, provisions, sources=(), language="en"):
+    def generate(self, query, provisions, sources=(), language="en", history=()):
         self.calls += 1
         return Generation(
             answer="Ghost citation answer.",
@@ -173,7 +173,7 @@ class AlwaysHallucinatingLLM(GradingStub):
 
 
 class OutOfScopeLLM(FakeLLM):
-    def classify(self, query):
+    def classify(self, query, history=()):
         return ScopeDecision(category="personal_advice", reason="Not for me.")
 
 
@@ -190,7 +190,7 @@ class GenerationFailsLLM(FakeLLM):
 
 
 class ScopeFailsLLM(FakeLLM):
-    def classify(self, query):
+    def classify(self, query, history=()):
         raise RuntimeError("gemini 503")
 
 

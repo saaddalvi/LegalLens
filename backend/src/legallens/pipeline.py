@@ -1,5 +1,5 @@
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
@@ -8,7 +8,14 @@ from .corpus import Corpus
 from .fallback import WebFallback
 from .language import Language, detect_language
 from .llm import LLM
-from .models import AskResponse, Citation, FallbackSource, Provision, TrustLabel
+from .models import (
+    AskResponse,
+    Citation,
+    FallbackSource,
+    LawTurn,
+    Provision,
+    TrustLabel,
+)
 from .refs import find_references, split_refs
 
 TOP_K = 10  # the evaluation found expected Provisions ranked 6th-10th by the embeddings
@@ -139,6 +146,21 @@ def search_fallback(
         return []
 
 
+def standalone_or_original(
+    query: str, history: Sequence[LawTurn], language: Language, *, llm: LLM
+) -> str:
+    """The Follow-up rewritten to stand on its own, or the Query as asked when the
+    rewrite fails: a vaguer search is better than no answer."""
+    try:
+        rewritten = llm.standalone_law_query(query, history, language)
+    except Cancelled:
+        raise
+    except Exception:
+        log.exception("follow-up rewrite failed")
+        return query
+    return rewritten.strip() or query
+
+
 def _answer(
     query: str,
     provisions: list[Provision],
@@ -148,6 +170,7 @@ def _answer(
     llm: LLM,
     trust_label: TrustLabel,
     language: Language,
+    history: Sequence[LawTurn],
     on_stage: StageCallback | None = None,
     decisions: Decisions,
 ) -> AskResponse:
@@ -156,7 +179,9 @@ def _answer(
     if not provisions:
         # Fallback-only answer: web sources are listed, never cited as Provisions.
         stage("generation")
-        gen = llm.generate(query, provisions, sources, language=language)
+        gen = llm.generate(
+            query, provisions, sources, language=language, history=history
+        )
         return AskResponse(
             answer=gen.answer,
             answer_language=language,
@@ -165,13 +190,17 @@ def _answer(
             fallback_sources=sources,
         )
     stage("generation")
-    gen = llm.generate(query, provisions, sources, language=language)
+    gen = llm.generate(
+            query, provisions, sources, language=language, history=history
+        )
     stage("citation_check")
     result = check_citations(gen.citations, corpus=corpus)
     decisions.citation_recheck = not result.all_valid
     if not result.all_valid:
         stage("citation_recheck")
-        gen = llm.generate(query, provisions, sources, language=language)
+        gen = llm.generate(
+            query, provisions, sources, language=language, history=history
+        )
         result = check_citations(gen.citations, corpus=corpus)
     if not result.all_valid:
         decisions.citation_blocked = True
@@ -189,6 +218,7 @@ def _answer(
 def answer_query(
     query: str,
     *,
+    history: Sequence[LawTurn] = (),
     corpus: Corpus,
     llm: LLM,
     fallback: WebFallback,
@@ -205,11 +235,16 @@ def answer_query(
     Ambiguous: Chunks plus Fallback results. Incorrect: Fallback results only. A
     Fallback failure degrades to a Corpus-only answer (ambiguous) or an explicit
     "cannot answer" (incorrect).
+
+    `history` is the earlier turns of the Query's Conversation, oldest first. With any, the
+    Query is a Follow-up: the scope check reads it with them, and a standalone rewrite of it
+    drives retrieval, the Grader and the Fallback. Generation gets the Query as asked,
+    alongside the history.
     """
     stage = on_stage or (lambda _id: None)
     language = detect_language(query)
     stage("scope_check")
-    scope = llm.classify(query)
+    scope = llm.classify(query, history)
     if scope.category != "in_scope":
         reason = scope.reason or DEFAULT_REFUSAL_REASON[language]
         return AskResponse(
@@ -224,8 +259,13 @@ def answer_query(
             suggested_reformulation=scope.suggested_reformulation.strip() or None,
         )
 
+    search_query = query  # what is searched for and graded
+    if history:
+        stage("follow_up")
+        search_query = standalone_or_original(query, history, language, llm=llm)
+
     stage("retrieval")
-    provisions = retrieve(query, corpus)
+    provisions = retrieve(search_query, corpus)
     if not crag:
         return _answer(
             query,
@@ -235,12 +275,13 @@ def answer_query(
             llm=llm,
             trust_label="corpus",
             language=language,
+            history=history,
             on_stage=on_stage,
             decisions=decisions,
         )
 
     stage("grading")
-    score = llm.grade(query, provisions)
+    score = llm.grade(search_query, provisions)
     verdict = verdict_for(score)
     decisions.grader_score = round(score, 2)
     decisions.verdict = verdict
@@ -253,12 +294,13 @@ def answer_query(
             llm=llm,
             trust_label="corpus",
             language=language,
+            history=history,
             on_stage=on_stage,
             decisions=decisions,
         )
 
     stage("fallback")
-    sources = search_fallback(query, llm=llm, fallback=fallback)
+    sources = search_fallback(search_query, llm=llm, fallback=fallback)
     decisions.fallback_sources = len(sources)
     if verdict == "ambiguous":
         if not sources:
@@ -270,6 +312,7 @@ def answer_query(
                 llm=llm,
                 trust_label="corpus",
                 language=language,
+                history=history,
                 on_stage=on_stage,
                 decisions=decisions,
             )
@@ -281,6 +324,7 @@ def answer_query(
             llm=llm,
             trust_label="corpus_and_fallback",
             language=language,
+            history=history,
             on_stage=on_stage,
             decisions=decisions,
         )
@@ -294,6 +338,7 @@ def answer_query(
         llm=llm,
         trust_label="fallback",
         language=language,
+        history=history,
         on_stage=on_stage,
         decisions=decisions,
     )

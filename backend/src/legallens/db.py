@@ -570,15 +570,6 @@ class Database:
         async with self.engine.connect() as conn:
             await conn.execute(select(1))
 
-    async def owns_law_conversation(self, user_id: str, conversation_id: str) -> bool:
-        async with self.engine.connect() as conn:
-            found = await conn.execute(
-                select(LawConversation.id).where(
-                    *_owned_law_conversation(user_id, conversation_id)
-                )
-            )
-            return found.first() is not None
-
     async def get_law_conversation(
         self, user_id: str, conversation_id: str
     ) -> list[LawTurn] | None:

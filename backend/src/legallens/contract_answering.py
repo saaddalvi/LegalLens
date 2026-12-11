@@ -22,7 +22,13 @@ from dataclasses import dataclass
 from threading import Event
 from typing import Protocol
 
-from .answering import STAGE_LABELS, Answered, Stage, StageFailed
+from .answering import (
+    HISTORY_TURNS,
+    STAGE_LABELS,
+    Answered,
+    Stage,
+    StageFailed,
+)
 from .citation_check import check_citations
 from .contract_brief import clause_number
 from .corpus import Corpus
@@ -57,7 +63,6 @@ __all__ = ["ContractAnswered", "ContractAnswerer", "ContractStore"]
 
 log = logging.getLogger(__name__)
 
-HISTORY_TURNS = 10  # earlier Queries and answers of the conversation the model is shown
 CLAUSE_PIECES = 5  # Clause pieces fetched by similarity
 MAX_CLAUSES = 5  # whole Clauses the model is shown
 
@@ -66,11 +71,14 @@ _NAMED_CLAUSE = re.compile(r"\bclause\s+(\d+(?:\.\d+)*(?:\([a-z]+\))*)", re.IGNO
 STAGE_LABELS_CONTRACT: dict[str, dict[Language, str]] = {
     **{
         k: STAGE_LABELS[k]
-        for k in ("scope_check", "retrieval", "grading", "fallback", "generation")
-    },
-    "follow_up": {
-        "en": "Understanding your follow-up",
-        "hi": "आपका अगला प्रश्न समझा जा रहा है",
+        for k in (
+            "scope_check",
+            "follow_up",
+            "retrieval",
+            "grading",
+            "fallback",
+            "generation",
+        )
     },
     "clause_retrieval": {
         "en": "Searching your Contract",

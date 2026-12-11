@@ -7,7 +7,7 @@ keeps what is answered passes `save`, so that an answer it could not keep counts
 """
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from threading import Event
 
@@ -16,19 +16,33 @@ from .corpus import Corpus
 from .fallback import WebFallback
 from .language import Language, detect_language
 from .llm import LLM
-from .models import AskResponse
+from .models import AskResponse, LawTurn
 from .pipeline import Cancelled, Decisions, answer_query
 from .request_log import RequestLog
 
-__all__ = ["Answered", "Answerer", "Cancelled", "Decisions", "Stage", "StageFailed"]
+__all__ = [
+    "HISTORY_TURNS",
+    "Answered",
+    "Answerer",
+    "Cancelled",
+    "Decisions",
+    "Stage",
+    "StageFailed",
+]
 
 log = logging.getLogger(__name__)
+
+HISTORY_TURNS = 10  # earlier Queries and answers of a Conversation the model is shown
 
 # The Stages of answering a Query, with plain-language labels.
 STAGE_LABELS: dict[str, dict[Language, str]] = {
     "scope_check": {
         "en": "Checking your question",
         "hi": "आपके प्रश्न की जाँच हो रही है",
+    },
+    "follow_up": {
+        "en": "Understanding your follow-up",
+        "hi": "आपका अगला प्रश्न समझा जा रहा है",
     },
     "retrieval": {
         "en": "Searching the statutes",
@@ -103,12 +117,16 @@ class Answerer:
         query: str,
         *,
         endpoint: str,
+        history: Sequence[LawTurn] = (),
         on_stage: Callable[[Stage], None] | None = None,
         cancel: Event | None = None,
         save: Callable[[AskResponse], None] | None = None,
     ) -> Answered:
         """Answer a Query, writing its request log line whatever the outcome.
 
+        `history` is the earlier turns of the Query's Law conversation, oldest first; only the
+        last HISTORY_TURNS are used. A Query with any is a Follow-up, whose answer depends on
+        them, so it neither reads nor writes the cache.
         `endpoint` labels the log line. `on_stage` hears each Stage as it starts. `cancel`,
         once set, stops the work at the next Stage boundary with `Cancelled`. `save` is given
         the answer, cached or fresh, unless the work was cancelled. Any other failure, one of
@@ -130,12 +148,15 @@ class Answerer:
             if on_stage:
                 on_stage(Stage(stage_id, STAGE_LABELS[stage_id][language]))
 
+        history = history[-HISTORY_TURNS:]
+        cache = None if history else self._cache
         # A cached answer has no Stages to show: the verified answer is already known.
-        hit = self._cache.get(query) if self._cache else None
+        hit = cache.get(query) if cache else None
         saving = False
         try:
             response = hit or answer_query(
                 query,
+                history=history,
                 corpus=self._corpus,
                 llm=self._llm,
                 fallback=self._fallback,
@@ -143,8 +164,8 @@ class Answerer:
                 on_stage=stage,
                 decisions=decisions,
             )
-            if self._cache and not hit:
-                self._cache.put(query, response)
+            if cache and not hit:
+                cache.put(query, response)
             if save:
                 stop_if_cancelled()  # the reader left during the last Stage: save nothing
                 saving = True

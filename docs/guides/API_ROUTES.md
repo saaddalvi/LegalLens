@@ -113,7 +113,7 @@ Both routes take the same body and answer through the same `Answerer` (`backend/
 
 - `query`: required string. At most 2000 characters, counted before trimming. Leading and trailing whitespace is then trimmed, and what is left must not be blank. Violations return **422**.
 - English and Hindi (Devanagari) Queries are supported. The language is detected automatically: Hindi when Devanagari is most of the letters, otherwise English.
-- `conversation_id` (`/ask/stream` only, optional): the Law conversation to add this Query to. Without it the Query starts a new one. `/ask` ignores it. Each Query is answered on its own: earlier turns are not yet given to the model.
+- `conversation_id` (`/ask/stream` only, optional): the Law conversation to add this Query to. Without it the Query starts a new one. `/ask` ignores it, and answers every Query on its own. With it, the Query is a **Follow-up**: the model is shown that conversation's last 10 turns only. The scope check reads the Query with them, and a standalone rewrite of it (in its own language) drives retrieval, the Grader and the web Fallback. What is saved, shown and answered is the user's own wording. If the rewrite fails, the Query is searched for as asked.
 
 ### Response (`AskResponse`)
 
@@ -196,6 +196,7 @@ data: {"response_type": "answer", "answer": "…", "trust_label": "corpus", …}
 | id | English label | Notes |
 |---|---|---|
 | `scope_check` | Checking your question | Always first; out-of-scope Queries end here with a refusal |
+| `follow_up` | Understanding your follow-up | Only when the conversation has earlier turns |
 | `retrieval` | Searching the statutes | |
 | `grading` | Checking whether the statutes answer your question | Skipped in plain-RAG mode (used for evaluation, not by the served app) |
 | `fallback` | Searching the web for more information | Only when the Grader's Verdict is ambiguous or incorrect |
@@ -422,7 +423,7 @@ The default 24-hour rate limit (50) is also shared with `/ask`, so a user who as
 
 ### Answer cache (`/ask`, `/ask/stream` only)
 
-Answers to repeated Queries are remembered in memory, keyed on the Query with spacing and letter case normalised (the cache belongs to one `Answerer`, so it is never shared between pipeline modes). It is shared by all users. Refusals are cached; "cannot answer" messages are not, since they may come from a passing outage. Cache hits skip the pipeline and are logged with `cache_hit`. They still count against the rate limit, because the limit runs first.
+Answers to repeated Queries are remembered in memory, keyed on the Query with spacing and letter case normalised (the cache belongs to one `Answerer`, so it is never shared between pipeline modes). It is shared by all users. Refusals are cached; "cannot answer" messages are not, since they may come from a passing outage. Cache hits skip the pipeline and are logged with `cache_hit`. They still count against the rate limit, because the limit runs first. A Follow-up neither reads nor writes the cache, since its answer depends on the earlier turns.
 
 ### Request logging
 

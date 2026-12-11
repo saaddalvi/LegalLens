@@ -398,6 +398,7 @@ def create_app(
         `conversation_id` the Query starts a new Law conversation. A conversation that is not
         the caller's is a 404."""
         db = require_database()
+        history: list[LawTurn] = []
         async with reaching_database():
             # Found out now, before any work, rather than when the answer cannot be saved.
             await db.ensure_user(user)
@@ -405,8 +406,10 @@ def create_app(
                 await db.ping()
             else:
                 require_uuids(NO_CONVERSATION, req.conversation_id)
-                if not await db.owns_law_conversation(user, req.conversation_id):
+                found = await db.get_law_conversation(user, req.conversation_id)
+                if found is None:
                     raise HTTPException(404, NO_CONVERSATION)
+                history = found
         # 503 here, before any stream starts
         a = await asyncio.to_thread(get_answerer)
 
@@ -432,6 +435,7 @@ def create_app(
                 answered = a.answer(
                     req.query,
                     endpoint="ask_stream",
+                    history=history,
                     on_stage=on_stage,
                     cancel=cancelled,
                     save=save,
