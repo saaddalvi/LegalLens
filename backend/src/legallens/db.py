@@ -570,6 +570,35 @@ class Database:
         async with self.engine.connect() as conn:
             await conn.execute(select(1))
 
+    async def list_law_conversations(self, user_id: str) -> list[ConversationSummary]:
+        """The user's Law conversations, the latest asked in first."""
+        async with self.engine.connect() as conn:
+            rows = await conn.execute(
+                select(
+                    LawConversation.id,
+                    LawConversation.title,
+                    LawConversation.created_at,
+                    LawConversation.updated_at,
+                )
+                .where(LawConversation.user_id == user_id)
+                .order_by(
+                    LawConversation.updated_at.desc(),
+                    LawConversation.created_at.desc(),
+                )
+            )
+            return [ConversationSummary(**r._mapping) for r in rows]
+
+    async def delete_law_conversation(self, user_id: str, conversation_id: str) -> bool:
+        """Deletes one Law conversation; foreign keys cascade to its messages. False when it
+        does not exist or is not the user's."""
+        async with self.engine.begin() as conn:
+            deleted = await conn.execute(
+                delete(LawConversation)
+                .where(*_owned_law_conversation(user_id, conversation_id))
+                .returning(LawConversation.id)
+            )
+            return deleted.first() is not None
+
     async def get_law_conversation(
         self, user_id: str, conversation_id: str
     ) -> list[LawTurn] | None:

@@ -165,7 +165,7 @@ Cool paper, blue-black ink, one ink-pad violet, and one brick red.
 
 Single column inside a `max-w-6xl` container with 16px side gutters (32px from `sm`). The landing hero is a 7/5 grid at `lg`; screens stack on phones. The signature structure is the **margin grid**: a 10rem right-aligned heading column with a vertical rule beside the content, stacking with a bottom rule under 40rem. Rhythm uses 8, 12, 16 and 32px steps, with 48 to 80px between major sections.
 
-A Contract's page is the exception: it fills the window (`100dvh`) and the document itself does not scroll. A compact site header sits over two columns. On the left, from `lg`, an 18rem ledger sidebar lists the conversations; below `lg` it is a drawer. On the right are the title bar with its tabs and, under it, one part at a time, each scrolling on its own with a thin rule-coloured scrollbar. Messages, composer, Contract brief and Clauses share a centred 42rem column. The composer stays at the foot of the chat.
+Ask and a Contract's page are the exceptions: they fill the window (`100dvh`) and the document itself does not scroll. A compact site header sits over two columns. On the left, from `lg`, an 18rem ledger sidebar lists the conversations; below `lg` it is a drawer. On the right are the title bar (on a Contract's page, with its tabs) and, under it, one part at a time, each scrolling on its own with a thin rule-coloured scrollbar. Messages, composer, Contract brief and Clauses share a centred 42rem column. The composer stays at the foot of the chat.
 
 ## Elevation & Depth
 
@@ -178,7 +178,7 @@ Flat. Depth comes from tonal ledger insets, hairline rules, and 2px ink borders 
 
 Mostly square and ruled. Buttons and fields use a small 4px radius (the field rounds only its top corners over a heavy bottom border). Quotes and cards are marked by a 2px left border instead of a box. The stamp is the one oval with a double outline, like an ink impression.
 
-The two chats (Ask and the Contract chat) have their own softer shapes: the Query bubble (24px, its lower right corner 6px), the composer (28px), chips (24px), conversation rows (8px), and round (999px) send and "New conversation" buttons.
+The two chats (Ask and the Contract chat) have their own softer shapes: the Query bubble (24px, its lower right corner 6px), the composer (28px), chips (24px), conversation rows (8px), and round (999px) send, "New conversation" and "New question" buttons.
 
 ### Named Rules
 **The Chat-Only Curve Rule.** Rounded bubbles, chips and the pill composer belong to the chats. Elsewhere, buttons and fields keep the 4px radius. Buttons that confirm or retry keep it inside the chat too.
@@ -195,9 +195,9 @@ The two chats (Ask and the Contract chat) have their own softer shapes: the Quer
 - **Focus:** 2px violet outline, no offset.
 
 ### Navigation
-- Header: condensed wordmark on the left, small underlined links, account control and theme toggle on the right, closed by a hairline rule. On a Contract's page it is one shallow full-width row, and on phones its links move into the drawer.
+- Header: condensed wordmark on the left, small underlined links, account control and theme toggle on the right, closed by a hairline rule. On Ask and a Contract's page it is one shallow full-width row, and on phones its links move into the drawer.
 - Tabs (Chat, Brief, Contract): plain text in the title bar, muted until chosen; the chosen one is ink, semibold, with a 2px ink line on the bar's rule. Arrow, Home and End keys move between them.
-- Conversation sidebar: ledger ground, a "Your Contracts" link, an outlined pill "New conversation" button that fills with ink on hover, then titles clamped to two lines. The open conversation sits on paper in semibold. Delete is an icon that a mouse reveals on hover or focus and touch always shows; its confirmation opens inside the row.
+- Conversation sidebar: ledger ground, on a Contract's page a "Your Contracts" link, an outlined pill "New conversation" (on Ask, "New question") button that fills with ink on hover, then titles clamped to two lines. The open conversation sits on paper in semibold. Delete is an icon that a mouse reveals on hover or focus and touch always shows; its confirmation opens inside the row.
 - Drawer: below `lg` the sidebar slides over the page from a menu button, closes on Escape, the scrim or a choice, and makes the page behind it inert.
 
 ### Chat
@@ -211,7 +211,7 @@ The two chats (Ask and the Contract chat) have their own softer shapes: the Quer
 - Oval with a 2px border plus a 1px outline offset 2px, in violet. Variants: dashed border for corpus plus web, muted dashed for web only, muted single hairline for none. A larger version (3px border) appears in the hero specimen. It is pressed onto the answer with a 220ms scale-in.
 
 ### Ask chat (`/ask`)
-- The chat's layout without a sidebar or tabs: a shallow title bar ("Ask a question", with a round-ended "New question" button outlined in ink) over the message column and composer. On a phone the header keeps the site links.
+- The chat's layout without tabs: the conversation sidebar, and beside it a shallow title bar ("Ask a question") over the message column and composer. With no conversations yet the sidebar says "Your conversations are saved here."; if they cannot be loaded it says so in Red Tape, with Try again.
 - Empty: a condensed "Ask a question about Indian law", a muted Hindi line saying Hindi is accepted, then the disclaimer. No starter chips.
 - A refusal's suggested question is asked in one press.
 

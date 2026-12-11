@@ -76,6 +76,14 @@ function controlledResponse() {
   };
 }
 
+// Fakes everything but the sidebar's list of conversations, which is empty, so that `fn` sees
+// only the requests the conversation on show makes.
+function stubFetch(fn: (url: string, init?: RequestInit) => unknown) {
+  vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
+    url.endsWith("/ask/conversations") ? Promise.resolve(json([])) : fn(url, init),
+  );
+}
+
 // Every Query is answered with `body`, and saved to the conversation "c1".
 function mockFetch(res: { ok: boolean; status: number; body?: unknown }) {
   const fn = vi.fn().mockImplementation(async () =>
@@ -83,7 +91,7 @@ function mockFetch(res: { ok: boolean; status: number; body?: unknown }) {
       ? sseResponse([stageFrame("scope_check", "Checking your question"), done(res.body as object)])
       : { ok: false, status: res.status },
   );
-  vi.stubGlobal("fetch", fn);
+  stubFetch(fn);
   return fn;
 }
 
@@ -164,7 +172,7 @@ describe("a Law conversation", () => {
       .fn()
       .mockResolvedValueOnce(sseResponse([done({ ...base, answer: "First answer." })]))
       .mockResolvedValueOnce(sseResponse([done({ ...base, answer: "Second answer." })]));
-    vi.stubGlobal("fetch", fn);
+    stubFetch(fn);
     const user = await ask();
     await screen.findByText("First answer.");
     await send(user, "And Article 15?");
@@ -180,7 +188,7 @@ describe("a Law conversation", () => {
       .fn()
       .mockResolvedValueOnce(json([saved("What is bail?", "Release."), saved("Who grants it?", "A court.")]))
       .mockResolvedValueOnce(sseResponse([done({ ...base, answer: "Third answer." }, "abc")]));
-    vi.stubGlobal("fetch", fn);
+    stubFetch(fn);
     open("/ask/abc");
     expect(await screen.findByText("A court.")).toBeInTheDocument();
     expect(screen.getByText("Release.")).toBeInTheDocument();
@@ -193,7 +201,7 @@ describe("a Law conversation", () => {
   });
 
   it("says when the conversation is not there, and offers a new one", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 404 }));
+    stubFetch(vi.fn().mockResolvedValue({ ok: false, status: 404 }));
     open("/ask/gone");
     expect(await screen.findByRole("alert")).toHaveTextContent("We could not find that conversation.");
     await userEvent.click(screen.getByRole("button", { name: "Start a new conversation" }));
@@ -207,7 +215,7 @@ describe("a Law conversation", () => {
       .mockResolvedValueOnce(json([saved("What is bail?", "Release.")]))
       .mockResolvedValueOnce({ ok: false, status: 404 })
       .mockResolvedValueOnce(sseResponse([done({ ...base, answer: "Fresh answer." }, "c2")]));
-    vi.stubGlobal("fetch", fn);
+    stubFetch(fn);
     open("/ask/abc");
     await screen.findByText("Release.");
     const user = userEvent.setup();
@@ -249,7 +257,7 @@ describe("a Law conversation", () => {
   it("cancels an answer still being written when New question is pressed", async () => {
     const live = controlledResponse();
     const fn = vi.fn().mockResolvedValue(live.res);
-    vi.stubGlobal("fetch", fn);
+    stubFetch(fn);
     const user = await ask();
     await waitFor(() => expect(fn).toHaveBeenCalled());
     await user.click(newQuestion());
@@ -264,7 +272,7 @@ describe("a Law conversation", () => {
       .fn()
       .mockResolvedValueOnce(first.res)
       .mockResolvedValueOnce(sseResponse([done({ ...base, answer: "Second answer." })]));
-    vi.stubGlobal("fetch", fn);
+    stubFetch(fn);
     const user = await ask();
     first.push(stageFrame("scope_check", "First stage"));
     await screen.findByText("First stage");
@@ -281,7 +289,7 @@ describe("a Law conversation", () => {
     const { rerender } = render(<AskView />);
     await send(userEvent.setup(), Q);
     await screen.findByText(base.answer);
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 404 }));
+    stubFetch(vi.fn().mockResolvedValue({ ok: false, status: 404 }));
     session.userId = "user_2";
     await act(async () => rerender(<AskView />));
     expect(screen.queryByText(base.answer)).not.toBeInTheDocument();
@@ -289,7 +297,7 @@ describe("a Law conversation", () => {
 
   it("does not call a session ended when a conversation fails to load while signed in", async () => {
     session.isSignedIn = true;
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 401 }));
+    stubFetch(vi.fn().mockResolvedValue({ ok: false, status: 401 }));
     open("/ask/abc");
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("We could not confirm your sign-in. Please try again.");
@@ -304,7 +312,7 @@ describe("a Law conversation", () => {
         session.isSignedIn = false;
         return { ok: false, status: 401 };
       });
-    vi.stubGlobal("fetch", fn);
+    stubFetch(fn);
     open("/ask/abc");
     await screen.findByText("Release.");
     await send(userEvent.setup(), "And for a minor?");
@@ -350,7 +358,7 @@ describe("a link carrying a Query", () => {
       .fn()
       .mockResolvedValueOnce(controlledResponse().res)
       .mockResolvedValueOnce(sseResponse([done()]));
-    vi.stubGlobal("fetch", fn);
+    stubFetch(fn);
     // The screen as Next keeps it: hidden on leaving for another page, shown again on return.
     const view = (mode: "visible" | "hidden") => (
       <Activity mode={mode}>
@@ -447,7 +455,7 @@ describe("an answer on Ask", () => {
   });
 
   it("shows the Query and its Stages while waiting", async () => {
-    vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
+    stubFetch(vi.fn(() => new Promise(() => {})));
     await ask();
     expect(screen.getByText(Q)).toBeInTheDocument();
     expect(box()).toHaveValue("");
@@ -461,8 +469,7 @@ describe("an answer on Ask", () => {
   });
 
   it("says how long to wait when the limit will not lift for hours", async () => {
-    vi.stubGlobal(
-      "fetch",
+    stubFetch(
       vi.fn().mockResolvedValue({
         ok: false,
         status: 429,
@@ -521,7 +528,7 @@ describe("an answer on Ask", () => {
       .fn()
       .mockResolvedValueOnce(sseResponse([done(refused)]))
       .mockResolvedValueOnce(sseResponse([done()]));
-    vi.stubGlobal("fetch", fn);
+    stubFetch(fn);
     const user = await ask();
     const suggested = await screen.findByRole("button", { name: "Ask this instead" });
     expect(suggested).toHaveAccessibleDescription("What does Article 14 say?");
@@ -587,7 +594,7 @@ describe("an answer on Ask", () => {
   });
 
   it("explains network failures", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("fail")));
+    stubFetch(vi.fn().mockRejectedValue(new TypeError("fail")));
     await ask();
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent(/could not reach/i),
@@ -597,7 +604,7 @@ describe("an answer on Ask", () => {
   it("posts to the stream endpoint and shows Stages in order with the active one marked", async () => {
     const live = controlledResponse();
     const fn = vi.fn().mockResolvedValue(live.res);
-    vi.stubGlobal("fetch", fn);
+    stubFetch(fn);
     await ask();
     await waitFor(() => expect(fn).toHaveBeenCalled());
     expect(fn.mock.calls[0][0]).toMatch(/\/ask\/stream$/);
@@ -616,7 +623,7 @@ describe("an answer on Ask", () => {
   it("handles frames split across chunks", async () => {
     const text = stageFrame("scope_check", "Checking your question") + done();
     const mid = Math.floor(text.length / 2);
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(sseResponse([text.slice(0, mid), text.slice(mid)])));
+    stubFetch(vi.fn().mockResolvedValue(sseResponse([text.slice(0, mid), text.slice(mid)])));
     await ask();
     expect(await screen.findByText("From statute text")).toBeInTheDocument();
   });
@@ -627,14 +634,14 @@ describe("an answer on Ask", () => {
       "event: stage\ndata: {oops\n\n" +
       stageFrame("scope_check", "Checking your question") +
       done().trimEnd();
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(sseResponse([text])));
+    stubFetch(vi.fn().mockResolvedValue(sseResponse([text])));
     await ask();
     expect(await screen.findByText("From statute text")).toBeInTheDocument();
   });
 
   it("shows a starting message before the first Stage arrives", async () => {
     const live = controlledResponse();
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(live.res));
+    stubFetch(vi.fn().mockResolvedValue(live.res));
     await ask();
     expect(await screen.findByText("Starting…")).toBeInTheDocument();
     live.close();
@@ -645,7 +652,7 @@ describe("an answer on Ask", () => {
       .fn()
       .mockResolvedValueOnce(sseResponse([frame("error", { stage: "grading", message: "x" })]))
       .mockResolvedValueOnce(sseResponse([stageFrame("scope_check", "Checking")]));
-    vi.stubGlobal("fetch", fn);
+    stubFetch(fn);
     const user = await ask();
     expect(await screen.findByRole("alert")).toHaveTextContent(/unavailable/i);
     await user.click(screen.getByRole("button", { name: "Try again" }));
@@ -663,7 +670,7 @@ describe("an answer on Ask", () => {
         ]),
       )
       .mockResolvedValueOnce(sseResponse([done()]));
-    vi.stubGlobal("fetch", fn);
+    stubFetch(fn);
     const user = await ask();
     expect(await screen.findByRole("alert")).toHaveTextContent(/unavailable/i);
     const failed = screen.getByText("Writing the answer").closest("li")!;
@@ -677,8 +684,7 @@ describe("an answer on Ask", () => {
   });
 
   it("treats a stream that ends without an answer or error as a failure of the running Stage", async () => {
-    vi.stubGlobal(
-      "fetch",
+    stubFetch(
       vi.fn().mockResolvedValue(
         sseResponse([stageFrame("scope_check", "Checking"), stageFrame("retrieval", "Searching")]),
       ),
@@ -706,7 +712,7 @@ describe("answer reveal", () => {
   async function startAnswering(body: object) {
     allowMotion();
     vi.useFakeTimers();
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(sseResponse([done(body)])));
+    stubFetch(vi.fn().mockResolvedValue(sseResponse([done(body)])));
     openAsking();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0);
@@ -757,8 +763,7 @@ describe("answer reveal", () => {
   it("does not reveal an answer afresh when the screen is shown again", async () => {
     allowMotion();
     vi.useFakeTimers();
-    vi.stubGlobal(
-      "fetch",
+    stubFetch(
       vi.fn().mockResolvedValue(sseResponse([done({ ...base, answer: longAnswer })])),
     );
     const view = (mode: "visible" | "hidden") => (

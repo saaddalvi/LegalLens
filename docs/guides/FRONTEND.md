@@ -112,7 +112,8 @@ app/layout.tsx                     <html>, fonts, theme script, <ClerkProvider>
 │    AccountNav · ThemeToggle · AskBox · Stamp
 │
 ├─ ask/layout.tsx
-│    ask-view.tsx                  SiteHeader (compact), "New question"
+│    ask-view.tsx                  SiteHeader (compact)
+│    ├─ Sidebar → ConversationList → ConfirmDelete
 │    └─ chat/Conversation          StageList · Answer | Refusal · QuestionBox
 │
 ├─ contracts/page.tsx → frame.tsx (SiteHeader, footer)
@@ -140,7 +141,7 @@ Shared pieces in `app/`:
 
 | File | Component | Used by |
 |---|---|---|
-| `site-header.tsx` | `SiteHeader`: wordmark, section links, `AccountNav`, `ThemeToggle`. `compact` is the one-row version of the two full-window chat pages | All screens except the landing page |
+| `site-header.tsx` | `SiteHeader`: wordmark, section links, `AccountNav`, `ThemeToggle`. `compact` is the one-row version of the two full-window chat pages, whose links move into the drawer on phones | All screens except the landing page |
 | `account-nav.tsx` | `AccountNav`: "Sign in" or Clerk's user button | Headers |
 | `theme-toggle.tsx` | `ThemeToggle` | Headers |
 | `ask-box.tsx` | `AskBox` (landing page form) and the shared button and field class names | Landing; the classes everywhere |
@@ -163,6 +164,7 @@ Files without a `"use client"` line (for example `stage-list.tsx` or `contract-b
 
 | Caller | Request | Response |
 |---|---|---|
+| `useLawConversations` (for `AskView`) | `GET /ask/conversations` | JSON `ConversationSummary[]` |
 | `Conversation` (for `AskView`) | `GET /ask/conversations/{cid}` | JSON `ConversationTurn[]` |
 | `Conversation` (for `AskView`) | `POST /ask/stream` `{query, conversation_id}` | SSE |
 | `ContractsScreen` | `GET /contracts` | JSON `ContractSummary[]` |
@@ -170,7 +172,7 @@ Files without a `"use client"` line (for example `stage-list.tsx` or `contract-b
 | `ContractView` | `GET /contracts/{id}` | JSON `ContractDetail` |
 | `Conversation` (for `ContractConversation`) | `GET /contracts/{id}/conversations/{cid}` | JSON `ConversationTurn[]` |
 | `Conversation` (for `ContractConversation`) | `POST /contracts/{id}/ask/stream` `{query, conversation_id}` | SSE |
-| `ConfirmDelete` | `DELETE /contracts/{id}` or `/contracts/{id}/conversations/{cid}` | 204 |
+| `ConfirmDelete` | `DELETE /contracts/{id}`, `/contracts/{id}/conversations/{cid}` or `/ask/conversations/{cid}` | 204 |
 | `lib/law-api.ts` (Next server) | `GET /acts`, `/acts/{act}`, `/provision/{act}/{number}` | JSON |
 
 Every browser call asks Clerk for a token with `getToken()` just before sending and adds `Authorization: Bearer <token>`. The base address is `API_URL` from `lib/api-url.ts` (`NEXT_PUBLIC_API_URL`, default `http://localhost:8000`).
@@ -230,7 +232,13 @@ sequenceDiagram
 | "New question", or the "Ask a question" link | `pushState` to `/ask` (or, already there, starts it afresh); focus goes to the box |
 | Coming back to `/ask` after another page | Starts afresh |
 | A Query finds the conversation gone (404) | It carries on as a new question at `/ask` |
-| A different user signs in | Nothing of the last user's conversation stays |
+| Click in the sidebar | `pushState` to `/ask/{id}`; an answer still being written is cancelled |
+| The open conversation is deleted | `replaceState` to `/ask`, an empty new question |
+| A different user signs in | Nothing of the last user's conversation or list stays |
+
+### The sidebar
+
+The same `Sidebar` and `ConversationList` as on a Contract's page: "New question", then the user's Law conversations, the latest asked in first, as a drawer under 64rem. `useLawConversations` (`ask/law-conversations.ts`) holds the list. A saved answer or a deletion changes it at once and then loads it again, so an answer to an earlier load cannot undo the change. If it cannot be loaded, the sidebar says so and offers Try again; asking still works.
 
 ### Where a Query comes from
 
@@ -376,7 +384,7 @@ While uploading, the file and text are held still, a second press is ignored, an
 
 ### Deleting
 
-`ConfirmDelete` serves Contracts and Contract conversations. The first press only asks; "Yes, delete" sends the `DELETE`. A 404 counts as success (already gone). A refused token is retried with `skipCache`. Escape cancels, and focus is moved deliberately at every step.
+`ConfirmDelete` serves Contracts and both kinds of Conversation. The first press only asks; "Yes, delete" sends the `DELETE`. A 404 counts as success (already gone). A refused token is retried with `skipCache`. Escape cancels, and focus is moved deliberately at every step.
 
 `DeleteContract` wraps it. When a Contract is deleted from its own page, `noteDeleted` stores its title in a module variable (`deleted-notice.ts`), the app navigates to `/contracts`, and the list calls `takeDeleted` to remove the row and announce it.
 
@@ -537,7 +545,6 @@ Put these in `frontend/.env.local` (git-ignored):
 - **A lost connection after the answer is saved is not noticed.** In a Contract conversation, Try again asks a second time, which can leave a duplicate turn or a second conversation that appears after a reload. Upload guards against this by reloading its list; conversations do not.
 - **A cancelled or failed Contract conversation Query still uses the daily cap** (a backend choice), and the screen does not say so.
 - **A link to `/ask?q=…` sends the Query as soon as it opens,** which counts against the rate limit.
-- **On a phone, `/ask` keeps the site links in its header,** having no drawer to put them in yet.
 - **Only `/ask` explicitly resets when a different user appears.** The Contract screens rely on refetching and on the backend's checks; what a kept Contract page shows after switching accounts without a reload has not been verified.
 - **Mention linking is pattern matching.** A number must sit next to the Act name or section word. "BNS की धारा 103" is not linked, nor is the second number in "BNS 101 and 103".
 - **A `/law` Provision page runs the text together.** `ProvisionView` prints the stored text without preserving line breaks (a test asks for this, because the source breaks fall mid-sentence), while a Citation card uses `provisionText` to keep sub-sections apart.
@@ -584,7 +591,7 @@ frontend/
       ├─ clause-links.tsx · clause-quote.tsx
       ├─ ask/
       │  ├─ layout.tsx · page.tsx · [id]/page.tsx
-      │  └─ ask-view.tsx · address.ts
+      │  └─ ask-view.tsx · address.ts · law-conversations.ts
       ├─ chat/
       │  ├─ conversation.tsx · question-box.tsx
       │  └─ sidebar.tsx · conversation-list.tsx

@@ -26,7 +26,7 @@ flowchart LR
 | Schema changes | Alembic | `backend/src/legallens/migrate.py`, `migrations/` |
 | Per-minute limit and daily caps | `RateLimiter`, `DailyCaps` | `backend/src/legallens/rate_limit.py` |
 
-`POST /ask` works without a database (ADR 0005, `docs/adr/0005-contract-clauses-in-pgvector-corpus-in-chroma.md`). `/ask/stream`, which the web app uses and which saves what it answers, the Law conversation route, the Contract routes and the webhook need it.
+`POST /ask` works without a database (ADR 0005, `docs/adr/0005-contract-clauses-in-pgvector-corpus-in-chroma.md`). `/ask/stream`, which the web app uses and which saves what it answers, the Law conversation routes, the Contract routes and the webhook need it.
 
 ---
 
@@ -112,7 +112,9 @@ PyJWT errors and `ValueError` become `InvalidToken`. That includes failing to fe
 | `POST /webhooks/clerk` | no, Svix signature instead | no | no | required |
 | `POST /ask` | yes | yes | no | optional |
 | `POST /ask/stream` | yes | yes | no | required |
+| `GET /ask/conversations` | yes | no | no | required |
 | `GET /ask/conversations/{cid}` | yes | no | no | required |
+| `DELETE /ask/conversations/{cid}` | yes | no | no | required |
 | `POST /contracts/stream` | yes | **no** | contracts | required |
 | `POST /contracts/{id}/ask/stream` | yes | yes | queries | required |
 | `GET /contracts`, `GET /contracts/{id}` | yes | no | no | required |
@@ -257,7 +259,7 @@ Every foreign key is `ON DELETE CASCADE`. All columns are `NOT NULL` except `con
 
 The saved Law conversations of Ask. `law_conversations` has `id`, `user_id` (references `users.id`, indexed, **the ownership column**), `title` (as for Contract conversations), `created_at` and `updated_at`. `law_messages` has `id`, `conversation_id` (indexed), `role`, `payload` and `created_at`, with payloads shaped like those of `contract_messages` below, the answer being an `AskResponse`.
 
-A conversation is created in the same transaction as its first Query and answer (`add_law_turn`), so a failed or abandoned Query leaves nothing. Deleting a user deletes their conversations and messages by cascade.
+A conversation is created in the same transaction as its first Query and answer (`add_law_turn`), so a failed or abandoned Query leaves nothing. A user can delete one conversation, which takes its messages with it (`delete_law_conversation`); deleting the user deletes all of them, by cascade.
 
 #### `contracts`
 

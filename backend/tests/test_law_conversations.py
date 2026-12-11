@@ -1,4 +1,4 @@
-"""Law conversations, through `POST /ask/stream` and `GET /ask/conversations/{id}`.
+"""Law conversations, through `POST /ask/stream` and the `/ask/conversations` routes.
 
 These need a Postgres with pgvector (see the README) and skip without one. The model, the
 Corpus and the web Fallback are fakes; what is asserted is the HTTP status, the SSE events and
@@ -134,8 +134,56 @@ def test_another_users_conversation_cannot_be_read_or_continued(make_client):
 def test_a_conversation_that_does_not_exist_is_a_404(make_client, conversation_id):
     client = make_client()
     assert client.get(f"/ask/conversations/{conversation_id}").status_code == 404
+    assert client.delete(f"/ask/conversations/{conversation_id}").status_code == 404
     assert ask(client, QUERY, conversation_id).status_code == 404
     assert saved_rows() == (0, 0)
+
+
+def listed(client) -> list[dict]:
+    r = client.get("/ask/conversations")
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_conversations_are_listed_with_the_latest_asked_in_first(make_client):
+    client = make_client()
+    assert listed(client) == []
+    one, _ = asked(client)
+    two, _ = asked(client, SECOND)
+    assert [(c["id"], c["title"]) for c in listed(client)] == [
+        (two["id"], SECOND),
+        (one["id"], QUERY),
+    ]
+    asked(client, SECOND, one["id"])  # continuing an old one moves it to the top
+    assert [c["id"] for c in listed(client)] == [one["id"], two["id"]]
+
+
+def test_the_list_holds_only_the_callers_conversations(make_client):
+    mine, _ = asked(make_client("user_a"))
+    theirs = make_client("user_b")
+    assert listed(theirs) == []
+    other, _ = asked(theirs, SECOND)
+    assert [c["id"] for c in listed(theirs)] == [other["id"]]
+    assert [c["id"] for c in listed(make_client("user_a"))] == [mine["id"]]
+
+
+def test_deleting_a_conversation_leaves_the_others(make_client):
+    client = make_client()
+    one, _ = asked(client)
+    two, _ = asked(client, SECOND)
+    r = client.delete(f"/ask/conversations/{one['id']}")
+    assert (r.status_code, r.content) == (204, b"")
+    assert [c["id"] for c in listed(client)] == [two["id"]]
+    assert client.get(f"/ask/conversations/{one['id']}").status_code == 404
+    assert client.delete(f"/ask/conversations/{one['id']}").status_code == 404
+    assert saved_rows() == (1, 2)  # its messages went with it
+
+
+def test_another_users_conversation_cannot_be_deleted(make_client):
+    conversation, _ = asked(make_client("user_a"))
+    theirs = make_client("user_b")
+    assert theirs.delete(f"/ask/conversations/{conversation['id']}").status_code == 404
+    assert saved_rows() == (1, 2)
 
 
 def test_a_refused_query_is_saved_as_a_turn(make_client):
@@ -213,7 +261,9 @@ def test_without_a_database_nothing_is_streamed_but_ask_still_answers(
     for r in (
         ask(client),
         ask(client, QUERY, ID_NEVER),
+        client.get("/ask/conversations"),
         client.get(f"/ask/conversations/{ID_NEVER}"),
+        client.delete(f"/ask/conversations/{ID_NEVER}"),
     ):
         assert r.status_code == 503
         assert not r.headers["content-type"].startswith("text/event-stream")

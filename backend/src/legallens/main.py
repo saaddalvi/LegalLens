@@ -45,6 +45,7 @@ from .models import (
     ContractSummary,
     ConversationAskRequest,
     ConversationRef,
+    ConversationSummary,
     ConversationTurn,
     LawTurn,
     Provision,
@@ -465,6 +466,13 @@ def create_app(
             headers=_SSE_HEADERS,
         )
 
+    @app.get("/ask/conversations", response_model=list[ConversationSummary])
+    async def list_law_conversations(user: str = Depends(current_user)):
+        """The caller's Law conversations, the latest asked in first."""
+        db = require_database()
+        async with reaching_database():
+            return await db.list_law_conversations(user)
+
     @app.get("/ask/conversations/{conversation_id}", response_model=list[LawTurn])
     async def get_law_conversation(
         conversation_id: str, user: str = Depends(current_user)
@@ -478,6 +486,19 @@ def create_app(
         if turns is None:
             raise HTTPException(404, NO_CONVERSATION)
         return turns
+
+    @app.delete("/ask/conversations/{conversation_id}", status_code=204)
+    async def delete_law_conversation(
+        conversation_id: str, user: str = Depends(current_user)
+    ):
+        """Deletes one Law conversation. 404 for one that is not the caller's, so its
+        existence is not revealed."""
+        db = require_database()
+        require_uuids(NO_CONVERSATION, conversation_id)
+        async with reaching_database():
+            deleted = await db.delete_law_conversation(user, conversation_id)
+        if not deleted:
+            raise HTTPException(404, NO_CONVERSATION)
 
     # --- Contracts -------------------------------------------------------------------------
 

@@ -21,7 +21,7 @@ export default function AskLayout({ children }: LayoutProps<"/ask">) {
       <Suspense
         fallback={
           <>
-            <SiteHeader current="ask" compact phoneLinks />
+            <SiteHeader current="ask" compact />
             <p className="p-4 text-muted">Loading…</p>
           </>
         }

@@ -53,13 +53,30 @@ export function useOpenConversation() {
     window.history.pushState(null, "", NEW_HREF);
   }
 
+  // Opens a saved conversation. Nothing happens if it is already on show. A link's Query still
+  // in the address is one being given up, so its entry goes: going Back to it would ask it again.
+  function show(conversationId: string) {
+    const href = conversationHref(conversationId);
+    if (window.location.pathname === href) return;
+    window.history[window.location.search ? "replaceState" : "pushState"](null, "", href);
+  }
+
+  // A conversation was deleted. If it is the one on show, an empty new question takes its place,
+  // in the same history entry, so that the entry no longer names what was deleted.
+  function drop(conversationId: string) {
+    if (window.location.pathname === conversationHref(conversationId))
+      window.history.replaceState(null, "", NEW_HREF);
+  }
+
   // The open conversation is now known by another id, and stays as it is: a new one was saved,
   // or a saved one was found to be gone and carries on as new. Only the history entry on show is
   // rewritten, which Next follows without loading anything.
+  // Nothing happens if the reader has just opened another and this page has yet to follow.
   function changeId(to: string | null) {
+    if (window.location.pathname !== (open.id === null ? NEW_HREF : conversationHref(open.id))) return;
     flushSync(() => setOpen((o) => ({ ...o, becomes: to })));
     window.history.replaceState(null, "", to === null ? NEW_HREF : conversationHref(to));
   }
 
-  return { ...open, startNew, changeId };
+  return { ...open, startNew, show, drop, changeId };
 }

@@ -5,13 +5,15 @@ import ConfirmDelete from "../contracts/confirm-delete";
 import { detectedLang } from "@/lib/ask-stream";
 import type { ConversationRef } from "@/lib/conversation-types";
 
-// Conversations, newest first, under the way to start another.
+// Conversations, the latest asked in first, under the way to start another.
 export default function ConversationList({
   startLabel,
   newHref,
   hrefOf,
   apiPathOf,
   conversations,
+  emptyNote,
+  onRetry,
   openId,
   onStartNew,
   onOpen,
@@ -26,6 +28,10 @@ export default function ConversationList({
   // Where it is deleted, under the API's address.
   apiPathOf: (conversationId: string) => string;
   conversations: ConversationRef[];
+  // Said in place of the list while there are none.
+  emptyNote?: string;
+  // Given when the list could not be loaded: loads it again.
+  onRetry?: () => void;
   // null while a new conversation is on show, undefined while it is not yet known which is on show.
   openId: string | null | undefined;
   onStartNew: () => void;
@@ -108,6 +114,23 @@ export default function ConversationList({
             </li>
           ))}
         </ul>
+      )}
+      {conversations.length === 0 && emptyNote && <p className="px-6 text-sm text-muted">{emptyNote}</p>}
+      {onRetry && (
+        <div role="alert" className="flex flex-col items-start px-6 text-sm">
+          <p className="text-redtape">We could not load your conversations.</p>
+          <button
+            type="button"
+            onClick={() => {
+              // The button goes as it is pressed, so focus moves to one that stays.
+              startButton.current?.focus();
+              onRetry();
+            }}
+            className="min-h-11 underline underline-offset-4"
+          >
+            Try again
+          </button>
+        </div>
       )}
       <p role="status" className="sr-only">
         {announcement}

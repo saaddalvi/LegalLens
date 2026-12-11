@@ -14,18 +14,16 @@ export type Section = (typeof LINKS)[number]["section"];
 // The header of every screen after the landing page. On phones the links take a row of
 // their own under the wordmark. `omit` leaves out a section a page should not offer.
 // `compact` is for a page that fills the window: a single shallow row, which on phones leaves
-// the links to the page's own menu, unless it has none (`phoneLinks`).
+// the links to the page's own menu.
 export default function SiteHeader({
   current,
   omit,
   compact = false,
-  phoneLinks = false,
   onCurrent,
 }: {
   current: Section;
   omit?: Section;
   compact?: boolean;
-  phoneLinks?: boolean;
   // Takes over a plain click on the current section's link, for a page that starts over on it.
   onCurrent?: () => void;
 }) {
@@ -39,7 +37,7 @@ export default function SiteHeader({
         </p>
         <nav
           aria-label="Main"
-          className={`order-last w-full flex-wrap gap-x-2.5 text-sm min-[22.5rem]:gap-x-5 sm:order-none sm:flex sm:w-auto ${compact && !phoneLinks ? "hidden" : "flex"}`}
+          className={`order-last w-full flex-wrap gap-x-2.5 text-sm min-[22.5rem]:gap-x-5 sm:order-none sm:flex sm:w-auto ${compact ? "hidden" : "flex"}`}
         >
           {LINKS.filter((l) => l.section !== omit).map((l) => (
             <Link

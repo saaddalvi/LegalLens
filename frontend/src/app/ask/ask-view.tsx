@@ -1,26 +1,30 @@
 "use client";
 
 import { useAuth } from "@clerk/nextjs";
-import Link from "next/link";
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import Conversation from "../chat/conversation";
-import { isModifiedClick } from "../clause-links";
+import ConversationList from "../chat/conversation-list";
+import Sidebar, { MenuButton, useSidebar } from "../chat/sidebar";
 import SiteHeader from "../site-header";
 import { DISCLAIMER } from "@/lib/answer-text";
 import { errorMessage } from "@/lib/ask-stream";
 import { askHref } from "@/lib/corpus";
 import { retryAfterSeconds } from "@/lib/daily-cap";
 import { conversationHref, NEW_HREF, useOpenConversation } from "./address";
+import { useLawConversations } from "./law-conversations";
 
 // The longest Query the backend accepts.
 const MAX_QUERY = 2000;
 
 const refusedMessage = (res: Response) => errorMessage(res.status, retryAfterSeconds(res));
-const turnsPath = (id: string) => `/ask/conversations/${encodeURIComponent(id)}`;
+// A saved conversation under the API's address: read and deleted there.
+const apiPath = (id: string) => `/ask/conversations/${encodeURIComponent(id)}`;
 const signInReturnTo = (id: string | undefined, q: string | undefined) =>
   id ? conversationHref(id) : q ? askHref(q) : NEW_HREF;
 
-// Ask, filling the window: one Law conversation, with the question box at its foot.
+// Ask, filling the window: the user's Law conversations at the side, and one of them in front,
+// with the question box at its foot.
 export default function AskView() {
   const { userId } = useAuth();
   const open = useOpenConversation();
@@ -33,62 +37,92 @@ export default function AskView() {
     if (owner) setSession((n) => n + 1);
   }
 
+  const conversations = useLawConversations(owner);
+  const menu = useSidebar();
+
+  // The drawer closes first: what it covers cannot take the focus until then.
+  function startNew() {
+    flushSync(menu.dismiss);
+    open.startNew();
+  }
+
+  function show(conversationId: string) {
+    flushSync(menu.dismiss);
+    open.show(conversationId);
+    document.getElementById("conversation")?.focus({ preventScroll: true });
+  }
+
+  function deleted(conversationId: string) {
+    conversations.remove(conversationId);
+    open.drop(conversationId);
+  }
+
   return (
     <>
-      <SiteHeader current="ask" compact phoneLinks onCurrent={open.startNew} />
-      <main className="flex min-h-0 flex-1 flex-col">
-        <div className="shrink-0 border-b border-rule px-4 py-1.5">
-          <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-3">
-            <h1 className="condensed min-w-0 truncate text-xl">Ask a question</h1>
-            {/* A link, so it can be opened in a new tab; a plain click stays on this page. */}
-            <Link
-              href={NEW_HREF}
-              onClick={(e) => {
-                if (isModifiedClick(e)) return;
-                e.preventDefault();
-                open.startNew();
-              }}
-              className="flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-ink px-4 text-sm font-semibold hover:bg-ink hover:text-ink-contrast"
-            >
-              <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.75">
-                <path d="M8 3v10M3 8h10" strokeLinecap="round" />
-              </svg>
-              New question
-            </Link>
+      <SiteHeader current="ask" compact onCurrent={startNew} />
+      <div className="flex min-h-0 flex-1">
+        <Sidebar menu={menu} label="Your conversations" omit="ask">
+          <ConversationList
+            // Nothing of the last user's, such as a half-confirmed delete, stays.
+            key={session}
+            startLabel="New question"
+            newHref={NEW_HREF}
+            hrefOf={conversationHref}
+            apiPathOf={apiPath}
+            conversations={conversations.list ?? []}
+            emptyNote={conversations.list ? "Your conversations are saved here." : undefined}
+            onRetry={conversations.failed ? conversations.reload : undefined}
+            openId={open.id}
+            onStartNew={startNew}
+            onOpen={show}
+            onDeleted={deleted}
+          />
+        </Sidebar>
+        <main inert={menu.open} className="flex min-w-0 flex-1 flex-col">
+          <div className="flex shrink-0 items-center gap-2 border-b border-rule px-4">
+            <MenuButton menu={menu} count={conversations.list?.length ?? 0} />
+            <h1 className="condensed min-w-0 truncate py-2 text-xl">Ask a question</h1>
           </div>
-        </div>
-        <h2 className="sr-only">Your conversation</h2>
-        <Conversation
-          key={`${session}-${open.key}`}
-          conversationId={open.id ?? undefined}
-          initialQuery={open.q}
-          focusBoxOnArrival={open.asked}
-          asksSuggestion
-          maxLength={MAX_QUERY}
-          noSourceNotice="LegalLens found no supporting source for that question."
-          signInReturnTo={signInReturnTo}
-          askPath="/ask/stream"
-          turnsPath={turnsPath}
-          questionLabel="Ask a question about Indian law"
-          refusedMessage={refusedMessage}
-          onSaved={({ id }) => open.changeId(id)}
-          // There is no list to take it off.
-          onMissing={() => {}}
-          onGone={() => open.changeId(null)}
-          onStartNew={open.startNew}
-          empty={() => (
-            <div className="my-auto flex flex-col gap-3">
-              <p className="condensed text-balance text-3xl">Ask a question about Indian law</p>
-              <p lang="hi" className="-mt-1 text-muted">
-                आप हिंदी में भी पूछ सकते हैं।
-              </p>
-              <p role="note" className="measure text-sm text-muted">
-                {DISCLAIMER}
-              </p>
-            </div>
-          )}
-        />
-      </main>
+          <h2 id="conversation" tabIndex={-1} className="sr-only">
+            Your conversation
+          </h2>
+          <Conversation
+            key={`${session}-${open.key}`}
+            conversationId={open.id ?? undefined}
+            initialQuery={open.q}
+            focusBoxOnArrival={open.asked}
+            asksSuggestion
+            maxLength={MAX_QUERY}
+            noSourceNotice="LegalLens found no supporting source for that question."
+            signInReturnTo={signInReturnTo}
+            askPath="/ask/stream"
+            turnsPath={apiPath}
+            questionLabel="Ask a question about Indian law"
+            refusedMessage={refusedMessage}
+            onSaved={(ref) => {
+              conversations.saved(ref);
+              open.changeId(ref.id);
+            }}
+            onMissing={conversations.remove}
+            onGone={(id) => {
+              conversations.remove(id);
+              open.changeId(null);
+            }}
+            onStartNew={startNew}
+            empty={() => (
+              <div className="my-auto flex flex-col gap-3">
+                <p className="condensed text-balance text-3xl">Ask a question about Indian law</p>
+                <p lang="hi" className="-mt-1 text-muted">
+                  आप हिंदी में भी पूछ सकते हैं।
+                </p>
+                <p role="note" className="measure text-sm text-muted">
+                  {DISCLAIMER}
+                </p>
+              </div>
+            )}
+          />
+        </main>
+      </div>
     </>
   );
 }

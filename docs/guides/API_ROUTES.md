@@ -13,7 +13,9 @@ Reference for the backend HTTP API (FastAPI, `backend/src/legallens/main.py`). T
 | GET | `/provision/{act}/{number}` | Full text of one Provision | None | None | `/law/[act]/[number]` page (where Citations link to) |
 | POST | `/ask` | Answer a Query, returned as one JSON body | Bearer | Rate limit | Scripts, simple clients (not the frontend) |
 | POST | `/ask/stream` | Answer a Query in a **Law conversation**, streamed as Server-Sent Events with progress Stages, and save it | Bearer | Rate limit | The `/ask` screen of the frontend |
+| GET | `/ask/conversations` | The user's Law conversations, the latest asked in first | Bearer | None | Sidebar of the `/ask` screen |
 | GET | `/ask/conversations/{cid}` | One Law conversation's Queries and answers | Bearer | None | `/ask/[id]` page |
+| DELETE | `/ask/conversations/{cid}` | Delete one Law conversation | Bearer | None | Sidebar of the `/ask` screen |
 | POST | `/contracts/stream` | Upload a **Contract** and get its **Contract brief**, streamed | Bearer | Daily cap | `/contracts` screen |
 | GET | `/contracts` | The user's Contracts, newest first | Bearer | None | `/contracts` screen |
 | GET | `/contracts/{id}` | One Contract: brief, Clauses and its **Contract conversations** | Bearer | None | `/contracts/[id]` page |
@@ -210,6 +212,13 @@ The exact Hindi and English labels live in `STAGE_LABELS` in `backend/src/legall
 
 **Answer cache hit:** the stream contains just `conversation` and `answer`, with no `stage` events.
 
+### `GET /ask/conversations`
+
+The signed-in user's Law conversations, the latest asked in first: `[{ "id": string, "title": string, "created_at": string, "updated_at": string }]`. `updated_at` is when its latest Query was answered. Contract conversations are not in it, and the turns are not included. A user with none gets `[]`.
+
+- **401**: no valid token.
+- **503**: no database, or it cannot be reached.
+
 ### `GET /ask/conversations/{cid}`
 
 The Queries and answers of one Law conversation, oldest first: `[{ "query": string, "response": AskResponse }]`.
@@ -217,6 +226,12 @@ The Queries and answers of one Law conversation, oldest first: `[{ "query": stri
 - **401**: no valid token.
 - **404** `"No such conversation."`: unknown, malformed or someone else's, so its existence is not revealed.
 - **503**: no database, or it cannot be reached.
+
+### `DELETE /ask/conversations/{cid}`
+
+**204**, no body. Removes that conversation and its turns.
+
+- **401**, **404** and **503** as for the `GET` above. Deleting one already deleted is a **404**.
 
 ---
 
@@ -447,7 +462,7 @@ Each `/ask`, `/ask/stream`, Contract Query and Contract upload that gets as far 
 | 500 | `/contracts*`, `/webhooks/clerk` | A database call failed. Starlette sends this without CORS headers, so a browser sees a network error |
 | 503 | `/ready`, browse routes | The Corpus or another dependency cannot load |
 | 503 | `/ask`, before an `/ask/stream` starts | Dependencies cannot load; for `/ask`, also a failure while answering |
-| 503 | `/ask/stream`, `/ask/conversations/{cid}` | No database, or it cannot be reached |
+| 503 | `/ask/stream`, `/ask/conversations`, `/ask/conversations/{cid}` | No database, or it cannot be reached |
 | 503 | `/contracts*` | No database; for the upload and Contract Queries, also dependencies that cannot load |
 | 503 | `/webhooks/clerk` | Not configured |
 
@@ -514,8 +529,10 @@ curl -N -X POST localhost:8000/ask/stream \
   -H 'Content-Type: application/json' \
   -d '{"query": "What does Article 21 protect?"}'
 
-# add "conversation_id" to that body to continue a Law conversation, and read one back
+# add "conversation_id" to that body to continue a Law conversation; list them, read one, delete it
+curl localhost:8000/ask/conversations -H "Authorization: Bearer $TOKEN"
 curl "localhost:8000/ask/conversations/$CONVERSATION_ID" -H "Authorization: Bearer $TOKEN"
+curl -i -X DELETE "localhost:8000/ask/conversations/$CONVERSATION_ID" -H "Authorization: Bearer $TOKEN"
 
 # upload a file, or pasted text read from a file (note the < instead of @)
 curl -N -X POST localhost:8000/contracts/stream \
@@ -547,10 +564,11 @@ All calls from the browser send the Clerk token; the `/law` reads are made by th
 | Frontend file (under `frontend/src/`) | Calls |
 |---|---|
 | `app/chat/conversation.tsx` (through `app/ask/ask-view.tsx`) | `GET /ask/conversations/{cid}` for a saved conversation, `POST /ask/stream` |
+| `app/ask/law-conversations.ts` | `GET /ask/conversations` |
 | `app/contracts/contracts-screen.tsx` | `GET /contracts`, `POST /contracts/stream` |
 | `app/contracts/[id]/contract-view.tsx` | `GET /contracts/{id}` |
 | `app/chat/conversation.tsx` (through `contracts/[id]/contract-conversation.tsx`) | `GET /contracts/{id}/conversations/{cid}` for a saved conversation, `POST /contracts/{id}/ask/stream` |
-| `app/contracts/confirm-delete.tsx` | `DELETE /contracts/{id}` (through `delete-contract.tsx`), `DELETE /contracts/{id}/conversations/{cid}` (through `app/chat/conversation-list.tsx`); a 404 counts as already deleted |
+| `app/contracts/confirm-delete.tsx` | `DELETE /contracts/{id}` (through `delete-contract.tsx`), `DELETE /contracts/{id}/conversations/{cid}` and `DELETE /ask/conversations/{cid}` (through `app/chat/conversation-list.tsx`); a 404 counts as already deleted |
 | `lib/law-api.ts` | `GET /acts`, `GET /acts/{act}`, `GET /provision/{act}/{number}` (server-side, cached for hours; a 404 is treated as "not found" and any other failure throws, uncached) |
 
 The streams are read with `fetch` and `readEvents` in `lib/sse.ts`, not `EventSource`, which cannot send a POST or an `Authorization` header.

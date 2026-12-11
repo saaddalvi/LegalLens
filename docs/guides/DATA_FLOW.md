@@ -86,7 +86,7 @@ Where the files live:
 | Clerk user id | `users` table (written on the first signed-in request when a database is configured, `/ask` included) and process memory | Until Clerk's `user.deleted` webhook |
 | An `/ask` **Query** (up to 2,000 characters) | Backend memory while the request runs, as the answer cache's key, and in `law_messages` (through `/ask/stream`). A link that carries one has it in the page address (`/ask?q=...`) until it is answered | See the rows below |
 | An `/ask` answer | In-memory answer cache (500 entries, 24 hours by default), shared by all users and keyed on the Query with case and spacing ignored. A "cannot answer" is never cached; a refusal is | Cleared on restart |
-| Law conversations | `law_conversations` (title: the first Query, shortened) and `law_messages` (each Query and its whole answer, with Citation text and web snippets) | Until the user is deleted |
+| Law conversations | `law_conversations` (title: the first Query, shortened) and `law_messages` (each Query and its whole answer, with Citation text and web snippets) | Until the user deletes the conversation, or is deleted |
 | Uploaded Contract file | Backend memory only (`MultiPartParser.spool_max_size` is raised so it is never spooled to disk) | The upload request |
 | Contract text, Clauses, vectors, Contract brief, Contract conversations | Postgres (section 4.2). The browser holds what it shows in page memory, not in web storage | Until the user deletes it. There is no expiry |
 | Per-minute and per-day rate-limit windows | In memory, per signed-in user | Cleared on restart |

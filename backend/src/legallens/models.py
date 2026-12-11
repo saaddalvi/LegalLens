@@ -143,7 +143,8 @@ class ConversationRef(BaseModel):
 
 
 class ConversationSummary(ConversationRef):
-    """A Contract conversation as listed on its Contract."""
+    """A Conversation as listed: a Law conversation on Ask, a Contract conversation on its
+    Contract."""
 
     created_at: datetime
     updated_at: datetime  # when its latest Query was answered
