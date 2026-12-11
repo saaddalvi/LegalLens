@@ -1,8 +1,8 @@
-"""Postgres on Neon: the users table and the connection to it.
+"""Postgres on Neon: users, their Law conversations, their Contracts and the daily counts.
 
-Only the Contract explainer uses the database. `/ask` works with DATABASE_URL unset
-(ADR 0005), so everything here is optional at the edges: `Database.from_env()` is None
-when no database is configured.
+`/ask` and reading the law work with DATABASE_URL unset (ADR 0005); `/ask/stream`, which saves
+what it answers, and the Contract explainer do not. `Database.from_env()` is None when no
+database is configured.
 """
 
 from __future__ import annotations
@@ -34,6 +34,7 @@ from sqlalchemy.pool import NullPool
 
 from .clauses import ClausePiece, count_clauses
 from .models import (
+    AskResponse,
     ClauseOut,
     ContractAnswer,
     ContractBrief,
@@ -42,10 +43,11 @@ from .models import (
     ConversationRef,
     ConversationSummary,
     ConversationTurn,
+    LawTurn,
 )
 
 EMBEDDING_DIMENSIONS = 1024  # gemini-embedding-2 asked for 1024 dimensions (ADR 0007)
-TITLE_CHARS = 60  # the longest title of a Contract conversation, the ellipsis included
+TITLE_CHARS = 60  # the longest title of a Conversation, the ellipsis included
 
 
 class Base(DeclarativeBase):
@@ -134,6 +136,40 @@ class ContractMessage(Base):
     )
 
 
+class LawConversation(Base):
+    """One Law conversation. It exists only once it has a Query and its answer."""
+
+    __tablename__ = "law_conversations"
+
+    id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True)
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    title: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class LawMessage(Base):
+    """One message of a Law conversation: a Query or its answer."""
+
+    __tablename__ = "law_messages"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    conversation_id: Mapped[str] = mapped_column(
+        ForeignKey("law_conversations.id", ondelete="CASCADE"), index=True
+    )
+    role: Mapped[str] = mapped_column(Text)
+    payload: Mapped[dict] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
 class Usage(Base):
     """What one user has used on one UTC day, for the daily caps."""
 
@@ -147,8 +183,10 @@ class Usage(Base):
     queries: Mapped[int] = mapped_column(Integer, server_default="0")
 
 
-def _turns(rows) -> list[ConversationTurn]:
-    """The Queries and answers among a Contract conversation's messages, oldest answer first.
+def _turns[Turn: (ConversationTurn, LawTurn)](
+    rows, turn_type: type[Turn]
+) -> list[Turn]:
+    """The Queries and answers among a Conversation's messages, oldest answer first.
     A Query and its answer share a `turn` id, so two Queries saved at once are never mixed up."""
     queries: dict[str, str] = {}
     answered: list[tuple[str, dict]] = []
@@ -158,11 +196,25 @@ def _turns(rows) -> list[ConversationTurn]:
         else:
             answered.append((payload["turn"], payload["response"]))
     return [
-        ConversationTurn(
-            query=queries[turn], response=ContractAnswer.model_validate(response)
-        )
+        turn_type.model_validate({"query": queries[turn], "response": response})
         for turn, response in answered
         if turn in queries
+    ]
+
+
+def _messages(query: str, response: AskResponse) -> list[dict]:
+    """The two messages a Query and its answer are saved as."""
+    turn = str(uuid.uuid4())
+    return [
+        {"role": "user", "payload": {"type": "query", "turn": turn, "text": query}},
+        {
+            "role": "assistant",
+            "payload": {
+                "type": "answer",
+                "turn": turn,
+                "response": response.model_dump(mode="json"),
+            },
+        },
     ]
 
 
@@ -177,7 +229,7 @@ class ClauseHit:
 
 
 def conversation_title(query: str) -> str:
-    """A Contract conversation's title: its first Query on one line, shortened at a word
+    """A Conversation's title: its first Query on one line, shortened at a word
     boundary with an ellipsis when it is long."""
     text = " ".join(query.split())
     if len(text) <= TITLE_CHARS:
@@ -194,6 +246,15 @@ def _owned_conversation(user_id: str, contract_id: str, conversation_id: str) ->
         Conversation.contract_id == contract_id,
         Contract.id == Conversation.contract_id,
         Contract.user_id == user_id,
+    )
+
+
+def _owned_law_conversation(user_id: str, conversation_id: str) -> tuple:
+    """The conditions under which a Law conversation is this one and the user's. Every read and
+    write of one goes through them."""
+    return (
+        LawConversation.id == conversation_id,
+        LawConversation.user_id == user_id,
     )
 
 
@@ -410,7 +471,7 @@ class Database:
                 .where(ContractMessage.conversation_id == conversation_id)
                 .order_by(ContractMessage.id)
             )
-            return _turns(rows)
+            return _turns(rows, ConversationTurn)
 
     async def owns_conversation(
         self, user_id: str, contract_id: str, conversation_id: str
@@ -464,7 +525,6 @@ class Database:
         when `conversation_id` is None, all together or not at all. Returns the conversation.
         Raises LookupError when the Contract or the conversation is not the user's (or was just
         deleted)."""
-        turn = str(uuid.uuid4())
         async with self.engine.begin() as conn:
             if conversation_id is None:
                 owned = await conn.execute(
@@ -498,19 +558,82 @@ class Database:
                     {
                         "contract_id": contract_id,
                         "conversation_id": conversation_id,
-                        "role": "user",
-                        "payload": {"type": "query", "turn": turn, "text": query},
-                    },
-                    {
-                        "contract_id": contract_id,
-                        "conversation_id": conversation_id,
-                        "role": "assistant",
-                        "payload": {
-                            "type": "answer",
-                            "turn": turn,
-                            "response": response.model_dump(mode="json"),
-                        },
-                    },
+                        **message,
+                    }
+                    for message in _messages(query, response)
+                ],
+            )
+        return ConversationRef(id=conversation_id, title=title)
+
+    async def ping(self) -> None:
+        """Raises when the database cannot be reached."""
+        async with self.engine.connect() as conn:
+            await conn.execute(select(1))
+
+    async def owns_law_conversation(self, user_id: str, conversation_id: str) -> bool:
+        async with self.engine.connect() as conn:
+            found = await conn.execute(
+                select(LawConversation.id).where(
+                    *_owned_law_conversation(user_id, conversation_id)
+                )
+            )
+            return found.first() is not None
+
+    async def get_law_conversation(
+        self, user_id: str, conversation_id: str
+    ) -> list[LawTurn] | None:
+        """A Law conversation's Queries with their answers, oldest first, or None when it does
+        not exist or is not the user's."""
+        async with self.engine.connect() as conn:
+            rows = (
+                await conn.execute(
+                    select(LawMessage.role, LawMessage.payload)
+                    .join(
+                        LawConversation,
+                        LawConversation.id == LawMessage.conversation_id,
+                    )
+                    .where(*_owned_law_conversation(user_id, conversation_id))
+                    .order_by(LawMessage.id)
+                )
+            ).all()
+        # A conversation is saved with its first Query, so one without messages is not there.
+        return _turns(rows, LawTurn) if rows else None
+
+    async def add_law_turn(
+        self,
+        user_id: str,
+        conversation_id: str | None,
+        query: str,
+        response: AskResponse,
+    ) -> ConversationRef:
+        """Appends a Query and its answer to a Law conversation, or starts one with them when
+        `conversation_id` is None, all together or not at all. Returns the conversation. Raises
+        LookupError when the conversation is not the user's (or was just deleted)."""
+        async with self.engine.begin() as conn:
+            if conversation_id is None:
+                conversation_id = str(uuid.uuid4())
+                title = conversation_title(query)
+                await conn.execute(
+                    insert(LawConversation).values(
+                        id=conversation_id, user_id=user_id, title=title
+                    )
+                )
+            else:
+                # Marks it as the latest, and locks it against a delete until commit.
+                touched = await conn.execute(
+                    update(LawConversation)
+                    .where(*_owned_law_conversation(user_id, conversation_id))
+                    .values(updated_at=func.now())
+                    .returning(LawConversation.title)
+                )
+                title = touched.scalar_one_or_none()
+                if title is None:
+                    raise LookupError("no such Law conversation")
+            await conn.execute(
+                insert(LawMessage),
+                [
+                    {"conversation_id": conversation_id, **message}
+                    for message in _messages(query, response)
                 ],
             )
         return ConversationRef(id=conversation_id, title=title)

@@ -1,6 +1,9 @@
 import { useId, useLayoutEffect } from "react";
 import { BUTTON_CLASS, DIMMED_BUTTON_CLASS } from "../ask-box";
 
+// How close to the longest Query the count of what is left shows.
+const COUNT_FROM = 200;
+
 // The box for the next Query, at the foot of the conversation. Enter sends and Shift+Enter adds
 // a new line. It grows with what is typed, up to a few lines.
 export default function QuestionBox({
@@ -9,6 +12,7 @@ export default function QuestionBox({
   onChange,
   onSend,
   busy,
+  maxLength,
   formRef,
   boxRef,
 }: {
@@ -19,11 +23,16 @@ export default function QuestionBox({
   onSend: () => void;
   // An answer is being written, which sending would cancel.
   busy: boolean;
+  // The longest Query the box takes, when it has a limit.
+  maxLength?: number;
   formRef: React.RefObject<HTMLFormElement | null>;
   boxRef: React.RefObject<HTMLTextAreaElement | null>;
 }) {
   const id = useId();
   const keysId = useId();
+  const countId = useId();
+  const left = maxLength === undefined ? null : maxLength - value.length;
+  const count = left !== null && left <= COUNT_FROM ? `${left} ${left === 1 ? "character" : "characters"} left` : "";
   useLayoutEffect(() => {
     const box = boxRef.current;
     if (!box) return;
@@ -64,8 +73,9 @@ export default function QuestionBox({
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={onKeyDown}
           rows={1}
+          maxLength={maxLength}
           enterKeyHint="send"
-          aria-describedby={keysId}
+          aria-describedby={count ? `${keysId} ${countId}` : keysId}
           placeholder="Ask in English or Hindi"
           className="scroll-area block max-h-40 min-h-11 min-w-0 flex-1 resize-none border-0 bg-transparent py-1.5 font-serif text-lg leading-relaxed text-ink placeholder:text-muted focus-visible:outline-hidden!"
         />
@@ -89,6 +99,11 @@ export default function QuestionBox({
           )}
         </button>
       </form>
+      {count && (
+        <p id={countId} className="mx-auto w-full max-w-2xl pt-1 pr-5 text-right text-sm text-muted tabular-nums">
+          {count}
+        </p>
+      )}
     </div>
   );
 }

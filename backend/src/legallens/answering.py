@@ -2,7 +2,8 @@
 
 An Answerer owns the answer cache, the corrective loop (pipeline.answer_query, which is
 its implementation, not a second interface), the Stages with their labels, cancellation and
-the request log line. Callers get an `Answered`, or one of two typed errors.
+the request log line. Callers get an `Answered`, or one of two typed errors. A caller that
+keeps what is answered passes `save`, so that an answer it could not keep counts as a failure.
 """
 
 import logging
@@ -69,7 +70,8 @@ class Answered:
 
 
 class StageFailed(Exception):
-    """The corrective loop failed. `stage` is the Stage that was running (None before the first)."""
+    """Answering, or saving the answer, failed. `stage` is the Stage that was running (None
+    before the first)."""
 
     def __init__(self, stage: str | None):
         super().__init__(f"answering failed in stage {stage}")
@@ -103,32 +105,36 @@ class Answerer:
         endpoint: str,
         on_stage: Callable[[Stage], None] | None = None,
         cancel: Event | None = None,
+        save: Callable[[AskResponse], None] | None = None,
     ) -> Answered:
         """Answer a Query, writing its request log line whatever the outcome.
 
         `endpoint` labels the log line. `on_stage` hears each Stage as it starts. `cancel`,
-        once set, stops the work at the next Stage boundary with `Cancelled`. Any other
-        failure is raised as `StageFailed`.
+        once set, stops the work at the next Stage boundary with `Cancelled`. `save` is given
+        the answer, cached or fresh, unless the work was cancelled. Any other failure, one of
+        `save` included, is raised as `StageFailed`.
         """
         rlog = RequestLog(endpoint, query)
         decisions = Decisions()
-        if self._cache and (hit := self._cache.get(query)):
-            # No Stages to show: the verified answer is already known.
-            rlog.finish("answer", hit, cache_hit=True)
-            return Answered(hit, decisions)
         language: Language = detect_language(query)
         current: list[str] = []
 
-        def stage(stage_id: str) -> None:
+        def stop_if_cancelled() -> None:
             if cancel is not None and cancel.is_set():
                 raise Cancelled()
+
+        def stage(stage_id: str) -> None:
+            stop_if_cancelled()
             current[:] = [stage_id]
             rlog.stage(stage_id)
             if on_stage:
                 on_stage(Stage(stage_id, STAGE_LABELS[stage_id][language]))
 
+        # A cached answer has no Stages to show: the verified answer is already known.
+        hit = self._cache.get(query) if self._cache else None
+        saving = False
         try:
-            response = answer_query(
+            response = hit or answer_query(
                 query,
                 corpus=self._corpus,
                 llm=self._llm,
@@ -137,14 +143,22 @@ class Answerer:
                 on_stage=stage,
                 decisions=decisions,
             )
-            if self._cache:
+            if self._cache and not hit:
                 self._cache.put(query, response)
+            if save:
+                stop_if_cancelled()  # the reader left during the last Stage: save nothing
+                saving = True
+                save(response)
         except Cancelled:
             rlog.finish("client_gone", decisions=decisions)
             raise
         except Exception as exc:
-            log.exception("answer generation failed")
+            if saving:
+                # Type only: a database error quotes what was being written.
+                log.error("could not save the answer: %s", type(exc).__name__)
+            else:
+                log.exception("answer generation failed")
             rlog.finish("error", decisions=decisions)
             raise StageFailed(current[0] if current else None) from exc
-        rlog.finish("answer", response, decisions=decisions)
+        rlog.finish("answer", response, cache_hit=bool(hit), decisions=decisions)
         return Answered(response, decisions)

@@ -91,7 +91,7 @@ These are environment variables for the backend (`backend/.env.example` has them
 | `CLERK_AUTHORIZED_PARTIES` | `http://localhost:3000` | Comma-separated frontend origins whose tokens are accepted (the token's `azp` claim). |
 | `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_PER_DAY` | 5 and 50 | Per signed-in user, on `/ask` and `/ask/stream`; over the limit gets HTTP 429 with `Retry-After`. Set both to 0 to turn it off, for example for local work. |
 | `ANSWER_CACHE_SIZE`, `ANSWER_CACHE_TTL_SECONDS` | 500 and 86400 | Answers to repeated Queries are remembered in memory. Size 0 turns it off. A "cannot answer" is never remembered. |
-| `DATABASE_URL` | none | Postgres (Neon) for users and, later, Contracts. A secret. Optional: `/ask` works without it. Run `python -m legallens.migrate` against it first. |
+| `DATABASE_URL` | none | Postgres (Neon) for users, Law conversations and Contracts. A secret. The web app needs it: without it `/ask/stream` and the Contract routes answer 503 (`/ask` still works). Run `python -m legallens.migrate` against it first, and again after pulling a new migration. |
 | `CLERK_WEBHOOK_SECRET` | none | Clerk's Svix signing secret (`whsec_...`) for `POST /webhooks/clerk`. A `user.deleted` event deletes that user's row and, by cascade, their data. A secret. |
 | `REQUIRE_CORPUS` | off | Set to `1` to fail, instead of seeding the 3-Provision sample Corpus, when the store is empty. |
 | `WARM_START` | off | Set to `1` to load the Corpus and make one embedding request at startup instead of on the first question. |

@@ -12,6 +12,7 @@ from conftest import (
     FakeLLM,
     FakeVerifier,
     HallucinatingThenValidLLM,
+    MemoryDatabase,
     OutOfScopeLLM,
     RecordingFallback,
     signed_in,
@@ -70,6 +71,7 @@ def test_the_routes_label_their_records(make_corpus, logged):
             corpus=make_corpus(),
             llm=FakeLLM(),
             fallback=FakeFallback(),
+            database=MemoryDatabase(),
         )
     )
     client.post("/ask", json={"query": QUERY})

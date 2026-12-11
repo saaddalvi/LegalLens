@@ -16,7 +16,7 @@ from legallens.auth import InvalidToken
 from legallens.corpus import Corpus
 from legallens.llm import Generation, ProvisionRef, ScopeDecision
 from legallens.migrate import upgrade
-from legallens.models import FallbackSource, Provision
+from legallens.models import ConversationRef, FallbackSource, Provision
 
 ART_21 = Provision(
     act="Constitution of India",
@@ -192,6 +192,23 @@ class GenerationFailsLLM(FakeLLM):
 class ScopeFailsLLM(FakeLLM):
     def classify(self, query):
         raise RuntimeError("gemini 503")
+
+
+class MemoryDatabase:
+    """Takes what `/ask/stream` saves, for tests of the route that need no Postgres. What is
+    stored and read back is tested against a real one (test_law_conversations.py)."""
+
+    async def ensure_user(self, user_id):
+        pass
+
+    async def ping(self):
+        pass
+
+    async def add_law_turn(self, user_id, conversation_id, query, response):
+        return ConversationRef(id=conversation_id or "c1", title=query)
+
+    async def dispose(self):
+        pass
 
 
 def parse_sse(text: str) -> list[tuple[str, dict]]:

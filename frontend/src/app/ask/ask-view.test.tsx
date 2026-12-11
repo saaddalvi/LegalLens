@@ -2,16 +2,23 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Activity } from "react";
-import AskScreen from "./ask-screen";
+import { visit } from "../contracts/[id]/fake-address";
+import AskView from "./ask-view";
 
-const push = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("next/navigation", async () => {
+  const { usePathname, useSearchParams } = await import("../contracts/[id]/fake-address");
+  return { usePathname, useSearchParams, useRouter: () => ({ push: vi.fn() }) };
+});
 
 const getToken = vi.fn();
 const session: { isLoaded?: boolean; isSignedIn?: boolean; userId?: string | null } = {};
 vi.mock("@clerk/nextjs", () => ({
   useAuth: () => ({ getToken, isLoaded: true, userId: "user_1", ...session }),
-  SignInButton: ({ children }: { children: React.ReactNode }) => children,
+  SignInButton: ({ children, forceRedirectUrl }: { children: React.ReactNode; forceRedirectUrl: string }) => (
+    <div data-testid="sign-in" data-return={forceRedirectUrl}>
+      {children}
+    </div>
+  ),
   UserButton: () => null,
 }));
 
@@ -39,6 +46,10 @@ const base = {
 const enc = new TextEncoder();
 const frame = (name: string, data: unknown) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
 const stageFrame = (id: string, label: string) => frame("stage", { id, label });
+const Q = "What is Article 14?";
+// The two frames that end a stream that went well.
+const done = (response: object = base, id = "c1", title = Q) =>
+  frame("conversation", { id, title }) + frame("answer", response);
 
 // A Response whose body streams the given SSE text, one chunk at a time.
 function sseResponse(chunks: string[]) {
@@ -65,50 +76,304 @@ function controlledResponse() {
   };
 }
 
+// Every Query is answered with `body`, and saved to the conversation "c1".
 function mockFetch(res: { ok: boolean; status: number; body?: unknown }) {
   const fn = vi.fn().mockImplementation(async () =>
     res.ok
-      ? sseResponse([stageFrame("scope_check", "Checking your question"), frame("answer", res.body)])
+      ? sseResponse([stageFrame("scope_check", "Checking your question"), done(res.body as object)])
       : { ok: false, status: res.status },
   );
   vi.stubGlobal("fetch", fn);
   return fn;
 }
 
-const question = () => screen.getByRole("heading", { level: 1 });
+const box = () => screen.getByRole("textbox", { name: "Ask a question about Indian law" });
+const sent = (fn: ReturnType<typeof vi.fn>, call = 0) => JSON.parse(fn.mock.calls[call][1].body as string);
+const progress = () => screen.getByRole("status", { name: /progress/i });
+// An answer's sources are folded behind a button that counts them.
+const unfold = async () => userEvent.click(await screen.findByRole("button", { name: /^Sources:/ }));
 
-// Unfolds the form to the question asked and sends it again.
-async function askAgain() {
-  await userEvent.click(screen.getByRole("button", { name: "Edit question" }));
-  await userEvent.click(screen.getByRole("button", { name: "Ask" }));
+// Opens the page at an address.
+function open(path = "/ask") {
+  visit(path);
+  return render(<AskView />);
+}
+const openAsking = (q = Q) => open(`/ask?${new URLSearchParams({ q })}`);
+
+async function send(user: ReturnType<typeof userEvent.setup>, q: string) {
+  await user.type(box(), `${q}{Enter}`);
 }
 
 async function ask() {
   const user = userEvent.setup();
-  render(<AskScreen />);
-  await user.type(screen.getByLabelText(/ask a question/i), "What is Article 14?");
-  await user.click(screen.getByRole("button", { name: "Ask" }));
+  open();
+  await send(user, Q);
   return user;
 }
 
-beforeEach(() => getToken.mockResolvedValue("session-token"));
+// An answer that has arrived, with its sources unfolded.
+async function answeredWithSources() {
+  const user = await ask();
+  await unfold();
+  return user;
+}
+
+beforeEach(() => {
+  getToken.mockResolvedValue("session-token");
+  Element.prototype.scrollIntoView = vi.fn();
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  push.mockReset();
   getToken.mockReset();
   delete session.isLoaded;
   delete session.isSignedIn;
   delete session.userId;
-  window.sessionStorage.clear();
 });
 
-describe("AskScreen", () => {
+const newQuestion = () => screen.getByRole("link", { name: "New question" });
+const saved = (query: string, answer: string) => ({ query, response: { ...base, answer } });
+const json = (body: unknown) => ({ ok: true, status: 200, json: async () => body });
+
+describe("a Law conversation", () => {
+  it("opens on an empty box with the heading, the Hindi offer and the disclaimer", () => {
+    const fn = mockFetch({ ok: true, status: 200, body: base });
+    open();
+    expect(screen.getByText("Ask a question about Indian law", { selector: "p" })).toBeInTheDocument();
+    expect(screen.getByText("आप हिंदी में भी पूछ सकते हैं।")).toHaveAttribute("lang", "hi");
+    expect(screen.getByText(/not legal advice/i)).toBeInTheDocument();
+    expect(box()).toHaveValue("");
+    expect(fn).not.toHaveBeenCalled();
+  });
+
+  it("moves to the conversation's own address on the first answer, without asking again", async () => {
+    const fn = mockFetch({ ok: true, status: 200, body: base });
+    visit("/ask");
+    const entries = window.history.length;
+    render(<AskView />);
+    await send(userEvent.setup(), Q);
+    expect(await screen.findByText(base.answer)).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/ask/c1");
+    expect(window.history.length).toBe(entries); // replaced, not another entry
+    expect(sent(fn)).toEqual({ query: Q });
+    expect(fn).toHaveBeenCalledTimes(1); // nothing sent again, and nothing loaded
+  });
+
+  it("sends a later Query to the same conversation and appends it below", async () => {
+    const fn = vi
+      .fn()
+      .mockResolvedValueOnce(sseResponse([done({ ...base, answer: "First answer." })]))
+      .mockResolvedValueOnce(sseResponse([done({ ...base, answer: "Second answer." })]));
+    vi.stubGlobal("fetch", fn);
+    const user = await ask();
+    await screen.findByText("First answer.");
+    await send(user, "And Article 15?");
+    expect(await screen.findByText("Second answer.")).toBeInTheDocument();
+    expect(sent(fn, 1)).toEqual({ query: "And Article 15?", conversation_id: "c1" });
+    expect(screen.getByText("First answer.").compareDocumentPosition(screen.getByText("Second answer."))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
+  it("shows a saved conversation's turns at its address, and continues it", async () => {
+    const fn = vi
+      .fn()
+      .mockResolvedValueOnce(json([saved("What is bail?", "Release."), saved("Who grants it?", "A court.")]))
+      .mockResolvedValueOnce(sseResponse([done({ ...base, answer: "Third answer." }, "abc")]));
+    vi.stubGlobal("fetch", fn);
+    open("/ask/abc");
+    expect(await screen.findByText("A court.")).toBeInTheDocument();
+    expect(screen.getByText("Release.")).toBeInTheDocument();
+    expect(fn.mock.calls[0][0]).toMatch(/\/ask\/conversations\/abc$/);
+    // It lands on the latest one.
+    expect(screen.queryByText("Starting…")).not.toBeInTheDocument();
+    await send(userEvent.setup(), "And for a minor?");
+    expect(await screen.findByText("Third answer.")).toBeInTheDocument();
+    expect(sent(fn, 1)).toEqual({ query: "And for a minor?", conversation_id: "abc" });
+  });
+
+  it("says when the conversation is not there, and offers a new one", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 404 }));
+    open("/ask/gone");
+    expect(await screen.findByRole("alert")).toHaveTextContent("We could not find that conversation.");
+    await userEvent.click(screen.getByRole("button", { name: "Start a new conversation" }));
+    expect(window.location.pathname).toBe("/ask");
+    expect(box()).toBeInTheDocument();
+  });
+
+  it("starts afresh as a new conversation when the open one turns out to be deleted", async () => {
+    const fn = vi
+      .fn()
+      .mockResolvedValueOnce(json([saved("What is bail?", "Release.")]))
+      .mockResolvedValueOnce({ ok: false, status: 404 })
+      .mockResolvedValueOnce(sseResponse([done({ ...base, answer: "Fresh answer." }, "c2")]));
+    vi.stubGlobal("fetch", fn);
+    open("/ask/abc");
+    await screen.findByText("Release.");
+    const user = userEvent.setup();
+    await send(user, "And for a minor?");
+    expect(await screen.findByRole("alert")).toHaveTextContent("start a new one");
+    expect(window.location.pathname).toBe("/ask");
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Fresh answer.")).toBeInTheDocument();
+    expect(sent(fn, 2)).toEqual({ query: "And for a minor?" });
+    expect(window.location.pathname).toBe("/ask/c2");
+  });
+
+  it.each([
+    ["New question", () => newQuestion()],
+    ["the Ask a question link", () => screen.getByRole("link", { name: "Ask a question" })],
+  ])("shows an empty box for %s, and the next Query starts a new conversation", async (_, control) => {
+    const fn = mockFetch({ ok: true, status: 200, body: base });
+    const user = await ask();
+    await screen.findByText(base.answer);
+    await user.click(control());
+    expect(window.location.pathname).toBe("/ask");
+    expect(screen.queryByText(base.answer)).not.toBeInTheDocument();
+    expect(screen.getByText("आप हिंदी में भी पूछ सकते हैं।")).toBeInTheDocument();
+    expect(box()).toHaveFocus();
+    await send(user, "What is bail?");
+    await screen.findByText(base.answer);
+    expect(sent(fn, 1)).toEqual({ query: "What is bail?" });
+  });
+
+  it("empties a new question that failed, though the address does not change", async () => {
+    mockFetch({ ok: false, status: 503 });
+    const user = await ask();
+    await screen.findByRole("alert");
+    await user.click(newQuestion());
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByText(Q)).not.toBeInTheDocument();
+  });
+
+  it("cancels an answer still being written when New question is pressed", async () => {
+    const live = controlledResponse();
+    const fn = vi.fn().mockResolvedValue(live.res);
+    vi.stubGlobal("fetch", fn);
+    const user = await ask();
+    await waitFor(() => expect(fn).toHaveBeenCalled());
+    await user.click(newQuestion());
+    expect(fn.mock.calls[0][1].signal.aborted).toBe(true);
+    expect(screen.queryByText(Q)).not.toBeInTheDocument();
+    expect(window.location.pathname).toBe("/ask");
+  });
+
+  it("cancels the Query in flight when another is sent", async () => {
+    const first = controlledResponse();
+    const fn = vi
+      .fn()
+      .mockResolvedValueOnce(first.res)
+      .mockResolvedValueOnce(sseResponse([done({ ...base, answer: "Second answer." })]));
+    vi.stubGlobal("fetch", fn);
+    const user = await ask();
+    first.push(stageFrame("scope_check", "First stage"));
+    await screen.findByText("First stage");
+    await send(user, "second");
+    expect(await screen.findByText("Second answer.")).toBeInTheDocument();
+    expect(fn.mock.calls[0][1].signal.aborted).toBe(true);
+    expect(screen.queryByText("First stage")).not.toBeInTheDocument();
+    expect(screen.queryByText(Q)).not.toBeInTheDocument();
+  });
+
+  it("does not show one user's conversation to another", async () => {
+    mockFetch({ ok: true, status: 200, body: base });
+    visit("/ask");
+    const { rerender } = render(<AskView />);
+    await send(userEvent.setup(), Q);
+    await screen.findByText(base.answer);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 404 }));
+    session.userId = "user_2";
+    await act(async () => rerender(<AskView />));
+    expect(screen.queryByText(base.answer)).not.toBeInTheDocument();
+  });
+
+  it("does not call a session ended when a conversation fails to load while signed in", async () => {
+    session.isSignedIn = true;
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 401 }));
+    open("/ask/abc");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("We could not confirm your sign-in. Please try again.");
+    expect(within(alert).getByRole("button", { name: "Try again" })).toBeInTheDocument();
+  });
+
+  it("asks to sign in again, coming back to the conversation", async () => {
+    const fn = vi
+      .fn()
+      .mockResolvedValueOnce(json([saved("What is bail?", "Release.")]))
+      .mockImplementationOnce(async () => {
+        session.isSignedIn = false;
+        return { ok: false, status: 401 };
+      });
+    vi.stubGlobal("fetch", fn);
+    open("/ask/abc");
+    await screen.findByText("Release.");
+    await send(userEvent.setup(), "And for a minor?");
+    const alert = await screen.findByRole("alert");
+    expect(within(alert).getByTestId("sign-in")).toHaveAttribute("data-return", "/ask/abc");
+  });
+});
+
+describe("a link carrying a Query", () => {
+  it("asks it as a new conversation at once, then drops it from the address", async () => {
+    const fn = mockFetch({ ok: true, status: 200, body: base });
+    openAsking();
+    expect(screen.getByText(Q)).toBeInTheDocument();
+    expect(await screen.findByText(base.answer)).toBeInTheDocument();
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(sent(fn)).toEqual({ query: Q });
+    expect(window.location.pathname + window.location.search).toBe("/ask/c1");
+  });
+
+  it("waits for Clerk, as after signing in, and asks once", async () => {
+    const fn = mockFetch({ ok: true, status: 200, body: base });
+    session.isLoaded = false;
+    const { rerender } = openAsking();
+    await act(async () => new Promise((r) => setTimeout(r, 10)));
+    expect(fn).not.toHaveBeenCalled();
+    session.isLoaded = true;
+    rerender(<AskView />);
+    expect(await screen.findByText(base.answer)).toBeInTheDocument();
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks again when followed again", async () => {
+    const fn = mockFetch({ ok: true, status: 200, body: base });
+    openAsking();
+    await screen.findByText(base.answer);
+    act(() => window.history.pushState(null, "", `/ask?${new URLSearchParams({ q: Q })}`));
+    await waitFor(() => expect(fn).toHaveBeenCalledTimes(2));
+    expect(sent(fn, 1)).toEqual({ query: Q });
+  });
+
+  it("restarts a request that leaving the page interrupted", async () => {
+    const fn = vi
+      .fn()
+      .mockResolvedValueOnce(controlledResponse().res)
+      .mockResolvedValueOnce(sseResponse([done()]));
+    vi.stubGlobal("fetch", fn);
+    // The screen as Next keeps it: hidden on leaving for another page, shown again on return.
+    const view = (mode: "visible" | "hidden") => (
+      <Activity mode={mode}>
+        <AskView />
+      </Activity>
+    );
+    visit(`/ask?${new URLSearchParams({ q: Q })}`);
+    const { rerender } = render(view("visible"));
+    await waitFor(() => expect(fn).toHaveBeenCalledTimes(1));
+    await act(async () => rerender(view("hidden")));
+    expect(fn.mock.calls[0][1].signal.aborted).toBe(true);
+    await act(async () => rerender(view("visible")));
+    expect(await screen.findByText(base.answer)).toBeInTheDocument();
+    expect(fn).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("an answer on Ask", () => {
   it("shows the disclaimer, Trust label and Citations", async () => {
     mockFetch({ ok: true, status: 200, body: base });
     await ask();
-    expect(screen.getByText(/not legal advice/i)).toBeInTheDocument();
     expect(await screen.findByText("From statute text")).toBeInTheDocument();
+    expect(screen.getByText(/not legal advice/i)).toBeInTheDocument();
     expect(screen.getByText(/Constitution of India, Article 14/)).toBeInTheDocument();
   });
 
@@ -120,14 +385,9 @@ describe("AskScreen", () => {
     expect(screen.getAllByText(/not legal advice/i)).toHaveLength(1);
   });
 
-  it("says under the question box that Hindi is accepted", () => {
-    render(<AskScreen />);
-    expect(screen.getByText("आप हिंदी में भी पूछ सकते हैं।")).toHaveAttribute("lang", "hi");
-  });
-
   it("expands and collapses a Citation", async () => {
     mockFetch({ ok: true, status: 200, body: base });
-    const user = await ask();
+    const user = await answeredWithSources();
     const toggle = await screen.findByRole("button", { name: /Constitution of India, Article 14/ });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     await user.click(toggle);
@@ -156,7 +416,7 @@ describe("AskScreen", () => {
         ],
       },
     });
-    const user = await ask();
+    const user = await answeredWithSources();
     const toggle = await screen.findByRole("button", { name: /Model Tenancy Act, Section 11/ });
     expect(toggle).toHaveTextContent(/model Act, not in force by itself/);
     expect(toggle).not.toHaveTextContent(/\bin force\)/);
@@ -178,28 +438,20 @@ describe("AskScreen", () => {
         fallback_sources: [{ title: "Example Law Blog", url: "https://example.com/a", snippet: "s" }],
       },
     });
-    await ask();
-    expect(await screen.findByText(/less reliable/i)).toBeInTheDocument();
+    await answeredWithSources();
+    expect(screen.getByText(/less reliable/i)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Example Law Blog" })).toHaveAttribute(
       "href",
       "https://example.com/a",
     );
   });
 
-  it("shows a loading state while waiting", async () => {
+  it("shows the Query and its Stages while waiting", async () => {
     vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
     await ask();
-    // The form folds to the question, which takes the focus.
-    expect(question()).toHaveTextContent("What is Article 14?");
-    expect(question()).toHaveFocus();
-    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-    // Unfolded, it cannot send a second request while the first is running.
-    await userEvent.click(screen.getByRole("button", { name: "Edit question" }));
-    const button = screen.getByRole("button", { name: /thinking/i });
-    expect(button).toHaveAttribute("aria-disabled", "true");
-    await userEvent.click(button);
-    expect(fetch).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("status", { name: /progress/i })).toBeInTheDocument();
+    expect(screen.getByText(Q)).toBeInTheDocument();
+    expect(box()).toHaveValue("");
+    expect(progress()).toBeInTheDocument();
   });
 
   it("explains rate limits", async () => {
@@ -224,29 +476,19 @@ describe("AskScreen", () => {
   it("offers sign-in instead of Try again once the session has ended", async () => {
     session.isSignedIn = false;
     mockFetch({ ok: false, status: 401 });
-    render(<AskScreen initialQuery="What is Article 14?" />);
+    openAsking();
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Your session has expired. Sign in again to ask your question.");
     expect(within(alert).getByRole("button", { name: "Sign in again" })).toBeInTheDocument();
     expect(within(alert).queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
-  });
-
-  it("asks for a question when the box is empty", async () => {
-    const fn = mockFetch({ ok: true, status: 200, body: base });
-    const user = userEvent.setup();
-    render(<AskScreen />);
-    await user.click(screen.getByRole("button", { name: "Ask" }));
-    expect(screen.getByText("Type your question first, in English or Hindi.")).toBeInTheDocument();
-    expect(screen.getByLabelText(/ask a question/i)).toBeInvalid();
-    expect(fn).not.toHaveBeenCalled();
+    expect(within(alert).getByTestId("sign-in")).toHaveAttribute("data-return", "/ask?q=What+is+Article+14%3F");
   });
 
   it("stops at the longest Query and counts down near it", () => {
-    render(<AskScreen />);
-    const box = screen.getByLabelText(/ask a question/i);
-    expect(box).toHaveAttribute("maxlength", "2000");
+    open();
+    expect(box()).toHaveAttribute("maxlength", "2000");
     expect(screen.queryByText(/characters left/)).not.toBeInTheDocument();
-    fireEvent.change(box, { target: { value: "a".repeat(1900) } });
+    fireEvent.change(box(), { target: { value: "a".repeat(1900) } });
     expect(screen.getByText("100 characters left")).toBeInTheDocument();
   });
 
@@ -274,21 +516,21 @@ describe("AskScreen", () => {
     citations: [],
   };
 
-  it("asks a suggested question in one press", async () => {
-    const fn = mockFetch({ ok: true, status: 200, body: refused });
+  it("asks a suggested question in one press, in the same conversation", async () => {
+    const fn = vi
+      .fn()
+      .mockResolvedValueOnce(sseResponse([done(refused)]))
+      .mockResolvedValueOnce(sseResponse([done()]));
+    vi.stubGlobal("fetch", fn);
     const user = await ask();
     const suggested = await screen.findByRole("button", { name: "Ask this instead" });
     expect(suggested).toHaveAccessibleDescription("What does Article 14 say?");
-    mockFetch({ ok: true, status: 200, body: base });
-    const next = vi.mocked(globalThis.fetch);
     await user.click(suggested);
     expect(await screen.findByText("From statute text")).toBeInTheDocument();
-    expect(fn).toHaveBeenCalledTimes(1);
-    expect(next).toHaveBeenCalledTimes(1);
-    expect(JSON.parse(next.mock.calls[0][1]!.body as string)).toEqual({ query: "What does Article 14 say?" });
-    expect(question()).toHaveTextContent("What does Article 14 say?");
-    expect(question()).toHaveFocus();
-    expect(push).toHaveBeenLastCalledWith("/ask?q=What+does+Article+14+say%3F", expect.anything());
+    expect(sent(fn, 1)).toEqual({ query: "What does Article 14 say?", conversation_id: "c1" });
+    // The refused Query stays in the conversation.
+    expect(screen.getByRole("status", { name: "Refusal" })).toBeInTheDocument();
+    expect(box()).toHaveFocus();
   });
 
   it("marks the language of a suggested question", async () => {
@@ -338,22 +580,6 @@ describe("AskScreen", () => {
     expect(within(alert).queryByRole("button", { name: "Sign in again" })).not.toBeInTheDocument();
   });
 
-  it.each(["{Meta>}{Enter}{/Meta}", "{Control>}{Enter}{/Control}"])(
-    "sends the question on %s, while Enter alone adds a line",
-    async (keys) => {
-      const fn = mockFetch({ ok: true, status: 200, body: base });
-      const user = userEvent.setup();
-      render(<AskScreen />);
-      const box = screen.getByLabelText(/ask a question/i);
-      await user.type(box, "What is Article 14?{Enter}");
-      expect(box).toHaveValue("What is Article 14?\n");
-      expect(fn).not.toHaveBeenCalled();
-      await user.keyboard(keys);
-      await screen.findByText("From statute text");
-      expect(fn).toHaveBeenCalledTimes(1);
-    },
-  );
-
   it("explains service errors", async () => {
     mockFetch({ ok: false, status: 503 });
     await ask();
@@ -368,89 +594,27 @@ describe("AskScreen", () => {
     );
   });
 
-  it("submits the initial Query at once and fills the ask box", async () => {
-    const fn = mockFetch({ ok: true, status: 200, body: base });
-    render(<AskScreen initialQuery="What is Article 14?" />);
-    expect(await screen.findByText("From statute text")).toBeInTheDocument();
-    expect(fn).toHaveBeenCalledTimes(1);
-    expect(JSON.parse(fn.mock.calls[0][1].body)).toEqual({ query: "What is Article 14?" });
-    expect(question()).toHaveTextContent("What is Article 14?");
-    expect(push).not.toHaveBeenCalled();
-  });
-
-  it("submits nothing without an initial Query", () => {
-    const fn = mockFetch({ ok: true, status: 200, body: base });
-    render(<AskScreen />);
-    expect(fn).not.toHaveBeenCalled();
-  });
-
-  it("puts a submitted Query in the address as a new history entry", async () => {
-    mockFetch({ ok: true, status: 200, body: base });
-    await ask();
-    expect(push).toHaveBeenCalledWith("/ask?q=What+is+Article+14%3F", expect.anything());
-  });
-
-  it("shows the earlier Query's answer again when the address goes back to it", async () => {
-    const answer = (text: string) => ({ ...base, answer: text });
-    const fn = vi
-      .fn()
-      .mockResolvedValueOnce(sseResponse([frame("answer", answer("First answer."))]))
-      .mockResolvedValueOnce(sseResponse([frame("answer", answer("Second answer."))]));
-    vi.stubGlobal("fetch", fn);
-    const { rerender } = render(<AskScreen initialQuery="first" />);
-    expect(await screen.findByText("First answer.")).toBeInTheDocument();
-    rerender(<AskScreen initialQuery="second" />);
-    expect(await screen.findByText("Second answer.")).toBeInTheDocument();
-    expect(question()).toHaveTextContent("second");
-    rerender(<AskScreen initialQuery="first" />);
-    expect(screen.getByText("First answer.")).toBeInTheDocument();
-    expect(screen.queryByText("Second answer.")).not.toBeInTheDocument();
-    expect(question()).toHaveTextContent("first");
-    expect(screen.queryByRole("status", { name: /progress/i })).not.toBeInTheDocument();
-    expect(fn).toHaveBeenCalledTimes(2);
-  });
-
-  it("does not submit twice when the address catches up with a typed Query", async () => {
-    const fn = mockFetch({ ok: true, status: 200, body: base });
-    const user = userEvent.setup();
-    const { rerender } = render(<AskScreen />);
-    await user.type(screen.getByLabelText(/ask a question/i), "What is Article 14?");
-    await user.click(screen.getByRole("button", { name: "Ask" }));
-    await screen.findByText("From statute text");
-    rerender(<AskScreen initialQuery="What is Article 14?" />);
-    expect(fn).toHaveBeenCalledTimes(1);
-  });
-
-  it("clears the screen when the address goes back to /ask without a Query", async () => {
-    mockFetch({ ok: true, status: 200, body: base });
-    const { rerender } = render(<AskScreen initialQuery="What is Article 14?" />);
-    await screen.findByText("From statute text");
-    rerender(<AskScreen />);
-    expect(screen.queryByText("From statute text")).not.toBeInTheDocument();
-    expect(screen.getByLabelText(/ask a question/i)).toHaveValue("");
-  });
-
   it("posts to the stream endpoint and shows Stages in order with the active one marked", async () => {
     const live = controlledResponse();
     const fn = vi.fn().mockResolvedValue(live.res);
     vi.stubGlobal("fetch", fn);
     await ask();
+    await waitFor(() => expect(fn).toHaveBeenCalled());
     expect(fn.mock.calls[0][0]).toMatch(/\/ask\/stream$/);
     live.push(stageFrame("scope_check", "Checking your question"));
     live.push(stageFrame("retrieval", "Searching the statutes"));
-    await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(2));
-    const [first, second] = screen.getAllByRole("listitem");
+    await waitFor(() => expect(within(progress()).getAllByRole("listitem")).toHaveLength(2));
+    const [first, second] = within(progress()).getAllByRole("listitem");
     expect(first).toHaveTextContent("Checking your question (done)");
     expect(second).toHaveTextContent("Searching the statutes (in progress)");
-    live.push(frame("answer", base));
+    live.push(done());
     live.close();
     expect(await screen.findByText("From statute text")).toBeInTheDocument();
-    expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
-    expect(screen.getByText(/not legal advice/i)).toBeInTheDocument();
+    expect(screen.queryByRole("status", { name: /progress/i })).not.toBeInTheDocument();
   });
 
   it("handles frames split across chunks", async () => {
-    const text = stageFrame("scope_check", "Checking your question") + frame("answer", base);
+    const text = stageFrame("scope_check", "Checking your question") + done();
     const mid = Math.floor(text.length / 2);
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(sseResponse([text.slice(0, mid), text.slice(mid)])));
     await ask();
@@ -462,7 +626,7 @@ describe("AskScreen", () => {
       ": keepalive\n\n" +
       "event: stage\ndata: {oops\n\n" +
       stageFrame("scope_check", "Checking your question") +
-      frame("answer", base).trimEnd();
+      done().trimEnd();
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(sseResponse([text])));
     await ask();
     expect(await screen.findByText("From statute text")).toBeInTheDocument();
@@ -476,18 +640,16 @@ describe("AskScreen", () => {
     live.close();
   });
 
-  it("shows the existing message when the stream reports an error or drops", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue(sseResponse([frame("error", { stage: "grading", message: "x" })])),
-    );
-    await ask();
+  it("explains a stream that reports an error or drops", async () => {
+    const fn = vi
+      .fn()
+      .mockResolvedValueOnce(sseResponse([frame("error", { stage: "grading", message: "x" })]))
+      .mockResolvedValueOnce(sseResponse([stageFrame("scope_check", "Checking")]));
+    vi.stubGlobal("fetch", fn);
+    const user = await ask();
     expect(await screen.findByRole("alert")).toHaveTextContent(/unavailable/i);
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(sseResponse([stageFrame("scope_check", "Checking")])));
-    const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Edit question" }));
-    await user.click(screen.getByRole("button", { name: "Ask" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/could not reach/i);
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(/could not reach/i));
   });
 
   it("marks the running Stage failed after an error event and Try again resubmits the Query", async () => {
@@ -500,7 +662,7 @@ describe("AskScreen", () => {
           frame("error", { stage: "generation", message: "x" }),
         ]),
       )
-      .mockResolvedValueOnce(sseResponse([frame("answer", base)]));
+      .mockResolvedValueOnce(sseResponse([done()]));
     vi.stubGlobal("fetch", fn);
     const user = await ask();
     expect(await screen.findByRole("alert")).toHaveTextContent(/unavailable/i);
@@ -526,29 +688,6 @@ describe("AskScreen", () => {
     expect(screen.getByText("Searching").closest("li")).toHaveTextContent(/failed/i);
     expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
   });
-
-  it("shows only the new Query's Stages and answer when another Query replaces one in flight", async () => {
-    const first = controlledResponse();
-    const fn = vi
-      .fn()
-      .mockResolvedValueOnce(first.res)
-      .mockResolvedValueOnce(
-        sseResponse([
-          stageFrame("scope_check", "Second stage"),
-          frame("answer", { ...base, answer: "Second answer." }),
-        ]),
-      );
-    vi.stubGlobal("fetch", fn);
-    const { rerender } = render(<AskScreen initialQuery="first" />);
-    first.push(stageFrame("scope_check", "First stage"));
-    await screen.findByText("First stage");
-    rerender(<AskScreen initialQuery="second" />);
-    expect(await screen.findByText("Second answer.")).toBeInTheDocument();
-    first.push(frame("answer", { ...base, answer: "First answer." }));
-    await Promise.resolve();
-    expect(screen.queryByText("First stage")).not.toBeInTheDocument();
-    expect(screen.queryByText("First answer.")).not.toBeInTheDocument();
-  });
 });
 
 describe("answer reveal", () => {
@@ -567,8 +706,11 @@ describe("answer reveal", () => {
   async function startAnswering(body: object) {
     allowMotion();
     vi.useFakeTimers();
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(sseResponse([frame("answer", body)])));
-    render(<AskScreen initialQuery="What is Article 14?" />);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(sseResponse([done(body)])));
+    openAsking();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0);
     });
@@ -617,13 +759,14 @@ describe("answer reveal", () => {
     vi.useFakeTimers();
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue(sseResponse([frame("answer", { ...base, answer: longAnswer })])),
+      vi.fn().mockResolvedValue(sseResponse([done({ ...base, answer: longAnswer })])),
     );
     const view = (mode: "visible" | "hidden") => (
       <Activity mode={mode}>
-        <AskScreen initialQuery="What is Article 14?" />
+        <AskView />
       </Activity>
     );
+    visit(`/ask?${new URLSearchParams({ q: Q })}`);
     const { rerender, container } = render(view("visible"));
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0);
@@ -639,7 +782,6 @@ describe("answer reveal", () => {
     await startAnswering({ ...base, answer: "Short.", trust_label: "fallback" });
     expect(screen.getByText(/draws on web search/)).toBeInTheDocument();
     cleanup();
-    window.sessionStorage.clear();
     await startAnswering({ ...base, answer: "Short." });
     expect(screen.queryByText(/Every claim rests on/)).not.toBeInTheDocument();
   });
@@ -691,9 +833,10 @@ describe("Provision mentions in answers", () => {
     withAnswer("Murder is punished under BNS 103. Equality is in Article 14.");
     const user = await ask();
     const chip = await screen.findByRole("button", { name: "BNS 103" });
-    const toggle = screen.getByRole("button", { name: /Bharatiya Nyaya Sanhita, Section 103/ });
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    // The card is behind the folded sources, which following the mention opens.
+    expect(screen.queryByRole("button", { name: /Bharatiya Nyaya Sanhita, Section 103/ })).not.toBeInTheDocument();
     await user.click(chip);
+    const toggle = screen.getByRole("button", { name: /Bharatiya Nyaya Sanhita, Section 103/ });
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText(/commits murder/)).toBeVisible();
     // Clicking again keeps the card open rather than toggling it shut.
@@ -814,7 +957,7 @@ describe("Copy answer", () => {
 describe("Citation links to the law", () => {
   it("links each Citation card to the full Provision", async () => {
     mockFetch({ ok: true, status: 200, body: base });
-    await ask();
+    await answeredWithSources();
     const link = await screen.findByRole("link", { name: /Open full Provision: Constitution of India, Article 14/ });
     expect(link).toHaveAttribute("href", "/law/Constitution%20of%20India/14");
   });
@@ -842,7 +985,7 @@ describe("Citation links to the law", () => {
         ],
       },
     });
-    const user = await ask();
+    const user = await answeredWithSources();
     const note = (await screen.findAllByRole("note")).find((n) => /has been repealed/.test(n.textContent ?? ""))!;
     expect(note).toHaveTextContent("The current law is Bharatiya Nyaya Sanhita, Section 103.");
     expect(within(note).getByRole("link", { name: "Bharatiya Nyaya Sanhita, Section 103" })).toHaveAttribute(
@@ -855,276 +998,6 @@ describe("Citation links to the law", () => {
       "href",
       "/law/Indian%20Penal%20Code/302",
     );
-  });
-});
-
-describe("returning to a Query", () => {
-  const Q = "What is Article 14?";
-  const reply = (text: string, extra: object = {}) =>
-    sseResponse([
-      stageFrame("scope_check", "Checking your question"),
-      frame("answer", { ...base, answer: text, ...extra }),
-    ]);
-  const nothing = { trust_label: "none", citations: [] };
-
-  // The screen as Next keeps it: hidden on leaving for another page, shown again on return.
-  const kept = (visible: boolean) => (
-    <Activity mode={visible ? "visible" : "hidden"}>
-      <AskScreen initialQuery={Q} />
-    </Activity>
-  );
-
-  async function answeredThen(...next: unknown[]) {
-    const fn = vi.fn().mockResolvedValueOnce(reply("First answer."));
-    next.forEach((r) => fn.mockResolvedValueOnce(r));
-    vi.stubGlobal("fetch", fn);
-    const view = render(kept(true));
-    await screen.findByText("First answer.");
-    return { fn, ...view };
-  }
-
-  async function leaveAndReturn(rerender: (ui: React.ReactElement) => void) {
-    await act(async () => rerender(kept(false)));
-    await act(async () => rerender(kept(true)));
-  }
-
-  it("sends nothing when the screen is shown again, and keeps an opened Citation open", async () => {
-    const { fn, rerender } = await answeredThen();
-    const toggle = screen.getByRole("button", { name: /Constitution of India, Article 14/ });
-    await userEvent.click(toggle);
-    await leaveAndReturn(rerender);
-    expect(screen.getByText("First answer.")).toBeVisible();
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(fn).toHaveBeenCalledTimes(1);
-  });
-
-  it("shows the answer again after a reload without sending the Query", async () => {
-    const { fn, unmount } = await answeredThen();
-    unmount();
-    render(<AskScreen initialQuery={Q} />);
-    expect(screen.getByText("First answer.")).toBeInTheDocument();
-    expect(screen.getByText("Your answer is ready.")).toBeInTheDocument();
-    expect(screen.queryByRole("status", { name: /progress/i })).not.toBeInTheDocument();
-    expect(fn).toHaveBeenCalledTimes(1);
-  });
-
-  it("waits for Clerk before deciding whether a reloaded Query needs sending", async () => {
-    const { fn, unmount } = await answeredThen();
-    unmount();
-    session.isLoaded = false;
-    session.userId = null;
-    const { rerender } = render(<AskScreen initialQuery={Q} />);
-    expect(screen.getByText("Loading…")).toBeInTheDocument();
-    expect(question()).toHaveTextContent(Q);
-    session.isLoaded = true;
-    session.userId = "user_1";
-    rerender(<AskScreen initialQuery={Q} />);
-    expect(screen.getByText("First answer.")).toBeInTheDocument();
-    expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
-    expect(fn).toHaveBeenCalledTimes(1);
-  });
-
-  it("does not show one user's answer to another", async () => {
-    const { fn, rerender } = await answeredThen(reply("Their own answer."));
-    session.userId = "user_2";
-    await act(async () => rerender(kept(true)));
-    expect(await screen.findByText("Their own answer.")).toBeInTheDocument();
-    expect(screen.queryByText("First answer.")).not.toBeInTheDocument();
-    expect(fn).toHaveBeenCalledTimes(2);
-  });
-
-  it("restarts a request that leaving interrupted, with its Stages once each", async () => {
-    const first = controlledResponse();
-    const second = controlledResponse();
-    const fn = vi.fn().mockResolvedValueOnce(first.res).mockResolvedValueOnce(second.res);
-    vi.stubGlobal("fetch", fn);
-    const { rerender } = render(kept(true));
-    first.push(stageFrame("scope_check", "Checking your question"));
-    await screen.findByText("Checking your question");
-    await act(async () => rerender(kept(false)));
-    expect(fn.mock.calls[0][1].signal.aborted).toBe(true);
-    await act(async () => rerender(kept(true)));
-    await waitFor(() => expect(fn).toHaveBeenCalledTimes(2));
-    expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
-    second.push(stageFrame("scope_check", "Checking your question"));
-    await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(1));
-    second.push(frame("answer", base));
-    second.close();
-    expect(await screen.findByText("From statute text")).toBeInTheDocument();
-  });
-
-  it("restarts a request that a reload interrupted", async () => {
-    const fn = vi
-      .fn()
-      .mockReturnValueOnce(new Promise(() => {}))
-      .mockResolvedValueOnce(reply("First answer."));
-    vi.stubGlobal("fetch", fn);
-    const { unmount } = render(<AskScreen initialQuery={Q} />);
-    await waitFor(() => expect(fn).toHaveBeenCalledTimes(1));
-    unmount();
-    render(<AskScreen initialQuery={Q} />);
-    expect(await screen.findByText("First answer.")).toBeInTheDocument();
-    expect(fn).toHaveBeenCalledTimes(2);
-  });
-
-  it("leaves a failed request failed on return, until Try again", async () => {
-    const fn = vi.fn().mockResolvedValue({ ok: false, status: 503 });
-    vi.stubGlobal("fetch", fn);
-    const { rerender } = render(kept(true));
-    await screen.findByRole("alert");
-    await leaveAndReturn(rerender);
-    expect(screen.getByRole("alert")).toHaveTextContent(/unavailable/i);
-    expect(screen.getByRole("alert")).not.toHaveTextContent(/earlier answer/i);
-    expect(fn).toHaveBeenCalledTimes(1);
-  });
-
-  it("keeps the shown answer while the same Query is asked again, then replaces it", async () => {
-    const again = controlledResponse();
-    const { fn } = await answeredThen(again.res);
-    await askAgain();
-    expect(screen.getByRole("status", { name: /progress/i })).toBeInTheDocument();
-    expect(screen.getByText("First answer.")).toBeInTheDocument();
-    expect(screen.queryByText("Your answer is ready.")).not.toBeInTheDocument();
-    again.push(frame("answer", { ...base, answer: "Newer answer." }));
-    again.close();
-    expect(await screen.findByText("Newer answer.")).toBeInTheDocument();
-    expect(screen.queryByText("First answer.")).not.toBeInTheDocument();
-    expect(screen.getByText("Your answer is ready.")).toBeInTheDocument();
-    expect(fn).toHaveBeenCalledTimes(2);
-  });
-
-  it.each([
-    ["the service refuses it", () => ({ ok: false, status: 503 })],
-    ["the daily limit is reached", () => ({ ok: false, status: 429 })],
-    ["a Stage fails", () => sseResponse([frame("error", { stage: "generation", message: "x" })])],
-    ["the stream drops", () => sseResponse([stageFrame("scope_check", "Checking")])],
-    ["it finds no source", () => reply("Cannot answer.", nothing)],
-  ])("keeps the shown answer, also after a reload, when a repeat fails because %s", async (_, res) => {
-    const { fn, unmount } = await answeredThen(res());
-    await askAgain();
-    expect(await screen.findByRole("alert")).toHaveTextContent("Your earlier answer is still shown below.");
-    expect(screen.getByText("First answer.")).toBeInTheDocument();
-    expect(screen.queryByText("Cannot answer.")).not.toBeInTheDocument();
-    expect(screen.queryByText("Your answer is ready.")).not.toBeInTheDocument();
-    unmount();
-    render(<AskScreen initialQuery={Q} />);
-    expect(screen.getByText("First answer.")).toBeInTheDocument();
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(fn).toHaveBeenCalledTimes(2);
-  });
-
-  it("keeps the shown answer when the network or the session is lost during a repeat", async () => {
-    const { fn } = await answeredThen();
-    fn.mockRejectedValueOnce(new TypeError("fail"));
-    await askAgain();
-    expect(await screen.findByRole("alert")).toHaveTextContent(/could not reach.*earlier answer/i);
-    fn.mockImplementationOnce(async () => {
-      session.isSignedIn = false;
-      session.userId = null;
-      return { ok: false, status: 401 };
-    });
-    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
-    await waitFor(() =>
-      expect(within(screen.getByRole("alert")).getByRole("button", { name: "Sign in again" })).toBeInTheDocument(),
-    );
-    expect(screen.getByText("First answer.")).toBeInTheDocument();
-  });
-
-  it("replaces a reply that found no source when a repeat does better", async () => {
-    const fn = vi
-      .fn()
-      .mockResolvedValueOnce(reply("Cannot answer.", nothing))
-      .mockResolvedValueOnce(reply("Found it."));
-    vi.stubGlobal("fetch", fn);
-    render(<AskScreen initialQuery={Q} />);
-    await screen.findByText("Cannot answer.");
-    await askAgain();
-    expect(await screen.findByText("Found it.")).toBeInTheDocument();
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-  });
-
-  it("still returns to an answer when the browser refuses to store it", async () => {
-    session.userId = "user_without_storage";
-    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-      throw new DOMException("full", "QuotaExceededError");
-    });
-    try {
-      const { fn, unmount } = await answeredThen();
-      unmount();
-      render(<AskScreen initialQuery={Q} />);
-      expect(screen.getByText("First answer.")).toBeInTheDocument();
-      expect(fn).toHaveBeenCalledTimes(1);
-    } finally {
-      setItem.mockRestore();
-    }
-  });
-
-  it("sends the Query when what was stored cannot be read", async () => {
-    window.sessionStorage.setItem("legallens.ask.answers.v1", "{oops");
-    const { fn } = await answeredThen();
-    expect(fn).toHaveBeenCalledTimes(1);
-  });
-
-  it("keeps only the latest 20 answers", async () => {
-    const fn = vi.fn().mockImplementation(async () => reply("An answer."));
-    vi.stubGlobal("fetch", fn);
-    const { rerender } = render(<AskScreen initialQuery="q0" />);
-    for (let i = 0; i <= 20; i++) {
-      rerender(<AskScreen initialQuery={`q${i}`} />);
-      await screen.findByText("An answer.");
-    }
-    expect(fn).toHaveBeenCalledTimes(21);
-    rerender(<AskScreen initialQuery="q1" />);
-    expect(screen.getByText("An answer.")).toBeInTheDocument();
-    expect(fn).toHaveBeenCalledTimes(21);
-    rerender(<AskScreen initialQuery="q0" />);
-    await screen.findByText("An answer.");
-    expect(fn).toHaveBeenCalledTimes(22);
-  });
-});
-
-describe("the folded question", () => {
-  const answered = async () => {
-    const fn = mockFetch({ ok: true, status: 200, body: base });
-    render(<AskScreen initialQuery="What is Article 14?" />);
-    await screen.findByText("From statute text");
-    return { fn, user: userEvent.setup() };
-  };
-
-  it("stands in for the form once a Query is asked", async () => {
-    await answered();
-    expect(question()).toHaveTextContent("What is Article 14?");
-    expect(question()).toHaveAttribute("lang", "en");
-    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Ask" })).not.toBeInTheDocument();
-  });
-
-  it("opens the form on the question with Edit, keeping the answer", async () => {
-    const { user } = await answered();
-    await user.click(screen.getByRole("button", { name: "Edit question" }));
-    expect(screen.getByRole("textbox")).toHaveValue("What is Article 14?");
-    expect(screen.getByRole("textbox")).toHaveFocus();
-    expect(screen.getByText(/Equality before the law/)).toBeInTheDocument();
-  });
-
-  it("drops the edit on Cancel", async () => {
-    const { fn, user } = await answered();
-    await user.click(screen.getByRole("button", { name: "Edit question" }));
-    await user.type(screen.getByRole("textbox"), " and 15?");
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(question()).toHaveTextContent("What is Article 14?");
-    expect(screen.getByRole("button", { name: "Edit question" })).toHaveFocus();
-    await user.click(screen.getByRole("button", { name: "Edit question" }));
-    expect(screen.getByRole("textbox")).toHaveValue("What is Article 14?");
-    expect(fn).toHaveBeenCalledTimes(1);
-  });
-
-  it("opens an empty form for another question", async () => {
-    const { user } = await answered();
-    await user.click(screen.getByRole("button", { name: "Ask another question" }));
-    expect(screen.getByRole("textbox")).toHaveValue("");
-    expect(screen.getByRole("textbox")).toHaveFocus();
-    expect(screen.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
   });
 });
 
@@ -1193,39 +1066,5 @@ describe("repealed mentions", () => {
   it("leaves an in-force mention as it was", async () => {
     const { text } = await answered("BNS 318 covers cheating.", [current]);
     expect(text.querySelector("p s")).toBeNull();
-  });
-});
-
-describe("Back to answer", () => {
-  const jumped = async () => {
-    mockFetch({ ok: true, status: 200, body: { ...base, answer: "See Article 14." } });
-    const user = await ask();
-    const mention = await screen.findByRole("button", { name: "Article 14" });
-    expect(screen.queryByRole("button", { name: "Back to answer" })).not.toBeInTheDocument();
-    await user.click(mention);
-    return { user, mention };
-  };
-
-  it("returns to the mention that was followed", async () => {
-    const { user, mention } = await jumped();
-    await user.tab();
-    expect(screen.getByRole("button", { name: "Back to answer" })).toHaveFocus();
-    await user.keyboard("{Enter}");
-    expect(mention).toHaveFocus();
-    expect(screen.queryByRole("button", { name: "Back to answer" })).not.toBeInTheDocument();
-  });
-
-  it("goes away on Stay here, leaving focus on the card", async () => {
-    const { user } = await jumped();
-    await user.click(screen.getByRole("button", { name: "Stay here" }));
-    expect(screen.queryByRole("button", { name: "Back to answer" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Constitution of India, Article 14/ })).toHaveFocus();
-  });
-
-  it("is not offered when a card is opened where it is", async () => {
-    mockFetch({ ok: true, status: 200, body: base });
-    const user = await ask();
-    await user.click(await screen.findByRole("button", { name: /Constitution of India, Article 14/ }));
-    expect(screen.queryByRole("button", { name: "Back to answer" })).not.toBeInTheDocument();
   });
 });

@@ -2,8 +2,7 @@
 and stopping the work when the reader leaves. How a Query is answered is tested at the
 Answerer (test_answering.py)."""
 
-import asyncio
-import gc
+import json
 import logging
 import threading
 import time
@@ -17,8 +16,10 @@ from conftest import (
     FakeLLM,
     FakeVerifier,
     GenerationFailsLLM,
+    MemoryDatabase,
     ScopeFailsLLM,
     parse_sse,
+    post_then_leave,
     signed_in,
 )
 
@@ -26,7 +27,6 @@ from legallens import main
 from legallens.answer_cache import AnswerCache
 from legallens.corpus import Corpus
 from legallens.main import create_app
-from legallens.models import AskRequest
 from legallens.request_log import LOGGER_NAME
 
 
@@ -38,6 +38,7 @@ def make_app(make_corpus):
             corpus=make_corpus(),
             llm=llm,
             fallback=FakeFallback(),
+            database=MemoryDatabase(),
             **kw,
         )
 
@@ -58,7 +59,7 @@ def names(events):
 def test_stages_then_one_answer_frame_equal_to_ask(make_app):
     app = make_app(FakeLLM(score=0.9))
     events = stream(app)
-    assert names(events) == ["stage"] * 5 + ["answer"]
+    assert names(events) == ["stage"] * 5 + ["conversation", "answer"]
     assert events[0] == (
         "stage",
         {"id": "scope_check", "label": "Checking your question"},
@@ -100,6 +101,7 @@ def test_unavailable_dependencies_give_503_before_the_stream_starts(
         verifier=FakeVerifier(),
         corpus=Corpus(tmp_path / "c", FakeEmbedder()),
         fallback=FakeFallback(),
+        database=MemoryDatabase(),
     )
     r = signed_in(app).post("/ask/stream", json={"query": QUERY})
     assert r.status_code == 503
@@ -119,10 +121,12 @@ def test_a_slow_stage_is_covered_by_keepalive_comments(make_app, monkeypatch):
     assert names(parse_sse(r.text))[-1] == "answer"
 
 
-def test_a_cache_hit_streams_a_single_answer_frame(make_app):
+def test_a_cache_hit_streams_no_stages(make_app):
     app = make_app(FakeLLM(), cache=AnswerCache())
     answer = signed_in(app).post("/ask", json={"query": QUERY}).json()
-    assert stream(app) == [("answer", answer)]
+    events = stream(app)
+    assert names(events) == ["conversation", "answer"]
+    assert events[-1][1] == answer
 
 
 def test_a_reader_who_leaves_cancels_the_work(make_app, caplog):
@@ -141,17 +145,15 @@ def test_a_reader_who_leaves_cancels_the_work(make_app, caplog):
             return super().grade(query, provisions)
 
     llm = GatedLLM()
-    route = next(r for r in make_app(llm).routes if r.path == "/ask/stream")
-    body = route.endpoint(AskRequest(query=QUERY)).body_iterator
-
-    async def read_one_frame_then_leave():
-        first = await body.__anext__()
-        assert first.startswith("event: stage")  # the first Stage was sent
-        await body.aclose()  # disconnect
-
-    asyncio.run(read_one_frame_then_leave())
-    gc.collect()
-    gate.set()
+    sent = post_then_leave(
+        make_app(llm),
+        "/ask/stream",
+        json.dumps({"query": QUERY}).encode(),
+        "application/json",
+        after=b"scope_check",  # the first Stage was sent
+        on_left=gate.set,
+    )
+    assert sent.startswith(b"event: stage")
 
     deadline = time.monotonic() + 5
     while "client_gone" not in caplog.text and time.monotonic() < deadline:

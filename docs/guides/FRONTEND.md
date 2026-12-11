@@ -15,9 +15,7 @@ flowchart LR
     subgraph Browser
         UI[React screens<br/>/ , /ask , /contracts]
         CK[Clerk SDK<br/>session token]
-        SS[(sessionStorage<br/>answered /ask Queries)]
         UI --- CK
-        UI --- SS
     end
     subgraph Next[Next.js server]
         PX[proxy.ts<br/>signed in?]
@@ -66,14 +64,14 @@ What follows from them, and from Next 16:
 | Behaviour | Where you see it |
 |---|---|
 | **Cache Components.** Data is fetched per request unless a function opts in with `"use cache"`. Next prerenders a static shell and streams the rest into `<Suspense>` boundaries. | `lib/law-api.ts`, the `/law` pages |
-| **Route params and search params are only known per request,** so they are read inside `<Suspense>`. | `app/ask/page.tsx`, `app/law/[act]/...`, `app/contracts/[id]/layout.tsx` |
+| **Route params and search params are only known per request,** so they are read inside `<Suspense>`. | `app/ask/layout.tsx`, `app/law/[act]/...`, `app/contracts/[id]/layout.tsx` |
 | **Partial Prefetching.** A `<Link>` prefetches the reusable static shell of its route, not the content that depends on the address. | All links |
-| **Pages you leave are kept, not unmounted.** Next hides them with React's `<Activity>` (the bundled docs say up to 3 routes). State and DOM survive; effects are cleaned up on hide and run again on show. | `ask-screen.tsx`, `chat/conversation.tsx`, `contracts-screen.tsx` |
+| **Pages you leave are kept, not unmounted.** Next hides them with React's `<Activity>` (the bundled docs say up to 3 routes). State and DOM survive; effects are cleaned up on hide and run again on show. | `ask/address.ts`, `chat/conversation.tsx`, `contracts-screen.tsx` |
 | **Middleware is now called Proxy.** | `proxy.ts` |
-| **`window.history.pushState` / `replaceState` are integrated with the router,** so `usePathname` updates without loading anything from the server. | `conversation-address.ts` |
+| **`window.history.pushState` / `replaceState` are integrated with the router,** so `usePathname` updates without loading anything from the server. | `conversation-address.ts`, `ask/address.ts` |
 | **Error boundaries receive a `retry` prop.** | `app/law/error.tsx` |
 
-The "pages you leave are kept" row explains a lot of otherwise odd code: effects that must not run twice for the same work check a ref, layout-effect cleanups drop half-finished progress, and `/ask` resets itself when a different user appears.
+The "pages you leave are kept" row explains a lot of otherwise odd code: effects that must not run twice for the same work check a ref, layout-effect cleanups drop half-finished progress, and `/ask` resets itself when a different user appears or when it is returned to as a new question.
 
 ---
 
@@ -82,7 +80,8 @@ The "pages you leave are kept" row explains a lot of otherwise odd code: effects
 | Address | Access | Rendering | What it shows |
 |---|---|---|---|
 | `/` | public | Server Component with client islands | Landing page: ask box, specimen answer, example Queries, how it works, Acts, Trust labels |
-| `/ask`, `/ask?q=…` | signed in | Server reads `q`, then the client `AskScreen` | Ask a Query, watch its Stages, read the answer |
+| `/ask`, `/ask?q=…` | signed in | Client `AskView`, drawn by the layout | A new question; with `q`, asks it at once |
+| `/ask/[id]` | signed in | Same screen | One Law conversation |
 | `/contracts` | signed in | Client `ContractsScreen` | Upload a Contract; list and delete Contracts |
 | `/contracts/[id]` | signed in | Client `ContractView`, drawn by the layout | Moves on to the latest Contract conversation, or `new` |
 | `/contracts/[id]/conversations/[cid]` | signed in | Same screen | One Contract conversation (`cid` may be `new`) |
@@ -112,8 +111,9 @@ app/layout.tsx                     <html>, fonts, theme script, <ClerkProvider>
 ├─ page.tsx → landing-page.tsx
 │    AccountNav · ThemeToggle · AskBox · Stamp
 │
-├─ ask/page.tsx → ask/ask-screen.tsx
-│    SiteHeader · StageList · Answer | Refusal
+├─ ask/layout.tsx
+│    ask-view.tsx                  SiteHeader (compact), "New question"
+│    └─ chat/Conversation          StageList · Answer | Refusal · QuestionBox
 │
 ├─ contracts/page.tsx → frame.tsx (SiteHeader, footer)
 │    contracts-screen.tsx
@@ -140,7 +140,7 @@ Shared pieces in `app/`:
 
 | File | Component | Used by |
 |---|---|---|
-| `site-header.tsx` | `SiteHeader`: wordmark, section links, `AccountNav`, `ThemeToggle`. `compact` is the one-row Contract page version | All screens except the landing page |
+| `site-header.tsx` | `SiteHeader`: wordmark, section links, `AccountNav`, `ThemeToggle`. `compact` is the one-row version of the two full-window chat pages | All screens except the landing page |
 | `account-nav.tsx` | `AccountNav`: "Sign in" or Clerk's user button | Headers |
 | `theme-toggle.tsx` | `ThemeToggle` | Headers |
 | `ask-box.tsx` | `AskBox` (landing page form) and the shared button and field class names | Landing; the classes everywhere |
@@ -151,7 +151,7 @@ Shared pieces in `app/`:
 | `provision-notes.tsx` | Repealed and model Act warnings, links to replacements | Citation cards, `/law` |
 | `clause-links.tsx` | `ClauseJumps`, `ClauseLink`, `LinkedText`, `ClauseItem` | Contract page (plain text elsewhere) |
 | `clause-quote.tsx` | `ClauseQuote`, `WhereLabel` | Clause references in answers and the brief |
-| `return-bar.tsx` | `ReturnBar`: the "Back to …" bar | After a jump down the page |
+| `return-bar.tsx` | `ReturnBar`: the "Back to …" bar | After following a Clause link |
 
 Files without a `"use client"` line (for example `stage-list.tsx` or `contract-brief.tsx`) run on the client when a client component imports them.
 
@@ -163,7 +163,8 @@ Files without a `"use client"` line (for example `stage-list.tsx` or `contract-b
 
 | Caller | Request | Response |
 |---|---|---|
-| `AskScreen` | `POST /ask/stream` `{query}` | SSE |
+| `Conversation` (for `AskView`) | `GET /ask/conversations/{cid}` | JSON `ConversationTurn[]` |
+| `Conversation` (for `AskView`) | `POST /ask/stream` `{query, conversation_id}` | SSE |
 | `ContractsScreen` | `GET /contracts` | JSON `ContractSummary[]` |
 | `ContractsScreen` | `POST /contracts/stream` (form field `file` or `text`) | SSE |
 | `ContractView` | `GET /contracts/{id}` | JSON `ContractDetail` |
@@ -188,7 +189,7 @@ The browser's `EventSource` only makes `GET` requests and cannot set an `Authori
 
 | Stream | Events the frontend handles |
 |---|---|
-| `/ask/stream` | `stage`, `answer`, `error` |
+| `/ask/stream` | `stage`, `conversation`, `answer`, `error` |
 | `/contracts/stream` | `stage`, `answer`, `refusal`, `error` |
 | `/contracts/{id}/ask/stream` | `stage`, `conversation`, `answer`, `error` |
 
@@ -198,100 +199,64 @@ A `stage` event is `{id, label}`. The backend writes the label (in the Query's l
 
 ---
 
-## 6. `/ask`, from typing to answer
+## 6. `/ask`: Law conversations
+
+Ask is a chat, built from the same parts as the Contract chat (`app/chat/`). Each Query and its answer are saved by the backend to a **Law conversation**; nothing is kept in the browser.
 
 ```mermaid
 sequenceDiagram
     participant U as Reader
-    participant S as AskScreen
-    participant K as sessionStorage
+    participant S as AskView / Conversation
     participant B as Backend
-    U->>S: types and presses Ask (or opens /ask?q=…)
-    S->>K: kept answer for this user and Query?
-    alt kept, and not asked again
-        K-->>S: AskResponse (nothing is sent)
-    else
-        S->>B: POST /ask/stream + Bearer token
-        B-->>S: stage … stage
-        B-->>S: answer
-        S->>K: keepAnswer(user, query, response)
-    end
-    S-->>U: Trust label, text, Citations
+    U->>S: types in the box (or opens /ask?q=…)
+    S->>B: POST /ask/stream {query, conversation_id?}
+    B-->>S: stage … stage
+    B-->>S: conversation {id, title}
+    S->>S: replaceState to /ask/{id}
+    B-->>S: answer
+    S-->>U: Trust label, text, folded sources
 ```
+
+### Addresses
+
+`useOpenConversation` (`ask/address.ts`) derives what to show from the address. `ask/layout.tsx` draws the screen, and the two `page.tsx` files return `null`.
+
+| Address or event | Result |
+|---|---|
+| `/ask` | An empty new question: heading, Hindi offer and disclaimer |
+| `/ask?q=…` | Asks `q` at once (once Clerk has loaded) as a new conversation |
+| `/ask/{id}` | Loads that conversation and scrolls to its latest question |
+| First answer | The `conversation` event gives the id; `replaceState` to `/ask/{id}`, **without** remounting, so a reload shows the conversation and asks nothing |
+| "New question", or the "Ask a question" link | `pushState` to `/ask` (or, already there, starts it afresh); focus goes to the box |
+| Coming back to `/ask` after another page | Starts afresh |
+| A Query finds the conversation gone (404) | It carries on as a new question at `/ask` |
+| A different user signs in | Nothing of the last user's conversation stays |
 
 ### Where a Query comes from
 
-- Typing on `/ask` and pressing Ask (or Cmd/Ctrl + Enter; plain Enter adds a line).
+- The question box (Enter sends, Shift+Enter adds a line). It stops at 2,000 characters and counts down for the last 200.
 - The landing page's `AskBox`, example links and specimen, which navigate to `/ask?q=…` (`askHref`).
 - "Ask LegalLens about this Provision" on a `/law` page (`askAboutProvision`).
-- A suggested question on a refusal ("Ask this instead").
+- A suggested question on a refusal ("Ask this instead"), which is asked in the same conversation.
 - "Ask this on the Ask a question page" in a Contract conversation.
 
-Arriving at `/ask?q=…` sends the Query at once, unless an answer to it is already kept. The textarea stops at 2,000 characters (`MAX_QUERY`, the backend's limit) and shows a countdown for the last 200.
+A new Query aborts one still being answered, and so does leaving; the backend then saves nothing. A `?q=` Query interrupted by leaving starts again on return.
 
-### State in `AskScreen`
-
-The address is the source of truth. The component holds:
-
-| State | Meaning |
-|---|---|
-| `query` | Text in the box |
-| `asked` | The attempt in progress or on show: `{q, again}`. A **new object per attempt**, so identity tells attempts apart |
-| `progress` | Stages received, tagged with the attempt they belong to |
-| `outcome` | How the attempt ended: error, `unauthorized`, `longWait`, `failedStage`, `fresh` |
-| `owner` | The Clerk user id whose kept answers are shown |
-| `editing` | Whether the folded question has been opened back into the form |
-
-`again: false` means "from the address": a kept answer will do. `again: true` means the reader pressed Ask, a suggestion or Try again: send it even if an answer is kept.
-
-When `initialQuery` (from the address) changes, the component updates its state during render, so back and forward show the matching Query. `send` sets the state first and then calls `router.push`, and the later address change is recognised as the same Query, so it is not submitted twice.
-
-The fetch lives in one effect:
-
-- It waits until Clerk has loaded (`isLoaded`); meanwhile the screen says "Loading…".
-- It does nothing if this attempt has already settled (`settled` ref), so a page shown again does not re-send.
-- Its cleanup aborts the request. A new Query, leaving the page or unmounting all cancel; showing the page again restarts an unfinished attempt.
-
-### Keeping answers: `lib/kept-answers.ts`
-
-So that going back, reloading or revisiting does not spend another request, `/ask` keeps what it has shown in the tab's `sessionStorage`:
-
-| Item | Detail |
-|---|---|
-| Key | `legallens.ask.answers.v1` (bump the version if `AskResponse` changes shape) |
-| Value | `{ user, answers: [[query, AskResponse], …] }` |
-| Matched by | The exact trimmed Query text, for the same user id |
-| Limit | 20; the one kept longest ago is dropped |
-| Stored | Every `answer` event, including refusals and "no supporting source" replies |
-| Not stored | Errors, and unfinished attempts |
-| If storage is blocked or full | The same JSON is held in a module variable for as long as the page lives |
-| Cleared | When the tab's session ends. A different user sees none of it, and the first answer kept for them replaces it. **Signing out does not clear it** |
-
-The rendered answer is read from this store with `useSyncExternalStore`. The store never announces changes; a state change always follows a write and causes the re-read.
-
-Repeating a Query keeps the earlier answer on screen while the new one streams. If the repeat comes back with Trust label `none` while the kept answer had support, the kept one stays and the screen says that this time no source was found (`foundNothing`). A temporary outage therefore cannot overwrite a good answer. Any other new reply, including a refusal, replaces it.
-
-A user switching accounts in the same tab resets the screen to the address. A session merely ending leaves `owner` as it was, so what is on screen stays.
-
-### Errors, rate limits and caps
+### Errors and limits
 
 `errorMessage(status, retryAfter)` in `lib/ask-stream.ts` words them.
 
 | What happened | What the reader sees | Action offered |
 |---|---|---|
 | `fetch` threw, no body, or the stream stopped early | Could not reach the service | Try again |
-| 401, and Clerk says signed out | Session expired, sign in again to ask your question | Sign in again (a modal that returns to this Query) |
+| 401, and Clerk says signed out | Session expired, sign in again to ask your question | Sign in again (a modal that returns to this conversation or Query) |
 | 401, still signed in | Could not confirm your sign-in | Try again |
-| 429 with `Retry-After` over 60 seconds | Try again in "5 hours 30 minutes" (`waitText`, rounded up) | Try again, styled quietly because it would fail now |
+| 429 with `Retry-After` over 60 seconds | Try again in "5 hours 30 minutes" (`waitText`, rounded up) | Try again |
 | 429 otherwise | Wait a minute | Try again |
 | 5xx, or an `error` event | Service unavailable; the running Stage is marked failed | Try again |
-| 422 | The question could not be processed | Try again |
+| 404 with a conversation id | The conversation was not found | Try again, which starts a new one |
 
 `/ask` is limited by the backend's per-user rate limit (per minute and per rolling 24 hours). The **daily caps** apply to Contract uploads and Contract conversation Queries, not to `/ask`. See [AUTH_AND_DATABASE.md](AUTH_AND_DATABASE.md). The browser can only read `Retry-After` because the backend lists it in CORS `expose_headers`.
-
-### The screen around the answer
-
-Once a Query is asked, the form folds into the Query as the page heading, with an Edit button. A visually hidden `role="status"` line announces that a reply has arrived. "Ask another question" returns to an empty form. The disclaimer sits beside an answer, or in the footer when there is none.
 
 ---
 
@@ -306,7 +271,7 @@ Once a Query is asked, the form folds into the Query as the page heading, with a
 3. The disclaimer and "Copy answer".
 4. "From your Contract" (Clause references), Citations, then web sources (title and site name).
 
-In a Contract conversation, `foldSources` hides item 4 behind a "Sources: 1 Clause, 2 Citations" button, which also says how many are repealed.
+In both chats, `foldSources` hides item 4 behind a "Sources: 1 Clause, 2 Citations" button, which also says how many are repealed. Pressing a Provision mention opens it.
 
 ### The reveal
 
@@ -327,7 +292,7 @@ Each match is drawn as:
 - **An in-force or model Provision:** a violet chip (a `span` with `role="button"`, because a real button cannot wrap across lines).
 - **A repealed Provision:** struck through in red. The first time it is named, a note in the answer's language follows with the replacement ("repealed, now BNS 103"). `repealedProvisions` builds this from `superseded_by` on repealed Citations and `supersedes` on in-force ones. A repealed Provision that is not itself cited is struck through but not clickable.
 
-Pressing a chip (`goToCitation`) opens that card, scrolls it to the top and focuses it. `flushSync` makes the card open before the scroll is measured. On `/ask` (`offerReturn`) a `ReturnBar` offers the way back to the mention. Card ids come from `cardId(citation, scope)`; the `scope` prefix (`turn-3-`, `brief-`) keeps two cards for one Provision apart on the same page.
+Pressing a chip (`goToCitation`) opens that card, scrolls it to the top and focuses it. `flushSync` makes the card open before the scroll is measured. Card ids come from `cardId(citation, scope)`; the `scope` prefix (`turn-3-`, `brief-`) keeps two cards for one Provision apart on the same page.
 
 `CitationCard` shows the Provision's name, chapter and Status, its warnings, a link to `/law`, and the verbatim text on demand. `provisionText` (`lib/provision-text.ts`) joins the line breaks that only came from the printed page and keeps those that start a sub-section, proviso, Explanation or Illustration. It changes no words.
 
@@ -347,7 +312,7 @@ Following a link switches to the Contract tab, marks the Clause and shows "Back 
 
 ### Refusals
 
-`Refusal` shows the reason and, if there is one, a suggested question. On `/ask` one press asks it. In a Contract conversation it is only put in the question box. When the response has `redirect_to_ask`, a link asks the same Query on `/ask`.
+`Refusal` shows the reason and, if there is one, a suggested question. On `/ask` one press asks it, in the same conversation. In a Contract conversation it is only put in the question box. When the response has `redirect_to_ask`, a link asks the same Query on `/ask`.
 
 ---
 
@@ -466,7 +431,7 @@ A Follow-up needs nothing special from the client: it sends the Query and `conve
 | 429 daily | Daily limit message with the reset time (Try again is still shown) |
 | Anything else | `errorMessage(status)`; the failed Stage is marked; Try again |
 
-Leaving the page or switching conversation aborts the request, and the unfinished question disappears. Unlike `/ask`, it is not restarted. Contract answers are never put in browser storage; they are reloaded from the backend.
+Leaving the page or switching conversation aborts the request, and the unfinished question disappears. It is not restarted. Answers are never put in browser storage; they are reloaded from the backend.
 
 ---
 
@@ -490,12 +455,11 @@ The app never stores a token. It asks Clerk each time, and Clerk returns a cache
 | Where | What | Written | Cleared |
 |---|---|---|---|
 | `localStorage["theme"]` | `"light"` or `"dark"` | When the theme toggle is pressed | Never by the app |
-| `sessionStorage["legallens.ask.answers.v1"]` | User id, up to 20 Queries and their full responses, in plain text | When `/ask` receives an answer | With the tab session; replaced when another user keeps an answer |
-| Module memory | Unsaved answers fallback; the "Contract deleted" note | | On page load; the note once read |
+| Module memory | The "Contract deleted" note | | Once read |
 | React state in kept pages | Form drafts, loaded Contracts and conversations, opened cards | | On reload, or when Next drops the page |
 | History state and the address | `clauseJump`; the open conversation id; `/ask?q=<Query>` | Navigation | Browser history |
 
-Nothing about a Contract is written to `localStorage` or `sessionStorage` by the app. Note that the `/ask` Query is part of the address, so it is in browser history and reaches the Next.js server with the page request. The wider privacy picture is in [DATA_FLOW.md](DATA_FLOW.md).
+No Query or answer is written to `localStorage` or `sessionStorage` by the app. A link that carries a Query (`/ask?q=…`) puts it in browser history until the address is replaced, and sends it to the Next.js server with the page request. The wider privacy picture is in [DATA_FLOW.md](DATA_FLOW.md).
 
 ---
 
@@ -529,7 +493,7 @@ npm run typecheck   # tsc --noEmit
 
 | Test file | Covers |
 |---|---|
-| `app/ask/ask-screen.test.tsx` | Streaming and Stages, frames split across chunks, errors, kept answers, kept (`Activity`) pages, user changes, reveal, mentions, copy, repealed notes, Back to answer |
+| `app/ask/ask-view.test.tsx` | Law conversations and their addresses, `?q=` links, streaming and Stages, errors, cancellation, user changes, reveal, mentions, copy, repealed notes |
 | `app/contracts/contracts-screen.test.tsx` | List, upload, file checks, cancel, daily cap, expired session, delete and focus |
 | `app/contracts/[id]/contract-view.test.tsx` | Page parts, brief, Clauses, Clause links, tab title, delete |
 | `app/contracts/[id]/contract-conversation.test.tsx` | Loading, asking, errors, limits, Hindi, keyboard, scroll and focus, starter questions |
@@ -540,9 +504,9 @@ npm run typecheck   # tsc --noEmit
 | `proxy.test.ts`, `lib/protected-routes.test.ts` | Which paths need sign-in |
 | `lib/answer-text.test.ts`, `mentions.test.ts`, `provision-text.test.ts`, `refs.test.ts` | Pure functions |
 
-Two helpers support the Contract tests: `fake-address.ts` (a `usePathname` that follows `history` writes) and `fake-backend.ts` (an in-memory `/contracts` API with hand-driven SSE streams).
+Two helpers support the chat tests: `contracts/[id]/fake-address.ts` (a `usePathname` and `useSearchParams` that follow `history` writes) and `fake-backend.ts` (an in-memory `/contracts` API with hand-driven SSE streams).
 
-`lib/sse.ts`, `lib/kept-answers.ts` and `lib/daily-cap.ts` have no test files of their own; the screen tests exercise them. `lib/law-api.ts` (the caching) has no test, and the repository has no browser end-to-end suite or CI workflow.
+`lib/sse.ts` and `lib/daily-cap.ts` have no test files of their own; the screen tests exercise them. `lib/law-api.ts` (the caching) has no test, and the repository has no browser end-to-end suite or CI workflow.
 
 ---
 
@@ -567,14 +531,13 @@ Put these in `frontend/.env.local` (git-ignored):
 ## 15. Limitations and surprising behaviour
 
 - **The 24-hour limit is worded wrongly in Contract conversations.** `refusedMessage` in `contract-conversation.tsx` calls `errorMessage(res.status)` without `Retry-After`, so any non-daily 429 says "wait a minute", even when the rolling 24-hour rate limit needs hours.
-- **Not every Query box enforces 2,000 characters.** The landing `AskBox` and the Contract `QuestionBox` set no `maxLength`; a longer Query gets a 422 and a general message.
+- **Not every Query box enforces 2,000 characters.** The landing `AskBox` and the Contract chat's question box set no `maxLength`; a longer Query gets a 422 and a general message.
 - **401 handling is uneven.** `/ask` and Contract conversations retry without `skipCache`, unlike upload and delete. A Contract conversation and the Contract page offer no sign-in button.
 - **A Contract page that fails to load has no Try again,** only a link back to the list.
 - **A lost connection after the answer is saved is not noticed.** In a Contract conversation, Try again asks a second time, which can leave a duplicate turn or a second conversation that appears after a reload. Upload guards against this by reloading its list; conversations do not.
 - **A cancelled or failed Contract conversation Query still uses the daily cap** (a backend choice), and the screen does not say so.
-- **Kept `/ask` answers outlive sign-out** in the tab's `sessionStorage`.
-- **A "no supporting source" reply is kept too.** Reloading shows it again; pressing Edit and then Ask sends the Query afresh.
 - **A link to `/ask?q=…` sends the Query as soon as it opens,** which counts against the rate limit.
+- **On a phone, `/ask` keeps the site links in its header,** having no drawer to put them in yet.
 - **Only `/ask` explicitly resets when a different user appears.** The Contract screens rely on refetching and on the backend's checks; what a kept Contract page shows after switching accounts without a reload has not been verified.
 - **Mention linking is pattern matching.** A number must sit next to the Act name or section word. "BNS की धारा 103" is not linked, nor is the second number in "BNS 101 and 103".
 - **A `/law` Provision page runs the text together.** `ProvisionView` prints the stored text without preserving line breaks (a test asks for this, because the source breaks fall mid-sentence), while a Citation card uses `provisionText` to keep sub-sections apart.
@@ -600,7 +563,6 @@ frontend/
    │  ├─ sse.ts                   readEvents
    │  ├─ ask-stream.ts            detectedLang, errorMessage
    │  ├─ daily-cap.ts             Retry-After, daily-cap wording
-   │  ├─ kept-answers.ts          sessionStorage of /ask answers
    │  ├─ ask-types.ts             /ask and law response shapes
    │  ├─ contract-types.ts        Contract response shapes
    │  ├─ conversation-types.ts    saved conversation shapes
@@ -621,7 +583,8 @@ frontend/
       ├─ answer-view.tsx · citation-card.tsx · provision-notes.tsx
       ├─ clause-links.tsx · clause-quote.tsx
       ├─ ask/
-      │  └─ page.tsx · ask-screen.tsx
+      │  ├─ layout.tsx · page.tsx · [id]/page.tsx
+      │  └─ ask-view.tsx · address.ts
       ├─ chat/
       │  ├─ conversation.tsx · question-box.tsx
       │  └─ sidebar.tsx · conversation-list.tsx

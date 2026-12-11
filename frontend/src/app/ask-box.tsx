@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { askHref } from "@/lib/corpus";
 
-// Shared with the asking screen, so both ask boxes look and read the same.
+// Shared with the other forms and buttons, so they look and read the same.
 export const FIELD_CLASS =
   "w-full resize-y rounded-t border-0 border-b-2 border-ink bg-ledger px-3 py-2.5 font-serif text-lg leading-relaxed text-ink placeholder:text-muted focus-visible:outline-offset-0";
 export const BUTTON_CLASS =

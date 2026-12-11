@@ -5,6 +5,7 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "re
 import { flushSync } from "react-dom";
 import { Answer, prefersReducedMotion, Refusal } from "../answer-view";
 import { BUTTON_CLASS } from "../ask-box";
+import SignInAgain, { sessionMessage } from "../contracts/sign-in-again";
 import type { Stage } from "../stage-list";
 import StageList from "../stage-list";
 import { API_URL } from "@/lib/api-url";
@@ -19,7 +20,8 @@ const MISSING = "We could not find that conversation. It may have been deleted."
 // `fresh` marks an answer that arrived while this page was open, which is revealed word by word;
 // one loaded with the page is shown at once. `key` stays with a Query from being asked to being
 // answered, whatever happens to the turns before it, so its question is never drawn afresh.
-type Shown = ConversationTurn & { key: string; fresh: boolean };
+// `seen` marks one that was on the page when the page was left.
+type Shown = ConversationTurn & { key: string; fresh: boolean; seen?: boolean };
 type Pending = {
   key: string;
   q: string;
@@ -27,7 +29,11 @@ type Pending = {
   error: string | null;
   // The Stage that was running when answering failed, when there was one.
   failedStage: string | null;
+  // The service refused the session token: where signing in again comes back to.
+  unauthorized?: { returnTo?: string };
 };
+
+const waiting = (key: string, q: string): Pending => ({ key, q, stages: [], error: null, failedStage: null });
 
 // One Query and what came of it: the question in a bubble on the right, the reply on the left.
 // A `live` turn, asked while this page was open, is given at least the height of the
@@ -83,10 +89,16 @@ function Empty({ render, ...actions }: Actions & { render: (actions: Actions) =>
 }
 
 // The saved Queries and answers of one conversation, and the box for the next Query. Without a
-// conversationId the first Query to be answered starts one. Each Query streams its Stages as
-// /ask does; a new Query cancels one still being answered, and so does leaving.
+// conversationId the first Query to be answered starts one. Each Query streams its Stages; a new
+// Query cancels one still being answered, and so does leaving.
 export default function Conversation({
   conversationId,
+  initialQuery,
+  focusBoxOnArrival = false,
+  asksSuggestion = false,
+  maxLength,
+  noSourceNotice,
+  signInReturnTo,
   askPath,
   turnsPath,
   questionLabel,
@@ -99,6 +111,17 @@ export default function Conversation({
 }: {
   // Read once, on arrival: a conversation that gets its id here is not loaded again.
   conversationId?: string;
+  // A Query to ask on arrival, once Clerk can say who is asking. Read once.
+  initialQuery?: string;
+  focusBoxOnArrival?: boolean;
+  // Whether pressing the question a refusal suggests asks it; otherwise it is put in the box.
+  asksSuggestion?: boolean;
+  // The longest Query the box takes.
+  maxLength?: number;
+  // What a screen reader is told of a reply that found no source, if not that it is ready.
+  noSourceNotice?: string;
+  // Offers signing in again once the session has ended, and says where that comes back to.
+  signInReturnTo?: (conversationId: string | undefined, query: string | undefined) => string;
   // Where a Query is sent, under the API's address.
   askPath: string;
   // Where a saved conversation's turns are read from, under the API's address.
@@ -117,13 +140,17 @@ export default function Conversation({
   onGone: (conversationId: string) => void;
   onStartNew: () => void;
 }) {
-  const { getToken } = useAuth();
+  const { getToken, isLoaded, isSignedIn } = useAuth();
   // null while a saved conversation's turns are on their way.
   const [turns, setTurns] = useState<Shown[] | null>(() => (conversationId ? null : []));
   // Why the turns could not be loaded. status is null when the service was not reached.
   const [loadError, setLoadError] = useState<{ status: number | null } | null>(null);
   const [loads, setLoads] = useState(0); // counts up on each "Try again"
-  const [pending, setPending] = useState<Pending | null>(null);
+  const [pending, setPending] = useState<Pending | null>(() =>
+    initialQuery ? waiting("asked-first", initialQuery) : null,
+  );
+  // The Query to ask on arrival, until it has been answered, has failed or has been replaced.
+  const unasked = useRef(initialQuery);
   const [query, setQuery] = useState("");
   const running = useRef<AbortController | null>(null);
   const conversationIdRef = useRef(conversationId); // set by the backend once one is started
@@ -137,11 +164,13 @@ export default function Conversation({
   const [notice, setNotice] = useState("");
 
   // Leaving, for another conversation or another page, cancels an answer still being written.
-  // Next may keep the page left and show it again, so its half-done Stages go too.
+  // Next may keep the page left and show it again, so its half-done Stages go too, and an
+  // answer already seen is not revealed afresh.
   useLayoutEffect(
     () => () => {
       running.current?.abort();
       setPending((p) => (p && p.error === null ? null : p));
+      setTurns((t) => t && t.map((turn) => ({ ...turn, seen: true })));
     },
     [],
   );
@@ -184,6 +213,7 @@ export default function Conversation({
   }, [conversationId, turns]);
 
   async function ask(q: string) {
+    if (q !== unasked.current) unasked.current = undefined;
     running.current?.abort(); // a new Query cancels the one in flight
     const controller = new AbortController();
     running.current = controller;
@@ -192,7 +222,7 @@ export default function Conversation({
     const key = pending?.error && pending.q === q ? pending.key : `asked-${++asked.current}`;
     // On the page before it is scrolled to.
     flushSync(() => {
-      setPending({ key, q, stages: [], error: null, failedStage: null });
+      setPending(waiting(key, q));
       setNotice("");
     });
     // A starter or "Try again" leaves the page as it is pressed, taking the focus with it.
@@ -202,8 +232,10 @@ export default function Conversation({
       block: "start",
     });
     let latest: string | null = null; // the latest Stage to start
-    const fail = (message: string) => {
-      if (current()) setPending((p) => p && { ...p, error: message, failedStage: latest });
+    const fail = (message: string, unauthorized?: Pending["unauthorized"]) => {
+      if (!current()) return;
+      unasked.current = undefined;
+      setPending((p) => p && { ...p, error: message, failedStage: latest, unauthorized });
     };
     try {
       // Clerk hands back a fresh token when the cached one is about to expire.
@@ -225,7 +257,11 @@ export default function Conversation({
         setTurns([]);
         return fail(`${MISSING} Try again to start a new one.`);
       }
-      if (!res.ok) return fail(refusedMessage(res));
+      if (!res.ok)
+        return fail(
+          refusedMessage(res),
+          res.status === 401 ? { returnTo: signInReturnTo?.(conversationIdRef.current, q) } : undefined,
+        );
       if (!res.body) return fail(errorMessage(null));
       let finished = false;
       await readEvents(res.body, (name, data) => {
@@ -251,13 +287,16 @@ export default function Conversation({
   }
 
   function answered(turn: Shown) {
+    unasked.current = undefined;
     flushSync(() => {
       setTurns((t) => [...(t ?? []), turn]);
       setPending(null);
       setNotice(
         turn.response.response_type === "refusal"
           ? "LegalLens could not answer that question."
-          : "Your answer is ready.",
+          : noSourceNotice && turn.response.trust_label === "none"
+            ? noSourceNotice
+            : "Your answer is ready.",
       );
     });
     // Focus comes back to the box for the next Query, unless the reader has moved elsewhere.
@@ -266,8 +305,14 @@ export default function Conversation({
       box.current?.focus({ preventScroll: true });
   }
 
-  // A question offered by a refusal is put in the box, ready to be sent.
+  // A question offered by a refusal is asked at once, or put in the box ready to be sent.
   function reformulate(q: string) {
+    if (asksSuggestion) {
+      void ask(q);
+      // The button pressed stays with the refusal, so focus moves on to the new question.
+      latestQuestion.current?.focus({ preventScroll: true });
+      return;
+    }
     setQuery(q);
     box.current?.focus({ preventScroll: true });
   }
@@ -279,7 +324,22 @@ export default function Conversation({
     void ask(q);
   }
 
+  const askOnArrival = useEffectEvent((q: string) => void ask(q));
+  useEffect(() => {
+    const q = unasked.current;
+    if (!q || !isLoaded) return;
+    // After the effects, as asking updates the page at once.
+    const soon = setTimeout(() => askOnArrival(q));
+    return () => clearTimeout(soon);
+  }, [isLoaded]);
+
+  useEffect(() => {
+    if (focusBoxOnArrival) box.current?.focus({ preventScroll: true });
+  }, [focusBoxOnArrival]);
+
   const loading = pending !== null && pending.error === null;
+  // The session has ended, so only signing in again can help.
+  const signedOut = signInReturnTo !== undefined && isSignedIn === false;
   if (loadError) {
     const gone = loadError.status === 404;
     function retry() {
@@ -289,10 +349,20 @@ export default function Conversation({
     return (
       <Messages>
         <div role="alert" className="flex flex-col items-start gap-3 border-l-2 border-redtape pl-4">
-          <p className="text-redtape">{gone ? MISSING : errorMessage(loadError.status)}</p>
-          <button type="button" onClick={gone ? onStartNew : retry} className={BUTTON_CLASS}>
-            {gone ? "Start a new conversation" : "Try again"}
-          </button>
+          <p className="text-redtape">
+            {gone
+              ? MISSING
+              : loadError.status === 401 && signInReturnTo
+                ? sessionMessage(isSignedIn, "read this conversation")
+                : errorMessage(loadError.status)}
+          </p>
+          {loadError.status === 401 && signedOut ? (
+            <SignInAgain returnTo={signInReturnTo(conversationId, undefined)} />
+          ) : (
+            <button type="button" onClick={gone ? onStartNew : retry} className={BUTTON_CLASS}>
+              {gone ? "Start a new conversation" : "Try again"}
+            </button>
+          )}
         </div>
       </Messages>
     );
@@ -317,9 +387,16 @@ export default function Conversation({
             ...turns.map((t, i) => (
               <Turn key={t.key} query={t.query} questionRef={latestQuestion} latest={!pending && i === turns.length - 1} live={t.fresh}>
                 {t.response.response_type === "refusal" ? (
-                  <Refusal result={t.response} query={t.query} onSuggestion={reformulate} instant={!t.fresh} level={3} />
+                  <Refusal
+                    result={t.response}
+                    query={t.query}
+                    onSuggestion={reformulate}
+                    asksSuggestion={asksSuggestion}
+                    instant={!t.fresh || t.seen}
+                    level={3}
+                  />
                 ) : (
-                  <Answer result={t.response} query={t.query} instant={!t.fresh} scope={`turn-${i}-`} level={3} foldSources />
+                  <Answer result={t.response} query={t.query} instant={!t.fresh || t.seen} scope={`turn-${i}-`} level={3} foldSources />
                 )}
               </Turn>
             )),
@@ -335,10 +412,19 @@ export default function Conversation({
                 )}
                 {pending.error && (
                   <div role="alert" className="flex flex-col items-start gap-3 border-l-2 border-redtape pl-4">
-                    <p className="text-redtape">{pending.error}</p>
-                    <button type="button" onClick={() => void ask(pending.q)} className={BUTTON_CLASS}>
-                      Try again
-                    </button>
+                    <p className="text-redtape">
+                      {/* A refused token ends a session, or is a passing fault while still signed in. */}
+                      {pending.unauthorized && signInReturnTo
+                        ? sessionMessage(isSignedIn, "ask your question")
+                        : pending.error}
+                    </p>
+                    {pending.unauthorized && signedOut ? (
+                      <SignInAgain returnTo={pending.unauthorized.returnTo} />
+                    ) : (
+                      <button type="button" onClick={() => void ask(pending.q)} className={BUTTON_CLASS}>
+                        Try again
+                      </button>
+                    )}
                   </div>
                 )}
               </Turn>
@@ -358,6 +444,7 @@ export default function Conversation({
         onChange={setQuery}
         onSend={send}
         busy={loading}
+        maxLength={maxLength}
         formRef={form}
         boxRef={box}
       />

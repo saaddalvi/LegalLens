@@ -7,7 +7,6 @@ import { BUTTON_CLASS } from "./ask-box";
 import CitationCard, { cardId } from "./citation-card";
 import { LinkedText } from "./clause-links";
 import { ClauseQuote } from "./clause-quote";
-import ReturnBar from "./return-bar";
 import Stamp from "./stamp";
 import { TRUST_EXPLANATION, TRUST_NEEDS_EXPLANATION } from "@/lib/trust-labels";
 import { answerAsText, CHECK_YOUR_COPY, DISCLAIMER } from "@/lib/answer-text";
@@ -87,8 +86,8 @@ function useReveal(text: string, shownAtOnce = false) {
   };
 }
 
-// Follows a mention to its Citation card. `from` is the mention pressed.
-type OnMention = (c: ProvisionKey, from: HTMLElement) => void;
+// Follows a mention to its Citation card.
+type OnMention = (c: ProvisionKey) => void;
 
 // A mention that can be pressed. Not a <button>, which cannot break across lines inside a
 // sentence.
@@ -107,11 +106,11 @@ function Mention({
     <span
       role="button"
       tabIndex={0}
-      onClick={(e) => onMention(to, e.currentTarget)}
+      onClick={() => onMention(to)}
       onKeyDown={(e) => {
         if (e.key !== "Enter" && e.key !== " ") return;
         e.preventDefault();
-        onMention(to, e.currentTarget);
+        onMention(to);
       }}
       className={`cursor-pointer ${className}`}
     >
@@ -319,7 +318,6 @@ function sourceCounts(clauses: number, citations: number, web: number): string {
 // `instant` shows an answer already read (a saved one, or one returned to) with no reveal.
 // `scope` is a prefix for the element ids of this answer's Citation cards.
 // `foldSources` keeps what the answer rests on behind one button until it is asked for.
-// `offerReturn` offers the way back after a mention is followed down the page to its card.
 export function Answer({
   result,
   query,
@@ -327,7 +325,6 @@ export function Answer({
   scope = "",
   level = 2,
   foldSources = false,
-  offerReturn = false,
 }: {
   result: AskResponse & { clause_references?: ClauseReference[] };
   // The Query this answers, which is copied with it.
@@ -336,7 +333,6 @@ export function Answer({
   scope?: string;
   level?: Level;
   foldSources?: boolean;
-  offerReturn?: boolean;
 }) {
   const { tag: Heading, card: cardHeading, size } = HEADING[level];
   const { delay, instant, settled, skip } = useReveal(result.answer, shownAtOnce);
@@ -348,32 +344,18 @@ export function Answer({
   const counts = sourceCounts(clauseReferences.length, result.citations.length, result.fallback_sources.length);
   // A repealed Provision is said so even while its card is folded away.
   const repealed = result.citations.filter((c) => c.status === "repealed").length;
-  // The mention that was followed to a card, while there is a way back to it.
-  const [jump, setJump] = useState<{ key: string; from: HTMLElement } | null>(null);
   const scrolling: ScrollBehavior = instant ? "auto" : "smooth";
   // The cards are already on the page once the text has settled, so a chip click opens its
   // card, then scrolls to it and moves focus there. The card is opened first, so the scroll
   // is measured against its full height, and its heading lands at the top of the screen.
-  const goToCitation: OnMention = (m, from) => {
+  const goToCitation: OnMention = (m) => {
     flushSync(() => {
       setUnfolded(true);
       setOpened((o) => new Set(o).add(provisionKey(m)));
-      if (offerReturn) setJump({ key: provisionKey(m), from });
     });
     const card = document.getElementById(cardId(m, scope));
     card?.scrollIntoView?.({ behavior: scrolling, block: "start" });
     card?.querySelector("button")?.focus({ preventScroll: true });
-  };
-  const goBack = () => {
-    if (!jump) return;
-    flushSync(() => setJump(null));
-    jump.from.scrollIntoView?.({ behavior: scrolling, block: "center" });
-    jump.from.focus({ preventScroll: true });
-  };
-  // The bar goes away with the button pressed, so focus returns to the card it sat in.
-  const stay = (c: Citation) => {
-    flushSync(() => setJump(null));
-    document.getElementById(cardId(c, scope))?.querySelector("button")?.focus({ preventScroll: true });
   };
   const toggle = (key: string) =>
     setOpened((o) => {
@@ -477,11 +459,6 @@ export function Answer({
                   onToggle={() => toggle(provisionKey(c))}
                   scope={scope}
                   heading={cardHeading}
-                  wayBack={
-                    jump?.key === provisionKey(c) && (
-                      <ReturnBar label="answer" onBack={goBack} onStay={() => stay(c)} />
-                    )
-                  }
                 />
               ))}
             </div>
