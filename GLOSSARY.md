@@ -98,10 +98,19 @@ _Avoid_: Summary, overview, analysis
 A Clause that differs from what Indian law provides, shown with its Clause reference and at least one Citation. LegalLens says how the Clause differs, never whether to sign.
 _Avoid_: Red flag, risky clause, unfair clause
 
-**Contract conversation**:
-One saved thread of Queries and answers about a Contract, begun by its first Query and titled with it. A Contract has zero or more, and each is answered with only its own earlier turns as context. The Contract brief belongs to the Contract, not to any Contract conversation.
+### Conversations
+
+**Conversation**:
+One saved thread of Queries and answers, begun by its first Query and titled with it. Each is answered with only its own earlier turns as context. It is either a Law conversation or a Contract conversation.
 _Avoid_: Chat, thread, session
 
+**Law conversation**:
+A Conversation about Indian law in general, with no Contract.
+_Avoid_: Ask conversation, general chat
+
+**Contract conversation**:
+A Conversation about one Contract. A Contract has zero or more. The Contract brief belongs to the Contract, not to any Contract conversation.
+
 **Follow-up**:
-A Query in a Contract conversation that relies on earlier turns of that conversation for its meaning, such as "what about the notice period for that?"
+A Query that relies on earlier turns of its Conversation for its meaning, such as "what about the notice period for that?"
 _Avoid_: Reply, continuation
