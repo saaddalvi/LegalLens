@@ -91,7 +91,7 @@ These are environment variables for the backend (`backend/.env.example` has them
 | `CLERK_AUTHORIZED_PARTIES` | `http://localhost:3000` | Comma-separated frontend origins whose tokens are accepted (the token's `azp` claim). |
 | `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_PER_DAY` | 5 and 50 | Per signed-in user, on `/ask` and `/ask/stream`; over the limit gets HTTP 429 with `Retry-After`. Set both to 0 to turn it off, for example for local work. |
 | `ANSWER_CACHE_SIZE`, `ANSWER_CACHE_TTL_SECONDS` | 500 and 86400 | Answers to repeated Queries are remembered in memory. Size 0 turns it off. A "cannot answer" is never remembered. |
-| `DATABASE_URL` | none | Postgres (Neon) for users and, later, Contracts. A secret. Optional: `/ask` works without it. Run `python -m legallens.migrate` against it first. |
+| `DATABASE_URL` | none | Postgres (Neon) for users, Law conversations and Contracts. A secret. The web app needs it: without it `/ask/stream` and the Contract routes answer 503 (`/ask` still works). Run `python -m legallens.migrate` against it first, and again after pulling a new migration. |
 | `CLERK_WEBHOOK_SECRET` | none | Clerk's Svix signing secret (`whsec_...`) for `POST /webhooks/clerk`. A `user.deleted` event deletes that user's row and, by cascade, their data. A secret. |
 | `REQUIRE_CORPUS` | off | Set to `1` to fail, instead of seeding the 3-Provision sample Corpus, when the store is empty. |
 | `WARM_START` | off | Set to `1` to load the Corpus and make one embedding request at startup instead of on the first question. |
@@ -224,6 +224,24 @@ The report shows case counts per mode, because a mode that hit Gemini errors on 
 
 ### Results
 
+**Latest two-mode runs (2026-12-02), all 41 Queries, Corpus embedded with `voyage-4-large`** (the first two-mode runs on the 41-Query set and on Voyage retrieval). Both models were run once, with the Tavily Fallback; `report.md` holds the second run. The 36-Query runs below are not directly comparable, because the set has grown by 5 Queries and the retrieval model changed.
+
+| Model | Mode | Retrieval hit-rate | Answer accuracy | Hallucinated citations before blocking |
+|---|---|---|---|---|
+| `gemini-3.5-flash-lite` (fallback `gemini-3.1-flash-lite`) | Plain RAG | 93% | 73% (30 of 41) | 0% |
+| | CRAG | 90% | 73% (30 of 41) | 3% |
+| `gemini-3.1-flash-lite` (no fallback model) | Plain RAG | 93% | 83% (34 of 41) | 0% |
+| | CRAG | 97% | 95% (39 of 41) | 0% |
+
+Citation validity was 100% in all four, as it is by construction. No case was excluded in either run.
+
+- **The two models disagree by 9 cases for CRAG** (73% against 95%). Single-case flips between runs are common here (the 3.5 run's CRAG got six English, Hindi and repealed-code Queries wrong that the 3.1 run's got right: `en-bns-theft`, `en-bsa-electronic`, `en-mta-deposit`, `hi-const-arrest`, `rep-ipc-420`, `rep-iea-65b`), so this is one run per model and does not show that 3.1 is the better model.
+- **CRAG's advantage is on poor-retrieval Queries,** as before: 40% (3.5) and 100% (3.1) for CRAG, 0% for plain RAG in both runs.
+- **3.1 Flash Lite was unreliable:** about 50 Gemini 503 and 504 errors in the run, all recovered by the retry, which stretched it from about 30 to about 68 minutes.
+- **The 3.5 run's one hallucinated citation before blocking** was a Hindi CRAG case; the Citation check blocked it.
+- The 3.5 run's model fallback is `gemini-3.1-flash-lite`, so some of its calls may have run on 3.1; the 3.1 run had no fallback model.
+- The Voyage switch did not change `/ask` accuracy overall: the 3.1 run's CRAG 95% compares with 94% before (Qwen3, 36 Queries). Its effect is on retrieval (ADR 0007).
+
 CRAG only, all 41 Queries, after the scope check began answering "What can I do?" (2026-11-26,
 `gemini-3.1-flash-lite`, run by a one-off script to fit the daily quota, so `report.md` is not from it):
 answer accuracy 93% (38 of 41), retrieval hit-rate 90%, citation validity 100%, hallucinated citations
@@ -231,8 +249,8 @@ before blocking 0%. All 6 out-of-scope Queries were refused. All 4 remedies Quer
 accurately: the Hindi unpaid-wages one cited neither expected Provision. On the 36 earlier Queries it is
 34 of 36, the same count as below; the two wrong cases are `en-ir-strike` and `en-wages-overtime`.
 
-The tables below, and `report.md`, are the last two-mode run, on the 36 earlier Queries and the earlier
-scope check. The 41-Query set has not had a two-mode run yet.
+The tables below are the 2026-11-18 two-mode run, on the 36 earlier Queries, the earlier scope check and
+Qwen3 retrieval. `report.md` now holds the 2026-12-02 `gemini-3.1-flash-lite` run above.
 
 Latest run (2026-11-18, `gemini-3.1-flash-lite`, Tavily Fallback searching official domains first, full Corpus of 3,501 Chunks embedded with `Qwen/Qwen3-Embedding-0.6B`, retrieval top 10).
 This is the same model as the previous run (2026-11-17), so it is the like-for-like comparison with the Fallback change.

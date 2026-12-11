@@ -67,7 +67,7 @@ The frontend (Next.js) calls the FastAPI backend. There are two `/ask` endpoints
 
 | Endpoint | Returns | Used by |
 |---|---|---|
-| `POST /ask/stream` | Server-Sent Events: a `stage` event as each Stage starts, then one `answer` event (or an `error` event) | The web app, so the user sees progress |
+| `POST /ask/stream` | Server-Sent Events: a `stage` event as each Stage starts, then `conversation` and `answer` (or an `error` event). The Query and answer are saved to a Law conversation | The web app, so the user sees progress |
 | `POST /ask` | One JSON `AskResponse` when everything is done | Simple clients |
 
 The evaluation harness uses neither endpoint for `/ask` Queries: it builds `Answerer` objects and calls them directly (section 6).
@@ -80,7 +80,7 @@ Both endpoints need a Clerk session token as `Authorization: Bearer <token>`. Th
 
 - A missing or bad token gets **HTTP 401** before any pipeline work.
 - With `CLERK_ISSUER` unset there is no verifier, so **every** request is refused.
-- If a database is configured, the first request from a user creates their row. A failure there is logged and ignored: `/ask` does not need the database.
+- If a database is configured, the first request from a user creates their row. A failure there is logged and ignored: `POST /ask` does not need the database (`/ask/stream` does, and answers 503 itself).
 
 The frontend also redirects signed-out visitors from `/ask` to sign-in (`frontend/src/proxy.ts`), but that is a convenience; the backend check is the real one. Details are in [AUTH_AND_DATABASE.md](AUTH_AND_DATABASE.md).
 
@@ -113,7 +113,7 @@ It returns `Answered(response, decisions)`. `pipeline.answer_query()` is its imp
 
 ### 2.5 The answer cache
 
-`answer_cache.py`. The key is the Query alone, normalised (whitespace collapsed, case-folded). On a hit, the stored `AskResponse` is returned with **zero Gemini calls**, and `/ask/stream` emits just the one `answer` event with no Stages. `Decisions` stays empty.
+`answer_cache.py`. The key is the Query alone, normalised (whitespace collapsed, case-folded). On a hit, the stored `AskResponse` is returned with **zero Gemini calls**, and `/ask/stream` saves it and emits `conversation` and `answer` with no Stages. `Decisions` stays empty.
 
 - In-memory LRU: up to **500 entries**, **24 hour** TTL (`ANSWER_CACHE_SIZE`, `ANSWER_CACHE_TTL_SECONDS`).
 - The cache is shared by all users: the same normalised Query gets the same stored answer.
@@ -126,7 +126,8 @@ It returns `Answered(response, decisions)`. `pipeline.answer_query()` is its imp
 `/ask/stream` runs `Answerer.answer()` on a background thread. Its `on_stage` callback pushes a `stage` event (`id` and `label`) onto a queue, and the HTTP response drains the queue as SSE frames. Details:
 
 - A `: keepalive` comment frame is sent every 10 seconds of silence so proxies do not time the connection out.
-- If the client disconnects and the response's frame generator is closed, a `cancelled` event is set. The `Answerer` then raises `Cancelled` when the *next* Stage starts, which saves Gemini quota. A call already in flight is not interrupted, and if no further Stage follows, the answer is finished (and cached) anyway.
+- If the client disconnects and the response's frame generator is closed, a `cancelled` event is set. The `Answerer` then raises `Cancelled` when the *next* Stage starts, which saves Gemini quota. A call already in flight is not interrupted, and if no further Stage follows, the answer is finished (and cached), but not saved.
+- Once the answer is ready, the `Answerer` calls the route's `save`, which writes the Query and answer to the Law conversation (creating it for a first Query). A failure to save is a `StageFailed` like any other, so nothing is shown that would later disappear.
 - `StageFailed` becomes an `error` event naming the Stage that was running, with a generic "service is unavailable" message. The exception is logged server-side, never sent to the browser. `POST /ask` turns the same failure into HTTP 503.
 
 ---
@@ -404,7 +405,7 @@ How the behaviour differs:
 | A web page contains injected instructions | Fenced, escaped and flagged as untrusted data in the prompt |
 | Gemini 429/503 outside the Fallback | Retried, then tried on the second model if configured; otherwise HTTP 503, or an SSE `error` event naming the Stage |
 | Client closes the stream | The pipeline stops when its next Stage would start |
-| Database down | `/ask` still works |
+| Database down | `POST /ask` still works; `/ask/stream` answers 503 |
 | Corpus store is empty | Seeded from a 3-Provision sample. With `REQUIRE_CORPUS=1`, building the dependencies raises instead: `/ready` and questions get 503 (the process itself still starts), so a deployment never silently answers from the sample |
 
 ## 9. Honest limits of the design
@@ -437,7 +438,7 @@ The settings that shape this pipeline. [API_ROUTES.md](API_ROUTES.md) covers the
 | `CLERK_AUTHORIZED_PARTIES` | Frontend origins whose tokens are accepted | `http://localhost:3000` |
 | `RATE_LIMIT_PER_MINUTE` / `RATE_LIMIT_PER_DAY` | Per-user limits; both 0 turns limiting off | 5 / 50 |
 | `ANSWER_CACHE_SIZE` / `ANSWER_CACHE_TTL_SECONDS` | Cache size (0 = off) and lifetime | 500 / 86400 |
-| `DATABASE_URL` | Postgres for users and Contracts; `/ask` works without it | unset |
+| `DATABASE_URL` | Postgres for users, Law conversations and Contracts; only `POST /ask` works without it | unset |
 | `CHROMA_PATH` | Location of the built Corpus | `backend/data/chroma` |
 | `REQUIRE_CORPUS` | `1` refuses to use an empty Corpus | unset |
 | `WARM_START` | `1` loads the Corpus and makes one embedding request at startup | unset |

@@ -6,6 +6,7 @@ from conftest import (
     FakeFallback,
     FakeLLM,
     FakeVerifier,
+    MemoryDatabase,
     signed_in,
 )
 
@@ -77,7 +78,12 @@ def test_require_corpus_refuses_to_seed_the_fixture(tmp_path, monkeypatch):
     monkeypatch.setenv("CHROMA_PATH", str(tmp_path / "empty"))
     monkeypatch.setenv("REQUIRE_CORPUS", "1")
     client = signed_in(
-        create_app(verifier=FakeVerifier(), llm=FakeLLM(), fallback=FakeFallback())
+        create_app(
+            verifier=FakeVerifier(),
+            llm=FakeLLM(),
+            fallback=FakeFallback(),
+            database=MemoryDatabase(),
+        )
     )
     assert client.get("/ready").status_code == 503
     # Questions get the same friendly 503 as any unavailable service, never a 500.

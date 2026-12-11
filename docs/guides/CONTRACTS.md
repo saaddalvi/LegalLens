@@ -30,7 +30,7 @@ flowchart TD
     RD --> CC{contract_check<br/>LLM: Contract? English?}
     CC -->|no| R
     CC -->|yes| SP[splitting<br/>deterministic code]
-    SP --> IX[indexing<br/>local embeddings]
+    SP --> IX[indexing<br/>Gemini embeddings]
     IX --> BR[brief<br/>Corpus search + LLM]
     BR --> CK{citation_check}
     CK -->|something made up| RE[citation_recheck<br/>LLM writes the brief again, check again]
@@ -584,16 +584,18 @@ The harness (`run_contract_evaluation`) drives the app's own endpoints as one ev
 
 The hallucination count is a guard that should be 0 by construction, since the app removes or blocks bad references; it says nothing about prose.
 
-Latest recorded run (README, 2026-11-25, `gemini-3.5-flash-lite`; a single run, not rerun for this document):
+Latest run (2026-12-02, `gemini-3.5-flash-lite`, after the move to Voyage for the Corpus and Gemini embeddings for Clauses, ADR 0007; a single run):
 
 | Metric | Result |
 |---|---|
-| Flag recall | 25% (1 of 4) |
-| Flag precision | 33% (1 of 3) |
-| Hallucinated clause references | 0 of 68 checked |
-| Follow-up accuracy | 83% (15 of 18) |
+| Flag recall | 50% (2 of 4) |
+| Flag precision | 100% (2 of 2) |
+| Hallucinated clause references | 0 of 57 checked |
+| Follow-up accuracy | 78% (14 of 18) |
 
-**Flag finding is the weak point.** The rent deposit flag was found; the non-compete, the penalty clause and the NDA's restraint were missed (see 4.2). All three misses among the cases were in the job offer: two answered from the web without citing Indian Contract Act 27, and "Can I work from home under this offer?" refused as personal advice, which the README reports as inconsistent across repeat calls. Per-case detail is in `backend/evaluation/report.md`.
+The run before it (2026-11-25, Qwen3 Clause embeddings) was recall 25%, precision 33%, 0 of 68 and 83%. With three Contracts, one flag moves recall by 25 points and one follow-up moves accuracy by 6, so the changes are within what one case can do.
+
+**Flag finding is still the weak point.** The rent deposit flag and the NDA's restraint (7.1) were found; the job offer's non-compete and the NDA's penalty clause (6.1) were missed (see 4.2). Three of the four wrong follow-ups were in the job offer: two answered from the web without citing Indian Contract Act 27, and "Can I work from home under this offer?" refused as personal advice, which the README reports as inconsistent across repeat calls. The fourth was the rent agreement's two-part follow-up. Per-case detail is in `backend/evaluation/report.md`.
 
 ---
 
@@ -629,7 +631,7 @@ All under `backend/src/legallens/` unless shown otherwise.
 | `citation_check.py` | reused: `check_citations` |
 | `rate_limit.py` | `RateLimiter`, `DailyCaps` |
 | `request_log.py` | one log line per upload (`contracts_stream`) and Query (`contract_ask_stream`) |
-| `corpus.py`, `embeddings.py`, `fallback.py`, `language.py` | Corpus search, local embeddings, web search, language detection |
+| `corpus.py`, `embeddings.py`, `fallback.py`, `language.py` | Corpus search, embeddings over HTTP (Voyage for the Corpus, Gemini for Clauses), web search, language detection |
 | `main.py` | the `/contracts` routes, SSE, cap reserve and give-back |
 | `contract_evaluation.py`, `evaluate.py` | Contract evaluation |
 | `migrations/versions/0002` to `0005` | Contract tables ([AUTH_AND_DATABASE.md](AUTH_AND_DATABASE.md)) |

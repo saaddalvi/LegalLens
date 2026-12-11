@@ -6,6 +6,7 @@ from conftest import (
     FakeFallback,
     FakeLLM,
     FakeVerifier,
+    MemoryDatabase,
     auth_for,
     signed_in,
 )
@@ -35,6 +36,7 @@ def make_app(tmp_path, limiter):
         llm=FakeLLM(),
         fallback=FakeFallback(),
         rate_limiter=limiter,
+        database=MemoryDatabase(),
     )
 
 

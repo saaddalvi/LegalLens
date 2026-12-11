@@ -178,10 +178,10 @@ Flat. Depth comes from tonal ledger insets, hairline rules, and 2px ink borders 
 
 Mostly square and ruled. Buttons and fields use a small 4px radius (the field rounds only its top corners over a heavy bottom border). Quotes and cards are marked by a 2px left border instead of a box. The stamp is the one oval with a double outline, like an ink impression.
 
-The Contract chat has its own softer shapes: the Query bubble (24px, its lower right corner 6px), the composer (28px), chips (24px), conversation rows (8px), and round (999px) send and "New conversation" buttons.
+The two chats (Ask and the Contract chat) have their own softer shapes: the Query bubble (24px, its lower right corner 6px), the composer (28px), chips (24px), conversation rows (8px), and round (999px) send and "New conversation" buttons.
 
 ### Named Rules
-**The Chat-Only Curve Rule.** Rounded bubbles, chips and the pill composer belong to the Contract chat. Elsewhere, buttons and fields keep the 4px radius. Buttons that confirm or retry keep it inside the chat too.
+**The Chat-Only Curve Rule.** Rounded bubbles, chips and the pill composer belong to the chats. Elsewhere, buttons and fields keep the 4px radius. Buttons that confirm or retry keep it inside the chat too.
 
 ## Components
 
@@ -210,15 +210,17 @@ The Contract chat has its own softer shapes: the Query bubble (24px, its lower r
 ### Trust stamp (signature)
 - Oval with a 2px border plus a 1px outline offset 2px, in violet. Variants: dashed border for corpus plus web, muted dashed for web only, muted single hairline for none. A larger version (3px border) appears in the hero specimen. It is pressed onto the answer with a 220ms scale-in.
 
-### Asked question (`/ask`)
-- Once a Query is asked, the form folds to the Query as the page's h1: serif 1.25rem, at most three lines, an "Edit" link at the right, closed by a hairline rule. Edit brings the form back with "Cancel" beside "Ask".
+### Ask chat (`/ask`)
+- The chat's layout without a sidebar or tabs: a shallow title bar ("Ask a question", with a round-ended "New question" button outlined in ink) over the message column and composer. On a phone the header keeps the site links.
+- Empty: a condensed "Ask a question about Indian law", a muted Hindi line saying Hindi is accepted, then the disclaimer. No starter chips.
+- A refusal's suggested question is asked in one press.
 
 ### What was checked
 - Beside the Trust stamp, one muted line counts the answer's Citations: "2 Citations checked against the statute text". It is left out when there are none.
 - A repealed Provision named in an answer is struck through with a 2px red line. Where it is first named, a sans note in the answer's language follows: "repealed" in Red Tape, then the replacement as a violet Citation link.
 
 ### Way back
-- Following a link down the page (a Clause link, or on `/ask` a Provision mention) holds a bar at the foot of the screen: a 2px ink top rule, a primary "Back to …" button and a close button.
+- Following a Clause link down the page holds a bar at the foot of the screen: a 2px ink top rule, a primary "Back to …" button and a close button.
 
 ### Clause quote and Citation card
 - Left 2px rule, a small label above, quoted text in serif; Citation quotes sit on a ledger inset. Repealed Provisions are struck through with a 2px red line.

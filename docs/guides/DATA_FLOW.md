@@ -5,7 +5,7 @@ What data LegalLens uses, where it comes from, where it lives, and how it moves:
 There are three flows:
 
 1. **Build time (offline):** official legal texts become a searchable Corpus.
-2. **A Query on `/ask`:** answered from that Corpus, and sometimes from the web. The backend stores neither the Query nor the answer in a database or a file.
+2. **A Query on `/ask`:** answered from that Corpus, and sometimes from the web. The web app's Queries and their answers are saved to the user's Law conversations in Postgres; `POST /ask`, the non-streaming route, saves nothing.
 3. **Contracts:** a user uploads a Contract and gets a Contract brief, then asks Queries about it in Contract conversations. All of this is stored in Postgres until the user deletes it.
 
 Sections 1 and 7 to 8 cover all three. Section 2 is the build, section 3 is `/ask`, sections 4 and 5 are Contracts, and section 6 is logging. Deeper detail lives in [INGESTION.md](INGESTION.md), [pipeline.md](pipeline.md), [CONTRACTS.md](CONTRACTS.md), [AUTH_AND_DATABASE.md](AUTH_AND_DATABASE.md), [API_ROUTES.md](API_ROUTES.md) and [FRONTEND.md](FRONTEND.md).
@@ -84,9 +84,9 @@ Where the files live:
 | Data | Where | Lifetime |
 |---|---|---|
 | Clerk user id | `users` table (written on the first signed-in request when a database is configured, `/ask` included) and process memory | Until Clerk's `user.deleted` webhook |
-| An `/ask` **Query** (up to 2,000 characters) | Backend memory while the request runs, and as the answer cache's key. Also in the page address (`/ask?q=...`) and the tab's `sessionStorage` | See the rows below |
+| An `/ask` **Query** (up to 2,000 characters) | Backend memory while the request runs, as the answer cache's key, and in `law_messages` (through `/ask/stream`). A link that carries one has it in the page address (`/ask?q=...`) until it is answered | See the rows below |
 | An `/ask` answer | In-memory answer cache (500 entries, 24 hours by default), shared by all users and keyed on the Query with case and spacing ignored. A "cannot answer" is never cached; a refusal is | Cleared on restart |
-| Recent `/ask` answers in the browser | `sessionStorage` key `legallens.ask.answers.v1`: up to 20 Query and answer pairs belonging to one user id (`frontend/src/lib/kept-answers.ts`) | Until the tab closes or another user's first answer replaces them. No code clears it at sign-out |
+| Law conversations | `law_conversations` (title: the first Query, shortened) and `law_messages` (each Query and its whole answer, with Citation text and web snippets) | Until the user is deleted |
 | Uploaded Contract file | Backend memory only (`MultiPartParser.spool_max_size` is raised so it is never spooled to disk) | The upload request |
 | Contract text, Clauses, vectors, Contract brief, Contract conversations | Postgres (section 4.2). The browser holds what it shows in page memory, not in web storage | Until the user deletes it. There is no expiry |
 | Per-minute and per-day rate-limit windows | In memory, per signed-in user | Cleared on restart |
@@ -107,7 +107,7 @@ Two separate limits apply (`rate_limit.py`):
 | Tavily (web search) | An LLM-rewritten search query made from the user's Queries, only on the Fallback path | `WEB_SEARCH_API_KEY` (unset means no Fallback sources) |
 | Clerk (sign-in) | The user's sign-in details, directly from the browser. The backend reads the user id from the token, fetches Clerk's signing keys, and receives its webhook | `CLERK_ISSUER`, `CLERK_AUTHORIZED_PARTIES`, `CLERK_WEBHOOK_SECRET` (secret); frontend: `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` (secret) |
 | Voyage AI | Provision pieces when the Corpus is built; every Query that searches the Corpus; for a Contract, up to 40 Clause excerpts of 600 characters each at upload and the standalone Query in each Contract conversation. Voyage's terms allow training on it unless the organisation opts out, which needs a payment method and has not been done | `VOYAGE_API_KEY` (secret) |
-| Postgres with pgvector (Neon) | Everything in section 4.2 | `DATABASE_URL` (secret). Unset means the `/contracts` routes answer 503 and `/ask` still works |
+| Postgres with pgvector (Neon) | Everything in section 4.2 | `DATABASE_URL` (secret). Unset means `/ask/stream` and the `/contracts` routes answer 503; `POST /ask` still works |
 | Hugging Face | Nothing from the app's code. It only hosts the Space the backend may be deployed to | none |
 
 The deployment scripts target a Hugging Face Docker Space for the backend and Vercel for the frontend (`backend/scripts/deploy_space.py`, `scripts/deploy-wizard.sh`). A host sees whatever passes through it. What each outside service retains is set by its own terms, not by this code.
@@ -207,7 +207,7 @@ An `AskResponse` JSON object, streamed as Server-Sent Events: `stage` events as 
 - `citations`: Act, chapter, number, Status, verbatim text, `superseded_by`, `supersedes`
 - `fallback_sources`: title, URL, snippet
 
-The frontend renders the answer, links Provision mentions to the Citations, shows the Trust label, and keeps the answer in `sessionStorage` (section 1.3). The `/law` pages are different: the Next.js server reads `GET /acts`, `/acts/{act}` and `/provision/{act}/{number}` and caches the results. Those routes read the Corpus with no sign-in, Gemini calls or rate limit. See [FRONTEND.md](FRONTEND.md).
+The frontend renders the answer, links Provision mentions to the Citations, and shows the Trust label. `/ask/stream` has saved the Query and answer to a Law conversation before sending them, and the browser reads them back from `GET /ask/conversations/{cid}`. The `/law` pages are different: the Next.js server reads `GET /acts`, `/acts/{act}` and `/provision/{act}/{number}` and caches the results. Those routes read the Corpus with no sign-in, Gemini calls or rate limit. See [FRONTEND.md](FRONTEND.md).
 
 ### Plain-RAG baseline and the evaluation
 
@@ -317,7 +317,7 @@ A "contract" label requires at least one Clause reference in the answer. The sta
 
 ### Contract evaluation
 
-`python -m legallens.evaluate --contracts` uploads the three sample Contracts through the app's own routes (in process, signed in as a throwaway user), scores each brief and 18 question cases, and deletes the Contracts. It needs its own database (`--database-url` or `EVAL_DATABASE_URL`). The saved report shows flag recall 25%, flag precision 33%, 0 Hallucinated clause references of 68 checked, and follow-up accuracy 83%.
+`python -m legallens.evaluate --contracts` uploads the three sample Contracts through the app's own routes (in process, signed in as a throwaway user), scores each brief and 18 question cases, and deletes the Contracts. It needs its own database (`--database-url` or `EVAL_DATABASE_URL`). The saved report (2026-12-02, after the embedding change) shows flag recall 50%, flag precision 100%, 0 Hallucinated clause references of 57 checked, and follow-up accuracy 78%.
 
 ---
 

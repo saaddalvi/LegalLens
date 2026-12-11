@@ -26,7 +26,7 @@ flowchart LR
 | Schema changes | Alembic | `backend/src/legallens/migrate.py`, `migrations/` |
 | Per-minute limit and daily caps | `RateLimiter`, `DailyCaps` | `backend/src/legallens/rate_limit.py` |
 
-The database is optional. `/ask` works without one (ADR 0005, `docs/adr/0005-contract-clauses-in-pgvector-corpus-in-chroma.md`). The Contract routes and the webhook need it.
+`POST /ask` works without a database (ADR 0005, `docs/adr/0005-contract-clauses-in-pgvector-corpus-in-chroma.md`). `/ask/stream`, which the web app uses and which saves what it answers, the Law conversation route, the Contract routes and the webhook need it.
 
 ---
 
@@ -110,7 +110,9 @@ PyJWT errors and `ValueError` become `InvalidToken`. That includes failing to fe
 | `GET /acts`, `/acts/{act}`, `/provision/{act}/{number}` | no | no | no | no |
 | `/docs`, `/redoc`, `/openapi.json` (FastAPI's defaults, left on) | no | no | no | no |
 | `POST /webhooks/clerk` | no, Svix signature instead | no | no | required |
-| `POST /ask`, `POST /ask/stream` | yes | yes | no | optional |
+| `POST /ask` | yes | yes | no | optional |
+| `POST /ask/stream` | yes | yes | no | required |
+| `GET /ask/conversations/{cid}` | yes | no | no | required |
 | `POST /contracts/stream` | yes | **no** | contracts | required |
 | `POST /contracts/{id}/ask/stream` | yes | yes | queries | required |
 | `GET /contracts`, `GET /contracts/{id}` | yes | no | no | required |
@@ -119,7 +121,8 @@ PyJWT errors and `ValueError` become `InvalidToken`. That includes failing to fe
 
 The order of checks matters for what gets counted:
 
-- **`/ask`, `/ask/stream`:** 401, then the rate limit (429), then dependencies (503). `limit` depends on `current_user`, so unauthenticated requests use up nobody's allowance.
+- **`/ask`:** 401, then the rate limit (429), then dependencies (503). `limit` depends on `current_user`, so unauthenticated requests use up nobody's allowance.
+- **`/ask/stream`:** 401, rate limit (429), 503 (no database, or it cannot be reached), 404 (conversation not yours), 503 (answerer cannot be built), then the stream.
 - **Upload:** 401, 503 (no database), 422 (neither or both of file and text), 413 (file over 20 MB), daily cap (429), then either a `refusal` event, a 503, or the stream.
 - **Contract Query:** 401, rate limit (429), 503 (no database), 404 (Contract or conversation not yours), 503 (answerer cannot be built), daily cap (429), then the stream.
 
@@ -173,6 +176,8 @@ Deleting a user who has no row is a harmless no-op, so a redelivery is safe. If 
 
 ```mermaid
 erDiagram
+    users ||--o{ law_conversations : owns
+    law_conversations ||--o{ law_messages : contains
     users ||--o{ contracts : owns
     users ||--o{ usage : "daily counts"
     contracts ||--o{ clauses : "split into"
@@ -182,6 +187,20 @@ erDiagram
 
     users {
         text id PK
+        timestamptz created_at
+    }
+    law_conversations {
+        uuid id PK
+        text user_id FK
+        text title
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    law_messages {
+        bigint id PK
+        uuid conversation_id FK
+        text role
+        jsonb payload
         timestamptz created_at
     }
     contracts {
@@ -233,6 +252,12 @@ Every foreign key is `ON DELETE CASCADE`. All columns are `NOT NULL` except `con
 |---|---|
 | `id` text, primary key | The Clerk user id |
 | `created_at` | Default `now()` |
+
+#### `law_conversations` and `law_messages`
+
+The saved Law conversations of Ask. `law_conversations` has `id`, `user_id` (references `users.id`, indexed, **the ownership column**), `title` (as for Contract conversations), `created_at` and `updated_at`. `law_messages` has `id`, `conversation_id` (indexed), `role`, `payload` and `created_at`, with payloads shaped like those of `contract_messages` below, the answer being an `AskResponse`.
+
+A conversation is created in the same transaction as its first Query and answer (`add_law_turn`), so a failed or abandoned Query leaves nothing. Deleting a user deletes their conversations and messages by cascade.
 
 #### `contracts`
 
@@ -302,7 +327,7 @@ One row per user per day on which something was counted. Nothing prunes old rows
 
 Alembic also keeps its own `alembic_version` table.
 
-**Not stored anywhere in the database:** `/ask` Queries and answers, uploaded files, per-minute rate limit state (memory only).
+**Not stored anywhere in the database:** Queries and answers of `POST /ask`, uploaded files, per-minute rate limit state (memory only).
 
 ---
 
@@ -319,6 +344,7 @@ The backend does **not** migrate on startup: the Dockerfile only starts uvicorn.
 | `0003_contract_messages` | Creates `contract_messages`: then one conversation per Contract, with the Contract brief as its first message |
 | `0004_usage` | Creates `usage` |
 | `0005_contract_conversations` | Several Contract conversations per Contract, described below |
+| `0006_law_conversations` | Creates `law_conversations` and `law_messages`. Nothing to backfill |
 
 `0005` changes data as well as schema:
 
@@ -428,7 +454,7 @@ Values are read when `main.py` builds the module-level `app`. `backend/.env.exam
 |---|---|---|
 | `CLERK_ISSUER` | none | A warning at startup. **Every** signed-in route answers 401, Contract routes included. Public routes work |
 | `CLERK_AUTHORIZED_PARTIES` | `http://localhost:3000` | The default applies only when the variable is unset. Set but empty refuses every token. Values are trimmed; a trailing slash will not match |
-| `DATABASE_URL` | none | `/ask` works. `/contracts` routes answer 503 (a malformed id may get 404 first). The webhook answers 503 |
+| `DATABASE_URL` | none | `POST /ask` works. `/ask/stream`, so the web app's Ask page, `/ask/conversations` and the `/contracts` routes answer 503 (a malformed Contract id may get 404 first). The webhook answers 503 |
 | `CLERK_WEBHOOK_SECRET` | none | The webhook answers 503; nothing else changes |
 | `CORS_ORIGINS` | `http://localhost:3000` | Split on commas **without** trimming spaces |
 | `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_PER_DAY` | 5, 50 | Both 0 or below: no limiter |
@@ -439,10 +465,10 @@ A non-numeric limit or cap stops the app from starting.
 
 **A database that is configured but broken** behaves differently from a missing one:
 
-| Situation | `/ask` | Contract routes and webhook |
-|---|---|---|
-| Unreachable | Answers, after the `ensure_user` attempt fails | Unhandled error, so 500 (not 503). Inside a stream, an `error` event |
-| Not migrated | Answers; "could not record the user" is logged | 500 |
+| Situation | `POST /ask` | `/ask/stream`, `/ask/conversations` | Contract routes and webhook |
+|---|---|---|---|
+| Unreachable | Answers, after the `ensure_user` attempt fails | 503 | Unhandled error, so 500 (not 503). Inside a stream, an `error` event |
+| Not migrated | Answers; "could not record the user" is logged | 503 where a missing table is read; otherwise an `error` event when saving | 500 |
 
 `/ready` checks only the Corpus, so it reports ready in both cases.
 
@@ -494,6 +520,7 @@ How it works:
 | `test_users_db.py` | Row creation, webhook signature and deletion, `/ask` with no or dead database | partly |
 | `test_delete_and_caps.py` | Cascades, caps, refunds, midnight, CORS headers | yes (except the settings test) |
 | `test_conversation_migration.py` | Migration `0005` on old rows | yes |
+| `test_law_conversations.py` | Saving and reading Law conversations, ownership, cascade, 503s | yes |
 | `test_contracts.py`, `test_contract_conversation.py` | Among much else, sign-in and other users' ids getting 404 | partly |
 
 ---

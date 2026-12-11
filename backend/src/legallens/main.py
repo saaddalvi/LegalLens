@@ -2,11 +2,10 @@ import asyncio
 import json
 import logging
 import os
-import queue
 import threading
 import uuid
 from collections.abc import Callable
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
@@ -23,6 +22,7 @@ from fastapi import (
 )
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
+from sqlalchemy.exc import SQLAlchemyError
 from starlette.formparsers import MultiPartParser
 from svix.webhooks import Webhook, WebhookVerificationError
 
@@ -41,10 +41,12 @@ from .models import (
     ActSummary,
     AskRequest,
     AskResponse,
-    ContractAskRequest,
     ContractDetail,
     ContractSummary,
+    ConversationAskRequest,
+    ConversationRef,
     ConversationTurn,
+    LawTurn,
     Provision,
     ProvisionSummary,
 )
@@ -164,13 +166,15 @@ def create_app(
     with None they refuse every request.
     rate_limiter limits /ask and /ask/stream per signed-in user; None means no limit.
     cache remembers answers to repeated Queries; None means every Query is answered afresh.
-    database holds users (and later Contracts); None means no database, and /ask needs none.
+    database holds users, their Law conversations and their Contracts; None means no
+    database, and /ask needs none.
     webhook_secret is Clerk's Svix signing secret for /webhooks/clerk; None disables that route.
     embedder embeds Contract Clauses; None uses Gemini (ADR 0007). The Corpus has its own
     embedding model, because Clause vectors are only compared with Clause vectors.
     daily_caps limits new Contracts and Contract-conversation Queries per user per UTC day;
     None means no cap.
-    The /contracts routes need a database and answer 503 without one.
+    /ask/stream, /ask/conversations and the /contracts routes need a database and answer 503
+    without one.
     """
 
     @asynccontextmanager
@@ -243,7 +247,8 @@ def create_app(
             try:
                 await database.ensure_user(user)
             except Exception:
-                # /ask does not need the row, so a database outage must not stop it.
+                # /ask does not need the row, so a database outage must not stop it. The
+                # routes that do need the database find out for themselves.
                 logging.getLogger(__name__).exception("could not record the user")
         return user
 
@@ -355,14 +360,72 @@ def create_app(
         except StageFailed as exc:
             raise HTTPException(503, UNAVAILABLE) from exc
 
+    def require_database() -> Database:
+        if database is None:
+            raise HTTPException(503, UNAVAILABLE)
+        return database
+
+    background: set[asyncio.Task] = set()  # keeps running answers from being collected
+
+    def require_uuids(missing: str, *ids: str) -> None:
+        """404 for an id that is not a UUID: it names nothing."""
+        try:
+            for i in ids:
+                uuid.UUID(i)
+        except ValueError:
+            raise HTTPException(404, missing) from None
+
+    # --- Law conversations -----------------------------------------------------------------
+
+    @asynccontextmanager
+    async def reaching_database():
+        """503 when the database cannot be reached."""
+        try:
+            yield
+        except (SQLAlchemyError, OSError) as exc:
+            # Type only: a database error quotes what was being written.
+            logging.getLogger(__name__).error(
+                "database unavailable: %s", type(exc).__name__
+            )
+            raise HTTPException(503, UNAVAILABLE) from exc
+
     @app.post("/ask/stream", dependencies=[Depends(limit)])
-    def ask_stream(req: AskRequest) -> StreamingResponse:
-        a = get_answerer()  # 503 here, before any stream starts
-        events: queue.Queue[tuple[str, dict] | None] = queue.Queue()
+    async def ask_stream(
+        req: ConversationAskRequest, user: str = Depends(current_user)
+    ) -> StreamingResponse:
+        """Answers a Query and saves it with its answer, streaming Stages and ending in
+        `conversation` (the one it was saved to) and `answer`, or in `error`. Without
+        `conversation_id` the Query starts a new Law conversation. A conversation that is not
+        the caller's is a 404."""
+        db = require_database()
+        async with reaching_database():
+            # Found out now, before any work, rather than when the answer cannot be saved.
+            await db.ensure_user(user)
+            if req.conversation_id is None:
+                await db.ping()
+            else:
+                require_uuids(NO_CONVERSATION, req.conversation_id)
+                if not await db.owns_law_conversation(user, req.conversation_id):
+                    raise HTTPException(404, NO_CONVERSATION)
+        # 503 here, before any stream starts
+        a = await asyncio.to_thread(get_answerer)
+
+        loop = asyncio.get_running_loop()
+        events: asyncio.Queue[tuple[str, dict] | None] = asyncio.Queue()
         cancelled = threading.Event()
+        saved: list[ConversationRef] = []
+
+        def send(event: tuple[str, dict] | None) -> None:
+            # A closed loop means the server is stopping, and nobody is reading.
+            with suppress(RuntimeError):
+                loop.call_soon_threadsafe(events.put_nowait, event)
 
         def on_stage(stage: Stage) -> None:
-            events.put(("stage", {"id": stage.id, "label": stage.label}))
+            send(("stage", {"id": stage.id, "label": stage.label}))
+
+        def save(response: AskResponse) -> None:
+            adding = db.add_law_turn(user, req.conversation_id, req.query, response)
+            saved.append(asyncio.run_coroutine_threadsafe(adding, loop).result())
 
         def work() -> None:
             try:
@@ -371,49 +434,48 @@ def create_app(
                     endpoint="ask_stream",
                     on_stage=on_stage,
                     cancel=cancelled,
+                    save=save,
                 )
-                events.put(("answer", answered.response.model_dump(mode="json")))
+                # Named first, so the client can move to the conversation's own address.
+                send(("conversation", saved[0].model_dump(mode="json")))
+                send(("answer", answered.response.model_dump(mode="json")))
             except Cancelled:
                 pass  # the reader is gone
             except StageFailed as exc:
-                events.put(("error", {"stage": exc.stage, "message": UNAVAILABLE}))
-            except Exception:
-                logging.getLogger(__name__).exception(
-                    "answering failed outside a Stage"
+                send(("error", {"stage": exc.stage, "message": UNAVAILABLE}))
+            except Exception as exc:  # noqa: BLE001
+                logging.getLogger(__name__).error(
+                    "answering failed outside a Stage: %s", type(exc).__name__
                 )
-                events.put(("error", {"stage": None, "message": UNAVAILABLE}))
+                send(("error", {"stage": None, "message": UNAVAILABLE}))
             finally:
-                events.put(None)
+                send(None)
 
+        # A thread of its own: answering takes many seconds and waits on this loop to save,
+        # so on the shared pool it would hold up sign-in checks and could block the save.
         threading.Thread(target=work, daemon=True).start()
-
-        def frames():
-            try:
-                while True:
-                    try:
-                        event = events.get(timeout=KEEPALIVE_SECONDS)
-                    except queue.Empty:
-                        yield ": keepalive\n\n"  # keeps proxies from idling out
-                        continue
-                    if event is None:
-                        return
-                    yield _frame(*event)
-            finally:
-                # Client left: stop the work at its next Stage.
-                cancelled.set()
-
+        # The client leaving stops the work at its next Stage; nothing is saved then.
         return StreamingResponse(
-            frames(),
+            _async_frames(events, cancelled.set),
             media_type="text/event-stream",
-            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+            headers=_SSE_HEADERS,
         )
 
-    # --- Contracts -------------------------------------------------------------------------
+    @app.get("/ask/conversations/{conversation_id}", response_model=list[LawTurn])
+    async def get_law_conversation(
+        conversation_id: str, user: str = Depends(current_user)
+    ):
+        """The Queries and answers of one Law conversation, oldest first. 404 for one that is
+        not the caller's, so its existence is not revealed."""
+        db = require_database()
+        require_uuids(NO_CONVERSATION, conversation_id)
+        async with reaching_database():
+            turns = await db.get_law_conversation(user, conversation_id)
+        if turns is None:
+            raise HTTPException(404, NO_CONVERSATION)
+        return turns
 
-    def contracts_db() -> Database:
-        if database is None:
-            raise HTTPException(503, UNAVAILABLE)
-        return database
+    # --- Contracts -------------------------------------------------------------------------
 
     async def reserve(user: str, kind: str) -> date | None:
         """Counts one `kind` against the user's daily cap, or answers 429 with the time until the
@@ -426,7 +488,7 @@ def create_app(
         if cap <= 0:
             return None
         day = daily_caps.today()
-        if not await contracts_db().reserve(user, kind, day, cap):
+        if not await require_database().reserve(user, kind, day, cap):
             noun = "Contracts" if kind == "contracts" else "questions about Contracts"
             raise HTTPException(
                 429,
@@ -441,13 +503,13 @@ def create_app(
     async def give_back(user: str, kind: str, day: date | None) -> None:
         if day is not None:
             try:
-                await contracts_db().release(user, kind, day)
+                await require_database().release(user, kind, day)
             except Exception:
                 logging.getLogger(__name__).exception("could not give back a count")
 
     @lru_cache(maxsize=1)
     def intake() -> ContractIntake:
-        db = contracts_db()
+        db = require_database()
         c, l, _ = deps()
         return ContractIntake(llm=l, embedder=clause_embedder, database=db, corpus=c)
 
@@ -460,7 +522,7 @@ def create_app(
         """Takes a PDF or DOCX file, or pasted text, and streams the Stages of reading it,
         ending in `answer` (the new Contract), `refusal` (why it cannot be explained) or
         `error`. Nothing is stored unless it ends in `answer`."""
-        contracts_db()
+        require_database()
         if (file is None) == (not (text or "").strip()):
             raise HTTPException(
                 422, "Send either a file or the pasted text of the Contract."
@@ -554,34 +616,24 @@ def create_app(
 
     @lru_cache(maxsize=1)
     def contract_answerer() -> ContractAnswerer:
-        db = contracts_db()
+        db = require_database()
         c, l, f = deps()
         return ContractAnswerer(
             corpus=c, llm=l, fallback=f, store=db, embedder=clause_embedder
         )
-
-    background: set[asyncio.Task] = set()  # keeps running answers from being collected
-
-    def require_uuids(missing: str, *ids: str) -> None:
-        """404 for an id that is not a UUID: it names nothing."""
-        try:
-            for i in ids:
-                uuid.UUID(i)
-        except ValueError:
-            raise HTTPException(404, missing) from None
 
     @app.post(
         "/contracts/{contract_id}/ask/stream",
         dependencies=[Depends(limit)],
     )
     async def ask_contract(
-        contract_id: str, req: ContractAskRequest, user: str = Depends(current_user)
+        contract_id: str, req: ConversationAskRequest, user: str = Depends(current_user)
     ) -> StreamingResponse:
         """Answers a Query about one of the caller's Contracts, streaming Stages and ending in
         `conversation` (the one it was saved to) and `answer`, or in `error`. Without
         `conversation_id` the Query starts a new Contract conversation. A Contract, or a
         conversation, that is not theirs is a 404."""
-        db = contracts_db()
+        db = require_database()
         require_uuids(NO_CONTRACT, contract_id)
         if not await db.owns_contract(user, contract_id):
             raise HTTPException(404, NO_CONTRACT)
@@ -645,13 +697,13 @@ def create_app(
 
     @app.get("/contracts", response_model=list[ContractSummary])
     async def list_contracts(user: str = Depends(current_user)):
-        return await contracts_db().list_contracts(user)
+        return await require_database().list_contracts(user)
 
     @app.get("/contracts/{contract_id}", response_model=ContractDetail)
     async def get_contract(contract_id: str, user: str = Depends(current_user)):
         # 404 for a Contract that is not yours, so its existence is not revealed.
         require_uuids(NO_CONTRACT, contract_id)
-        found = await contracts_db().get_contract(user, contract_id)
+        found = await require_database().get_contract(user, contract_id)
         if found is None:
             raise HTTPException(404, NO_CONTRACT)
         return found
@@ -664,7 +716,7 @@ def create_app(
         contract_id: str, conversation_id: str, user: str = Depends(current_user)
     ):
         """The Queries and answers of one Contract conversation, oldest first."""
-        db = contracts_db()
+        db = require_database()
         require_uuids(NO_CONVERSATION, contract_id, conversation_id)
         turns = await db.get_conversation(user, contract_id, conversation_id)
         if turns is None:
@@ -678,7 +730,7 @@ def create_app(
         contract_id: str, conversation_id: str, user: str = Depends(current_user)
     ):
         """Deletes one Contract conversation, leaving the Contract and its other ones."""
-        db = contracts_db()
+        db = require_database()
         require_uuids(NO_CONVERSATION, contract_id, conversation_id)
         if not await db.delete_conversation(user, contract_id, conversation_id):
             raise HTTPException(404, NO_CONVERSATION)
@@ -687,7 +739,7 @@ def create_app(
     async def delete_contract(contract_id: str, user: str = Depends(current_user)):
         """Deletes one of the caller's Contracts with its Clauses, vectors and conversations.
         404 for one that is not theirs, so its existence is not revealed."""
-        db = contracts_db()
+        db = require_database()
         require_uuids(NO_CONTRACT, contract_id)
         if not await db.delete_contract(user, contract_id):
             raise HTTPException(404, NO_CONTRACT)

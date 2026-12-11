@@ -10,6 +10,7 @@ from conftest import (
     FakeFallback,
     FakeLLM,
     FakeVerifier,
+    MemoryDatabase,
     auth_for,
 )
 from fastapi.testclient import TestClient
@@ -42,6 +43,7 @@ def make_client(tmp_path):
                 corpus=corpus,
                 llm=llm or FakeLLM(),
                 fallback=FakeFallback(),
+                database=MemoryDatabase(),
                 **kw,
             )
         )

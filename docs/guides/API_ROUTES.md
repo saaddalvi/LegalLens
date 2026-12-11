@@ -12,7 +12,8 @@ Reference for the backend HTTP API (FastAPI, `backend/src/legallens/main.py`). T
 | GET | `/acts/{act}` | Index of one Act's Provisions (first-line snippets) | None | None | `/law/[act]` page |
 | GET | `/provision/{act}/{number}` | Full text of one Provision | None | None | `/law/[act]/[number]` page (where Citations link to) |
 | POST | `/ask` | Answer a Query, returned as one JSON body | Bearer | Rate limit | Scripts, simple clients (not the frontend) |
-| POST | `/ask/stream` | Answer a Query, streamed as Server-Sent Events with progress Stages | Bearer | Rate limit | The `/ask` screen of the frontend |
+| POST | `/ask/stream` | Answer a Query in a **Law conversation**, streamed as Server-Sent Events with progress Stages, and save it | Bearer | Rate limit | The `/ask` screen of the frontend |
+| GET | `/ask/conversations/{cid}` | One Law conversation's Queries and answers | Bearer | None | `/ask/[id]` page |
 | POST | `/contracts/stream` | Upload a **Contract** and get its **Contract brief**, streamed | Bearer | Daily cap | `/contracts` screen |
 | GET | `/contracts` | The user's Contracts, newest first | Bearer | None | `/contracts` screen |
 | GET | `/contracts/{id}` | One Contract: brief, Clauses and its **Contract conversations** | Bearer | None | `/contracts/[id]` page |
@@ -32,7 +33,7 @@ Reference for the backend HTTP API (FastAPI, `backend/src/legallens/main.py`). T
 
 ## Authentication
 
-`/ask`, `/ask/stream` and every `/contracts` route need a Clerk session token:
+Every `/ask` and `/contracts` route needs a Clerk session token:
 
 ```
 Authorization: Bearer <token>
@@ -42,7 +43,7 @@ Authorization: Bearer <token>
 
 Any failure is **401** `"Sign in to use LegalLens."` with `WWW-Authenticate: Bearer`. That includes a missing header, an expired token, a JWKS that cannot be fetched, and a backend started without `CLERK_ISSUER` (which refuses every token).
 
-When a database is configured, a user's first authenticated request also creates their `users` row. If that write fails, it is logged and the request carries on, so `/ask` survives a database outage. See [AUTH_AND_DATABASE.md](AUTH_AND_DATABASE.md).
+When a database is configured, a user's first authenticated request also creates their `users` row. If that write fails, it is logged and the request carries on, so `/ask` survives a database outage (the routes that need the database then answer 503 themselves). See [AUTH_AND_DATABASE.md](AUTH_AND_DATABASE.md).
 
 ---
 
@@ -102,7 +103,7 @@ References in `superseded_by` / `supersedes` are `"<Act> <number>"`, joined by `
 
 ## Asking a question
 
-Both routes take the same body and answer through the same `Answerer` (`backend/src/legallens/answering.py`), which runs the Corrective RAG pipeline; they differ only in how the result is delivered. The routes in `main.py` are thin adapters: the `Answerer` owns the answer cache, the Stage labels, cancellation and the request log line. Neither route needs a database.
+Both routes take the same body and answer through the same `Answerer` (`backend/src/legallens/answering.py`), which runs the Corrective RAG pipeline; they differ in how the result is delivered and in whether it is kept: `/ask/stream` saves each Query and answer to a Law conversation and so needs a database; `/ask` saves nothing and needs none. The routes in `main.py` are thin adapters: the `Answerer` owns the answer cache, the Stage labels, cancellation and the request log line.
 
 ### Request body (`AskRequest`)
 
@@ -112,6 +113,7 @@ Both routes take the same body and answer through the same `Answerer` (`backend/
 
 - `query`: required string. At most 2000 characters, counted before trimming. Leading and trailing whitespace is then trimmed, and what is left must not be blank. Violations return **422**.
 - English and Hindi (Devanagari) Queries are supported. The language is detected automatically: Hindi when Devanagari is most of the letters, otherwise English.
+- `conversation_id` (`/ask/stream` only, optional): the Law conversation to add this Query to. Without it the Query starts a new one. `/ask` ignores it. Each Query is answered on its own: earlier turns are not yet given to the model.
 
 ### Response (`AskResponse`)
 
@@ -157,15 +159,18 @@ Blocks until the whole pipeline finishes, then returns one `AskResponse`.
 
 Same pipeline, returned as `text/event-stream` (Server-Sent Events) so the UI can show progress. Response headers: `Cache-Control: no-cache`, `X-Accel-Buffering: no`.
 
-**401**, **422**, **429** and dependency-startup failures (**503**) are returned as ordinary HTTP errors *before* the stream starts. Failures after the stream has started arrive as an `error` event.
+**401**, **422**, **429**, **404** (`"No such conversation."`: a `conversation_id` that is unknown, malformed or someone else's) and **503** (no database, a database that cannot be reached, or dependencies that cannot load) are returned as ordinary HTTP errors *before* the stream starts. Failures after the stream has started, including a failure to save the answer, arrive as an `error` event.
+
+The Query and its answer are saved together, and a new conversation (titled with its first Query, shortened to 60 characters) is created in the same transaction. A failed or abandoned request saves nothing. Refusals and cached answers are saved like any other.
 
 **Events**
 
 | Event | Data | When |
 |---|---|---|
 | `stage` | `{ "id": string, "label": string }` | Each time the pipeline enters a Stage. `label` is localised to the Query's language (English or Hindi) |
+| `conversation` | `{ "id": string, "title": string }` | The conversation it was saved to; sent just before `answer` |
 | `answer` | An `AskResponse` | Final result; the stream then closes |
-| `error` | `{ "stage": string \| null, "message": string }` | Answering failed; `stage` is the Stage that was running (null if none had started); the stream then closes |
+| `error` | `{ "stage": string \| null, "message": string }` | Answering or saving failed; `stage` is the Stage that was running (null if none had started); the stream then closes |
 | *(comment)* `: keepalive` | none | Sent after 10 s of silence so proxies do not idle out; ignore it. All three streams do this |
 
 Example:
@@ -178,6 +183,9 @@ event: stage
 data: {"id": "retrieval", "label": "Searching the statutes"}
 
 ...
+
+event: conversation
+data: {"id": "0b2f…", "title": "What does Article 21 protect?"}
 
 event: answer
 data: {"response_type": "answer", "answer": "…", "trust_label": "corpus", …}
@@ -199,7 +207,15 @@ The exact Hindi and English labels live in `STAGE_LABELS` in `backend/src/legall
 
 **Client disconnect:** if the client closes the connection, the `Answerer` is cancelled and stops at its next Stage (logged as `client_gone`), so abandoned requests stop spending Gemini quota. `/ask` has no such cancellation.
 
-**Answer cache hit:** the stream contains just a single `answer` event, with no `stage` events.
+**Answer cache hit:** the stream contains just `conversation` and `answer`, with no `stage` events.
+
+### `GET /ask/conversations/{cid}`
+
+The Queries and answers of one Law conversation, oldest first: `[{ "query": string, "response": AskResponse }]`.
+
+- **401**: no valid token.
+- **404** `"No such conversation."`: unknown, malformed or someone else's, so its existence is not revealed.
+- **503**: no database, or it cannot be reached.
 
 ---
 
@@ -421,6 +437,7 @@ Each `/ask`, `/ask/stream`, Contract Query and Contract upload that gets as far 
 | 401 | `/ask*`, `/contracts*` | Missing or invalid bearer token |
 | 404 | `/acts/{act}`, `/provision/...` | Act or Provision not in the Corpus |
 | 404 | `/contracts/{id}...` | No such Contract or Contract conversation for this user |
+| 404 | `/ask/stream`, `/ask/conversations/{cid}` | No such Law conversation for this user |
 | 413 | `POST /contracts/stream` | File over 20 MB |
 | 422 | `/ask*`, Contract Queries | Invalid body: missing, blank or over-long `query`, wrong content type |
 | 422 | `POST /contracts/stream` | Not exactly one of `file` and `text` |
@@ -429,6 +446,7 @@ Each `/ask`, `/ask/stream`, Contract Query and Contract upload that gets as far 
 | 500 | `/contracts*`, `/webhooks/clerk` | A database call failed. Starlette sends this without CORS headers, so a browser sees a network error |
 | 503 | `/ready`, browse routes | The Corpus or another dependency cannot load |
 | 503 | `/ask`, before an `/ask/stream` starts | Dependencies cannot load; for `/ask`, also a failure while answering |
+| 503 | `/ask/stream`, `/ask/conversations/{cid}` | No database, or it cannot be reached |
 | 503 | `/contracts*` | No database; for the upload and Contract Queries, also dependencies that cannot load |
 | 503 | `/webhooks/clerk` | Not configured |
 
@@ -446,7 +464,7 @@ The app reads only the process environment; locally, start it with `uvicorn lega
 | `CLERK_ISSUER` | none | Clerk Frontend API URL, used to verify bearer tokens; without it every authenticated route answers 401 |
 | `CLERK_AUTHORIZED_PARTIES` | `http://localhost:3000` | Comma-separated frontend origins whose tokens are accepted (`azp`) |
 | `CLERK_WEBHOOK_SECRET` | none | Svix signing secret for `/webhooks/clerk`; without it the route answers 503 |
-| `DATABASE_URL` | none | Postgres for users, Contracts and daily counts; run `python -m legallens.migrate` against it |
+| `DATABASE_URL` | none | Postgres for users, Law conversations, Contracts and daily counts; run `python -m legallens.migrate` against it |
 | `RATE_LIMIT_PER_MINUTE` | `5` | Per-user limit on `/ask`, `/ask/stream` and Contract Queries; `0` turns this window off |
 | `RATE_LIMIT_PER_DAY` | `50` | The same over 24 hours; `0` turns it off |
 | `DAILY_CONTRACT_CAP`, `DAILY_QUERY_CAP` | `5`, `50` | New Contracts and Contract Queries per user per UTC day; `0` disables |
@@ -495,6 +513,9 @@ curl -N -X POST localhost:8000/ask/stream \
   -H 'Content-Type: application/json' \
   -d '{"query": "What does Article 21 protect?"}'
 
+# add "conversation_id" to that body to continue a Law conversation, and read one back
+curl "localhost:8000/ask/conversations/$CONVERSATION_ID" -H "Authorization: Bearer $TOKEN"
+
 # upload a file, or pasted text read from a file (note the < instead of @)
 curl -N -X POST localhost:8000/contracts/stream \
   -H "Authorization: Bearer $TOKEN" -F 'file=@lease.pdf'
@@ -524,11 +545,11 @@ All calls from the browser send the Clerk token; the `/law` reads are made by th
 
 | Frontend file (under `frontend/src/`) | Calls |
 |---|---|
-| `app/ask/ask-screen.tsx` | `POST /ask/stream` |
+| `app/chat/conversation.tsx` (through `app/ask/ask-view.tsx`) | `GET /ask/conversations/{cid}` for a saved conversation, `POST /ask/stream` |
 | `app/contracts/contracts-screen.tsx` | `GET /contracts`, `POST /contracts/stream` |
 | `app/contracts/[id]/contract-view.tsx` | `GET /contracts/{id}` |
-| `app/contracts/[id]/contract-conversation.tsx` | `GET /contracts/{id}/conversations/{cid}` for a saved conversation, `POST /contracts/{id}/ask/stream` |
-| `app/contracts/confirm-delete.tsx` | `DELETE /contracts/{id}` (through `delete-contract.tsx`), `DELETE /contracts/{id}/conversations/{cid}` (through `[id]/conversation-list.tsx`); a 404 counts as already deleted |
+| `app/chat/conversation.tsx` (through `contracts/[id]/contract-conversation.tsx`) | `GET /contracts/{id}/conversations/{cid}` for a saved conversation, `POST /contracts/{id}/ask/stream` |
+| `app/contracts/confirm-delete.tsx` | `DELETE /contracts/{id}` (through `delete-contract.tsx`), `DELETE /contracts/{id}/conversations/{cid}` (through `app/chat/conversation-list.tsx`); a 404 counts as already deleted |
 | `lib/law-api.ts` | `GET /acts`, `GET /acts/{act}`, `GET /provision/{act}/{number}` (server-side, cached for hours; a 404 is treated as "not found" and any other failure throws, uncached) |
 
 The streams are read with `fetch` and `readEvents` in `lib/sse.ts`, not `EventSource`, which cannot send a POST or an `Authorization` header.

@@ -79,9 +79,9 @@ class AskRequest(BaseModel):
         return v
 
 
-class ContractAskRequest(AskRequest):
-    """A Query about one Contract. Without `conversation_id` it starts a Contract
-    conversation; with it, it continues that one."""
+class ConversationAskRequest(AskRequest):
+    """A Query to be saved to a Conversation: without `conversation_id` it starts one; with
+    it, it continues that one."""
 
     conversation_id: str | None = None
 
@@ -128,8 +128,15 @@ class ConversationTurn(BaseModel):
     response: ContractAnswer
 
 
+class LawTurn(BaseModel):
+    """One Query in a Law conversation and the answer it got."""
+
+    query: str
+    response: AskResponse
+
+
 class ConversationRef(BaseModel):
-    """A Contract conversation, named by its first Query."""
+    """A Conversation, named by its first Query."""
 
     id: str
     title: str

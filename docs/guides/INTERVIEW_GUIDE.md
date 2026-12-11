@@ -150,7 +150,20 @@ Full detail: [AUTH_AND_DATABASE.md](AUTH_AND_DATABASE.md).
 
 The **golden set has 41 Queries**: 15 English, 5 Hindi, 6 repealed-code, 4 remedies ("What can I do?"), 6 out-of-scope, 5 poor-retrieval. Each is answered by the same `Answerer` the endpoints use; a Gemini judge scores accuracy against reference points.
 
-**Last two-mode run: 2026-11-18, `gemini-3.1-flash-lite`, 36 Queries** (the earlier set and earlier scope check; this is what `report.md` holds):
+**Latest two-mode runs: 2026-12-02, all 41 Queries, Corpus embedded with Voyage** (the first two-mode runs on the 41-Query set; `report.md` holds the second):
+
+| Model | Mode | Retrieval hit-rate | Answer accuracy |
+|---|---|---|---|
+| `gemini-3.5-flash-lite` (fallback `gemini-3.1-flash-lite`) | Plain RAG | 93% | 73% |
+| | CRAG | 90% | 73% |
+| `gemini-3.1-flash-lite` | Plain RAG | 93% | 83% |
+| | CRAG | 97% | 95% |
+
+- **CRAG's clear advantage is on poor-retrieval Queries in both runs** (40% and 100%, against 0% for plain RAG).
+- **Do not say 3.1 is better than 3.5.** The two models differ by 9 cases for CRAG, but each was run once and single-case flips are large here: the 3.5 run's CRAG got six Queries wrong that the 3.1 run's got right. The 3.1 run also hit about 50 Gemini 503 and 504 errors, all recovered by the retry.
+- The Voyage switch left `/ask` accuracy about where it was (3.1 run: CRAG 95%, against 94% on Qwen3). Its measured effect is on retrieval (7d).
+
+**Earlier two-mode run: 2026-11-18, `gemini-3.1-flash-lite`, 36 Queries, Qwen3 retrieval** (the earlier set and earlier scope check):
 
 | Metric | Plain RAG | CRAG |
 |---|---|---|
@@ -161,23 +174,23 @@ The **golden set has 41 Queries**: 15 English, 5 Hindi, 6 repealed-code, 4 remed
 - **Where CRAG wins:** poor-retrieval Queries (topics the Corpus does not cover): **0% → 80%**. This is the only clear difference.
 - **Where it is worse:** one English case (`en-ir-strike`) was sent to the Fallback and the web answer was scored wrong.
 
-**Latest run: 2026-11-26, CRAG only, all 41 Queries**, same model, run by a one-off script to fit the daily quota (so not in `report.md`): accuracy **93% (38 of 41)**, retrieval hit-rate 90%, Citation validity 100%, Hallucinated citations before blocking 0%. All 6 out-of-scope Queries refused; all 4 remedies Queries answered, 3 accurately. **The 41-Query set has had no two-mode comparison yet**, so do not mix these figures with the table.
+**Latest run: 2026-11-26, CRAG only, all 41 Queries**, same model, run by a one-off script to fit the daily quota (so not in `report.md`): accuracy **93% (38 of 41)**, retrieval hit-rate 90%, Citation validity 100%, Hallucinated citations before blocking 0%. All 6 out-of-scope Queries refused; all 4 remedies Queries answered, 3 accurately. These figures were CRAG only, with no plain-RAG comparison; the 2026-12-02 runs above are the two-mode ones. Do not mix figures from different sets.
 
 ### 7b. Contract evaluation (the weak result — own it)
 
-Three sample Contracts written for testing, uploaded and queried through the real Contract endpoints. **One run, 2026-11-25, `gemini-3.5-flash-lite` (fallback `gemini-3.1-flash-lite`).**
+Three sample Contracts written for testing, uploaded and queried through the real Contract endpoints. **One run, 2026-12-02, `gemini-3.5-flash-lite` (fallback `gemini-3.1-flash-lite`), after the move to Voyage and Gemini embeddings.** The previous run (2026-11-25, Qwen3 Clause embeddings) is in brackets.
 
 | Metric | Result |
 |---|---|
-| Flag recall | **25%** (1 of 4 expected flags found) |
-| Flag precision | **33%** (1 of 3 returned flags expected) |
-| Hallucinated clause references (guard) | 0 of 68 checked |
-| Answer accuracy on Contract Queries (reported as "follow-up accuracy") | 83% (15 of 18) |
+| Flag recall | **50%** (2 of 4 expected flags found) [25%] |
+| Flag precision | **100%** (2 of 2 returned flags expected) [33%] |
+| Hallucinated clause references (guard) | 0 of 57 checked [0 of 68] |
+| Answer accuracy on Contract Queries (reported as "follow-up accuracy") | 78% (14 of 18) [83%] |
 
-By kind: Clause-supported, "should I sign?" refusal and Hindi 100%; Contract-silent, law and `follow_up` 67% (2 of 3 each).
+By kind: Clause-supported and "should I sign?" refusal 100%; Hindi, Contract-silent, law and `follow_up` 67% (2 of 3 each). With three Contracts, one flag is 25 points of recall and one follow-up is 6 points of accuracy, so do not present the changes as improvements or regressions.
 
 What to say:
-- The guards hold and the conversation mostly behaves, but **flag finding is weak**. Only the rent agreement's deposit flag was found. The job offer's non-compete was missed, and the NDA's brief returned no flags at all.
+- The guards hold and the conversation mostly behaves, but **flag finding is weak**. The rent agreement's deposit flag and the NDA's restraint (7.1) were found. The job offer's non-compete was missed, and so was the NDA's penalty clause (6.1).
 - All three wrong answers were on the job offer: two did not cite Indian Contract Act 27, and "Can I work from home?" was refused as personal advice (3 of 6 repeat scope calls did so).
 - With 3 Contracts, one flag moves recall by 25 points.
 - **A hypothesis from reading the code, not yet measured:** `candidate_provisions` takes 2 Provisions per Clause in Contract order and stops at 20, so later Clauses may never be searched. The missed Clauses sit late in their Contracts (job offer 8.1, NDA 6.1 and 7.1); the one found is earlier (rent 4.1). I would test it by logging the candidates, then giving every Clause a share of the budget.
@@ -186,27 +199,29 @@ What to say:
 
 Three models (e5-small, bge-m3, Qwen3-0.6B) compared on 26 retrieval cases with `compare_embeddings.py`; e5-base and e5-large were measured separately earlier. Qwen3-0.6B put the expected Provision in the top 10 for **23 of 26**, against 22 for bge-m3 and 20 for e5-small. It is smaller and faster than bge-m3 but about 8 times slower to embed than e5-small, and it regressed one Hindi case (rank 2 → 32).
 
+**Superseded on 2026-12-02 (ADR 0007):** Qwen3 was too big for a 512 MB host (1.1 GB model and torch), so the Corpus moved to Voyage `voyage-4-large`, which scored 95% Recall@10 against 84% on the 30 retrieval cases (7d) and 100% against 67% on Hindi. Contract Clauses use Gemini `gemini-embedding-2`. The cost: a Voyage key, an HTTP call per Query, and about 80 minutes to build the Corpus on the free tier.
+
 ### 7d. Retrieval on its own (Recall@k)
 
-`python -m legallens.evaluate --retrieval` runs the app's own retrieval over the golden set and nothing else: no Gemini or web search key, no quota. It covers the **30 cases that have expected Provisions** and don't expect a refusal.
+`python -m legallens.evaluate --retrieval` runs the app's own retrieval over the golden set and nothing else: no Gemini or web search key and no Gemini quota (it needs `VOYAGE_API_KEY`, since Voyage embeds each Query). It covers the **30 cases that have expected Provisions** and don't expect a refusal.
 
 - **Recall@k:** the share of a case's expected Provisions in the first k retrieved. **Recall over all retrieved:** the same over the whole list, which is what the Grader and generator are given.
 - **Hit@k:** at least one expected Provision in the first k. **MRR:** 1 / rank of the first expected Provision, 0 if none.
 - Each is averaged over cases. A rank is a position in the app's list: named Provisions, then matches from a top-10 search with superseded ones behind, then Superseding provisions pulled in (so it can exceed 10).
 
-**Run of 2026-12-01, `Qwen/Qwen3-Embedding-0.6B`, 3,693 Provisions:**
+**Run of 2026-12-02, Corpus embedded with `voyage-4-large` (Qwen3's figures of 2026-12-01 in brackets):**
 
 | Category | Cases | Recall@5 | Recall@10 | Recall (all) | Hit@5 | Hit@10 | MRR |
 |---|---|---|---|---|---|---|---|
-| **Overall** | 30 | **79%** | **84%** | **91%** | 87% | 93% | 0.75 |
-| English | 15 | 100% | 100% | 100% | 100% | 100% | 0.86 |
-| Hindi | 5 | 67% | 67% | 73% | 80% | 80% | 0.47 |
-| Repealed-code | 6 | 75% | 75% | 100% | 100% | 100% | 1.00 |
-| Remedies | 4 | 25% | 62% | 62% | 25% | 75% | 0.31 |
+| **Overall** | 30 | **90%** [79%] | **95%** [84%] | **97%** [91%] | 93% [87%] | 100% [93%] | 0.83 [0.75] |
+| English | 15 | 100% [100%] | 100% [100%] | 100% [100%] | 100% | 100% | 0.87 [0.86] |
+| Hindi | 5 | 100% [67%] | 100% [67%] | 100% [73%] | 100% [80%] | 100% [80%] | 0.80 [0.47] |
+| Repealed-code | 6 | 92% [75%] | 92% [75%] | 100% | 100% | 100% | 1.00 |
+| Remedies | 4 | 38% [25%] | 75% [62%] | 75% [62%] | 50% [25%] | 100% [75%] | 0.45 [0.31] |
 
 What to say:
-- English retrieval finds everything in the top five. The weak spots are Hindi and "What can I do?" Queries: `hi-mta-deposit` and `rem-wages-hi` retrieve none of their expected Provisions, and `rem-wages` finds one of two, at rank 10.
-- Repealed-code goes from 75% to 100% over all retrieved because three Superseding provisions are pulled in at rank 11 or 12.
+- English and Hindi retrieval find everything in the top five. The weak spot is "What can I do?" Queries: `rem-wages` finds Code on Wages 17 but not 45, `rem-wages-hi` finds 45 (rank 6) but not 17, and `rem-defective` finds its Provision only at rank 8.
+- The Hindi and remedies gains are the reason for the switch. Repealed-code goes from 92% at 10 to 100% over all retrieved because the Superseding provision is pulled in at rank 12 in `rep-ipc-302`.
 - It separates retrieval from the rest: the `/ask` hit-rate counts what the answer *cites*, so it also depends on the scope check, Verdict, generation and Citation check.
 
 Limits to state:
@@ -222,30 +237,30 @@ Limits to state:
 - **Labels:** *answerable* (at least one expected Provision retrieved; right Verdict is correct), *uncovered* (poor-retrieval; right Verdict is ambiguous or incorrect, either triggers the Fallback), *retrieval miss* (none retrieved; listed, not scored).
 - **Grader accuracy:** right Verdicts over answerable and uncovered cases. **False Fallback rate:** answerable cases not judged correct. **False pass rate:** uncovered cases judged correct.
 
-**Run of 2026-12-01, `gemini-3.5-flash-lite` (fallback `gemini-3.1-flash-lite`):**
+**Run of 2026-12-02, `gemini-3.5-flash-lite` (fallback `gemini-3.1-flash-lite`), Voyage retrieval (the 2026-12-01 Qwen3 run in brackets):**
 
 | Metric | Result |
 |---|---|
-| Grader accuracy | **94%** (31 of 33) |
-| False Fallback rate | **7%** (2 of 28): 2 ambiguous, 0 incorrect |
+| Grader accuracy | **97%** (34 of 35) [94%] |
+| False Fallback rate | **3%** (1 of 30): 1 ambiguous, 0 incorrect [7%] |
 | False pass rate | **0%** (0 of 5) |
 
 | Label | Correct | Ambiguous | Incorrect |
 |---|---|---|---|
-| answerable (28) | 26 | 2 | 0 |
-| uncovered (5) | 0 | 0 | 5 |
-| retrieval miss (2) | 1 | 0 | 1 |
+| answerable (30) | 29 | 1 | 0 |
+| uncovered (5) | 0 | 1 | 4 |
+| retrieval miss (0) | | | |
 
 What to say:
-- On this set the Grader rejected all five uncovered topics outright, and never set good retrieval aside entirely.
-- Both false Fallbacks are "What can I do?" cases scored 0.50, and I would not call either clearly wrong. `rem-wages` retrieved when wages are due (Code on Wages 17, rank 10) but not where to claim (45). `rem-deposit` retrieved Model Tenancy Act 11 first, which says when the deposit is due back but not where to complain, and is a model Act.
-- The most doubtful Verdict is outside the rates: `hi-mta-deposit` scored 1.00 without Model Tenancy Act 11, which sets the deposit limit and the refund rule; the nearest retrieved text covers only repair deductions (15) and advance refunds when a landlord recovers possession (24). A retrieval miss is left unscored so retrieval failures aren't blamed on the Grader, so I read those cases by hand.
+- On this set the Grader rejected four of five uncovered topics outright and called the fifth (`poor-gst`) ambiguous; both trigger the Fallback, and no good retrieval was set aside entirely.
+- The one false Fallback is `rem-wages`, a "What can I do?" case scored 0.50, and I would not call it clearly wrong: it retrieved when wages are due (Code on Wages 17, rank 1) but not where to claim (45).
+- The most doubtful Verdict is `rem-wages-hi` (0.90, correct): it retrieved Code on Wages 45 but not 17, and the Grader accepted it. It was a retrieval miss on Qwen3, and I have not read it by hand. With Voyage no case is a retrieval miss, so none is left out of the rates.
 
 Limits to state:
 - "Answerable" is a proxy label: a retrieved expected Provision may not be enough to answer.
-- 5 uncovered cases: one moves the false pass rate by 20 points. One answerable case moves the false Fallback rate by about 4.
+- 5 uncovered cases: one moves the false pass rate by 20 points. One answerable case moves the false Fallback rate by about 3.
 - A single run, which may mix the two Gemini models.
-- Thresholds are untuned, and every score was 0.00, 0.50 or 1.00, so this run says nothing about where 0.7 and 0.3 should sit.
+- Thresholds are untuned, and every score but one was 0.00, 0.50 or 1.00 (`rem-wages-hi` scored 0.90), so this run says nothing about where 0.7 and 0.3 should sit.
 
 **Be honest about sample sizes** everywhere: single cases move figures a lot. Saying this shows maturity.
 
@@ -308,7 +323,7 @@ So Citations map exactly to retrievable units. The cost is a parser per Act and 
 The embedding model is multilingual, so a Hindi Query lands near the English statute text. The language is detected in code from the script, and Gemini answers in it. Quoted Provisions and Clauses stay in English so the user can check them against the original.
 
 **Q: How did you choose the embedding model?**
-I benchmarked on 26 retrieval cases, tracking hits, embed time and size on disk. Bigger was not simply better; Qwen3-0.6B had the most hits (23 of 26) and was cheaper than bge-m3.
+By measuring retrieval on the golden set, twice. First I compared local models on 26 cases (hits, embed time, size on disk): Qwen3-0.6B had the most hits (23 of 26) and was cheaper than bge-m3. Then the 1.1 GB model did not fit a 512 MB host, so I measured API models: Voyage `voyage-4-large` reached 95% Recall@10 against Qwen3's 84% (Hindi 100% against 67%) on 30 cases, and became the Corpus model (ADR 0007). Contract Clauses use Gemini embeddings, because Gemini already sees the Contract text. The trade-off is a Voyage dependency, a network call per Query, and the Corpus build taking about 80 minutes on the free tier.
 
 **Q: How do you handle repealed laws?**
 A repealed Provision stores its Superseding provision (IPC 302 → BNS 103). Retrieval ranks current law first and pulls in the replacement; the answer's Citations add the current Provision's text and show Status.
@@ -336,8 +351,8 @@ The model returns only Clause *numbers*. I accept only numbers it was actually s
 **Q: How do Follow-ups work, and what is ADR 0006?**
 With history, a Gemini call rewrites the Follow-up into a standalone Query, used for searching and grading. That rewrite can contain names or amounts quoted in earlier answers, so it never goes to Tavily. The web search is built from the user's own Queries only. The cost: a Follow-up that depends on an earlier *answer* gets a vaguer web search. I rejected "strip private details with a model" because one miss is a leak you cannot undo. One gap I know of: a suggested starter question can include a Clause heading, and once sent it counts as the user's own Query.
 
-**Q: Your flag recall is 25%. What is going on?**
-It is one run over three sample Contracts, and I report it as weak. The guards work, but the brief misses real differences. My leading hypothesis is that the candidate-Provision budget fills up on early Clauses (section 7b). I would confirm that by logging candidates, then retrieve per Clause or screen Clauses individually, and grow the sample set before trusting any improvement.
+**Q: Your flag recall is 50%. What is going on?**
+It is one run over three sample Contracts (4 expected flags), and I report it as weak. It was 25% before the embedding change, but one flag is 25 points here, so I do not call that an improvement. The guards work, but the brief misses real differences. My leading hypothesis is that the candidate-Provision budget fills up on early Clauses (section 7b). I would confirm that by logging candidates, then retrieve per Clause or screen Clauses individually, and grow the sample set before trusting any improvement.
 
 **Q: Why won't it say whether I should sign?**
 LegalLens is for information, not legal advice. The scope check refuses "should I sign?" and suggests asking what the Contract and the law say. It describes how a Clause differs, never what to do.
@@ -373,8 +388,8 @@ Not yet. The deployment scripts and Docker image exist and were checked locally;
 
 ## 11. Limitations (be candid)
 
-- **Flag finding is weak** (25% recall, 33% precision, one small run).
-- LLM-as-judge evaluation, using the same model family, on small sample sets; the latest `/ask` set has no plain-RAG comparison.
+- **Flag finding is weak** (50% recall, 100% precision, one small run of three Contracts).
+- LLM-as-judge evaluation, using the same model family, on small sample sets; each `/ask` figure is a single run, and the two models run on 2026-12-02 differed by 9 CRAG cases.
 - The Grader is an LLM score: not calibrated, thresholds untuned, and measured in one run on a small set (7e).
 - Checks prove references exist, not that the reasoning is right; the brief's parties, purpose and wording are unverified.
 - Web Fallback answers are less reliable (hence the Trust label) and have no Citations when the Corpus is set aside.
@@ -405,7 +420,7 @@ Run it locally and sign in first (Clerk keys, database migrated, Corpus built; s
 3. **Ask demo** (40s): "My landlord has not returned my security deposit. What can I do?" → Stages stream → open a Model Tenancy Act Citation. Then ask about a topic the Corpus lacks (RTI application fee) to show the Fallback and a weaker Trust label. Output varies between runs.
 4. **Contract demo** (45s): upload `backend/fixtures/contracts/rent_agreement.txt` → brief → the deposit Flagged clause (Clause 4.1) → ask "How much deposit do I pay?" then "And when do I get it back?" → "Should I sign?" is refused. Say that this sample is where flagging worked.
 5. **Engineering depth** (30s): one Chunk per Provision, the checks, two vector stores, the web-search privacy rule.
-6. **Results and honesty** (20s): 94% vs 86% on the 36-Query run, 0 → 80% on poor retrieval, Contract flag recall 25% and your plan for it.
+6. **Results and honesty** (20s): 95% vs 83% (CRAG vs plain RAG) on the 41-Query run with `gemini-3.1-flash-lite`, and 73% vs 73% with 3.5, so say it is one run per model; 0 → 40–100% on poor retrieval; Recall@10 95% on Voyage against 84% on Qwen3; Contract flag recall 50% and your plan for it.
 
 ## 14. Where to find things in the repo
 
