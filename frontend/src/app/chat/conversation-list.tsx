@@ -1,22 +1,34 @@
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { isModifiedClick } from "../../clause-links";
-import ConfirmDelete from "../confirm-delete";
+import { isModifiedClick } from "../clause-links";
+import ConfirmDelete from "../contracts/confirm-delete";
 import { detectedLang } from "@/lib/ask-stream";
-import type { ConversationRef } from "@/lib/contract-types";
-import { conversationHref, NEW } from "./conversation-address";
+import type { ConversationRef } from "@/lib/conversation-types";
 
-// The Contract's conversations, newest first, under the way to start another.
+// Conversations, newest first, under the way to start another.
 export default function ConversationList({
-  contractId,
+  startLabel,
+  newHref,
+  hrefOf,
+  apiPathOf,
   conversations,
   openId,
+  onStartNew,
   onOpen,
   onDeleted,
 }: {
-  contractId: string;
+  // What the button that starts another says.
+  startLabel: string;
+  // The address of a conversation not yet started.
+  newHref: string;
+  // A saved conversation's address.
+  hrefOf: (conversationId: string) => string;
+  // Where it is deleted, under the API's address.
+  apiPathOf: (conversationId: string) => string;
   conversations: ConversationRef[];
-  openId: string | undefined;
+  // null while a new conversation is on show, undefined while it is not yet known which is on show.
+  openId: string | null | undefined;
+  onStartNew: () => void;
   onOpen: (conversationId: string) => void;
   onDeleted: (conversationId: string) => void;
 }) {
@@ -36,26 +48,26 @@ export default function ConversationList({
   }
 
   // A link, so it can be opened in a new tab; a plain click stays on this page.
-  const link = (conversationId: string) => ({
-    href: conversationHref(contractId, conversationId),
-    "aria-current": conversationId === openId ? ("page" as const) : undefined,
+  const link = (href: string, current: boolean, open: () => void) => ({
+    href,
+    "aria-current": current ? ("page" as const) : undefined,
     onClick: (e: React.MouseEvent) => {
       if (isModifiedClick(e)) return;
       e.preventDefault();
-      onOpen(conversationId);
+      open();
     },
   });
   return (
     <nav aria-label="Conversations" className="flex min-h-0 flex-1 flex-col gap-3">
       <a
         ref={startButton}
-        {...link(NEW)}
+        {...link(newHref, openId === null, onStartNew)}
         className="mx-3 flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-ink bg-paper px-4 font-semibold hover:bg-ink hover:text-ink-contrast"
       >
         <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.75">
           <path d="M8 3v10M3 8h10" strokeLinecap="round" />
         </svg>
-        New conversation
+        {startLabel}
       </a>
       {conversations.length > 0 && (
         // The padding keeps focus rings from being clipped by the scrolling box.
@@ -71,7 +83,7 @@ export default function ConversationList({
               className="group flex shrink-0 flex-wrap items-center rounded-lg hover:bg-paper/60 has-[a[aria-current]]:bg-paper"
             >
               <a
-                {...link(c.id)}
+                {...link(hrefOf(c.id), c.id === openId, () => onOpen(c.id))}
                 lang={detectedLang(c.title)}
                 title={c.title}
                 className="flex min-h-11 min-w-0 flex-1 items-center rounded-lg px-3 py-2 aria-[current]:font-semibold"
@@ -79,11 +91,11 @@ export default function ConversationList({
                 <span className="line-clamp-2 wrap-anywhere">{c.title}</span>
               </a>
               <ConfirmDelete
-                path={conversationHref(contractId, c.id)}
+                path={apiPathOf(c.id)}
                 label={`Delete conversation: ${c.title}`}
                 question="Delete this conversation? Its questions and answers are deleted. This cannot be undone."
                 thing="conversation"
-                returnTo={conversationHref(contractId, c.id)}
+                returnTo={hrefOf(c.id)}
                 onDeleted={() => deleted(c)}
                 // On a pointer it waits for the row to be pointed at or focused.
                 icon={

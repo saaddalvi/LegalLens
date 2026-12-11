@@ -68,7 +68,7 @@ What follows from them, and from Next 16:
 | **Cache Components.** Data is fetched per request unless a function opts in with `"use cache"`. Next prerenders a static shell and streams the rest into `<Suspense>` boundaries. | `lib/law-api.ts`, the `/law` pages |
 | **Route params and search params are only known per request,** so they are read inside `<Suspense>`. | `app/ask/page.tsx`, `app/law/[act]/...`, `app/contracts/[id]/layout.tsx` |
 | **Partial Prefetching.** A `<Link>` prefetches the reusable static shell of its route, not the content that depends on the address. | All links |
-| **Pages you leave are kept, not unmounted.** Next hides them with React's `<Activity>` (the bundled docs say up to 3 routes). State and DOM survive; effects are cleaned up on hide and run again on show. | `ask-screen.tsx`, `contract-conversation.tsx`, `contracts-screen.tsx` |
+| **Pages you leave are kept, not unmounted.** Next hides them with React's `<Activity>` (the bundled docs say up to 3 routes). State and DOM survive; effects are cleaned up on hide and run again on show. | `ask-screen.tsx`, `chat/conversation.tsx`, `contracts-screen.tsx` |
 | **Middleware is now called Proxy.** | `proxy.ts` |
 | **`window.history.pushState` / `replaceState` are integrated with the router,** so `usePathname` updates without loading anything from the server. | `conversation-address.ts` |
 | **Error boundaries receive a `retry` prop.** | `app/law/error.tsx` |
@@ -123,7 +123,7 @@ app/layout.tsx                     <html>, fonts, theme script, <ClerkProvider>
 │    contract-view.tsx             <ClauseJumps>
 │    ├─ Sidebar → ConversationList → ConfirmDelete
 │    ├─ Tabs
-│    ├─ Panel "chat"     ContractConversation
+│    ├─ Panel "chat"     ContractConversation → chat/Conversation
 │    │                   StageList · Answer | Refusal · QuestionBox
 │    ├─ Panel "brief"    BriefView (contract-brief.tsx)
 │    │                   ClauseQuote · CitationCard · WhereLabel
@@ -167,14 +167,14 @@ Files without a `"use client"` line (for example `stage-list.tsx` or `contract-b
 | `ContractsScreen` | `GET /contracts` | JSON `ContractSummary[]` |
 | `ContractsScreen` | `POST /contracts/stream` (form field `file` or `text`) | SSE |
 | `ContractView` | `GET /contracts/{id}` | JSON `ContractDetail` |
-| `ContractConversation` | `GET /contracts/{id}/conversations/{cid}` | JSON `ConversationTurn[]` |
-| `ContractConversation` | `POST /contracts/{id}/ask/stream` `{query, conversation_id}` | SSE |
+| `Conversation` (for `ContractConversation`) | `GET /contracts/{id}/conversations/{cid}` | JSON `ConversationTurn[]` |
+| `Conversation` (for `ContractConversation`) | `POST /contracts/{id}/ask/stream` `{query, conversation_id}` | SSE |
 | `ConfirmDelete` | `DELETE /contracts/{id}` or `/contracts/{id}/conversations/{cid}` | 204 |
 | `lib/law-api.ts` (Next server) | `GET /acts`, `/acts/{act}`, `/provision/{act}/{number}` | JSON |
 
 Every browser call asks Clerk for a token with `getToken()` just before sending and adds `Authorization: Bearer <token>`. The base address is `API_URL` from `lib/api-url.ts` (`NEXT_PUBLIC_API_URL`, default `http://localhost:8000`).
 
-Response shapes are written by hand in `lib/ask-types.ts` and `lib/contract-types.ts`. Nothing generates or validates them, so they must be kept in step with `backend/src/legallens/models.py`.
+Response shapes are written by hand in `lib/ask-types.ts`, `lib/contract-types.ts` and `lib/conversation-types.ts`. Nothing generates or validates them, so they must be kept in step with `backend/src/legallens/models.py`.
 
 ### Reading Server-Sent Events: `readEvents`
 
@@ -449,7 +449,7 @@ The hook returns a `key` that changes only when a **different** conversation is 
 
 ### Asking in a Contract conversation
 
-`contract-conversation.tsx`:
+The chat itself is in `app/chat/` and knows nothing of Contracts: `conversation.tsx` (messages, loading, asking), `question-box.tsx`, and the sidebar (`sidebar.tsx`, `conversation-list.tsx`). `contract-conversation.tsx` gives `Conversation` the Contract's addresses, empty state and error wording.
 
 1. A saved conversation loads its turns and scrolls to the latest question.
 2. An empty one offers up to three starter questions (`starter-questions.ts`: fixed English wording, first about Flagged clauses, then general ones; no model call), a link to the brief, and a Hindi invitation.
@@ -566,7 +566,7 @@ Put these in `frontend/.env.local` (git-ignored):
 
 ## 15. Limitations and surprising behaviour
 
-- **The 24-hour limit is worded wrongly in Contract conversations.** `ContractConversation.ask` calls `errorMessage(res.status)` without `Retry-After`, so any non-daily 429 says "wait a minute", even when the rolling 24-hour rate limit needs hours.
+- **The 24-hour limit is worded wrongly in Contract conversations.** `refusedMessage` in `contract-conversation.tsx` calls `errorMessage(res.status)` without `Retry-After`, so any non-daily 429 says "wait a minute", even when the rolling 24-hour rate limit needs hours.
 - **Not every Query box enforces 2,000 characters.** The landing `AskBox` and the Contract `QuestionBox` set no `maxLength`; a longer Query gets a 422 and a general message.
 - **401 handling is uneven.** `/ask` and Contract conversations retry without `skipCache`, unlike upload and delete. A Contract conversation and the Contract page offer no sign-in button.
 - **A Contract page that fails to load has no Try again,** only a link back to the list.
@@ -603,6 +603,7 @@ frontend/
    │  ├─ kept-answers.ts          sessionStorage of /ask answers
    │  ├─ ask-types.ts             /ask and law response shapes
    │  ├─ contract-types.ts        Contract response shapes
+   │  ├─ conversation-types.ts    saved conversation shapes
    │  ├─ law-api.ts               cached server reads of the law
    │  ├─ corpus.ts                Act names, example Queries, address helpers
    │  ├─ mentions.ts              Provision mentions in answer text
@@ -621,16 +622,18 @@ frontend/
       ├─ clause-links.tsx · clause-quote.tsx
       ├─ ask/
       │  └─ page.tsx · ask-screen.tsx
+      ├─ chat/
+      │  ├─ conversation.tsx · question-box.tsx
+      │  └─ sidebar.tsx · conversation-list.tsx
       ├─ contracts/
       │  ├─ layout.tsx · page.tsx · frame.tsx · contracts-screen.tsx
       │  ├─ confirm-delete.tsx · delete-contract.tsx · deleted-notice.ts
       │  ├─ sign-in-again.tsx
       │  └─ [id]/
       │     ├─ layout.tsx · page.tsx · conversations/[cid]/page.tsx
-      │     ├─ contract-view.tsx · tabs.tsx · sidebar.tsx
-      │     ├─ conversation-address.ts · conversation-list.tsx
-      │     ├─ contract-conversation.tsx · question-box.tsx · starter-questions.ts
-      │     ├─ contract-brief.tsx
+      │     ├─ contract-view.tsx · tabs.tsx · contract-brief.tsx
+      │     ├─ conversation-address.ts
+      │     ├─ contract-conversation.tsx · starter-questions.ts
       │     └─ fake-address.ts · fake-backend.ts      (test helpers)
       └─ law/
          ├─ layout.tsx · page.tsx · acts-view.tsx

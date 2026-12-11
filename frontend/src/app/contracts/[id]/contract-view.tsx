@@ -7,15 +7,16 @@ import { useEffect, useLayoutEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { API_URL } from "@/lib/api-url";
 import { contractFacts } from "@/lib/contract-facts";
-import type { ContractDetail, ConversationRef } from "@/lib/contract-types";
+import type { ContractDetail } from "@/lib/contract-types";
+import type { ConversationRef } from "@/lib/conversation-types";
 import ClauseJumps, { ClauseItem } from "../../clause-links";
 import BriefView, { Section } from "./contract-brief";
 import DeleteContract from "../delete-contract";
 import { noteDeleted } from "../deleted-notice";
 import ContractConversation from "./contract-conversation";
-import { NEW, useOpenConversation } from "./conversation-address";
-import ConversationList from "./conversation-list";
-import Sidebar, { MenuButton, useSidebar } from "./sidebar";
+import ConversationList from "../../chat/conversation-list";
+import Sidebar, { MenuButton, useSidebar } from "../../chat/sidebar";
+import { conversationHref, NEW, useOpenConversation } from "./conversation-address";
 import { starterQuestions } from "./starter-questions";
 import Tabs, { Panel, type Tab, type TabEntry } from "./tabs";
 
@@ -182,11 +183,20 @@ export default function ContractView({ id }: { id: string }) {
       onReveal={reveal}
     >
       <div className="flex min-h-0 flex-1">
-        <Sidebar menu={menu}>
+        <Sidebar
+          menu={menu}
+          label="This Contract's conversations"
+          back={{ href: "/contracts", label: "Your Contracts" }}
+          omit="contracts"
+        >
           <ConversationList
-            contractId={contract.id}
+            startLabel="New conversation"
+            newHref={conversationHref(contract.id, NEW)}
+            hrefOf={(conversationId) => conversationHref(contract.id, conversationId)}
+            apiPathOf={(conversationId) => conversationHref(contract.id, conversationId)}
             conversations={contract.conversations}
-            openId={conversation.id}
+            openId={conversation.id === NEW ? null : conversation.id}
+            onStartNew={() => show(NEW)}
             onOpen={show}
             onDeleted={deleted}
           />

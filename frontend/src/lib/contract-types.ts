@@ -1,4 +1,5 @@
 import type { AskResponse, Citation } from "./ask-types";
+import type { ConversationSummary, ConversationTurn as Turn } from "./conversation-types";
 
 // The shapes the backend returns from /contracts.
 export type ContractSummary = {
@@ -38,12 +39,7 @@ export type ContractAnswer = AskResponse & {
   clause_references: ClauseReference[];
   redirect_to_ask: boolean;
 };
-export type ConversationTurn = { query: string; response: ContractAnswer };
-
-// A Contract conversation, titled by its first Query. The `conversation` event of
-// POST /contracts/{id}/ask/stream is a ConversationRef.
-export type ConversationRef = { id: string; title: string };
-export type ConversationSummary = ConversationRef & { created_at: string; updated_at: string };
+export type ConversationTurn = Turn<ContractAnswer>;
 
 // brief is null for a Contract uploaded before briefs existed. conversations come with the
 // latest asked in first; the turns of each are fetched from /contracts/{id}/conversations/{cid}.

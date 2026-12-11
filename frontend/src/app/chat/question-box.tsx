@@ -1,9 +1,10 @@
-import { useLayoutEffect } from "react";
-import { BUTTON_CLASS, DIMMED_BUTTON_CLASS } from "../../ask-box";
+import { useId, useLayoutEffect } from "react";
+import { BUTTON_CLASS, DIMMED_BUTTON_CLASS } from "../ask-box";
 
 // The box for the next Query, at the foot of the conversation. Enter sends and Shift+Enter adds
 // a new line. It grows with what is typed, up to a few lines.
 export default function QuestionBox({
+  label,
   value,
   onChange,
   onSend,
@@ -11,6 +12,8 @@ export default function QuestionBox({
   formRef,
   boxRef,
 }: {
+  // The accessible name of the box.
+  label: string;
   value: string;
   onChange: (value: string) => void;
   onSend: () => void;
@@ -19,6 +22,8 @@ export default function QuestionBox({
   formRef: React.RefObject<HTMLFormElement | null>;
   boxRef: React.RefObject<HTMLTextAreaElement | null>;
 }) {
+  const id = useId();
+  const keysId = useId();
   useLayoutEffect(() => {
     const box = boxRef.current;
     if (!box) return;
@@ -49,22 +54,22 @@ export default function QuestionBox({
         }}
         className="mx-auto flex w-full max-w-2xl cursor-text items-end gap-2 rounded-[1.75rem] border border-muted bg-ledger py-1.5 pr-1.5 pl-5 focus-within:border-ink has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-offset-2 has-[textarea:focus-visible]:outline-stamp"
       >
-        <label htmlFor="contract-query" className="sr-only">
-          Ask a question about this Contract
+        <label htmlFor={id} className="sr-only">
+          {label}
         </label>
         <textarea
-          id="contract-query"
+          id={id}
           ref={boxRef}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={onKeyDown}
           rows={1}
           enterKeyHint="send"
-          aria-describedby="contract-query-keys"
+          aria-describedby={keysId}
           placeholder="Ask in English or Hindi"
           className="scroll-area block max-h-40 min-h-11 min-w-0 flex-1 resize-none border-0 bg-transparent py-1.5 font-serif text-lg leading-relaxed text-ink placeholder:text-muted focus-visible:outline-hidden!"
         />
-        <p id="contract-query-keys" className="sr-only">
+        <p id={keysId} className="sr-only">
           Enter sends. Shift and Enter add a new line.
         </p>
         {/* Round while it only sends; spelt out while it would also cancel an answer. */}

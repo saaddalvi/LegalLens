@@ -527,8 +527,8 @@ All calls from the browser send the Clerk token; the `/law` reads are made by th
 | `app/ask/ask-screen.tsx` | `POST /ask/stream` |
 | `app/contracts/contracts-screen.tsx` | `GET /contracts`, `POST /contracts/stream` |
 | `app/contracts/[id]/contract-view.tsx` | `GET /contracts/{id}` |
-| `app/contracts/[id]/contract-conversation.tsx` | `GET /contracts/{id}/conversations/{cid}` for a saved conversation, `POST /contracts/{id}/ask/stream` |
-| `app/contracts/confirm-delete.tsx` | `DELETE /contracts/{id}` (through `delete-contract.tsx`), `DELETE /contracts/{id}/conversations/{cid}` (through `[id]/conversation-list.tsx`); a 404 counts as already deleted |
+| `app/chat/conversation.tsx` (through `contracts/[id]/contract-conversation.tsx`) | `GET /contracts/{id}/conversations/{cid}` for a saved conversation, `POST /contracts/{id}/ask/stream` |
+| `app/contracts/confirm-delete.tsx` | `DELETE /contracts/{id}` (through `delete-contract.tsx`), `DELETE /contracts/{id}/conversations/{cid}` (through `app/chat/conversation-list.tsx`); a 404 counts as already deleted |
 | `lib/law-api.ts` | `GET /acts`, `GET /acts/{act}`, `GET /provision/{act}/{number}` (server-side, cached for hours; a 404 is treated as "not found" and any other failure throws, uncached) |
 
 The streams are read with `fetch` and `readEvents` in `lib/sse.ts`, not `EventSource`, which cannot send a POST or an `Authorization` header.
