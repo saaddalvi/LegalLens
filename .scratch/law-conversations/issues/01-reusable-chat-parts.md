@@ -6,6 +6,6 @@
 
 **Status:** ready-for-agent
 
-- [ ] The shared parts take no Contract-specific data they don't need: Clause references, the Contract brief, starter questions and tabs stay with the Contract page.
-- [ ] The Contract page looks and behaves as before, at desktop and phone width.
-- [ ] The existing Contract screen tests pass without changes to what they assert.
+- [x] The shared parts take no Contract-specific data they don't need: Clause references, the Contract brief, starter questions and tabs stay with the Contract page.
+- [x] The Contract page looks and behaves as before, at desktop and phone width.
+- [x] The existing Contract screen tests pass without changes to what they assert.
