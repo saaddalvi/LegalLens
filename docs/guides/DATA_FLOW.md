@@ -317,7 +317,7 @@ A "contract" label requires at least one Clause reference in the answer. The sta
 
 ### Contract evaluation
 
-`python -m legallens.evaluate --contracts` uploads the three sample Contracts through the app's own routes (in process, signed in as a throwaway user), scores each brief and 18 question cases, and deletes the Contracts. It needs its own database (`--database-url` or `EVAL_DATABASE_URL`). The saved report shows flag recall 25%, flag precision 33%, 0 Hallucinated clause references of 68 checked, and follow-up accuracy 83%.
+`python -m legallens.evaluate --contracts` uploads the three sample Contracts through the app's own routes (in process, signed in as a throwaway user), scores each brief and 18 question cases, and deletes the Contracts. It needs its own database (`--database-url` or `EVAL_DATABASE_URL`). The saved report (2026-12-02, after the embedding change) shows flag recall 50%, flag precision 100%, 0 Hallucinated clause references of 57 checked, and follow-up accuracy 78%.
 
 ---
 
