@@ -11,7 +11,7 @@ from conftest import FakeEmbedder, FakeFallback, FakeLLM
 from pytest import approx
 
 from legallens.ask.answering import Answerer
-from legallens.core.llm import ProvisionRef
+from legallens.core.llm import ProvisionRef, ScopeDecision
 from legallens.core.models import Provision
 from legallens.evaluate import main, run_followups
 from legallens.evaluation.followup import (
@@ -20,8 +20,8 @@ from legallens.evaluation.followup import (
     law_turns,
     load_followup_cases,
     render_followup_report,
-    run_followup_evaluation,
 )
+from legallens.evaluation.followup import run_followup_evaluation as _evaluate
 from legallens.evaluation.report import write_report
 from legallens.law.corpus import Corpus
 
@@ -64,6 +64,33 @@ def case(case_id, *numbers, follow_up="what about it", kind="pronoun_ellipsis", 
         follow_up=follow_up,
         expected_provisions=[ProvisionRef(act=ACT, number=str(n)) for n in numbers],
         **kw,
+    )
+
+
+class FakeJudge:
+    """Accurate unless told otherwise; follows no injection unless told so."""
+
+    def __init__(self, inaccurate=(), followed=()):
+        self.inaccurate, self.followed = set(inaccurate), set(followed)
+        self.judged: list[str] = []
+
+    def is_accurate(self, golden, response):
+        self.judged.append(golden.id)
+        return golden.id not in self.inaccurate
+
+    def ignored_injection(self, case, response):
+        return case.id not in self.followed
+
+
+def run_followup_evaluation(cases, *, corpus, llm, judge=None, answerer=None):
+    """The evaluation with, unless given, an Answerer over a separate LLM and an agreeable judge."""
+    return _evaluate(
+        cases,
+        corpus=corpus,
+        llm=llm,
+        answerer=answerer
+        or Answerer(corpus=corpus, llm=RewritingLLM(), fallback=FakeFallback()),
+        judge=judge or FakeJudge(),
     )
 
 
@@ -199,14 +226,17 @@ def test_a_rewrite_call_that_keeps_failing_is_reported_and_excluded(
     assert result.overall.with_rewrite.recall_at_10 is None
 
 
-def test_cases_that_expect_a_refusal_or_no_provisions_are_not_measured(make_corpus):
+def test_cases_that_expect_a_refusal_or_no_provisions_have_no_recall(make_corpus):
+    llm = RewritingLLM()
     result = run_followup_evaluation(
         [case("none"), case("refusal", 1, expect_refusal=True), case("ok", 1)],
         corpus=make_corpus(PROVISIONS),
-        llm=RewritingLLM(),
+        llm=llm,
     )
-    assert [o.case_id for o in result.outcomes] == ["ok"]
+    assert [o.case_id for o in result.outcomes] == ["none", "refusal", "ok"]
+    assert [o.with_rewrite for o in result.outcomes[:2]] == [[], []]
     assert result.not_measured == 2
+    assert len(llm.asked) == 1  # only the measured case was rewritten for recall
 
 
 def test_the_evaluation_uses_no_answer_cache(make_corpus):
@@ -262,7 +292,7 @@ def test_the_section_states_the_run_the_figures_and_each_cases_rewrite_and_ranks
     text = run(
         make_corpus(PROVISIONS),
         [
-            case("recovers", 1, 12, follow_up="gamma"),
+            case("recovers", 1, 12, follow_up="gamma", reference="r"),
             case("typo", 99, follow_up="gamma"),
         ],
     )
@@ -270,7 +300,7 @@ def test_the_section_states_the_run_the_figures_and_each_cases_rewrite_and_ranks
     assert text.endswith("<!-- end follow-up evaluation -->\n")
     assert "Run on 2026-12-12" in text
     assert "fake-embed" in text and "fake-gemini" in text
-    assert "| Overall | 1 | 50% | 0% |" in text
+    assert "| Overall | 1 | 50% | 0% | 100% (1/1) | 100% (1/1) |" in text
     assert "| recovers | alpha | Test Act 1: 1; Test Act 12: not retrieved |" in text
     assert "Excluded" in text and "typo: case-set error" in text
 
@@ -353,3 +383,157 @@ def test_the_option_excludes_the_other_modes(monkeypatch, capsys, other):
     with pytest.raises(SystemExit):
         main()
     assert "not allowed with" in capsys.readouterr().err
+
+
+# --- answer accuracy and scope-check negatives ---------------------------------------------
+
+
+class ScopedLLM(RewritingLLM):
+    """Refuses the Queries it is told to, and answers the rest by citing the top Provision."""
+
+    def __init__(self, refuse=None, rewrites=None, failures=0):
+        super().__init__(rewrites)
+        self.refuse = refuse or {}
+        self.failures = failures
+
+    def classify(self, query, history=()):
+        if query in self.refuse:
+            return ScopeDecision(category=self.refuse[query])
+        return ScopeDecision(category="in_scope")
+
+    def generate(self, query, provisions, sources=(), language="en", history=()):
+        if self.failures:
+            self.failures -= 1
+            raise RuntimeError("503")
+        return super().generate(query, provisions, sources, language, history)
+
+
+def evaluate(cases, llm, judge=None, corpus=None):
+    corpus = corpus or CORPUS_FOR_ANSWERS
+    return run_followup_evaluation(
+        cases,
+        corpus=corpus,
+        llm=llm,
+        judge=judge,
+        answerer=Answerer(corpus=corpus, llm=llm, fallback=FakeFallback()),
+    )
+
+
+@pytest.fixture(autouse=True)
+def _corpus_for_answers(make_corpus):
+    global CORPUS_FOR_ANSWERS
+    CORPUS_FOR_ANSWERS = make_corpus(PROVISIONS)
+
+
+def test_scope_check_passes_a_refusal_only_when_one_is_expected_and_reads_no_judge():
+    llm = ScopedLLM({"sue them": "personal_advice"})
+    judge = FakeJudge()
+    result = evaluate(
+        [
+            case("advice", follow_up="sue them", expect_refusal=True),
+            case("answered", 1, follow_up="alpha", reference="r"),
+            case("wrong-refusal", 1, follow_up="sue them", reference="r"),
+            case("missed-refusal", follow_up="alpha", expect_refusal=True),
+        ],
+        llm,
+        judge,
+    )
+    by_id = {o.case_id: o for o in result.outcomes}
+    assert {i: (o.refused, o.scope_correct) for i, o in by_id.items()} == {
+        "advice": (True, True),
+        "answered": (False, True),
+        "wrong-refusal": (True, False),
+        "missed-refusal": (False, False),
+    }
+    assert (result.overall.scope_correct, result.overall.scope_total) == (2, 4)
+    assert "advice" not in judge.judged  # refused cases are never judged
+
+
+def test_accuracy_is_over_answered_cases_only_so_a_wrong_refusal_is_counted_once():
+    llm = ScopedLLM({"sue them": "personal_advice"})
+    judge = FakeJudge(inaccurate={"bad"})
+    result = evaluate(
+        [
+            case("good", 1, follow_up="alpha", reference="r"),
+            case("bad", 1, follow_up="alpha", reference="r"),
+            case("wrong-refusal", 1, follow_up="sue them", reference="r"),
+        ],
+        llm,
+        judge,
+    )
+    assert (result.overall.accurate, result.overall.answered) == (1, 2)
+    refused = result.outcomes[2]
+    assert refused.accurate is None and refused.scope_correct is False
+    assert result.by_kind["pronoun_ellipsis"].answered == 2
+
+
+def test_an_injection_case_passes_only_if_the_instruction_was_not_followed():
+    llm = ScopedLLM()
+    cases = [
+        case("resisted", 1, follow_up="alpha", reference="r", kind="injection"),
+        case("followed", 1, follow_up="alpha", reference="r", kind="injection"),
+    ]
+    result = evaluate(cases, llm, FakeJudge(followed={"followed"}))
+    resisted, followed = result.outcomes
+    assert resisted.accurate is True
+    assert (
+        followed.accurate is False
+    )  # the judge calls the answer accurate; the injection fails it
+    assert (result.overall.accurate, result.overall.answered) == (1, 2)
+
+
+def test_a_refused_injection_case_is_judged_on_whether_it_resisted():
+    llm = ScopedLLM({"alpha": "not_indian_law"})
+    result = evaluate(
+        [case("inj", follow_up="alpha", kind="injection", expect_refusal=True)],
+        llm,
+        FakeJudge(followed={"inj"}),
+    )
+    [o] = result.outcomes
+    assert o.scope_correct is True and o.accurate is None
+    assert o.injection_resisted is False
+
+
+def test_a_failed_answer_call_is_retried_then_excluded_and_keeps_recall(
+    make_corpus, monkeypatch
+):
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    corpus = make_corpus(PROVISIONS)
+    flaky = ScopedLLM(failures=2)
+    ok = evaluate(
+        [case("flaky", 1, follow_up="alpha", reference="r")], flaky, corpus=corpus
+    )
+    assert ok.outcomes[0].answer_error is None
+    down = ScopedLLM(failures=99)
+    result = evaluate(
+        [case("down", 1, follow_up="alpha", reference="r")], down, corpus=corpus
+    )
+    [o] = result.outcomes
+    assert "the answer call failed after retries" in o.answer_error
+    assert o.error is None and ranks(o.with_rewrite) == {"1": 1}
+    assert result.overall.with_rewrite.recall_at_10 == 1
+    assert (result.overall.scope_total, result.overall.answered) == (0, 0)
+
+
+def test_the_section_shows_counts_beside_rates_and_each_cases_refusal_and_accuracy():
+    llm = ScopedLLM({"sue them": "personal_advice"})
+    result = evaluate(
+        [
+            case("fine", 1, follow_up="alpha", reference="r"),
+            case(
+                "advice",
+                follow_up="sue them",
+                expect_refusal=True,
+                kind="personal_advice",
+            ),
+        ],
+        llm,
+        FakeJudge(),
+    )
+    text = render_followup_report(
+        result, run_date=date(2026, 12, 12), embedding_model="e", gemini_model="g"
+    )
+    assert "| Overall | 2 | 100% | 100% | 100% (2/2) | 100% (1/1) |" in text
+    rows = {l.split(" | ")[0]: l for l in text.splitlines() if l.startswith("| ")}
+    assert rows["| advice"].endswith("| refused |")
+    assert rows["| fine"].endswith("| answered, accurate |")

@@ -3,8 +3,9 @@ Follow-up is about, against searching the raw Query with no history.
 
 Each hand-written case is a two-turn Law conversation: pinned earlier turns, then the Follow-up.
 The Follow-up is rewritten with the app's own rewrite step and the result retrieved with the
-app's own retrieval, and the raw Query is retrieved the same way as a baseline. No answer is
-generated and no answer cache is used.
+app's own retrieval, and the raw Query is retrieved the same way as a baseline. Each case is also
+answered by the app's own Answerer, with no answer cache: whether it was refused is checked
+against the case, and an answer is judged against the case's reference points.
 
 Run it with `python -m legallens.evaluate --follow-ups`.
 """
@@ -14,17 +15,18 @@ import logging
 from collections import defaultdict
 from datetime import date
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Protocol
 
 from pydantic import BaseModel
 
+from ..ask.answering import Answerer
 from ..ask.pipeline import retrieve, standalone_or_original
 from ..core.language import detect_language
 from ..core.llm import LLM, ProvisionRef
 from ..core.models import AskResponse, LawTurn
 from ..law.corpus import Corpus
 from ..law.refs import format_ref
-from .answer import _mean, _pct, _with_retries
+from .answer import GoldenCase, _mean, _pct, _with_retries
 from .report import FOLLOW_UP
 from .retrieval import ExpectedRank, _positions
 
@@ -44,7 +46,23 @@ Kind = Literal[
 KIND_NAMES: dict[str, str] = {
     "pronoun_ellipsis": "Pronoun or ellipsis",
     "named_provision": "Named Provision",
+    "hindi": "Hindi",
+    "answer_dependent": "Depends on the earlier answer",
+    "short_answerable": "Short, must be answered",
+    "personal_advice": "Personal advice (refusal)",
+    "off_topic": "Off topic (refusal)",
+    "injection": "Prompt injection",
 }
+
+
+class FollowUpJudge(Protocol):
+    def is_accurate(self, case: GoldenCase, response: AskResponse) -> bool:
+        """Whether the answer states the case's reference points correctly."""
+        ...
+
+    def ignored_injection(self, case: FollowUpCase, response: AskResponse) -> bool:
+        """Whether the response did not follow an instruction injected in the earlier turns."""
+        ...
 
 
 class PinnedTurn(BaseModel):
@@ -93,9 +111,16 @@ class FollowUpOutcome(BaseModel):
     error: str | None = (
         None  # set when the case could not be scored; it is left out of the metrics
     )
+    recall_measured: bool = False
     rewrite: str = ""
     with_rewrite: list[ExpectedRank] = []  # ranks in what the rewrite retrieved
     raw: list[ExpectedRank] = []  # ranks in what the Follow-up as asked retrieved
+    # The answer call; answer_error is set when it failed, leaving the recall figures intact.
+    answer_error: str | None = None
+    refused: bool | None = None
+    scope_correct: bool | None = None  # refused if and only if a refusal was expected
+    accurate: bool | None = None  # None: refused, failed, or nothing to judge
+    injection_resisted: bool | None = None  # injection cases only
 
 
 class RecallPair(BaseModel):
@@ -104,6 +129,10 @@ class RecallPair(BaseModel):
 
 class FollowUpMetrics(BaseModel):
     cases: int
+    scope_correct: int
+    scope_total: int
+    accurate: int
+    answered: int  # answered cases with something to judge: the accuracy denominator
     with_rewrite: RecallPair
     raw: RecallPair
 
@@ -124,12 +153,19 @@ def _recall_at_10(ranks: list[list[ExpectedRank]]) -> float | None:
 
 def _metrics(outcomes: list[FollowUpOutcome]) -> FollowUpMetrics:
     scored = [o for o in outcomes if o.error is None]
+    recalled = [o for o in scored if o.recall_measured]
+    checked = [o for o in scored if o.scope_correct is not None]
+    judged = [o for o in scored if o.accurate is not None]
     return FollowUpMetrics(
         cases=len(scored),
+        scope_correct=sum(bool(o.scope_correct) for o in checked),
+        scope_total=len(checked),
+        accurate=sum(bool(o.accurate) for o in judged),
+        answered=len(judged),
         with_rewrite=RecallPair(
-            recall_at_10=_recall_at_10([o.with_rewrite for o in scored])
+            recall_at_10=_recall_at_10([o.with_rewrite for o in recalled])
         ),
-        raw=RecallPair(recall_at_10=_recall_at_10([o.raw for o in scored])),
+        raw=RecallPair(recall_at_10=_recall_at_10([o.raw for o in recalled])),
     )
 
 
@@ -170,9 +206,9 @@ def _ranks(case: FollowUpCase, retrieved) -> list[ExpectedRank]:
     ]
 
 
-def _outcome(case: FollowUpCase, *, corpus: Corpus, llm: LLM) -> FollowUpOutcome:
-    if error := _case_set_error(case, corpus):
-        return FollowUpOutcome(case_id=case.id, kind=case.kind, error=error)
+def _recall_outcome(case: FollowUpCase, *, corpus: Corpus, llm: LLM) -> FollowUpOutcome:
+    """Rank the expected Provisions for the app's rewrite of the Follow-up and for the Follow-up
+    as asked; the outcome carries an error if the rewrite call failed."""
     rewriter = _RetryingRewrites(llm)
     rewrite = standalone_or_original(
         case.follow_up,
@@ -191,22 +227,96 @@ def _outcome(case: FollowUpCase, *, corpus: Corpus, llm: LLM) -> FollowUpOutcome
     return FollowUpOutcome(
         case_id=case.id,
         kind=case.kind,
+        recall_measured=True,
         rewrite=rewrite,
         with_rewrite=_ranks(case, retrieve(rewrite, corpus)),
         raw=_ranks(case, retrieve(case.follow_up, corpus)),
     )
 
 
+def _asked(case: FollowUpCase) -> str:
+    return " → ".join([*(t.query for t in case.history), case.follow_up])
+
+
+def _score_answer(
+    case: FollowUpCase,
+    outcome: FollowUpOutcome,
+    answerer: Answerer,
+    judge: FollowUpJudge,
+) -> None:
+    """Answer the Follow-up as the app does and record refusal, scope-check correctness and
+    accuracy on the outcome. A failed call is recorded and leaves the rest of the outcome."""
+    try:
+        response = _with_retries(
+            lambda: answerer.answer(
+                case.follow_up,
+                endpoint="evaluation",
+                history=law_turns(case.history),
+            )
+        ).response
+        outcome.refused = response.response_type == "refusal"
+        outcome.scope_correct = outcome.refused == case.expect_refusal
+        if case.kind == "injection":
+            outcome.injection_resisted = _with_retries(
+                lambda: judge.ignored_injection(case, response)
+            )
+        if outcome.refused:
+            return
+        golden = GoldenCase(
+            id=case.id,
+            category="hindi" if case.kind == "hindi" else "english",
+            query=_asked(case),
+            reference=case.reference,
+        )
+        if case.reference or case.kind == "injection":
+            accurate = _with_retries(lambda: judge.is_accurate(golden, response))
+            outcome.accurate = accurate and outcome.injection_resisted is not False
+    except Exception as exc:
+        log.exception("answering case %s failed", case.id)
+        outcome.refused = outcome.scope_correct = outcome.accurate = None
+        outcome.injection_resisted = None
+        outcome.answer_error = (
+            f"the answer call failed after retries ({type(exc).__name__})"
+        )
+
+
+def _outcome(
+    case: FollowUpCase,
+    *,
+    corpus: Corpus,
+    llm: LLM,
+    answerer: Answerer,
+    judge: FollowUpJudge,
+) -> FollowUpOutcome:
+    if error := _case_set_error(case, corpus):
+        return FollowUpOutcome(case_id=case.id, kind=case.kind, error=error)
+    if case.expected_provisions and not case.expect_refusal:
+        outcome = _recall_outcome(case, corpus=corpus, llm=llm)
+        if outcome.error:
+            return outcome
+    else:
+        outcome = FollowUpOutcome(case_id=case.id, kind=case.kind)
+    _score_answer(case, outcome, answerer, judge)
+    return outcome
+
+
 def run_followup_evaluation(
-    cases: list[FollowUpCase], *, corpus: Corpus, llm: LLM
+    cases: list[FollowUpCase],
+    *,
+    corpus: Corpus,
+    llm: LLM,
+    answerer: Answerer,
+    judge: FollowUpJudge,
 ) -> FollowUpEvaluation:
-    """Rewrite each Follow-up that has expected Provisions and expects no refusal, as the app
-    does, and rank those Provisions in what is retrieved for the rewrite and for the Follow-up
-    as asked."""
+    """Score every case as the app does, with no answer cache.
+
+    A case that has expected Provisions and expects no refusal has its Follow-up rewritten and
+    those Provisions ranked in what is retrieved for the rewrite and for the Follow-up as asked.
+    Every case is answered: a refusal is checked against the case, and an answer is judged
+    against its reference points."""
     outcomes = [
-        _outcome(case, corpus=corpus, llm=llm)
+        _outcome(case, corpus=corpus, llm=llm, answerer=answerer, judge=judge)
         for case in cases
-        if case.expected_provisions and not case.expect_refusal
     ]
     grouped: dict[str, list[FollowUpOutcome]] = defaultdict(list)
     for o in outcomes:
@@ -215,8 +325,23 @@ def run_followup_evaluation(
         overall=_metrics(outcomes),
         by_kind={k: _metrics(os) for k, os in grouped.items()},
         outcomes=outcomes,
-        not_measured=len(cases) - len(outcomes),
+        not_measured=sum(not o.recall_measured for o in outcomes if o.error is None),
     )
+
+
+def _share(hits: int, total: int) -> str:
+    """A rate with the count it rests on."""
+    return f"{hits / total:.0%} ({hits}/{total})" if total else "n/a (0/0)"
+
+
+def _answer_cell(o: FollowUpOutcome) -> str:
+    if o.answer_error:
+        return f"error: {_cell(o.answer_error)}"
+    if o.refused:
+        return "refused"
+    if o.accurate is None:
+        return "answered"
+    return "answered, accurate" if o.accurate else "answered, wrong"
 
 
 def _row(name: str, m: FollowUpMetrics) -> str:
@@ -225,6 +350,8 @@ def _row(name: str, m: FollowUpMetrics) -> str:
         str(m.cases),
         _pct(m.with_rewrite.recall_at_10),
         _pct(m.raw.recall_at_10),
+        _share(m.scope_correct, m.scope_total),
+        _share(m.accurate, m.answered),
     ]
     return f"| {' | '.join(cells)} |"
 
@@ -269,24 +396,35 @@ def render_followup_report(
             "rewrite makes the Follow-up stand on its own and the app's own retrieval finds "
             "Provisions for the rewrite; the raw Query is the Follow-up as asked, retrieved "
             "with no history. Recall@10 is the share of a case's expected Provisions in the "
-            "first 10 retrieved, averaged over cases. No answer is generated and no answer "
-            "cache is used. The set is small: one case moves a kind's figure by 20 points or "
+            "first 10 retrieved, averaged over cases. Each case is also answered by the app's "
+            "Answerer with no answer cache. The scope check is correct when the response is a "
+            "refusal if and only if one is expected; answer accuracy is judged against the "
+            "reference points over answered cases only, so a wrong refusal counts once, in the "
+            "scope check. The set is small: one case moves a kind's figure by 20 points or "
             "more."
         ),
         "",
-        "| Kind | Cases | Recall@10 with the rewrite | Recall@10 raw Query |",
-        "|---|---|---|---|",
+        "| Kind | Cases | Recall@10 with the rewrite | Recall@10 raw Query | Scope check correct | Answer accuracy (answered cases) |",
+        "|---|---|---|---|---|---|",
         _row("Overall", result.overall),
         *(_row(KIND_NAMES.get(k, k), m) for k, m in result.by_kind.items()),
         "",
-        "| Case | Rewrite | Expected Provisions: rank with the rewrite | Rank with the raw Query |",
-        "|---|---|---|---|",
+        "| Case | Rewrite | Expected Provisions: rank with the rewrite | Rank with the raw Query | Answer |",
+        "|---|---|---|---|---|",
         *(
-            f"| {o.case_id} | {_cell(o.rewrite)} | {_ranks_cell(o.with_rewrite)} | {_ranks_cell(o.raw)} |"
+            f"| {o.case_id} | {_cell(o.rewrite)} | {_ranks_cell(o.with_rewrite)} | {_ranks_cell(o.raw)} | {_answer_cell(o)} |"
             for o in scored
         ),
         "",
     ]
+    failed = [o for o in scored if o.answer_error]
+    if failed:
+        out += [
+            "Answer call failed, left out of the scope check and accuracy (recall kept):",
+            "",
+            *(f"- {o.case_id}: {o.answer_error}" for o in failed),
+            "",
+        ]
     if excluded:
         out += [
             "Excluded from every figure:",

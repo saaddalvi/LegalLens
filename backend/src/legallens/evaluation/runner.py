@@ -27,6 +27,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
+from ..ask.answering import Answerer
 from ..ask.fallback import default_fallback
 from ..core.auth import InvalidToken
 from ..core.embeddings import VOYAGE_MODEL
@@ -160,10 +161,14 @@ def run_retrieval(args, corpus) -> int:
 
 def run_followups(args, corpus) -> int:
     llm = GeminiLLM()
+    limiter = RateLimiter(args.per_minute)  # one quota shared by the LLM and the judge
+    throttled = ThrottledLLM(llm, limiter)
     result = run_followup_evaluation(
         load_followup_cases(args.follow_up_cases),
         corpus=corpus,
-        llm=ThrottledLLM(llm, RateLimiter(args.per_minute)),
+        llm=throttled,
+        answerer=Answerer(corpus=corpus, llm=throttled, fallback=default_fallback()),
+        judge=ThrottledJudge(GeminiJudge(), limiter),
     )
     if not result.outcomes:
         print(
