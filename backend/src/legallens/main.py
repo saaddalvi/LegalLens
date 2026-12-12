@@ -4,8 +4,7 @@ import logging
 import os
 import threading
 import uuid
-from collections.abc import Callable
-from contextlib import asynccontextmanager, suppress
+from contextlib import asynccontextmanager
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
@@ -27,33 +26,33 @@ from sqlalchemy.exc import SQLAlchemyError
 from starlette.formparsers import MultiPartParser
 from svix.webhooks import Webhook, WebhookVerificationError
 
-from .answer_cache import AnswerCache
-from .answering import Answerer, Cancelled, Stage, StageFailed
+from .ask.answer_cache import AnswerCache
+from .ask.answering import Answerer, Cancelled, Stage, StageFailed
+from .ask.fallback import WebFallback, default_fallback
+from .ask.models import ConversationAskRequest
+from .ask.request_log import RequestLog
+from .ask.router import ask_router
 from .contract_answering import ContractAnswerer
 from .contract_intake import MAX_UPLOAD_BYTES, ContractIntake, Refused, Source
 from .core.auth import ClerkVerifier, InvalidToken, TokenVerifier
 from .core.embeddings import Embedder, GeminiEmbedder, VoyageEmbedder
 from .core.llm import LLM, GeminiLLM
 from .core.models import (
-    AskResponse,
-    ConversationRef,
-    ConversationSummary,
     ConversationTurn,
-    LawTurn,
     Provision,
 )
 from .core.rate_limit import DailyCaps, RateLimiter
+from .core.sse import (
+    NO_CONVERSATION,
+    SSE_HEADERS,
+    UNAVAILABLE,
+    async_frames,
+    single_event_response,
+)
 from .db import Database
-from .fallback import WebFallback, default_fallback
 from .law.corpus import Corpus
 from .law.router import browse_router
-from .models import (
-    AskRequest,
-    ContractDetail,
-    ContractSummary,
-    ConversationAskRequest,
-)
-from .request_log import RequestLog
+from .models import ContractDetail, ContractSummary
 
 # Starlette spools an uploaded file to a temp file on disk once it passes 1MB. A Contract is
 # private and its file is never kept (spec: "Upload endpoint"), so keep uploads up to the size
@@ -95,50 +94,11 @@ def is_fixture_corpus(corpus: Corpus) -> bool:
     )
 
 
-KEEPALIVE_SECONDS = 10
-
 NO_CONTRACT = "No such Contract."
-NO_CONVERSATION = "No such conversation."
-
-
-def _frame(name: str, data: dict) -> str:
-    """One Server-Sent Events frame."""
-    return f"event: {name}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
-
-
-_SSE_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
 
 
 def _refusal(r: Refused) -> dict:
     return {"reason": r.code, "message": r.message}
-
-
-async def _async_frames(
-    events: asyncio.Queue[tuple[str, dict] | None], on_close: Callable[[], None]
-):
-    """The frames of an event queue that ends with None, with keepalives while it is quiet.
-    `on_close` runs when the stream ends or the client leaves."""
-    try:
-        while True:
-            try:
-                event = await asyncio.wait_for(events.get(), timeout=KEEPALIVE_SECONDS)
-            except TimeoutError:
-                yield ": keepalive\n\n"  # keeps proxies from idling out
-                continue
-            if event is None:
-                return
-            yield _frame(*event)
-    finally:
-        on_close()
-
-
-def _single_event_response(name: str, data: dict) -> StreamingResponse:
-    return StreamingResponse(
-        iter([_frame(name, data)]), media_type="text/event-stream", headers=_SSE_HEADERS
-    )
-
-
-UNAVAILABLE = "The service is unavailable. Please retry shortly."
 
 
 class RouteContext:
@@ -327,130 +287,6 @@ class RouteContext:
                 logging.getLogger(__name__).exception("could not give back a count")
 
 
-def ask_router(ctx: RouteContext) -> APIRouter:
-    """Asking about the law: /ask, /ask/stream and Law conversations."""
-    router = APIRouter()
-
-    @router.post("/ask", response_model=AskResponse, dependencies=[Depends(ctx.limit)])
-    def ask(req: AskRequest) -> AskResponse:
-        try:
-            return ctx.get_answerer().answer(req.query, endpoint="ask").response
-        except StageFailed as exc:
-            raise HTTPException(503, UNAVAILABLE) from exc
-
-    @router.post("/ask/stream", dependencies=[Depends(ctx.limit)])
-    async def ask_stream(
-        req: ConversationAskRequest, user: str = Depends(ctx.current_user)
-    ) -> StreamingResponse:
-        """Answers a Query and saves it with its answer, streaming Stages and ending in
-        `conversation` (the one it was saved to) and `answer`, or in `error`. Without
-        `conversation_id` the Query starts a new Law conversation. A conversation that is not
-        the caller's is a 404."""
-        db = ctx.require_database()
-        history: list[LawTurn] = []
-        async with ctx.reaching_database():
-            # Found out now, before any work, rather than when the answer cannot be saved.
-            await db.ensure_user(user)
-            if req.conversation_id is None:
-                await db.ping()
-            else:
-                ctx.require_uuids(NO_CONVERSATION, req.conversation_id)
-                found = await db.get_law_conversation(user, req.conversation_id)
-                if found is None:
-                    raise HTTPException(404, NO_CONVERSATION)
-                history = found
-        # 503 here, before any stream starts
-        a = await asyncio.to_thread(ctx.get_answerer)
-
-        loop = asyncio.get_running_loop()
-        events: asyncio.Queue[tuple[str, dict] | None] = asyncio.Queue()
-        cancelled = threading.Event()
-        saved: list[ConversationRef] = []
-
-        def send(event: tuple[str, dict] | None) -> None:
-            # A closed loop means the server is stopping, and nobody is reading.
-            with suppress(RuntimeError):
-                loop.call_soon_threadsafe(events.put_nowait, event)
-
-        def on_stage(stage: Stage) -> None:
-            send(("stage", {"id": stage.id, "label": stage.label}))
-
-        def save(response: AskResponse) -> None:
-            adding = db.add_law_turn(user, req.conversation_id, req.query, response)
-            saved.append(asyncio.run_coroutine_threadsafe(adding, loop).result())
-
-        def work() -> None:
-            try:
-                answered = a.answer(
-                    req.query,
-                    endpoint="ask_stream",
-                    history=history,
-                    on_stage=on_stage,
-                    cancel=cancelled,
-                    save=save,
-                )
-                # Named first, so the client can move to the conversation's own address.
-                send(("conversation", saved[0].model_dump(mode="json")))
-                send(("answer", answered.response.model_dump(mode="json")))
-            except Cancelled:
-                pass  # the reader is gone
-            except StageFailed as exc:
-                send(("error", {"stage": exc.stage, "message": UNAVAILABLE}))
-            except Exception as exc:  # noqa: BLE001
-                logging.getLogger(__name__).error(
-                    "answering failed outside a Stage: %s", type(exc).__name__
-                )
-                send(("error", {"stage": None, "message": UNAVAILABLE}))
-            finally:
-                send(None)
-
-        # A thread of its own: answering takes many seconds and waits on this loop to save,
-        # so on the shared pool it would hold up sign-in checks and could block the save.
-        threading.Thread(target=work, daemon=True).start()
-        # The client leaving stops the work at its next Stage; nothing is saved then.
-        return StreamingResponse(
-            _async_frames(events, cancelled.set),
-            media_type="text/event-stream",
-            headers=_SSE_HEADERS,
-        )
-
-    @router.get("/ask/conversations", response_model=list[ConversationSummary])
-    async def list_law_conversations(user: str = Depends(ctx.current_user)):
-        """The caller's Law conversations, the latest asked in first."""
-        db = ctx.require_database()
-        async with ctx.reaching_database():
-            return await db.list_law_conversations(user)
-
-    @router.get("/ask/conversations/{conversation_id}", response_model=list[LawTurn])
-    async def get_law_conversation(
-        conversation_id: str, user: str = Depends(ctx.current_user)
-    ):
-        """The Queries and answers of one Law conversation, oldest first. 404 for one that is
-        not the caller's, so its existence is not revealed."""
-        db = ctx.require_database()
-        ctx.require_uuids(NO_CONVERSATION, conversation_id)
-        async with ctx.reaching_database():
-            turns = await db.get_law_conversation(user, conversation_id)
-        if turns is None:
-            raise HTTPException(404, NO_CONVERSATION)
-        return turns
-
-    @router.delete("/ask/conversations/{conversation_id}", status_code=204)
-    async def delete_law_conversation(
-        conversation_id: str, user: str = Depends(ctx.current_user)
-    ):
-        """Deletes one Law conversation. 404 for one that is not the caller's, so its
-        existence is not revealed."""
-        db = ctx.require_database()
-        ctx.require_uuids(NO_CONVERSATION, conversation_id)
-        async with ctx.reaching_database():
-            deleted = await db.delete_law_conversation(user, conversation_id)
-        if not deleted:
-            raise HTTPException(404, NO_CONVERSATION)
-
-    return router
-
-
 def contracts_router(ctx: RouteContext) -> APIRouter:
     """Contracts: upload, list, delete, and asking about one."""
     router = APIRouter()
@@ -483,7 +319,7 @@ def contracts_router(ctx: RouteContext) -> APIRouter:
             work = ctx.intake()
         except Refused as r:
             await ctx.give_back(user, "contracts", counted_on)
-            return _single_event_response("refusal", _refusal(r))
+            return single_event_response("refusal", _refusal(r))
         except Exception as exc:
             await ctx.give_back(user, "contracts", counted_on)
             logging.getLogger(__name__).error(
@@ -549,11 +385,11 @@ def contracts_router(ctx: RouteContext) -> APIRouter:
         task = asyncio.create_task(run())
 
         return StreamingResponse(
-            _async_frames(
+            async_frames(
                 events, task.cancel
             ),  # the client left: stop at the next await
             media_type="text/event-stream",
-            headers=_SSE_HEADERS,
+            headers=SSE_HEADERS,
         )
 
     @router.post(
@@ -626,9 +462,9 @@ def contracts_router(ctx: RouteContext) -> APIRouter:
         task.add_done_callback(ctx.background.discard)
         # The client leaving stops the work at its next Stage; nothing is saved then.
         return StreamingResponse(
-            _async_frames(events, cancelled.set),
+            async_frames(events, cancelled.set),
             media_type="text/event-stream",
-            headers=_SSE_HEADERS,
+            headers=SSE_HEADERS,
         )
 
     @router.get("/contracts", response_model=list[ContractSummary])

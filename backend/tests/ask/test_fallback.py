@@ -3,7 +3,7 @@ import json
 import httpx
 import pytest
 
-from legallens.fallback import MAX_SNIPPET_CHARS, PREFERRED_DOMAINS, TavilyFallback
+from legallens.ask.fallback import MAX_SNIPPET_CHARS, PREFERRED_DOMAINS, TavilyFallback
 
 
 def tavily(responder):

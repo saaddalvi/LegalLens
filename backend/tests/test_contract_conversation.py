@@ -25,7 +25,7 @@ from conftest import (
 from fastapi.testclient import TestClient
 from test_contracts import RENT, ContractLLM, Embedder1024
 
-from legallens.answer_cache import AnswerCache
+from legallens.ask.answer_cache import AnswerCache
 from legallens.core.llm import ContractGeneration, ContractScope, ProvisionRef
 from legallens.core.models import FallbackSource
 from legallens.db import Database
@@ -896,7 +896,7 @@ def test_a_reader_who_left_during_the_last_stage_saves_nothing():
     import asyncio
     from threading import Event
 
-    from legallens.answering import Cancelled
+    from legallens.ask.answering import Cancelled
     from legallens.contract_answering import ContractAnswerer
     from legallens.db import ClauseHit
 

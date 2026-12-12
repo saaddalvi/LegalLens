@@ -24,10 +24,11 @@ from conftest import (
 )
 
 from legallens import main
-from legallens.answer_cache import AnswerCache
+from legallens.ask.answer_cache import AnswerCache
+from legallens.ask.request_log import LOGGER_NAME
+from legallens.core import sse
 from legallens.law.corpus import Corpus
 from legallens.main import create_app
-from legallens.request_log import LOGGER_NAME
 
 
 @pytest.fixture
@@ -109,7 +110,7 @@ def test_unavailable_dependencies_give_503_before_the_stream_starts(
 
 
 def test_a_slow_stage_is_covered_by_keepalive_comments(make_app, monkeypatch):
-    monkeypatch.setattr(main, "KEEPALIVE_SECONDS", 0.02)
+    monkeypatch.setattr(sse, "KEEPALIVE_SECONDS", 0.02)
 
     class SlowLLM(FakeLLM):
         def classify(self, query, history=()):

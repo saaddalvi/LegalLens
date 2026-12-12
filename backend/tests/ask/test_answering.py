@@ -24,11 +24,11 @@ from conftest import (
     ScopeFailsLLM,
 )
 
-from legallens.answer_cache import AnswerCache
-from legallens.answering import Answered, Cancelled, StageFailed
+from legallens.ask.answer_cache import AnswerCache
+from legallens.ask.answering import Answered, Cancelled, StageFailed
+from legallens.ask.pipeline import TOP_K
 from legallens.core.llm import Generation, ProvisionRef, ScopeDecision
 from legallens.core.models import Provision
-from legallens.pipeline import TOP_K
 
 HINDI_LIBERTY = "क्या मुझे व्यक्तिगत स्वतंत्रता से वंचित किया जा सकता है?"
 HINDI_ANSWER = "अनुच्छेद 21 के अनुसार, कानून की प्रक्रिया के बिना किसी को जीवन या स्वतंत्रता से वंचित नहीं किया जा सकता।"

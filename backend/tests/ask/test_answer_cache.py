@@ -10,7 +10,7 @@ from conftest import (
     signed_in,
 )
 
-from legallens.answer_cache import AnswerCache
+from legallens.ask.answer_cache import AnswerCache
 from legallens.core.models import AskResponse
 from legallens.core.rate_limit import RateLimiter
 from legallens.law.corpus import Corpus

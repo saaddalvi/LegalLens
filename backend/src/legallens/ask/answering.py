@@ -11,12 +11,12 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from threading import Event
 
+from ..core.language import Language, detect_language
+from ..core.llm import LLM
+from ..core.models import AskResponse, LawTurn
+from ..law.corpus import Corpus
 from .answer_cache import AnswerCache
-from .core.language import Language, detect_language
-from .core.llm import LLM
-from .core.models import AskResponse, LawTurn
 from .fallback import WebFallback
-from .law.corpus import Corpus
 from .pipeline import Cancelled, Decisions, answer_query
 from .request_log import RequestLog
 

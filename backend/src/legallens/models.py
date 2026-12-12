@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel
 
 from .core.models import (
     Citation,
@@ -27,25 +27,6 @@ class ProvisionSummary(BaseModel):
 class ActIndex(BaseModel):
     act: str
     provisions: list[ProvisionSummary]
-
-
-class AskRequest(BaseModel):
-    query: str = Field(max_length=2000)
-
-    @field_validator("query")
-    @classmethod
-    def not_blank(cls, v: str) -> str:
-        v = v.strip()
-        if not v:
-            raise ValueError("query must not be blank")
-        return v
-
-
-class ConversationAskRequest(AskRequest):
-    """A Query to be saved to a Conversation: without `conversation_id` it starts one; with
-    it, it continues that one."""
-
-    conversation_id: str | None = None
 
 
 class ClauseOut(BaseModel):

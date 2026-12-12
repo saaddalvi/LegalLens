@@ -1,8 +1,8 @@
 from pydantic import BaseModel
 
-from .core.llm import ProvisionRef
-from .core.models import Citation
-from .law.corpus import Corpus
+from ..core.llm import ProvisionRef
+from ..core.models import Citation
+from ..law.corpus import Corpus
 
 
 class CitationCheckResult(BaseModel):

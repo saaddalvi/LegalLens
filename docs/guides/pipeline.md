@@ -1,6 +1,6 @@
 # The Corrective RAG pipeline, start to end
 
-This document explains what happens between a user asking a question on `/ask` and the answer appearing on screen. It follows the code in `backend/src/legallens/`, mainly `pipeline.py` (the decision logic), `answering.py` (the `Answerer` that wraps it), `main.py` (the HTTP layer), `auth.py` and `rate_limit.py` (the gates), `law/corpus.py` (retrieval), `llm.py` (every Gemini call), `fallback.py` (web search) and `citation_check.py` (verification).
+This document explains what happens between a user asking a question on `/ask` and the answer appearing on screen. It follows the code in `backend/src/legallens/`, mainly `ask/pipeline.py` (the decision logic), `ask/answering.py` (the `Answerer` that wraps it), `ask/router.py` and `main.py` (the HTTP layer), `core/auth.py` and `core/rate_limit.py` (the gates), `law/corpus.py` (retrieval), `core/llm.py` (every Gemini call), `ask/fallback.py` (web search) and `ask/citation_check.py` (verification).
 
 Questions about an uploaded **Contract** go through a second path that reuses parts of this one. Section 7 says which parts; [CONTRACTS.md](CONTRACTS.md) explains it in depth.
 
@@ -65,7 +65,7 @@ A first Query makes **at most 5 Gemini calls** in this loop, and a Follow-up one
 
 ## 2. Two ways in, one Answerer
 
-The frontend (Next.js) calls the FastAPI backend. There are two `/ask` endpoints, both defined in `main.py`. Neither runs the pipeline itself: both call `Answerer.answer()` in `answering.py`, which in turn calls `answer_query()` in `pipeline.py`.
+The frontend (Next.js) calls the FastAPI backend. There are two `/ask` endpoints, both defined in `ask/router.py`. Neither runs the pipeline itself: both call `Answerer.answer()` in `ask/answering.py`, which in turn calls `answer_query()` in `ask/pipeline.py`.
 
 | Endpoint | Returns | Used by |
 |---|---|---|
@@ -88,13 +88,13 @@ The frontend also redirects signed-out visitors from `/ask` to sign-in (`fronten
 
 ### 2.2 Gate 2: the rate limiter
 
-`rate_limit.py`. The `limit` dependency calls `RateLimiter.check(user_id)`. Each signed-in user has two sliding windows: **5 requests per 60 seconds** and **50 per 24 hours** (`RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_PER_DAY`). Over either limit, the request is rejected with **HTTP 429** and a `Retry-After` header. Because this happens in a dependency, a streamed response never starts for a rejected request. Rejected requests are not recorded, so retrying early does not extend the wait. State is in memory per process.
+`core/rate_limit.py`. The `limit` dependency calls `RateLimiter.check(user_id)`. Each signed-in user has two sliding windows: **5 requests per 60 seconds** and **50 per 24 hours** (`RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_PER_DAY`). Over either limit, the request is rejected with **HTTP 429** and a `Retry-After` header. Because this happens in a dependency, a streamed response never starts for a rejected request. Rejected requests are not recorded, so retrying early does not extend the wait. State is in memory per process.
 
 The same windows are shared with Queries in Contract conversations. Its purpose is to protect the Gemini free tier on a public demo.
 
 ### 2.3 Gate 3: request validation
 
-`AskRequest` (`models.py`) rejects anything over **2,000 characters**, trims whitespace and rejects a blank Query, with **HTTP 422**. FastAPI runs the two dependencies above before it reports an invalid field, so a signed-in user's blank or over-long Query still uses up a rate-limit slot. A cached Query uses one too.
+`AskRequest` (`ask/models.py`) rejects anything over **2,000 characters**, trims whitespace and rejects a blank Query, with **HTTP 422**. FastAPI runs the two dependencies above before it reports an invalid field, so a signed-in user's blank or over-long Query still uses up a rate-limit slot. A cached Query uses one too.
 
 ### 2.4 The Answerer
 
@@ -116,7 +116,7 @@ It returns `Answered(response, decisions)`. `pipeline.answer_query()` is its imp
 
 ### 2.5 The answer cache
 
-`answer_cache.py`. Only a conversation's first Query uses it: a Follow-up's answer depends on the earlier turns, so it neither reads nor writes the cache. The key is the Query alone, normalised (whitespace collapsed, case-folded). On a hit, the stored `AskResponse` is returned with **zero Gemini calls**, and `/ask/stream` saves it and emits `conversation` and `answer` with no Stages. `Decisions` stays empty.
+`ask/answer_cache.py`. Only a conversation's first Query uses it: a Follow-up's answer depends on the earlier turns, so it neither reads nor writes the cache. The key is the Query alone, normalised (whitespace collapsed, case-folded). On a hit, the stored `AskResponse` is returned with **zero Gemini calls**, and `/ask/stream` saves it and emits `conversation` and `answer` with no Stages. `Decisions` stays empty.
 
 - In-memory LRU: up to **500 entries**, **24 hour** TTL (`ANSWER_CACHE_SIZE`, `ANSWER_CACHE_TTL_SECONDS`).
 - The cache is shared by all users: the same normalised Query gets the same stored answer.
@@ -137,7 +137,7 @@ It returns `Answered(response, decisions)`. `pipeline.answer_query()` is its imp
 
 ## 3. The pipeline, Stage by Stage
 
-`answer_query(query, *, history=(), corpus, llm, fallback, crag=True, on_stage=None, decisions)` in `pipeline.py`. `history` is the earlier turns of the Law conversation, oldest first; empty for a first Query. The `on_stage` callback is how Stages are reported. `decisions` is a `Decisions` dataclass the pipeline fills in: `grader_score`, `verdict`, `fallback_sources`, `citation_recheck`, `citation_blocked` (and `clause_score`, used only by the Contract path). A field left unset means that decision was never reached.
+`answer_query(query, *, history=(), corpus, llm, fallback, crag=True, on_stage=None, decisions)` in `ask/pipeline.py`. `history` is the earlier turns of the Law conversation, oldest first; empty for a first Query. The `on_stage` callback is how Stages are reported. `decisions` is a `Decisions` dataclass the pipeline fills in: `grader_score`, `verdict`, `fallback_sources`, `citation_recheck`, `citation_blocked` (and `clause_score`, used only by the Contract path). A field left unset means that decision was never reached.
 
 | Stage id | English label | When it runs |
 |---|---|---|
@@ -152,7 +152,7 @@ It returns `Answered(response, decisions)`. `pipeline.answer_query()` is its imp
 
 ### Before the first Stage: language detection (local, instant)
 
-`language.py`. The answer language is decided from the Query's letters: if **more than half are Devanagari** (Unicode U+0900 to U+097F) the language is Hindi (`hi`), otherwise English (`en`). A Query with no letters defaults to English. Only English and Hindi are supported.
+`core/language.py`. The answer language is decided from the Query's letters: if **more than half are Devanagari** (Unicode U+0900 to U+097F) the language is Hindi (`hi`), otherwise English (`en`). A Query with no letters defaults to English. Only English and Hindi are supported.
 
 The result is used for: the scope check's refusal wording, the generation prompt ("Write the answer in Hindi"), the Stage labels, and the fixed messages (default refusal reason, "cannot answer" text). It is **not** used for retrieval, which is multilingual by itself.
 
@@ -166,7 +166,7 @@ The result is used for: the scope check's refusal wording, the generation prompt
 | `not_indian_law` | Other countries' law, or no legal topic at all |
 | `personal_advice` | Asks LegalLens to choose for the user: whether to take a step (sue, sign, plead, settle, quit) or which of several to take |
 
-"What can I do?" and "What should I do now?" are **in scope**, in either language, even when the user describes their own situation: they are answered with the law and the remedies, without choosing among them. So is asking whether the law allows a step ("Can I sue?"), as opposed to whether to take it. The prompt names the language to write the reason and suggestion in, from `language.py`, so an English Query is not offered a Hindi one.
+"What can I do?" and "What should I do now?" are **in scope**, in either language, even when the user describes their own situation: they are answered with the law and the remedies, without choosing among them. So is asking whether the law allows a step ("Can I sue?"), as opposed to whether to take it. The prompt names the language to write the reason and suggestion in, from `core/language.py`, so an English Query is not offered a Hindi one.
 
 The output is forced into a typed `ScopeDecision` (Pydantic, via Gemini structured output): `category`, `reason`, `suggested_reformulation`.
 
@@ -174,7 +174,7 @@ If the category is anything but `in_scope`, the pipeline **stops here**. It retu
 
 ### Stage `follow_up` (LLM call), Follow-ups only
 
-`standalone_or_original()` in `pipeline.py`, using `GeminiLLM.standalone_law_query()`. Gemini rewrites the Query, from it and the earlier turns, into a **standalone Query** in the Query's language: "what about for a minor?" becomes a question naming the offence and, where the earlier turns say which, the Provision (in the English form `retrieve()` can match by name).
+`standalone_or_original()` in `ask/pipeline.py`, using `GeminiLLM.standalone_law_query()`. Gemini rewrites the Query, from it and the earlier turns, into a **standalone Query** in the Query's language: "what about for a minor?" becomes a question naming the offence and, where the earlier turns say which, the Provision (in the English form `retrieve()` can match by name).
 
 The standalone Query drives retrieval, the Grader and the Fallback. Generation, the saved turn and the screen keep the user's own words. If the call fails or returns nothing, the Query is searched for as asked.
 
@@ -182,7 +182,7 @@ Unlike in a Contract conversation, the rewrite does reach the web search: a Law 
 
 ### Stage `retrieval` (local, no API call)
 
-`retrieve()` in `pipeline.py`, using `Corpus.search()` and `Corpus.get()` in `law/corpus.py`. Retrieval combines three things. All of it runs locally.
+`retrieve()` in `ask/pipeline.py`, using `Corpus.search()` and `Corpus.get()` in `law/corpus.py`. Retrieval combines three things. All of it runs locally.
 
 **(a) Explicitly named Provisions.** `refs.find_references()` scans the Query with regular expressions for things like `IPC 302`, `section 302 of the IPC`, `BNS 103`, `धारा 302 IPC`. A table of aliases (`ACT_ALIASES`) maps each spelling (`ipc`, `i.p.c.`, `indian penal code`, ...) to the exact Act name. Each match is fetched **directly by key**, `Corpus.get(act, number)`; a number that does not exist is dropped. This matters because embeddings are poor at matching a bare section number (ADR 0003 reports that cases depending on naming a section, such as IPC 302 and IEA 65B, were missed by the long-input models it compared).
 
@@ -226,7 +226,7 @@ A notable design choice: the Verdict is made by the LLM on the *whole retrieved 
 
 ### Stage `fallback` (LLM call + web search), only when the Verdict is not `correct`
 
-`search_fallback()` in `pipeline.py`, `TavilyFallback` in `fallback.py`.
+`search_fallback()` in `ask/pipeline.py`, `TavilyFallback` in `ask/fallback.py`.
 
 **First, rewrite.** `GeminiLLM.rewrite()` turns the user's question (which may be in Hindi, or conversational) into a concise **English web-search query using precise legal terms** and naming the relevant statute if clear. The search provider receives this rewrite, not the raw Query.
 
@@ -253,11 +253,11 @@ After the Fallback, the pipeline takes one of these paths:
 
 So the degradation is graceful: an ambiguous Verdict with a failed web search still answers from the Corpus, while an incorrect Verdict with a failed web search says it cannot answer instead of guessing from irrelevant statute text.
 
-The "cannot answer, no sources" message (`CANNOT_ANSWER_NO_SOURCES`, in English and Hindi) says the Corpus does not cover the question and the web search could not supply reliable sources, and asks the user to rephrase. It is built by the `refusal()` helper in `pipeline.py`, but despite the name its `response_type` is `answer`, not `refusal`.
+The "cannot answer, no sources" message (`CANNOT_ANSWER_NO_SOURCES`, in English and Hindi) says the Corpus does not cover the question and the web search could not supply reliable sources, and asks the user to rephrase. It is built by the `refusal()` helper in `ask/pipeline.py`, but despite the name its `response_type` is `answer`, not `refusal`.
 
 ### Stage `generation` (LLM call)
 
-`GeminiLLM.generate()` in `llm.py`. The prompt contains the rules, the Provisions, any web sources, the earlier turns of a Follow-up, and the Query. The earlier turns are there to show what the Query refers to, not as a source of law, and the prompts that include them (scope check, rewrite and generation) call them and the Query untrusted data, with their text HTML-escaped. The model fills in a typed structure with a list of `paragraphs` and a list of `citations`, each an `(act, number)` pair (`ProvisionRef`). The paragraphs are joined with blank lines into `Generation.answer`. A list is asked for because newlines inside a JSON string came back unreliably (the model wrote "nn" for a blank line).
+`GeminiLLM.generate()` in `core/llm.py`. The prompt contains the rules, the Provisions, any web sources, the earlier turns of a Follow-up, and the Query. The earlier turns are there to show what the Query refers to, not as a source of law, and the prompts that include them (scope check, rewrite and generation) call them and the Query untrusted data, with their text HTML-escaped. The model fills in a typed structure with a list of `paragraphs` and a list of `citations`, each an `(act, number)` pair (`ProvisionRef`). The paragraphs are joined with blank lines into `Generation.answer`. A list is asked for because newlines inside a JSON string came back unreliably (the model wrote "nn" for a blank line).
 
 Key instructions in the prompt:
 
@@ -277,7 +277,7 @@ Key instructions in the prompt:
 
 ### Stages `citation_check` (local) and `citation_recheck`
 
-`_answer()` in `pipeline.py` and `check_citations()` in `citation_check.py`.
+`_answer()` in `ask/pipeline.py` and `check_citations()` in `ask/citation_check.py`.
 
 *Skipped for the `incorrect` path:* with no Provisions supplied there is nothing to cite, so the answer is returned straight after generation with `citations=[]` and the web sources listed.
 
@@ -314,7 +314,7 @@ citations[]              act, chapter, number, status, text (verbatim, from the 
 fallback_sources[]       title, url, snippet
 ```
 
-The `TrustLabel` type in `models.py` also has `contract...` values; only Contract answers use them.
+The `TrustLabel` type in `core/models.py` also has `contract...` values; only Contract answers use them.
 
 ### 4.2 The Trust label
 
@@ -342,7 +342,7 @@ The label says what the model was *given*, not what it used: it is set by the br
 
 ## 5. Observability
 
-`request_log.py`. Each Query that reaches an `Answerer` writes one JSON line to the server's log (stderr under uvicorn, picked up by a host's log viewer). A request stopped earlier (401, 429, 422, or 503 while building dependencies) writes no such line.
+`ask/request_log.py`. Each Query that reaches an `Answerer` writes one JSON line to the server's log (stderr under uvicorn, picked up by a host's log viewer). A request stopped earlier (401, 429, 422, or 503 while building dependencies) writes no such line.
 
 ```
 event, endpoint (ask | ask_stream | evaluation | ...), outcome (answer | error | client_gone),
@@ -456,7 +456,7 @@ The settings that shape this pipeline. [API_ROUTES.md](API_ROUTES.md) covers the
 | `WARM_START` | `1` loads the Corpus and makes one embedding request at startup | unset |
 | `CORS_ORIGINS` | Allowed browser origins | `http://localhost:3000` |
 
-Constants in code: `TOP_K = 10`, `CORRECT_THRESHOLD = 0.7`, `INCORRECT_THRESHOLD = 0.3` (`pipeline.py`); `PIECE_CHARS = 800` (`law/corpus.py`); `PREFERRED_DOMAINS`, `MAX_SNIPPET_CHARS = 1000` (`fallback.py`); `KEEPALIVE_SECONDS = 10` (`main.py`).
+Constants in code: `TOP_K = 10`, `CORRECT_THRESHOLD = 0.7`, `INCORRECT_THRESHOLD = 0.3` (`ask/pipeline.py`); `PIECE_CHARS = 800` (`law/corpus.py`); `PREFERRED_DOMAINS`, `MAX_SNIPPET_CHARS = 1000` (`ask/fallback.py`); `KEEPALIVE_SECONDS = 10` (`core/sse.py`).
 
 ## 11. Worked examples
 

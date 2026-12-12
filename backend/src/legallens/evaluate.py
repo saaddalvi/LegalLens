@@ -22,6 +22,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
+from .ask.fallback import default_fallback
 from .contract_evaluation import (
     load_samples,
     render_contracts_report,
@@ -41,7 +42,6 @@ from .evaluation import (
     run_evaluation,
 )
 from .evaluation_report import write_report
-from .fallback import default_fallback
 from .main import BACKEND_DIR, default_corpus
 from .retrieval_evaluation import (
     render_grader_report,

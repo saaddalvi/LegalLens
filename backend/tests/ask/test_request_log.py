@@ -18,10 +18,10 @@ from conftest import (
     signed_in,
 )
 
-from legallens.answer_cache import AnswerCache
-from legallens.answering import Cancelled, StageFailed
+from legallens.ask.answer_cache import AnswerCache
+from legallens.ask.answering import Cancelled, StageFailed
+from legallens.ask.request_log import LOGGER_NAME, RequestLog
 from legallens.main import create_app
-from legallens.request_log import LOGGER_NAME, RequestLog
 
 
 @pytest.fixture

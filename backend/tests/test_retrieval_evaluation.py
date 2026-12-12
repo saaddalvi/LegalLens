@@ -9,7 +9,7 @@ import pytest
 from conftest import FakeFallback, FakeLLM
 from pytest import approx
 
-from legallens.answering import Answerer
+from legallens.ask.answering import Answerer
 from legallens.core.llm import ProvisionRef
 from legallens.core.models import Provision
 from legallens.evaluate import main, run_retrieval

@@ -2,6 +2,7 @@ from alembic import context
 from sqlalchemy import create_engine
 
 # Each module that defines tables is imported by name, so the shared base sees all of them.
+import legallens.ask.database
 import legallens.core.database
 import legallens.db  # noqa: F401  (Contracts, Contract conversations, Law conversations)
 from legallens.core.database import Base

@@ -3,10 +3,9 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
-from .citation_check import check_citations
-from .core.language import Language, detect_language
-from .core.llm import LLM
-from .core.models import (
+from ..core.language import Language, detect_language
+from ..core.llm import LLM
+from ..core.models import (
     AskResponse,
     Citation,
     FallbackSource,
@@ -14,9 +13,10 @@ from .core.models import (
     Provision,
     TrustLabel,
 )
+from ..law.corpus import Corpus
+from ..law.refs import find_references, split_refs
+from .citation_check import check_citations
 from .fallback import WebFallback
-from .law.corpus import Corpus
-from .law.refs import find_references, split_refs
 
 TOP_K = 10  # the evaluation found expected Provisions ranked 6th-10th by the embeddings
 

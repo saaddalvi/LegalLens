@@ -22,14 +22,26 @@ from dataclasses import dataclass
 from threading import Event
 from typing import Protocol
 
-from .answering import (
+from .ask.answering import (
     HISTORY_TURNS,
     STAGE_LABELS,
     Answered,
     Stage,
     StageFailed,
 )
-from .citation_check import check_citations
+from .ask.citation_check import check_citations
+from .ask.fallback import WebFallback
+from .ask.pipeline import (
+    CANNOT_ANSWER_RELIABLY,
+    Cancelled,
+    Decisions,
+    refusal,
+    retrieve,
+    search_fallback,
+    verdict_for,
+    with_superseding,
+)
+from .ask.request_log import RequestLog
 from .contract_brief import clause_number
 from .core.embeddings import Embedder
 from .core.language import Language, detect_language
@@ -45,19 +57,7 @@ from .core.models import (
     TrustLabel,
 )
 from .db import ClauseHit
-from .fallback import WebFallback
 from .law.corpus import Corpus
-from .pipeline import (
-    CANNOT_ANSWER_RELIABLY,
-    Cancelled,
-    Decisions,
-    refusal,
-    retrieve,
-    search_fallback,
-    verdict_for,
-    with_superseding,
-)
-from .request_log import RequestLog
 
 __all__ = ["ContractAnswered", "ContractAnswerer", "ContractStore"]
 
