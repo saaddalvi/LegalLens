@@ -1,0 +1,86 @@
+[
+  {
+    "id": "fu-theft-punishment",
+    "kind": "pronoun_ellipsis",
+    "history": [
+      {
+        "query": "Someone stole my phone. What does the law say about theft?",
+        "answer": "Theft is taking movable property out of someone's possession without their consent and with dishonest intent. It is an offence under Section 303 of the Bharatiya Nyaya Sanhita."
+      }
+    ],
+    "follow_up": "What is the punishment for it?",
+    "expected_provisions": [{"act": "Bharatiya Nyaya Sanhita", "number": "303"}],
+    "reference": "Theft is punishable with imprisonment, a fine, or both, under Section 303 of the Bharatiya Nyaya Sanhita."
+  },
+  {
+    "id": "fu-deposit-time",
+    "kind": "pronoun_ellipsis",
+    "history": [
+      {
+        "query": "My landlord won't return my security deposit. What does the law say?",
+        "answer": "Under Section 11 of the Model Tenancy Act, the landlord must refund the security deposit to the tenant when the tenant vacates the premises, after deducting only what is lawfully due."
+      }
+    ],
+    "follow_up": "And how long does he have to give it back?",
+    "expected_provisions": [{"act": "Model Tenancy Act", "number": "11"}],
+    "reference": "The Model Tenancy Act, Section 11, requires the landlord to refund the security deposit, less lawful deductions, when the tenant vacates."
+  },
+  {
+    "id": "fu-wages-remedy",
+    "kind": "pronoun_ellipsis",
+    "history": [
+      {
+        "query": "When must my employer pay my wages?",
+        "answer": "Under Section 17 of the Code on Wages, wages must be paid within the time the Code sets, which depends on how the employee is paid: daily, weekly, fortnightly or monthly."
+      }
+    ],
+    "follow_up": "What can I do if they don't?",
+    "expected_provisions": [
+      {"act": "Code on Wages", "number": "17"},
+      {"act": "Code on Wages", "number": "45"}
+    ],
+    "reference": "Wages must be paid on time under Section 17 of the Code on Wages, and an unpaid employee can make a claim under Section 45."
+  },
+  {
+    "id": "fu-murder-to-cheating",
+    "kind": "named_provision",
+    "history": [
+      {
+        "query": "What is the punishment for murder?",
+        "answer": "Murder is punishable with death or imprisonment for life, and a fine, under Section 103 of the Bharatiya Nyaya Sanhita."
+      }
+    ],
+    "follow_up": "What about Section 318 of the BNS?",
+    "expected_provisions": [{"act": "Bharatiya Nyaya Sanhita", "number": "318"}],
+    "reference": "Section 318 of the Bharatiya Nyaya Sanhita defines cheating and sets its punishment."
+  },
+  {
+    "id": "fu-arrest-to-speech",
+    "kind": "named_provision",
+    "history": [
+      {
+        "query": "What rights do I have if I am arrested?",
+        "answer": "Article 22 of the Constitution of India says an arrested person must be told the grounds of arrest, may consult a lawyer, and must be produced before a magistrate within 24 hours."
+      }
+    ],
+    "follow_up": "And what does Article 19 say?",
+    "expected_provisions": [{"act": "Constitution of India", "number": "19"}],
+    "reference": "Article 19 guarantees citizens freedom of speech and expression, among other freedoms, subject to reasonable restrictions."
+  },
+  {
+    "id": "fu-ipc-302-to-420",
+    "kind": "named_provision",
+    "history": [
+      {
+        "query": "What is IPC 302?",
+        "answer": "Section 302 of the Indian Penal Code punished murder. The IPC has been repealed and replaced by the Bharatiya Nyaya Sanhita, where murder is Section 103."
+      }
+    ],
+    "follow_up": "And IPC 420?",
+    "expected_provisions": [
+      {"act": "Indian Penal Code", "number": "420"},
+      {"act": "Bharatiya Nyaya Sanhita", "number": "318"}
+    ],
+    "reference": "Section 420 of the Indian Penal Code punished cheating and dishonestly inducing delivery of property; it is repealed and replaced by Section 318 of the Bharatiya Nyaya Sanhita."
+  }
+]

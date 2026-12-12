@@ -9,6 +9,11 @@ ranks each golden case's expected Provisions. It needs a built Corpus and no key
 `--grader` also runs the Grader on what was retrieved, to compare each Verdict with the one
 the case calls for. That needs GOOGLE_API_KEY and costs one Gemini call per graded case.
 
+`python -m legallens.evaluate --follow-ups` measures how well the app's rewrite of each Follow-up
+in the hand-written cases of `backend/evaluation/follow_up_cases.json` finds the expected
+Provisions, against searching the raw Query. It needs GOOGLE_API_KEY and a built Corpus, and
+costs one Gemini call per case.
+
 `python -m legallens.evaluate --contracts` runs the Contract evaluation instead: the sample
 Contracts in `backend/fixtures/contracts/` are uploaded and asked about through the Contract
 endpoints. It needs a Postgres with pgvector, migrated, that it may write to
@@ -41,6 +46,11 @@ from .contract import (
     load_samples,
     render_contracts_report,
     run_contract_evaluation,
+)
+from .followup import (
+    load_followup_cases,
+    render_followup_report,
+    run_followup_evaluation,
 )
 from .report import write_report
 from .retrieval import (
@@ -148,6 +158,29 @@ def run_retrieval(args, corpus) -> int:
     return status
 
 
+def run_followups(args, corpus) -> int:
+    llm = GeminiLLM()
+    result = run_followup_evaluation(
+        load_followup_cases(args.follow_up_cases),
+        corpus=corpus,
+        llm=ThrottledLLM(llm, RateLimiter(args.per_minute)),
+    )
+    if not result.outcomes:
+        print(
+            "No case to measure: none has expected Provisions and expects no refusal. "
+            "The Follow-up results in the report are unchanged.",
+            file=sys.stderr,
+        )
+        return 1
+    section = render_followup_report(
+        result,
+        run_date=date.today(),
+        embedding_model=VOYAGE_MODEL,
+        gemini_model=llm.model_name,
+    )
+    return _publish(args.report, section)
+
+
 def _golden_cases(args) -> list[GoldenCase]:
     return [
         c
@@ -188,6 +221,17 @@ def main() -> int:
         action="store_true",
         help="measure retrieval alone on the golden set (no keys needed)",
     )
+    kind.add_argument(
+        "--follow-ups",
+        action="store_true",
+        help="measure how well the rewrite of each Follow-up finds its Provisions, "
+        "against the raw Query (needs GOOGLE_API_KEY)",
+    )
+    ap.add_argument(
+        "--follow-up-cases",
+        type=Path,
+        default=BACKEND_DIR / "evaluation" / "follow_up_cases.json",
+    )
     ap.add_argument(
         "--grader",
         action="store_true",
@@ -208,6 +252,9 @@ def main() -> int:
     if args.grader and not os.environ.get("GOOGLE_API_KEY", "").strip():
         print("Set GOOGLE_API_KEY to run the Grader.", file=sys.stderr)
         return 1
+    if args.follow_ups and not os.environ.get("GOOGLE_API_KEY", "").strip():
+        print("Set GOOGLE_API_KEY to run the Follow-up evaluation.", file=sys.stderr)
+        return 1
 
     corpus = default_corpus()
     if corpus.count() < 1000:
@@ -218,6 +265,8 @@ def main() -> int:
         return 1
     if args.retrieval:
         return run_retrieval(args, corpus)
+    if args.follow_ups:
+        return run_followups(args, corpus)
     limiter = RateLimiter(args.per_minute)  # one quota shared by the LLM and the judge
     if args.contracts:
         return run_contracts(args, corpus, limiter)

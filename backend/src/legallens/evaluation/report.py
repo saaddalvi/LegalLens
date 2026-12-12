@@ -14,8 +14,9 @@ class Section(NamedTuple):
 CONTRACT = Section("## Contract evaluation", "<!-- end contract evaluation -->")
 RETRIEVAL = Section("## Retrieval evaluation", "<!-- end retrieval evaluation -->")
 GRADER = Section("## Grader evaluation", "<!-- end grader evaluation -->")
+FOLLOW_UP = Section("## Follow-up evaluation", "<!-- end follow-up evaluation -->")
 # In the order they follow the `/ask` results.
-_DELIMITED = (CONTRACT, RETRIEVAL, GRADER)
+_DELIMITED = (CONTRACT, RETRIEVAL, GRADER, FOLLOW_UP)
 
 
 def _split(report: str) -> tuple[str, dict[Section, str]]:
