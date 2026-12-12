@@ -11,8 +11,10 @@ the case calls for. That needs GOOGLE_API_KEY and costs one Gemini call per grad
 
 `python -m legallens.evaluate --follow-ups` measures how well the app's rewrite of each Follow-up
 in the hand-written cases of `backend/evaluation/follow_up_cases.json` finds the expected
-Provisions, against searching the raw Query. It needs GOOGLE_API_KEY and a built Corpus, and
-costs one Gemini call per case.
+Provisions, against searching the raw Query, whether the rewrite is in the Follow-up's language,
+and whether the Follow-up is refused or answered correctly. `--kind` (repeatable) runs only
+those case kinds. It needs GOOGLE_API_KEY and a built Corpus, and costs about two Gemini calls
+per case.
 
 `python -m legallens.evaluate --contracts` runs the Contract evaluation instead: the sample
 Contracts in `backend/fixtures/contracts/` are uploaded and asked about through the Contract
@@ -49,9 +51,11 @@ from .contract import (
     run_contract_evaluation,
 )
 from .followup import (
+    KIND_NAMES,
     load_followup_cases,
     render_followup_report,
     run_followup_evaluation,
+    select_kinds,
 )
 from .report import write_report
 from .retrieval import (
@@ -160,23 +164,24 @@ def run_retrieval(args, corpus) -> int:
 
 
 def run_followups(args, corpus) -> int:
+    cases = select_kinds(load_followup_cases(args.follow_up_cases), args.kind)
+    if not cases:
+        print(
+            f"No Follow-up case of the kinds {', '.join(args.kind or [])} in "
+            f"{args.follow_up_cases}. The Follow-up results in the report are unchanged.",
+            file=sys.stderr,
+        )
+        return 1
     llm = GeminiLLM()
     limiter = RateLimiter(args.per_minute)  # one quota shared by the LLM and the judge
     throttled = ThrottledLLM(llm, limiter)
     result = run_followup_evaluation(
-        load_followup_cases(args.follow_up_cases),
+        cases,
         corpus=corpus,
         llm=throttled,
         answerer=Answerer(corpus=corpus, llm=throttled, fallback=default_fallback()),
         judge=ThrottledJudge(GeminiJudge(), limiter),
     )
-    if not result.outcomes:
-        print(
-            "No case to measure: none has expected Provisions and expects no refusal. "
-            "The Follow-up results in the report are unchanged.",
-            file=sys.stderr,
-        )
-        return 1
     section = render_followup_report(
         result,
         run_date=date.today(),
@@ -238,6 +243,12 @@ def main() -> int:
         default=BACKEND_DIR / "evaluation" / "follow_up_cases.json",
     )
     ap.add_argument(
+        "--kind",
+        action="append",
+        choices=list(KIND_NAMES),
+        help="with --follow-ups, run only these case kinds (repeatable)",
+    )
+    ap.add_argument(
         "--grader",
         action="store_true",
         help="with --retrieval, also run the Grader on what was retrieved (needs "
@@ -254,6 +265,8 @@ def main() -> int:
     args = ap.parse_args()
     if args.grader and not args.retrieval:
         ap.error("--grader needs --retrieval")
+    if args.kind and not args.follow_ups:
+        ap.error("--kind needs --follow-ups")
     if args.grader and not os.environ.get("GOOGLE_API_KEY", "").strip():
         print("Set GOOGLE_API_KEY to run the Grader.", file=sys.stderr)
         return 1

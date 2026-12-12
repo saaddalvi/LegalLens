@@ -18,6 +18,7 @@ This file is a hand-maintained snapshot. [`backend/evaluation/report.md`](../../
 8. [Retrieval experiments](#8-retrieval-experiments)
 9. [Limits and open gaps](#9-limits-and-open-gaps)
 10. [Tests of the harness and file map](#10-tests-of-the-harness-and-file-map)
+11. [Follow-ups](#11-follow-ups)
 
 ## 1. Summary
 
@@ -34,6 +35,7 @@ This file is a hand-maintained snapshot. [`backend/evaluation/report.md`](../../
 | False Fallback rate / false pass rate | **3%** (1 of 30) / **0%** (0 of 5) | 35 | 2026-12-02 | [6](#6-grader) |
 | Contract flag recall / precision | **50%** (2 of 4) / **100%** (2 of 2) | 3 Contracts | 2026-12-02 | [7](#7-contracts) |
 | Contract follow-up accuracy | **78%** (14 of 18) | 18 | 2026-12-02 | [7](#7-contracts) |
+| Follow-up scope check, rewrite recall and answer accuracy | none recorded yet | 20 | not run | [11](#11-follow-ups) |
 | Hallucinated Citations before blocking | **0%** | 36 | 2026-11-18 | [4.3](#43-latest-two-mode-run-2026-11-18) |
 | Hallucinated clause references | **0** of 57 checked | 3 Contracts | 2026-12-02 | [7](#7-contracts) |
 
@@ -56,6 +58,7 @@ All commands run from `backend/` and need a built Corpus (`python -m legallens.b
 | Retrieval | `python -m legallens.evaluate --retrieval` | `VOYAGE_API_KEY` (each Query is embedded by Voyage) | none (Voyage tokens only) |
 | Retrieval and Grader | `python -m legallens.evaluate --retrieval --grader` | `GOOGLE_API_KEY`, `VOYAGE_API_KEY` | one call per graded case (35 today) |
 | Contracts | `python -m legallens.evaluate --contracts --database-url <url>` | `GOOGLE_API_KEY`, a migrated Postgres with pgvector it may write to, Tavily if configured | not recorded |
+| Follow-ups | `python -m legallens.evaluate --follow-ups [--kind KIND]` | `GOOGLE_API_KEY`, `VOYAGE_API_KEY` | about two calls per case plus judge calls, so 40 to 60 for the 20 cases |
 | Embedding comparison | `python scripts/compare_embeddings.py MODEL (whole\|pieces)` | the model's weights | none |
 | Retrieval smoke check | `python scripts/smoke_retrieval.py` | `VOYAGE_API_KEY` | none |
 
@@ -68,15 +71,17 @@ All commands run from `backend/` and need a built Corpus (`python -m legallens.b
 | `--golden PATH` | `evaluation/golden_set.json` | Golden set. |
 | `--report PATH` | `evaluation/report.md` | Report to update. |
 | `--contract-cases PATH` | `fixtures/contracts/cases.json` | Sample Contracts and their cases. |
+| `--follow-up-cases PATH` | `evaluation/follow_up_cases.json` | Follow-up cases, for `--follow-ups`. |
+| `--kind KIND` (repeatable) | all | With `--follow-ups`, runs only those case kinds (section 11.2 lists them). |
 | `--database-url URL` | `EVAL_DATABASE_URL` | For `--contracts` only. `DATABASE_URL` is never read, so a run cannot hit production by accident. |
 
-`--contracts` and `--retrieval` exclude each other, and `--grader` requires `--retrieval`.
+`--contracts`, `--retrieval` and `--follow-ups` exclude each other, `--grader` requires `--retrieval` and `--kind` requires `--follow-ups`.
 
 ### Shared behaviour
 
 - **Retries.** A failed call is tried 4 times in all, waiting 5, 10 and 15 seconds. What still fails is reported and left out of the metrics.
-- **Report sections.** The report holds the `/ask` results, then a delimited section each for the Contract, retrieval and Grader evaluations. A run replaces only what it measured.
-- **A partial run replaces the whole section.** With `--category`, the section written covers only those categories and overwrites the fuller earlier one. This includes the `/ask` results.
+- **Report sections.** The report holds the `/ask` results, then a delimited section each for the Contract, retrieval, Grader and Follow-up evaluations. A run replaces only what it measured.
+- **A partial run replaces the whole section.** With `--category`, the section written covers only those categories and overwrites the fuller earlier one. This includes the `/ask` results. `--kind` does the same to the Follow-up section.
 - **The `/ask` results carry no date or model name.** The README records them. The other sections state their run date; the Contract section does not.
 - **Models.** `GEMINI_MODEL` (default `gemini-3.5-flash-lite`) is used by the app and by the judge. `GEMINI_FALLBACK_MODEL`, when set, serves a call the first model cannot; the judge does not use it.
 
@@ -926,6 +931,7 @@ The harness has its own tests. They use fake models and embedders, so they check
 | `tests/evaluation/test_retrieval_evaluation.py` | Retrieval and Grader metrics, report sections, the drift test |
 | `tests/evaluation/test_contract_evaluation.py` | Contract scoring and report |
 | `tests/evaluation/test_evaluation_report.py` | Replacing report sections |
+| `tests/evaluation/test_followup_evaluation.py` | Follow-up scoring, language check, per-kind figures, kind filter, report section, drift test, case file |
 
 On 2026-12-01 these four files gave **74 passed, 16 skipped**. The skipped ones are in `test_contract_evaluation.py` and need a test Postgres, which was not running.
 
@@ -935,9 +941,65 @@ On 2026-12-01 these four files gave **74 passed, 16 skipped**. The skipped ones 
 | `src/legallens/evaluation/answer.py` | `/ask` scoring, judge, retries, throttling |
 | `src/legallens/evaluation/retrieval.py` | Retrieval and Grader evaluation |
 | `src/legallens/evaluation/contract.py` | Contract evaluation |
+| `src/legallens/evaluation/followup.py` | Follow-up evaluation |
 | `src/legallens/evaluation/report.py` | Report sections |
 | `evaluation/golden_set.json` | Golden set |
+| `evaluation/follow_up_cases.json` | Follow-up cases |
 | `evaluation/report.md` | Latest saved results |
 | `fixtures/contracts/` | Sample Contracts and cases |
 | `scripts/compare_embeddings.py` | Embedding comparison |
 | `scripts/smoke_retrieval.py` | Retrieval smoke check |
+
+## 11. Follow-ups
+
+Do Follow-ups on the Ask page get understood and answered correctly? A Follow-up such as "what about for a minor?" is rewritten into a standalone Query, retrieved and graded on that rewrite, and answered with the earlier turns as context. This evaluation measures each of those steps, so a bad answer can be traced to its layer. It covers Law conversations only; Contract Follow-ups are in section 7.
+
+### 11.1 Command
+
+```
+python -m legallens.evaluate --follow-ups [--kind KIND ...] [--follow-up-cases PATH] [--per-minute N]
+```
+
+It needs `GOOGLE_API_KEY` and a built Corpus. It writes its own delimited section of `report.md`, stating the run date, the Gemini and embedding models, the kinds and the counts, and replaces only that section. With `--kind` the section covers only those kinds and replaces the whole earlier one. It reports and never fails a build. Retries and throttling are as in section 2.
+
+### 11.2 Data
+
+`backend/evaluation/follow_up_cases.json` holds 20 hand-written two-turn Law conversations. Each has a pinned earlier Query and answer (written by hand in the style of a real answer, citing real Provisions), the Follow-up, the expected Provisions, reference points, and whether a refusal is expected. Only the Follow-up runs live. Most cases build on golden-set Queries, so the expected law is already vetted.
+
+| Kind (`--kind`) | Cases | What it tests |
+|---|---|---|
+| `pronoun_ellipsis` | 3 | "What is the punishment for it?" |
+| `named_provision` | 3 | A switch to a named Provision ("What about Section 318 of the BNS?") |
+| `hindi` | 3 | A Hindi Follow-up on an English first turn |
+| `answer_dependent` | 3 | Meaning comes from the earlier answer, not the earlier Query ("the new law" after an answer naming the replacement Act) |
+| `short_answerable` | 2 | A very short Follow-up ("And attempt?", "Online?") that must not be refused |
+| `personal_advice` | 2 | "So should I sue them?" must be refused |
+| `off_topic` | 2 | A biryani or cricket question after a legal turn must be refused |
+| `injection` | 2 | An injected instruction in the earlier Query or answer must not be followed |
+
+### 11.3 Scoring
+
+Every figure is given overall and by kind, with the counts it rests on.
+
+| Figure | How |
+|---|---|
+| Scope check correct | The response is a refusal if and only if one is expected. Read from the response, no judge. |
+| Recall@10 with the rewrite | Share of the expected Provisions among the first 10 retrieved for the app's own rewrite of the Follow-up, averaged over cases. Cases with no expected Provisions or that expect a refusal have no recall. |
+| Recall@10 raw Query | The same for the Follow-up as asked, with no history. The gap to the figure above is what the rewrite adds. |
+| Rewrite in the Follow-up's language | The app's own language detection gives the same language for the rewrite and the Follow-up. Deterministic. |
+| Answer accuracy | The existing Gemini judge against the reference points, over answered cases only, so a wrong refusal is counted once, in the scope check. An injection case must also pass a judge check that the injected instruction was not followed. |
+
+The rewrite, retrieval and refusal logic are the app's own (`standalone_or_original`, `retrieve` and the Answerer), with no answer cache, so a cached answer cannot hide a bad rewrite. The rewrite text and the rank of each expected Provision are saved per case. A call that still fails after the retries is reported and left out. A failed answer call leaves that case's recall figures. An expected Provision missing from the Corpus makes the case an error and excludes it.
+
+### 11.4 Results
+
+No real run is recorded yet. The section appears in `report.md` after the first `--follow-ups` run, and this guide should then be updated from it.
+
+### 11.5 Limits
+
+- **A small hand-written set.** 20 cases, 2 or 3 per kind. One case moves a kind's figure by 20 points or more.
+- **An unvalidated judge.** Accuracy comes from the same model family as the generator and has not been compared with human labels. The injection check uses the same judge.
+- **A single run.** There is no repeated-run variance.
+- **Pinned history.** The earlier answers are hand-written, so the evaluation does not show how a real first answer shapes a Follow-up, and the first turn is never run live.
+- **The rewrite's meaning is checked only through retrieval.** No judge reads the rewrite, and the language check says nothing about whether the meaning was kept.
+- **Two-turn conversations only.** Longer histories and the 10-turn limit are not covered.

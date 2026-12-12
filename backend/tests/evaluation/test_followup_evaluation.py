@@ -15,6 +15,7 @@ from legallens.core.llm import ProvisionRef, ScopeDecision
 from legallens.core.models import Provision
 from legallens.evaluate import main, run_followups
 from legallens.evaluation.followup import (
+    KIND_NAMES,
     FollowUpCase,
     PinnedTurn,
     law_turns,
@@ -300,7 +301,7 @@ def test_the_section_states_the_run_the_figures_and_each_cases_rewrite_and_ranks
     assert text.endswith("<!-- end follow-up evaluation -->\n")
     assert "Run on 2026-12-12" in text
     assert "fake-embed" in text and "fake-gemini" in text
-    assert "| Overall | 1 | 50% | 0% | 100% (1/1) | 100% (1/1) |" in text
+    assert "| Overall | 1 | 50% | 0% | 100% (1/1) | 100% (1/1) | 100% (1/1) |" in text
     assert "| recovers | alpha | Test Act 1: 1; Test Act 12: not retrieved |" in text
     assert "Excluded" in text and "typo: case-set error" in text
 
@@ -331,8 +332,8 @@ def test_a_followup_run_replaces_only_its_own_section(tmp_path, make_corpus):
 
 def test_the_case_file_loads_and_every_expected_provision_is_in_the_corpus():
     cases = load_followup_cases(CASES_FILE)
-    assert len({c.id for c in cases}) == len(cases) >= 6
-    assert {c.kind for c in cases} >= {"pronoun_ellipsis", "named_provision"}
+    assert len({c.id for c in cases}) == len(cases) >= 18
+    assert {c.kind for c in cases} == set(KIND_NAMES)
     if not BUILT_CORPUS.exists():
         pytest.skip("no built Corpus")
     corpus = Corpus(BUILT_CORPUS, FakeEmbedder())
@@ -352,6 +353,7 @@ def command_args(tmp_path, **kw) -> Namespace:
     cases.write_text(json.dumps([case("one", 1, follow_up="x").model_dump()]))
     report = tmp_path / "report.md"
     report.write_text("earlier results\n")
+    kw.setdefault("kind", None)
     return Namespace(follow_up_cases=cases, report=report, per_minute=6000, **kw)
 
 
@@ -533,7 +535,107 @@ def test_the_section_shows_counts_beside_rates_and_each_cases_refusal_and_accura
     text = render_followup_report(
         result, run_date=date(2026, 12, 12), embedding_model="e", gemini_model="g"
     )
-    assert "| Overall | 2 | 100% | 100% | 100% (2/2) | 100% (1/1) |" in text
+    assert (
+        "| Overall | 2 | 100% | 100% | 100% (1/1) | 100% (2/2) | 100% (1/1) |" in text
+    )
     rows = {l.split(" | ")[0]: l for l in text.splitlines() if l.startswith("| ")}
     assert rows["| advice"].endswith("| refused |")
     assert rows["| fine"].endswith("| answered, accurate |")
+
+
+# --- language check, kinds and the kind filter ----------------------------------------------
+
+
+def test_the_rewrite_must_be_in_the_follow_ups_language(make_corpus):
+    llm = RewritingLLM(
+        {"अल्फा क्या है": "alpha", "अल्फा": "अल्फा क्या है alpha", "alpha?": "alpha"}
+    )
+    result = run_followup_evaluation(
+        [
+            case("hi-to-en", 1, follow_up="अल्फा क्या है", kind="hindi"),
+            case("hi-kept", 1, follow_up="अल्फा", kind="hindi"),
+            case("en-kept", 1, follow_up="alpha?"),
+        ],
+        corpus=make_corpus(PROVISIONS),
+        llm=llm,
+    )
+    assert [o.rewrite_language_ok for o in result.outcomes] == [False, True, True]
+    assert (result.overall.language_correct, result.overall.language_total) == (2, 3)
+    assert result.by_kind["hindi"].language_correct == 1
+    assert result.by_kind["hindi"].language_total == 2
+
+
+def test_a_case_with_no_rewrite_to_check_has_no_language_figure(make_corpus):
+    result = run_followup_evaluation(
+        [case("refusal", follow_up="alpha", expect_refusal=True)],
+        corpus=make_corpus(PROVISIONS),
+        llm=RewritingLLM(),
+    )
+    assert result.outcomes[0].rewrite_language_ok is None
+    assert result.overall.language_total == 0
+
+
+def test_the_section_breaks_every_figure_down_by_kind_with_counts(make_corpus):
+    llm = RewritingLLM({"x": "alpha", "हिन्दी": "alpha"})
+    result = run_followup_evaluation(
+        [
+            case("p", 1, follow_up="x", reference="r"),
+            case("h", 1, follow_up="हिन्दी", kind="hindi", reference="r"),
+            case("n", 12, follow_up="x", kind="named_provision"),
+        ],
+        corpus=make_corpus(PROVISIONS),
+        llm=llm,
+    )
+    text = render_followup_report(
+        result, run_date=date(2026, 12, 12), embedding_model="e", gemini_model="g"
+    )
+    rows = {l.split(" | ")[0]: l for l in text.splitlines() if l.startswith("| ")}
+    assert (
+        rows["| Hindi"]
+        == "| Hindi | 1 | 100% | 100% | 0% (0/1) | 100% (1/1) | 100% (1/1) |"
+    )
+    assert rows["| Pronoun or ellipsis"].count("(1/1)") == 3
+    assert rows["| Named Provision"].startswith("| Named Provision | 1 | 0% |")
+
+
+def test_cases_are_filtered_by_kind(make_corpus):
+    from legallens.evaluation.followup import select_kinds
+
+    cases = [case("a", 1), case("b", 1, kind="hindi"), case("c", 1, kind="injection")]
+    assert [c.id for c in select_kinds(cases, None)] == ["a", "b", "c"]
+    assert [c.id for c in select_kinds(cases, ["hindi", "injection"])] == ["b", "c"]
+
+
+def test_a_kind_run_replaces_the_whole_section_with_only_those_kinds(
+    tmp_path, make_corpus, gemini
+):
+    args = command_args(tmp_path)
+    cases = [
+        case("plain", 1, follow_up="x"),
+        case("hin", 1, follow_up="x", kind="hindi"),
+    ]
+    args.follow_up_cases.write_text(json.dumps([c.model_dump() for c in cases]))
+    corpus = make_corpus(PROVISIONS)
+    assert run_followups(args, corpus) == 0
+    args.kind = ["hindi"]
+    assert run_followups(args, corpus) == 0
+    text = args.report.read_text()
+    assert text.count("## Follow-up evaluation") == 1
+    assert "| hin |" in text and "| plain |" not in text
+    assert "Kinds: hindi." in text
+
+
+def test_a_kind_that_selects_no_case_leaves_the_report_alone(
+    tmp_path, make_corpus, gemini, capsys
+):
+    args = command_args(tmp_path, kind=["injection"])
+    assert run_followups(args, make_corpus(PROVISIONS)) == 1
+    assert args.report.read_text() == "earlier results\n"
+    assert "injection" in capsys.readouterr().err
+
+
+def test_the_option_takes_a_case_kind_filter(monkeypatch, capsys):
+    monkeypatch.setattr("sys.argv", ["evaluate", "--follow-ups", "--kind", "bogus"])
+    with pytest.raises(SystemExit):
+        main()
+    assert "invalid choice" in capsys.readouterr().err

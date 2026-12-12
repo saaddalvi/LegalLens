@@ -88,6 +88,13 @@ def load_followup_cases(path: Path) -> list[FollowUpCase]:
     return [FollowUpCase(**c) for c in json.loads(path.read_text())]
 
 
+def select_kinds(
+    cases: list[FollowUpCase], kinds: list[str] | None
+) -> list[FollowUpCase]:
+    """The cases of the given kinds; all of them when no kind is given."""
+    return [c for c in cases if not kinds or c.kind in kinds]
+
+
 def law_turns(history: list[PinnedTurn]) -> list[LawTurn]:
     """The pinned turns as the app holds a Law conversation's earlier turns."""
     return [
@@ -113,6 +120,9 @@ class FollowUpOutcome(BaseModel):
     )
     recall_measured: bool = False
     rewrite: str = ""
+    rewrite_language_ok: bool | None = (
+        None  # the rewrite is in the Follow-up's language
+    )
     with_rewrite: list[ExpectedRank] = []  # ranks in what the rewrite retrieved
     raw: list[ExpectedRank] = []  # ranks in what the Follow-up as asked retrieved
     # The answer call; answer_error is set when it failed, leaving the recall figures intact.
@@ -133,6 +143,8 @@ class FollowUpMetrics(BaseModel):
     scope_total: int
     accurate: int
     answered: int  # answered cases with something to judge: the accuracy denominator
+    language_correct: int  # rewrites in the Follow-up's language
+    language_total: int
     with_rewrite: RecallPair
     raw: RecallPair
 
@@ -156,12 +168,15 @@ def _metrics(outcomes: list[FollowUpOutcome]) -> FollowUpMetrics:
     recalled = [o for o in scored if o.recall_measured]
     checked = [o for o in scored if o.scope_correct is not None]
     judged = [o for o in scored if o.accurate is not None]
+    language = [o for o in scored if o.rewrite_language_ok is not None]
     return FollowUpMetrics(
         cases=len(scored),
         scope_correct=sum(bool(o.scope_correct) for o in checked),
         scope_total=len(checked),
         accurate=sum(bool(o.accurate) for o in judged),
         answered=len(judged),
+        language_correct=sum(bool(o.rewrite_language_ok) for o in language),
+        language_total=len(language),
         with_rewrite=RecallPair(
             recall_at_10=_recall_at_10([o.with_rewrite for o in recalled])
         ),
@@ -229,6 +244,7 @@ def _recall_outcome(case: FollowUpCase, *, corpus: Corpus, llm: LLM) -> FollowUp
         kind=case.kind,
         recall_measured=True,
         rewrite=rewrite,
+        rewrite_language_ok=detect_language(rewrite) == detect_language(case.follow_up),
         with_rewrite=_ranks(case, retrieve(rewrite, corpus)),
         raw=_ranks(case, retrieve(case.follow_up, corpus)),
     )
@@ -353,6 +369,7 @@ def _row(name: str, m: FollowUpMetrics) -> str:
         str(m.cases),
         _pct(m.with_rewrite.recall_at_10),
         _pct(m.raw.recall_at_10),
+        _share(m.language_correct, m.language_total),
         _share(m.scope_correct, m.scope_total),
         _share(m.accurate, m.answered),
     ]
@@ -399,7 +416,8 @@ def render_followup_report(
             "rewrite makes the Follow-up stand on its own and the app's own retrieval finds "
             "Provisions for the rewrite; the raw Query is the Follow-up as asked, retrieved "
             "with no history. Recall@10 is the share of a case's expected Provisions in the "
-            "first 10 retrieved, averaged over cases. Each case is also answered by the app's "
+            "first 10 retrieved, averaged over cases. The language check is that the rewrite's "
+            "detected language, by the app's own detection, is the Follow-up's. Each case is also answered by the app's "
             "Answerer with no answer cache. The scope check is correct when the response is a "
             "refusal if and only if one is expected; answer accuracy is judged against the "
             "reference points over answered cases only, so a wrong refusal counts once, in the "
@@ -407,8 +425,8 @@ def render_followup_report(
             "more."
         ),
         "",
-        "| Kind | Cases | Recall@10 with the rewrite | Recall@10 raw Query | Scope check correct | Answer accuracy (answered cases) |",
-        "|---|---|---|---|---|---|",
+        "| Kind | Cases | Recall@10 with the rewrite | Recall@10 raw Query | Rewrite in the Follow-up's language | Scope check correct | Answer accuracy (answered cases) |",
+        "|---|---|---|---|---|---|---|",
         _row("Overall", result.overall),
         *(_row(KIND_NAMES.get(k, k), m) for k, m in result.by_kind.items()),
         "",
