@@ -105,7 +105,7 @@ References in `superseded_by` / `supersedes` are `"<Act> <number>"`, joined by `
 
 ## Asking a question
 
-Both routes take the same body and answer through the same `Answerer` (`backend/src/legallens/answering.py`), which runs the Corrective RAG pipeline; they differ in how the result is delivered and in whether it is kept: `/ask/stream` saves each Query and answer to a Law conversation and so needs a database; `/ask` saves nothing and needs none. The routes in `main.py` are thin adapters: the `Answerer` owns the answer cache, the Stage labels, cancellation and the request log line.
+Both routes take the same body and answer through the same `Answerer` (`backend/src/legallens/ask/answering.py`), which runs the Corrective RAG pipeline; they differ in how the result is delivered and in whether it is kept: `/ask/stream` saves each Query and answer to a Law conversation and so needs a database; `/ask` saves nothing and needs none. The routes in `main.py` are thin adapters: the `Answerer` owns the answer cache, the Stage labels, cancellation and the request log line.
 
 ### Request body (`AskRequest`)
 
@@ -206,7 +206,7 @@ data: {"response_type": "answer", "answer": "…", "trust_label": "corpus", …}
 | `citation_check` | Verifying citations against the statutes | Only when the answer is written from Provisions (not Fallback-only) |
 | `citation_recheck` | A citation could not be verified; rewriting and rechecking | Only when a Hallucinated citation forced a rewrite |
 
-The exact Hindi and English labels live in `STAGE_LABELS` in `backend/src/legallens/answering.py`.
+The exact Hindi and English labels live in `STAGE_LABELS` in `backend/src/legallens/ask/answering.py`.
 
 **Client disconnect:** if the client closes the connection, the `Answerer` is cancelled and stops at its next Stage (logged as `client_gone`), so abandoned requests stop spending Gemini quota. `/ask` has no such cancellation.
 

@@ -177,7 +177,7 @@ Files without a `"use client"` line (for example `stage-list.tsx` or `contract-b
 
 Every browser call asks Clerk for a token with `getToken()` just before sending and adds `Authorization: Bearer <token>`. The base address is `API_URL` from `lib/api-url.ts` (`NEXT_PUBLIC_API_URL`, default `http://localhost:8000`).
 
-Response shapes are written by hand in `lib/ask-types.ts`, `lib/contract-types.ts` and `lib/conversation-types.ts`. Nothing generates or validates them, so they must be kept in step with `backend/src/legallens/models.py`.
+Response shapes are written by hand in `lib/ask-types.ts`, `lib/contract-types.ts` and `lib/conversation-types.ts`. Nothing generates or validates them, so they must be kept in step with the backend models: `models.py` in `backend/src/legallens/core/`, `law/`, `ask/` and `contracts/`.
 
 ### Reading Server-Sent Events: `readEvents`
 
@@ -293,7 +293,7 @@ The backend returns plain text plus a structured `citations` list. The frontend 
 2. **Only Provisions in this answer's own Citation list match** (plus the repealed ones those Citations point back to), so every chip has somewhere to go and nothing unverified is turned into a link. The number is compared without regard to letter case, and the card's own spelling is used.
 3. Overlaps are resolved by keeping the earlier, longer match.
 
-The Act aliases are copied from `ACT_ALIASES` in `backend/src/legallens/refs.py` (the frontend adds "constitution of india"). A new Act needs both lists updated, and `CORPUS_ACTS` in `lib/corpus.ts`.
+The Act aliases are copied from `ACT_ALIASES` in `backend/src/legallens/law/refs.py` (the frontend adds "constitution of india"). A new Act needs both lists updated, and `CORPUS_ACTS` in `lib/corpus.ts`.
 
 Each match is drawn as:
 

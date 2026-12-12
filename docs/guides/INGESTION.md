@@ -445,7 +445,7 @@ Only `test_criminal_sources.py` parses real PDFs (skipped when they are absent).
 | `backend/src/legallens/law/ingestion/record_patches.py` | Patch applier for section records (IPC) |
 | `backend/src/legallens/law/ingestion/report.py` | Count ranges and build warnings |
 | `backend/src/legallens/law/corpus.py` | Piece splitting, Chroma store, `get` / `search` / listing |
-| `backend/src/legallens/embeddings.py` | `VoyageEmbedder` (Corpus) and `GeminiEmbedder` (Clauses) |
+| `backend/src/legallens/core/embeddings.py` | `VoyageEmbedder` (Corpus) and `GeminiEmbedder` (Clauses) |
 | `backend/src/legallens/contracts/reembed_contracts.py` | Re-embeds every stored Contract's Clauses (`python -m legallens.reembed_contracts` is a shim for it) |
 | `backend/src/legallens/law/refs.py` | Act aliases, reference formatting and parsing, `find_references` |
 | `backend/sources/*.json` | Recorded patches, verification notes and accepted differences |

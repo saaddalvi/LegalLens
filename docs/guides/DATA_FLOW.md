@@ -137,7 +137,7 @@ The built store is gitignored. To deploy, `scripts/deploy_space.py` stages it be
 
 ## 3. A Query on `/ask`
 
-Entry point: `POST /ask/stream` (Server-Sent Events) or `POST /ask` (plain JSON). The browser calls the FastAPI backend **directly** (`NEXT_PUBLIC_API_URL`) with the user's Clerk session token. Both routes call one `Answerer` (`backend/src/legallens/answering.py`), which owns the answer cache, the Stage labels, cancellation and the request log line, and runs the corrective loop in `backend/src/legallens/pipeline.py`. It returns an `Answered`: the `AskResponse` plus the **Decisions** the loop made. Stage by Stage detail: [pipeline.md](pipeline.md).
+Entry point: `POST /ask/stream` (Server-Sent Events) or `POST /ask` (plain JSON). The browser calls the FastAPI backend **directly** (`NEXT_PUBLIC_API_URL`) with the user's Clerk session token. Both routes call one `Answerer` (`backend/src/legallens/ask/answering.py`), which owns the answer cache, the Stage labels, cancellation and the request log line, and runs the corrective loop in `backend/src/legallens/ask/pipeline.py`. It returns an `Answered`: the `AskResponse` plus the **Decisions** the loop made. Stage by Stage detail: [pipeline.md](pipeline.md).
 
 ```mermaid
 flowchart TD
