@@ -23,9 +23,8 @@ NAME = "legallens"
 
 def imported_packages(path: Path, as_path: Path | None = None) -> set[str]:
     """The feature packages a module imports from, relative and absolute imports both."""
-    parts = (
-        path.relative_to(ROOT.parent).with_suffix("").parts
-    )  # ("legallens", "ask", "x")
+    # ("legallens", "ask", "x")
+    parts = (as_path or path).relative_to(ROOT.parent).with_suffix("").parts
     package = list(parts[:-1])  # the module's own package, as dotted-name parts
     found: set[str] = set()
     for node in ast.walk(ast.parse(path.read_text())):
