@@ -323,3 +323,11 @@ def pg():
     except psycopg.OperationalError as exc:
         pytest.skip(f"no test Postgres at TEST_DATABASE_URL ({exc})")
     upgrade(TEST_DB)
+
+
+@pytest.fixture(autouse=True)
+def _release_chroma_clients():
+    yield
+    from chromadb.api.shared_system_client import SharedSystemClient
+
+    SharedSystemClient.clear_system_cache()
