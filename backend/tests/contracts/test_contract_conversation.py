@@ -28,9 +28,8 @@ from test_contracts import RENT, ContractLLM, Embedder1024
 from legallens.ask.answer_cache import AnswerCache
 from legallens.core.llm import ContractGeneration, ContractScope, ProvisionRef
 from legallens.core.models import FallbackSource
-from legallens.db import Database
 from legallens.law.corpus import Corpus
-from legallens.main import create_app
+from legallens.main import Database, create_app
 
 DEPOSIT_CLAUSE = "3. Deposit\nThe Tenant pays a deposit of Rs. 1,00,000."
 ASK = "What is the deposit?"

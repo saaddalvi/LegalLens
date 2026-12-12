@@ -90,8 +90,7 @@ def run_contracts(args, corpus, limiter: RateLimiter) -> int:
         return 1
     from fastapi.testclient import TestClient
 
-    from ..db import Database
-    from ..main import create_app
+    from ..main import Database, create_app
 
     app = create_app(
         corpus=corpus,

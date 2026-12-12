@@ -1,5 +1,5 @@
 """The Contract tables and queries: Contracts, their Clauses (with vectors) and their Contract
-conversations. `ContractQueries` is composed into the one `Database` (`legallens.db`)."""
+conversations. `ContractQueries` is composed into the one `Database` (`legallens.main`)."""
 
 from __future__ import annotations
 

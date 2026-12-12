@@ -35,9 +35,8 @@ from legallens.core.llm import (
     ProvisionRef,
     TermDraft,
 )
-from legallens.db import Database
 from legallens.law.corpus import Corpus
-from legallens.main import create_app
+from legallens.main import Database, create_app
 
 RENT = """RENT AGREEMENT
 Made on 1 April 2025 between Asha Rao (Landlord) and Ravi Kumar (Tenant).

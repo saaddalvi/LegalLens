@@ -20,11 +20,11 @@ flowchart LR
 |---|---|---|
 | Signing in, passwords, sessions | Clerk. LegalLens stores none of it | Clerk's service |
 | Sending signed-out visitors to sign in | Next.js proxy (a convenience, not the security boundary) | `frontend/src/proxy.ts` |
-| Verifying the token | `ClerkVerifier` | `backend/src/legallens/auth.py` |
+| Verifying the token | `ClerkVerifier` | `backend/src/legallens/core/auth.py` |
 | Requiring a user on a route | `current_user`, `limit` | `backend/src/legallens/main.py` |
-| Tables and every query | `Database`, composed of per-feature mixins | `backend/src/legallens/db.py` (Contract tables and queries in `contracts/database.py`) |
+| Tables and every query | `Database`, composed of per-feature mixins | `Database` in `backend/src/legallens/main.py`; the tables and queries live in `core/database.py`, `ask/database.py` and `contracts/database.py` |
 | Schema changes | Alembic | `backend/src/legallens/migrate.py`, `migrations/` |
-| Per-minute limit and daily caps | `RateLimiter`, `DailyCaps` | `backend/src/legallens/rate_limit.py` |
+| Per-minute limit and daily caps | `RateLimiter`, `DailyCaps` | `backend/src/legallens/core/rate_limit.py` |
 
 `POST /ask` works without a database (ADR 0005, `docs/adr/0005-contract-clauses-in-pgvector-corpus-in-chroma.md`). `/ask/stream`, which the web app uses and which saves what it answers, the Law conversation routes, the Contract routes and the webhook need it.
 
@@ -564,13 +564,12 @@ Found by reading the code. None of these was reproduced against a running servic
 
 | File | What is in it |
 |---|---|
-| `backend/src/legallens/auth.py` | `ClerkVerifier`, `TokenVerifier`, `InvalidToken` |
-| `backend/src/legallens/main.py` | `create_app`, `current_user`, `limit`, `clerk_webhook`, `reserve`, `give_back`, `require_uuids`, routes |
-| `backend/src/legallens/db.py` | `Database`, composed from the mixins below |
+| `backend/src/legallens/core/auth.py` | `ClerkVerifier`, `TokenVerifier`, `InvalidToken` |
+| `backend/src/legallens/main.py` | `create_app`, `current_user`, `limit`, `clerk_webhook`, `reserve`, `give_back`, `require_uuids`, `Database` (composed from the three database modules below), the health, readiness and webhook routes |
 | `backend/src/legallens/contracts/database.py` | Contract, Clause and Contract conversation tables and queries, `_owned_conversation`, `EMBEDDING_DIMENSIONS` |
 | `backend/src/legallens/ask/database.py` | Law conversation tables and queries, `conversation_title` |
 | `backend/src/legallens/core/database.py` | `driver_url`, the users and usage tables and queries |
-| `backend/src/legallens/rate_limit.py` | `RateLimiter`, `DailyCaps` |
+| `backend/src/legallens/core/rate_limit.py` | `RateLimiter`, `DailyCaps` |
 | `backend/src/legallens/migrate.py` | `upgrade`, the `python -m legallens.migrate` entry point |
 | `backend/src/legallens/migrations/env.py`, `versions/` | Alembic environment and the five revisions |
 | `backend/.env.example` | Settings |

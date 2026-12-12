@@ -9,7 +9,7 @@ from conftest import TEST_DB, connect
 from legallens.contracts.clauses import ClausePiece
 from legallens.contracts.models import ContractBrief
 from legallens.contracts.reembed_contracts import reembed
-from legallens.db import Database
+from legallens.main import Database
 
 BRIEF = ContractBrief(
     parties=[], purpose="", key_terms=[], obligations=[], flagged_clauses=[]

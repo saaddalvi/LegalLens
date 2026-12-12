@@ -20,12 +20,15 @@ from svix.webhooks import Webhook, WebhookVerificationError
 
 from .ask.answer_cache import AnswerCache
 from .ask.answering import Answerer
+from .ask.database import LawConversationQueries
 from .ask.fallback import WebFallback, default_fallback
 from .ask.router import ask_router
 from .contracts.answering import ContractAnswerer
+from .contracts.database import ContractQueries
 from .contracts.intake import ContractIntake
 from .contracts.router import contracts_router
 from .core.auth import ClerkVerifier, InvalidToken, TokenVerifier
+from .core.database import CoreDatabase
 from .core.embeddings import Embedder, GeminiEmbedder, VoyageEmbedder
 from .core.llm import LLM, GeminiLLM
 from .core.models import (
@@ -35,12 +38,22 @@ from .core.rate_limit import DailyCaps, RateLimiter
 from .core.sse import (
     UNAVAILABLE,
 )
-from .db import Database
 from .law.corpus import Corpus
 from .law.router import browse_router
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 FIXTURE = BACKEND_DIR / "fixtures" / "sample_provisions.json"
+
+
+class Database(ContractQueries, LawConversationQueries, CoreDatabase):
+    """The features' tables and queries as one object, built the same way as ever:
+    `Database(url)` or `Database.from_env()`.
+
+    Core owns the engine, the users and usage tables and the queries tied to no feature
+    (`core.database`). Contracts and Law conversations each add their tables and queries as a
+    mixin in their own package. Composing them here, in the composition root, keeps core free of
+    any feature import.
+    """
 
 
 def fixture_provisions() -> list[Provision]:

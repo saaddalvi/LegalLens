@@ -13,7 +13,7 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects.postgresql import JSONB
 
-from legallens.db import conversation_title
+from legallens.ask.database import conversation_title
 
 revision = "0005"
 down_revision = "0004"

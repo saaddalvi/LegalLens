@@ -26,7 +26,6 @@ from test_contracts import RENT, Embedder1024
 from legallens.contracts.models import ClauseOut
 from legallens.core.llm import ContractScope, ProvisionRef
 from legallens.core.models import ClauseReference
-from legallens.db import Database
 from legallens.evaluation.contract import (
     ExpectedFlag,
     FollowUp,
@@ -37,7 +36,7 @@ from legallens.evaluation.contract import (
     unverified_clause_references,
 )
 from legallens.law.corpus import Corpus
-from legallens.main import create_app
+from legallens.main import Database, create_app
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "contracts"
 USER = "user_eval"

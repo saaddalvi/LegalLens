@@ -11,9 +11,8 @@ import pytest
 from conftest import TEST_DB, FakeEmbedder, FakeVerifier, auth_for, connect
 from fastapi.testclient import TestClient
 
-from legallens.db import Database
 from legallens.law.corpus import Corpus
-from legallens.main import create_app
+from legallens.main import Database, create_app
 from legallens.migrate import upgrade
 
 WITH_QUERIES = "11111111-1111-1111-1111-111111111111"

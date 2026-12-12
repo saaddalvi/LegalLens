@@ -4,7 +4,7 @@ and usage tables, and the queries that belong to no feature.
 `/ask` and reading the law work with DATABASE_URL unset (ADR 0005); `/ask/stream`, which saves
 what it answers, and the Contract explainer do not. `CoreDatabase.from_env()` is None when no
 database is configured. The features add their own tables and queries as mixins (see
-`legallens.db`, which composes them into the one `Database`).
+`legallens.main`, which composes them into the one `Database`).
 """
 
 from __future__ import annotations
