@@ -1,21 +1,19 @@
-"""Postgres on Neon: users, their Law conversations, their Contracts and the daily counts.
+"""The features' tables and queries, composed into the one `Database`.
 
-`/ask` and reading the law work with DATABASE_URL unset (ADR 0005); `/ask/stream`, which saves
-what it answers, and the Contract explainer do not. `Database.from_env()` is None when no
-database is configured.
+Core owns the engine, the users and usage tables and the queries tied to no feature
+(`core.database`). Contracts and Law conversations each add their tables and queries here as a
+mixin; `Database` is the three together, with one constructor and one set of methods.
 """
 
 from __future__ import annotations
 
-import os
 import uuid
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import datetime
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     BigInteger,
-    Date,
     DateTime,
     ForeignKey,
     Identity,
@@ -28,11 +26,11 @@ from sqlalchemy import (
     update,
 )
 from sqlalchemy.dialects.postgresql import JSONB, insert
-from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, create_async_engine
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
-from sqlalchemy.pool import NullPool
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
+from sqlalchemy.orm import Mapped, mapped_column
 
 from .clauses import ClausePiece, count_clauses
+from .core.database import Base, CoreDatabase
 from .core.models import (
     AskResponse,
     ContractAnswer,
@@ -45,20 +43,6 @@ from .models import ClauseOut, ContractBrief, ContractDetail, ContractSummary
 
 EMBEDDING_DIMENSIONS = 1024  # gemini-embedding-2 asked for 1024 dimensions (ADR 0007)
 TITLE_CHARS = 60  # the longest title of a Conversation, the ellipsis included
-
-
-class Base(DeclarativeBase):
-    pass
-
-
-class User(Base):
-    __tablename__ = "users"
-
-    # The Clerk user id. Later tables reference it with ON DELETE CASCADE.
-    id: Mapped[str] = mapped_column(Text, primary_key=True)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now()
-    )
 
 
 class Contract(Base):
@@ -167,19 +151,6 @@ class LawMessage(Base):
     )
 
 
-class Usage(Base):
-    """What one user has used on one UTC day, for the daily caps."""
-
-    __tablename__ = "usage"
-
-    user_id: Mapped[str] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
-    )
-    day: Mapped[date] = mapped_column(Date, primary_key=True)
-    contracts: Mapped[int] = mapped_column(Integer, server_default="0")
-    queries: Mapped[int] = mapped_column(Integer, server_default="0")
-
-
 def _turns[Turn: (ConversationTurn, LawTurn)](
     rows, turn_type: type[Turn]
 ) -> list[Turn]:
@@ -255,43 +226,10 @@ def _owned_law_conversation(user_id: str, conversation_id: str) -> tuple:
     )
 
 
-def driver_url(url: str) -> str:
-    """Neon hands out `postgresql://` (or `postgres://`) URLs; SQLAlchemy needs the psycopg driver named."""
-    for prefix in ("postgresql://", "postgres://"):
-        if url.startswith(prefix):
-            return "postgresql+psycopg://" + url[len(prefix) :]
-    return url
+class ContractQueries:
+    """The Contract, Clause and Contract conversation queries."""
 
-
-class Database:
-    def __init__(self, url: str, *, pooled: bool = True):
-        # pooled=False opens a connection per use, for tests that drive the app from
-        # a fresh event loop on each request.
-        self.engine: AsyncEngine = create_async_engine(
-            driver_url(url),
-            pool_pre_ping=True,  # Neon suspends idle computes and drops their connections
-            **({} if pooled else {"poolclass": NullPool}),
-        )
-        self._known: set[str] = set()
-
-    @classmethod
-    def from_env(cls) -> Database | None:
-        url = os.environ.get("DATABASE_URL", "").strip()
-        return cls(url) if url else None
-
-    async def ensure_user(self, user_id: str) -> None:
-        """Creates the users row the first time a user is seen; a no-op after that."""
-        if user_id in self._known:
-            return
-        async with self.engine.begin() as conn:
-            await conn.execute(insert(User).values(id=user_id).on_conflict_do_nothing())
-        self._known.add(user_id)
-
-    async def delete_user(self, user_id: str) -> None:
-        """Deletes the user; foreign keys cascade to everything of theirs."""
-        self._known.discard(user_id)
-        async with self.engine.begin() as conn:
-            await conn.execute(delete(User).where(User.id == user_id))
+    engine: AsyncEngine
 
     async def add_contract(
         self,
@@ -562,10 +500,22 @@ class Database:
             )
         return ConversationRef(id=conversation_id, title=title)
 
-    async def ping(self) -> None:
-        """Raises when the database cannot be reached."""
-        async with self.engine.connect() as conn:
-            await conn.execute(select(1))
+    async def delete_contract(self, user_id: str, contract_id: str) -> bool:
+        """Deletes the user's Contract; foreign keys cascade to its Clauses, vectors and
+        Contract conversations. False when it does not exist or is not the user's."""
+        async with self.engine.begin() as conn:
+            deleted = await conn.execute(
+                delete(Contract)
+                .where(Contract.id == contract_id, Contract.user_id == user_id)
+                .returning(Contract.id)
+            )
+            return deleted.first() is not None
+
+
+class LawConversationQueries:
+    """The Law conversation queries."""
+
+    engine: AsyncEngine
 
     async def list_law_conversations(self, user_id: str) -> list[ConversationSummary]:
         """The user's Law conversations, the latest asked in first."""
@@ -655,43 +605,7 @@ class Database:
             )
         return ConversationRef(id=conversation_id, title=title)
 
-    async def delete_contract(self, user_id: str, contract_id: str) -> bool:
-        """Deletes the user's Contract; foreign keys cascade to its Clauses, vectors and
-        Contract conversations. False when it does not exist or is not the user's."""
-        async with self.engine.begin() as conn:
-            deleted = await conn.execute(
-                delete(Contract)
-                .where(Contract.id == contract_id, Contract.user_id == user_id)
-                .returning(Contract.id)
-            )
-            return deleted.first() is not None
 
-    async def reserve(self, user_id: str, kind: str, day: date, cap: int) -> bool:
-        """Counts one more `kind` ("contracts" or "queries") for the user on `day` unless they
-        are at `cap`. One atomic statement, so concurrent requests cannot pass the cap."""
-        column = Usage.contracts if kind == "contracts" else Usage.queries
-        async with self.engine.begin() as conn:
-            row = await conn.execute(
-                insert(Usage)
-                .values(user_id=user_id, day=day, **{kind: 1})
-                .on_conflict_do_update(
-                    index_elements=[Usage.user_id, Usage.day],
-                    set_={kind: column + 1},
-                    where=column < cap,
-                )
-                .returning(column)
-            )
-            return row.first() is not None
-
-    async def release(self, user_id: str, kind: str, day: date) -> None:
-        """Gives back one `reserve`, for an upload that was refused or failed."""
-        column = Usage.contracts if kind == "contracts" else Usage.queries
-        async with self.engine.begin() as conn:
-            await conn.execute(
-                update(Usage)
-                .where(Usage.user_id == user_id, Usage.day == day)
-                .values({kind: func.greatest(column - 1, 0)})
-            )
-
-    async def dispose(self) -> None:
-        await self.engine.dispose()
+class Database(ContractQueries, LawConversationQueries, CoreDatabase):
+    """One object for every query, built the same way as before the split: `Database(url)` or
+    `Database.from_env()`."""

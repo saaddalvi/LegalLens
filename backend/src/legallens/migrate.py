@@ -13,7 +13,7 @@ from pathlib import Path
 from alembic import command
 from alembic.config import Config
 
-from .db import driver_url
+from .core.database import driver_url
 
 
 def upgrade(url: str, revision: str = "head") -> None:
