@@ -5,7 +5,7 @@ from conftest import ART_21, IPC_302, FakeEmbedder, FakeLLM
 from legallens.core.language import detect_language
 from legallens.core.llm import Generation, ProvisionRef, ScopeDecision
 from legallens.core.models import FallbackSource
-from legallens.evaluation import (
+from legallens.evaluation.answer import (
     GoldenCase,
     load_golden_set,
     render_report,
@@ -13,7 +13,7 @@ from legallens.evaluation import (
 )
 from legallens.law.corpus import Corpus
 
-GOLDEN_SET = Path(__file__).parents[1] / "evaluation" / "golden_set.json"
+GOLDEN_SET = Path(__file__).parents[2] / "evaluation" / "golden_set.json"
 WEB = FallbackSource(
     title="Explainer", url="https://example.org/x", snippet="Web snippet."
 )

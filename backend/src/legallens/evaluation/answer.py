@@ -15,12 +15,12 @@ from typing import Literal, Protocol
 
 from pydantic import BaseModel
 
-from .ask.answering import Answerer
-from .ask.citation_check import check_citations
-from .ask.fallback import WebFallback
-from .core.llm import LLM, ProvisionRef
-from .core.models import AskResponse
-from .law.corpus import Corpus
+from ..ask.answering import Answerer
+from ..ask.citation_check import check_citations
+from ..ask.fallback import WebFallback
+from ..core.llm import LLM, ProvisionRef
+from ..core.models import AskResponse
+from ..law.corpus import Corpus
 
 Category = Literal[
     "english", "hindi", "repealed_code", "remedies", "out_of_scope", "poor_retrieval"

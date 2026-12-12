@@ -23,7 +23,11 @@ from fastapi.testclient import TestClient
 from test_contract_conversation import ConversationLLM
 from test_contracts import RENT, Embedder1024
 
-from legallens.contract_evaluation import (
+from legallens.contracts.models import ClauseOut
+from legallens.core.llm import ContractScope, ProvisionRef
+from legallens.core.models import ClauseReference
+from legallens.db import Database
+from legallens.evaluation.contract import (
     ExpectedFlag,
     FollowUp,
     SampleContract,
@@ -32,14 +36,10 @@ from legallens.contract_evaluation import (
     run_contract_evaluation,
     unverified_clause_references,
 )
-from legallens.contracts.models import ClauseOut
-from legallens.core.llm import ContractScope, ProvisionRef
-from legallens.core.models import ClauseReference
-from legallens.db import Database
 from legallens.law.corpus import Corpus
 from legallens.main import create_app
 
-FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "contracts"
+FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "contracts"
 USER = "user_eval"
 
 
@@ -369,7 +369,7 @@ def test_retried_uploads_leave_no_contract_behind(client):
 def test_a_malformed_brief_is_one_errored_contract_not_a_crashed_run(
     client, monkeypatch
 ):
-    import legallens.contract_evaluation as ce
+    import legallens.evaluation.contract as ce
 
     def broken(*a, **k):
         raise KeyError("clause_reference")

@@ -15,19 +15,19 @@ from typing import Literal, Protocol, get_args
 
 from pydantic import BaseModel
 
-from .ask.pipeline import (
+from ..ask.pipeline import (
     CORRECT_THRESHOLD,
     INCORRECT_THRESHOLD,
     Verdict,
     retrieve,
     verdict_for,
 )
-from .core.llm import ProvisionRef
-from .core.models import Provision
-from .evaluation import Category, GoldenCase, _mean, _pct, _with_retries
-from .evaluation_report import GRADER, RETRIEVAL
-from .law.corpus import Corpus
-from .law.refs import format_ref
+from ..core.llm import ProvisionRef
+from ..core.models import Provision
+from ..law.corpus import Corpus
+from ..law.refs import format_ref
+from .answer import Category, GoldenCase, _mean, _pct, _with_retries
+from .report import GRADER, RETRIEVAL
 
 log = logging.getLogger(__name__)
 

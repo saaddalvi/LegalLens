@@ -13,9 +13,9 @@ from legallens.ask.answering import Answerer
 from legallens.core.llm import ProvisionRef
 from legallens.core.models import Provision
 from legallens.evaluate import main, run_retrieval
-from legallens.evaluation import GoldenCase
-from legallens.evaluation_report import write_report
-from legallens.retrieval_evaluation import (
+from legallens.evaluation.answer import GoldenCase
+from legallens.evaluation.report import write_report
+from legallens.evaluation.retrieval import (
     render_grader_report,
     render_retrieval_report,
     run_retrieval_evaluation,
@@ -622,7 +622,7 @@ def gemini(monkeypatch):
                 raise RuntimeError("503")
             return 1.0
 
-    monkeypatch.setattr("legallens.evaluate.GeminiLLM", FakeGemini)
+    monkeypatch.setattr("legallens.evaluation.runner.GeminiLLM", FakeGemini)
     monkeypatch.setattr("time.sleep", lambda s: None)
     return FakeGemini
 

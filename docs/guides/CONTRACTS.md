@@ -550,7 +550,7 @@ A Contract is text written by someone else. The prompts call it untrusted data. 
 
 ## 10. Tests
 
-All in `backend/tests/contracts/` except `test_contract_evaluation.py`, which stays in `backend/tests/` until the evaluation package exists.
+All in `backend/tests/contracts/` except `test_contract_evaluation.py`, which is in `backend/tests/evaluation/`.
 
 | File | Covers |
 |---|---|
@@ -569,7 +569,7 @@ Tests use fake models and embedders. Those needing a database skip without a tes
 
 ## 11. Contract evaluation
 
-`contract_evaluation.py` (top level, until it moves into an evaluation package) scores the real system on three sample Contracts in `backend/fixtures/contracts/` (a rent agreement, a job offer, an NDA; no real personal data), listed in `cases.json`. Each has expected Flagged clauses and six cases: `clause_supported`, `contract_silent`, `law`, `sign_refusal`, `hindi` (each in its own conversation) and `follow_up` (asked after an earlier Query in one conversation).
+`evaluation/contract.py` scores the real system on three sample Contracts in `backend/fixtures/contracts/` (a rent agreement, a job offer, an NDA; no real personal data), listed in `cases.json`. Each has expected Flagged clauses and six cases: `clause_supported`, `contract_silent`, `law`, `sign_refusal`, `hindi` (each in its own conversation) and `follow_up` (asked after an earlier Query in one conversation).
 
 ```bash
 cd backend && python -m legallens.evaluate --contracts --database-url <migrated Postgres it may write to>
@@ -638,7 +638,7 @@ All under `backend/src/legallens/` unless shown otherwise. Contract code lives i
 | `law/corpus.py`, `core/embeddings.py`, `ask/fallback.py`, `core/language.py` | Corpus search, embeddings over HTTP (Voyage for the Corpus, Gemini for Clauses), web search, language detection |
 | `contracts/router.py` | the `/contracts` routes |
 | `main.py` | builds the shared context (cap reserve and give-back, intake and answerer) and mounts the router; `core/sse.py` has the SSE helpers |
-| `contract_evaluation.py`, `evaluate.py` | Contract evaluation |
+| `evaluation/contract.py`, `evaluation/runner.py` | Contract evaluation |
 | `migrations/versions/0002` to `0005` | Contract tables ([AUTH_AND_DATABASE.md](AUTH_AND_DATABASE.md)) |
 | `backend/fixtures/contracts/` | evaluation samples and cases |
 | `backend/tests/contracts/` | section 10 |

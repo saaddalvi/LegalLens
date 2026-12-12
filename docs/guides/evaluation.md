@@ -922,20 +922,20 @@ The harness has its own tests. They use fake models and embedders, so they check
 
 | Test file | Covers |
 |---|---|
-| `tests/test_evaluation.py` | `/ask` scoring and report |
-| `tests/test_retrieval_evaluation.py` | Retrieval and Grader metrics, report sections, the drift test |
-| `tests/test_contract_evaluation.py` | Contract scoring and report |
-| `tests/test_evaluation_report.py` | Replacing report sections |
+| `tests/evaluation/test_evaluation.py` | `/ask` scoring and report |
+| `tests/evaluation/test_retrieval_evaluation.py` | Retrieval and Grader metrics, report sections, the drift test |
+| `tests/evaluation/test_contract_evaluation.py` | Contract scoring and report |
+| `tests/evaluation/test_evaluation_report.py` | Replacing report sections |
 
 On 2026-12-01 these four files gave **74 passed, 16 skipped**. The skipped ones are in `test_contract_evaluation.py` and need a test Postgres, which was not running.
 
 | File (under `backend/`) | Role |
 |---|---|
 | `src/legallens/evaluate.py` | Command line |
-| `src/legallens/evaluation.py` | `/ask` scoring, judge, retries, throttling |
-| `src/legallens/retrieval_evaluation.py` | Retrieval and Grader evaluation |
-| `src/legallens/contract_evaluation.py` | Contract evaluation |
-| `src/legallens/evaluation_report.py` | Report sections |
+| `src/legallens/evaluation/answer.py` | `/ask` scoring, judge, retries, throttling |
+| `src/legallens/evaluation/retrieval.py` | Retrieval and Grader evaluation |
+| `src/legallens/evaluation/contract.py` | Contract evaluation |
+| `src/legallens/evaluation/report.py` | Report sections |
 | `evaluation/golden_set.json` | Golden set |
 | `evaluation/report.md` | Latest saved results |
 | `fixtures/contracts/` | Sample Contracts and cases |

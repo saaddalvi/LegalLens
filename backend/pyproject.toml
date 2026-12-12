@@ -33,3 +33,5 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Contract evaluation tests reuse the fake LLM and embedder from the contracts tests.
+pythonpath = ["tests/contracts"]

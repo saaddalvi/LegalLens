@@ -361,7 +361,7 @@ The `Decisions` fields appear only when reached, and `citation_recheck` and `cit
 
 The same code with the corrective loop switched off, used to measure what CRAG adds. After retrieval it goes straight to generation: no grading, no Fallback, no web sources, Trust label `corpus`, still with the scope check and the Citation check. It is selected with `Answerer(crag=False)`. `create_app(crag=False)` passes the same flag through for serving the baseline over HTTP; the app that `main.py` exports uses CRAG.
 
-`python -m legallens.evaluate` (`evaluate.py`, `evaluation.py`) answers the golden Queries in both modes through two `Answerer` objects with no cache, has a Gemini judge score the answers against reference points, and writes `backend/evaluation/report.md`.
+`python -m legallens.evaluate` (`evaluate.py` shim, `evaluation/runner.py`, `evaluation/answer.py`) answers the golden Queries in both modes through two `Answerer` objects with no cache, has a Gemini judge score the answers against reference points, and writes `backend/evaluation/report.md`.
 
 - The golden set (`backend/evaluation/golden_set.json`) now holds **41** Queries: 15 English, 5 Hindi, 6 repealed-code, 4 remedies, 6 out-of-scope and 5 poor-retrieval.
 - The committed `report.md` is older and covers **36** of them (no remedies cases, one fewer out-of-scope case, and the earlier scope check). In it, answer accuracy is 86% for plain RAG and 94% for CRAG. The gain comes from the `poor_retrieval` category (0% to 80%), where the Corpus lacks the answer and the Fallback supplies it. English drops from 100% to 93% on one case.

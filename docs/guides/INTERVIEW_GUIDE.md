@@ -441,7 +441,7 @@ Backend paths are under `backend/src/legallens/`.
 | Sign-in / rate limit and daily caps | `auth.py`, `rate_limit.py` |
 | Cache / request log | `answer_cache.py`, `request_log.py` |
 | Ingestion per Act | `law/ingestion/`, `law/build_corpus.py` |
-| Evaluation harnesses | `evaluate.py`, `evaluation.py`, `retrieval_evaluation.py`, `contract_evaluation.py`, `evaluation_report.py` |
+| Evaluation harnesses | `evaluation/runner.py`, `evaluation/answer.py`, `evaluation/retrieval.py`, `evaluation/contract.py`, `evaluation/report.py` (`evaluate.py` is a shim) |
 | Golden set, report, sample Contracts | `backend/evaluation/`, `backend/fixtures/contracts/` |
 | Frontend screens | `frontend/src/app/` (`ask/`, `contracts/`, `law/`) |
 | Frontend streaming, route protection | `frontend/src/lib/sse.ts`, `frontend/src/proxy.ts` |

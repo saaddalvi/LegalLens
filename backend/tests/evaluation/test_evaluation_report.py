@@ -2,7 +2,7 @@
 
 import pytest
 
-from legallens.evaluation_report import write_report
+from legallens.evaluation.report import write_report
 
 ASK = "# LegalLens evaluation\n\n## Overall\n\n{} ask results\n"
 CONTRACT = (
