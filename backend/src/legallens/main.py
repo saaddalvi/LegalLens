@@ -43,17 +43,15 @@ from .core.models import (
     Provision,
 )
 from .core.rate_limit import DailyCaps, RateLimiter
-from .corpus import Corpus
 from .db import Database
 from .fallback import WebFallback, default_fallback
+from .law.corpus import Corpus
+from .law.router import browse_router
 from .models import (
-    ActIndex,
-    ActSummary,
     AskRequest,
     ContractDetail,
     ContractSummary,
     ConversationAskRequest,
-    ProvisionSummary,
 )
 from .request_log import RequestLog
 
@@ -86,15 +84,6 @@ def default_corpus() -> Corpus:
             )
         corpus.add(fixture_provisions())
     return corpus
-
-
-SNIPPET_CHARS = 160
-
-
-def _first_line(text: str) -> str:
-    """The first non-empty line of a Provision, cut to fit an index listing."""
-    line = next((ln.strip() for ln in text.split("\n") if ln.strip()), "")
-    return line if len(line) <= SNIPPET_CHARS else line[: SNIPPET_CHARS - 1] + "…"
 
 
 def is_fixture_corpus(corpus: Corpus) -> bool:
@@ -336,47 +325,6 @@ class RouteContext:
                 await self.require_database().release(user, kind, day)
             except Exception:
                 logging.getLogger(__name__).exception("could not give back a count")
-
-
-def browse_router(ctx: RouteContext) -> APIRouter:
-    """Reading the law: Acts and Provisions."""
-    router = APIRouter()
-
-    # Reading the law makes no Gemini calls, so these routes are not rate limited.
-
-    @router.get("/acts", response_model=list[ActSummary])
-    def acts() -> list[ActSummary]:
-        counts = ctx.browse_corpus().act_counts()
-        return [ActSummary(act=a, provisions=counts[a]) for a in sorted(counts)]
-
-    @router.get("/acts/{act}", response_model=ActIndex)
-    def act_index(act: str) -> ActIndex:
-        provisions = ctx.browse_corpus().list_act(act)
-        if not provisions:
-            raise HTTPException(404, "No such Act in the Corpus.")
-        return ActIndex(
-            act=act,
-            provisions=[
-                ProvisionSummary(
-                    number=p.number,
-                    chapter=p.chapter,
-                    status=p.status,
-                    snippet=_first_line(p.text),
-                )
-                for p in provisions
-            ],
-        )
-
-    @router.get("/provision/{act}/{number}", response_model=Provision)
-    def provision(act: str, number: str) -> Provision:
-        c = ctx.browse_corpus()
-        # The letter in a number such as "21A" may be typed in either case.
-        found = c.get(act, number) or c.get(act, number.upper())
-        if found is None:
-            raise HTTPException(404, "No such Provision in the Corpus.")
-        return found
-
-    return router
 
 
 def ask_router(ctx: RouteContext) -> APIRouter:

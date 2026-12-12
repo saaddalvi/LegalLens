@@ -631,7 +631,7 @@ All under `backend/src/legallens/` unless shown otherwise.
 | `citation_check.py` | reused: `check_citations` |
 | `rate_limit.py` | `RateLimiter`, `DailyCaps` |
 | `request_log.py` | one log line per upload (`contracts_stream`) and Query (`contract_ask_stream`) |
-| `corpus.py`, `embeddings.py`, `fallback.py`, `language.py` | Corpus search, embeddings over HTTP (Voyage for the Corpus, Gemini for Clauses), web search, language detection |
+| `law/corpus.py`, `embeddings.py`, `fallback.py`, `language.py` | Corpus search, embeddings over HTTP (Voyage for the Corpus, Gemini for Clauses), web search, language detection |
 | `main.py` | the `/contracts` routes, SSE, cap reserve and give-back |
 | `contract_evaluation.py`, `evaluate.py` | Contract evaluation |
 | `migrations/versions/0002` to `0005` | Contract tables ([AUTH_AND_DATABASE.md](AUTH_AND_DATABASE.md)) |

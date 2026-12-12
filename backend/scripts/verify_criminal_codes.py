@@ -35,16 +35,16 @@ import re
 import sys
 from pathlib import Path
 
-from legallens.ingestion import apply_mappings, parse_criminal_code
-from legallens.ingestion.criminal_codes import CRIMINAL_ACTS
-from legallens.ingestion.mapping_tables import (
+from legallens.law.ingestion import apply_mappings, parse_criminal_code
+from legallens.law.ingestion.criminal_codes import CRIMINAL_ACTS
+from legallens.law.ingestion.mapping_tables import (
     parse_bns_table,
     parse_bsa_table,
     parse_corresponding_table,
     section_key,
 )
-from legallens.ingestion.pdf_text import follows
-from legallens.ingestion.sources import load_criminal_codes, read_pinned_pdf_pages
+from legallens.law.ingestion.pdf_text import follows
+from legallens.law.ingestion.sources import load_criminal_codes, read_pinned_pdf_pages
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 _NUMBERED = re.compile(r"^(\d+)(-?[A-Z]{0,3})\.(?!\d)\s*\S")  # "105-I.", "144A.Power"

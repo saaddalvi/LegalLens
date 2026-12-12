@@ -28,8 +28,8 @@ from test_contracts import RENT, ContractLLM, Embedder1024
 from legallens.answer_cache import AnswerCache
 from legallens.core.llm import ContractGeneration, ContractScope, ProvisionRef
 from legallens.core.models import FallbackSource
-from legallens.corpus import Corpus
 from legallens.db import Database
+from legallens.law.corpus import Corpus
 from legallens.main import create_app
 
 DEPOSIT_CLAUSE = "3. Deposit\nThe Tenant pays a deposit of Rs. 1,00,000."

@@ -34,8 +34,8 @@ from legallens.contract_evaluation import (
 )
 from legallens.core.llm import ContractScope, ProvisionRef
 from legallens.core.models import ClauseReference
-from legallens.corpus import Corpus
 from legallens.db import Database
+from legallens.law.corpus import Corpus
 from legallens.main import create_app
 from legallens.models import ClauseOut
 

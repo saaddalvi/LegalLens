@@ -2,7 +2,7 @@ from pydantic import BaseModel
 
 from .core.llm import ProvisionRef
 from .core.models import Citation
-from .corpus import Corpus
+from .law.corpus import Corpus
 
 
 class CitationCheckResult(BaseModel):

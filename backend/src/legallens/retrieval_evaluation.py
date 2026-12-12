@@ -17,9 +17,10 @@ from pydantic import BaseModel
 
 from .core.llm import ProvisionRef
 from .core.models import Provision
-from .corpus import Corpus
 from .evaluation import Category, GoldenCase, _mean, _pct, _with_retries
 from .evaluation_report import GRADER, RETRIEVAL
+from .law.corpus import Corpus
+from .law.refs import format_ref
 from .pipeline import (
     CORRECT_THRESHOLD,
     INCORRECT_THRESHOLD,
@@ -27,7 +28,6 @@ from .pipeline import (
     retrieve,
     verdict_for,
 )
-from .refs import format_ref
 
 log = logging.getLogger(__name__)
 

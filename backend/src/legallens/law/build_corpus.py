@@ -1,0 +1,134 @@
+"""Build the Corpus from source texts: `python -m legallens.build_corpus`.
+
+Downloads the pinned Constitution dataset (checking its hash), applies the recorded patches,
+reads the pinned criminal-law PDFs from `<raw-dir>/criminal/` (all six Acts and the three
+old-to-new mappings) and the Contract Act, consumer, tenancy and labour PDFs from
+`<raw-dir>/everyday/`, reports Chunk counts per Act, and writes a fresh vector store. Exits
+non-zero if any count or Chunk looks wrong, so a bad parse is not silently shipped.
+
+The Chunks are embedded with Voyage, so VOYAGE_API_KEY must be set. Without a payment method
+on the Voyage account (10,000 tokens a minute) the build takes about 80 minutes.
+"""
+
+import argparse
+import os
+import shutil
+import sys
+from pathlib import Path
+
+from ..core.embeddings import VoyageEmbedder
+from .corpus import Corpus
+from .ingestion import (
+    Report,
+    apply_mappings,
+    build_report,
+    parse_constitution,
+    parse_criminal_code,
+    parse_everyday_act,
+)
+from .ingestion.constitution import ACT as CONSTITUTION
+from .ingestion.criminal_codes import CRIMINAL_ACTS
+from .ingestion.everyday_acts import EVERYDAY_ACTS
+from .ingestion.sources import (
+    fetch_constitution,
+    load_criminal_codes,
+    load_everyday_acts,
+    load_patches,
+)
+
+BACKEND_DIR = Path(__file__).resolve().parents[3]
+
+
+def build(
+    corpus: Corpus,
+    constitution_records: list[dict],
+    patches: list[dict],
+    criminal_codes: dict[str, list[dict]] | None = None,
+    mappings: list[dict] | None = None,
+    required_acts: list[str] | None = None,
+    everyday_acts: dict[str, list[dict]] | None = None,
+) -> Report:
+    """`criminal_codes` maps an Act key (ipc, crpc, iea, bns, bnss, bsa) to section records;
+    `everyday_acts` does the same for the Contract Act and the consumer, tenancy and labour Acts
+    (contract, cpa, tpa, mta, wages, ir, ss, osh)."""
+    provisions = parse_constitution(constitution_records, patches)
+    for key, records in (criminal_codes or {}).items():
+        provisions += parse_criminal_code(key, records)
+    for key, records in (everyday_acts or {}).items():
+        provisions += parse_everyday_act(key, records)
+    provisions = apply_mappings(provisions, mappings or [])
+    corpus.add(provisions)
+    return build_report(provisions, required=required_acts or [])
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument(
+        "--out",
+        type=Path,
+        default=Path(os.environ.get("CHROMA_PATH", BACKEND_DIR / "data" / "chroma")),
+    )
+    ap.add_argument("--raw-dir", type=Path, default=BACKEND_DIR / "data" / "raw")
+    ap.add_argument(
+        "--patches",
+        type=Path,
+        default=BACKEND_DIR / "sources" / "constitution_patches.json",
+    )
+    args = ap.parse_args()
+
+    if not os.environ.get("VOYAGE_API_KEY", "").strip():
+        print(
+            "Set VOYAGE_API_KEY: the Corpus is embedded with Voyage.", file=sys.stderr
+        )
+        return 2
+
+    out = args.out.resolve()
+    if out.exists() and not (out / "chroma.sqlite3").exists():
+        print(f"Refusing to replace {out}: it is not a Chroma store", file=sys.stderr)
+        return 2
+
+    records = fetch_constitution(args.raw_dir / "constitution_of_india.json")
+    try:
+        criminal_codes, mappings = load_criminal_codes(args.raw_dir)
+        everyday_acts = load_everyday_acts(args.raw_dir)
+    except FileNotFoundError as e:
+        print(e, file=sys.stderr)
+        return 2
+    # Build beside the target and swap in only a clean result, so a failed or suspicious
+    # build never destroys a good store.
+    staging = out.with_name(out.name + ".building")
+    shutil.rmtree(staging, ignore_errors=True)
+    corpus = Corpus(staging, VoyageEmbedder())
+    report = build(
+        corpus,
+        records,
+        load_patches(args.patches),
+        criminal_codes,
+        mappings,
+        required_acts=[
+            CONSTITUTION,
+            *(a.name for a in CRIMINAL_ACTS.values()),
+            *(a.name for a in EVERYDAY_ACTS.values()),
+        ],
+        everyday_acts=everyday_acts,
+    )
+
+    for act, n in sorted(report.counts.items()):
+        print(f"  {act}: {n} Chunks")
+    for warning in report.warnings:
+        print(f"WARNING: {warning}", file=sys.stderr)
+    stored = corpus.count()
+    del corpus
+    if report.warnings:
+        print(
+            f"Not replacing {out}; the rejected build is in {staging}", file=sys.stderr
+        )
+        return 1
+    shutil.rmtree(out, ignore_errors=True)
+    staging.rename(out)
+    print(f"Built Corpus at {out} ({stored} Chunks stored)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -2,7 +2,7 @@ from conftest import ART_21, FakeEmbedder
 
 from legallens.citation_check import check_citations
 from legallens.core.llm import ProvisionRef
-from legallens.corpus import Corpus
+from legallens.law.corpus import Corpus
 
 
 def make_corpus(tmp_path, provisions):

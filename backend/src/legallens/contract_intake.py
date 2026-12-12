@@ -25,8 +25,8 @@ from .clauses import count_clauses, split_clauses
 from .contract_brief import BriefWriter
 from .core.embeddings import Embedder
 from .core.llm import DocumentLLM
-from .corpus import Corpus
 from .db import Database
+from .law.corpus import Corpus
 from .models import ContractBrief
 
 log = logging.getLogger(__name__)

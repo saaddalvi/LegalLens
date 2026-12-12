@@ -15,7 +15,7 @@ from legallens.answering import Answerer
 from legallens.core.auth import InvalidToken
 from legallens.core.llm import Generation, ProvisionRef, ScopeDecision
 from legallens.core.models import ConversationRef, FallbackSource, Provision
-from legallens.corpus import Corpus
+from legallens.law.corpus import Corpus
 from legallens.migrate import upgrade
 
 ART_21 = Provision(

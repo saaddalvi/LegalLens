@@ -21,7 +21,7 @@ from .citation_check import check_citations
 from .clauses import ClausePiece
 from .core.llm import BriefDraft, DocumentLLM
 from .core.models import ClauseReference, Provision
-from .corpus import Corpus
+from .law.corpus import Corpus
 from .models import (
     BriefTerm,
     ContractBrief,

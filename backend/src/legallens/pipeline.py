@@ -14,9 +14,9 @@ from .core.models import (
     Provision,
     TrustLabel,
 )
-from .corpus import Corpus
 from .fallback import WebFallback
-from .refs import find_references, split_refs
+from .law.corpus import Corpus
+from .law.refs import find_references, split_refs
 
 TOP_K = 10  # the evaluation found expected Provisions ranked 6th-10th by the embeddings
 
@@ -190,9 +190,7 @@ def _answer(
             fallback_sources=sources,
         )
     stage("generation")
-    gen = llm.generate(
-            query, provisions, sources, language=language, history=history
-        )
+    gen = llm.generate(query, provisions, sources, language=language, history=history)
     stage("citation_check")
     result = check_citations(gen.citations, corpus=corpus)
     decisions.citation_recheck = not result.all_valid

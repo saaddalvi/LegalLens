@@ -11,7 +11,7 @@ from conftest import (
 )
 
 from legallens import main
-from legallens.corpus import Corpus
+from legallens.law.corpus import Corpus
 from legallens.main import create_app
 
 

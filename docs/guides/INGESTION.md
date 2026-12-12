@@ -19,7 +19,7 @@ Run it with:
 cd backend && python -m legallens.build_corpus
 ```
 
-Entry point: `backend/src/legallens/build_corpus.py`. The package `backend/src/legallens/ingestion/` holds everything else.
+Entry point: `backend/src/legallens/law/build_corpus.py` (`python -m legallens.build_corpus` goes through a thin shim at `backend/src/legallens/build_corpus.py`). The package `backend/src/legallens/law/ingestion/` holds everything else.
 
 **Result:** 3,693 Provisions across 15 Acts (the Constitution and 14 statutes), stored as 6,602 searchable pieces in a local Chroma vector store at `backend/data/chroma` (gitignored). By Status: 2,317 `in_force`, 1,329 `repealed` and 47 `model`.
 
@@ -65,7 +65,7 @@ Two kinds of source feed the build: one open dataset that is downloaded, and PDF
 
 ### 1.1 Constitution: an open dataset, downloaded
 
-`fetch_constitution()` in `ingestion/sources.py` downloads `constitution_of_india.json` from `civictech-India/constitution-of-india`, **pinned to commit `48871da…`** and checked against `DATASET_SHA256`. It is saved to `backend/data/raw/constitution_of_india.json`. Details:
+`fetch_constitution()` in `law/ingestion/sources.py` downloads `constitution_of_india.json` from `civictech-India/constitution-of-india`, **pinned to commit `48871da…`** and checked against `DATASET_SHA256`. It is saved to `backend/data/raw/constitution_of_india.json`. Details:
 
 - If the file is already present it is not downloaded again, but its hash is **checked every run**. A mismatch raises `RuntimeError`.
 - The download is written to a `.part` file and renamed, so a truncated file is never left at the final path.
@@ -73,7 +73,7 @@ Two kinds of source feed the build: one open dataset that is downloaded, and PDF
 
 ### 1.2 Statutes: PDFs, pinned by hash
 
-India Code answers automated downloads with 504s and the Gazette needs a manual download, so none of the PDFs are fetched. You put them in `backend/data/raw/` (gitignored) and `ingestion/sources.py` pins each by **filename and sha256** (`PinnedPdf`). `_read_pinned()` refuses to read a missing file (the error names the file, its description and where to put it) or one whose hash differs.
+India Code answers automated downloads with 504s and the Gazette needs a manual download, so none of the PDFs are fetched. You put them in `backend/data/raw/` (gitignored) and `law/ingestion/sources.py` pins each by **filename and sha256** (`PinnedPdf`). `_read_pinned()` refuses to read a missing file (the error names the file, its description and where to put it) or one whose hash differs.
 
 `backend/data/raw/criminal/` (`CRIMINAL_PDFS`):
 
@@ -127,9 +127,9 @@ Every statute adapter produces the same intermediate shape, a **section record**
 
 (an optional `title` is carried by some adapters and ignored later). Because the shape is shared, one parser (`parse_section_records`) serves all 14 statutes; the Constitution has its own because its source is JSON.
 
-PDF text is extracted per page with `pypdf` (`pdf_pages()` in `ingestion/pdf_text.py`). Each Act family then has an adapter that handles that print's quirks. Nothing is machine-learned; these are deterministic, regex- and heuristic-based parsers, each exercised in `backend/tests/` against short real excerpts.
+PDF text is extracted per page with `pypdf` (`pdf_pages()` in `law/ingestion/pdf_text.py`). Each Act family then has an adapter that handles that print's quirks. Nothing is machine-learned; these are deterministic, regex- and heuristic-based parsers, each exercised in `backend/tests/` against short real excerpts.
 
-### 2.1 Constitution (`ingestion/constitution.py`)
+### 2.1 Constitution (`law/ingestion/constitution.py`)
 
 - Source records are `{article, description}`. **Article 0 is the Preamble and is skipped** (it is not an Article).
 - Article numbers are normalised (whitespace removed, upper-cased) and must match `^\d+[A-Z]*$`, else `ValueError`.
@@ -206,7 +206,7 @@ For all statutes, `parse_section_records()`:
 - **rejects duplicate section numbers** within an Act (`ValueError`);
 - returns the Provisions sorted in statute order.
 
-The per-Act configuration lives in `CRIMINAL_ACTS` (`ingestion/criminal_codes.py`) and `EVERYDAY_ACTS` (`ingestion/everyday_acts.py`), each holding the Act name, Status and exact expected Chunk count.
+The per-Act configuration lives in `CRIMINAL_ACTS` (`law/ingestion/criminal_codes.py`) and `EVERYDAY_ACTS` (`law/ingestion/everyday_acts.py`), each holding the Act name, Status and exact expected Chunk count.
 
 ### 2.9 Chunking decision: one Chunk per Provision
 
@@ -224,7 +224,7 @@ The three new criminal codes replaced three old ones. The corresponding-section 
 | BNSS | CrPC | `parse_corresponding_table` |
 | BSA | Evidence Act | `parse_bsa_table` |
 
-(`ingestion/mapping_tables.py`; `parse_bns_table` and `parse_bsa_table` share `_parse_sequential_table`.)
+(`law/ingestion/mapping_tables.py`; `parse_bns_table` and `parse_bsa_table` share `_parse_sequential_table`.)
 
 The PDF flattens a two-column table into text, so a row's numbers can land several lines apart. The parsers handle the row shapes that occur:
 
@@ -239,7 +239,7 @@ For BNSS the new section's heading is a plain number opening a line, above the l
 `apply_mappings()` then writes the links onto the Provisions:
 
 - every mapping names `old_act`/`old_number` and `new_act`/`new_number`;
-- the old Provision gets `superseded_by`, the new one gets `supersedes`, both as `"<Act> <number>"` references joined by `"; "` when there are several (see `refs.py`);
+- the old Provision gets `superseded_by`, the new one gets `supersedes`, both as `"<Act> <number>"` references joined by `"; "` when there are several (see `law/refs.py`);
 - **a mapping that names a Provision not in the Corpus is an error** (the mapping or the source is wrong).
 
 Provisions with no counterpart get **no link**: CrPC sections marked `Deleted`, BNSS sections marked `New Section` (10 and 9 respectively; `verify_criminal_codes.py` lists them), IEA sections 2, 22A, 82, 88, 113 and 166, BSA sections 61 and 170, and BNS sections 48, 69, 95, 111, 112, 113, 152, 226, 304 and 358. 29 IPC sections for which the NCRB table has no row are recorded under `not_in_mapping_table` in `criminal_codes.json`. A further 16 IPC sections (for example 124A, 377 and 497) are listed by the table as deleted and get no link either, making 45 unlinked IPC sections in all.
@@ -261,7 +261,7 @@ Verified against the official Constitution of India, Ministry of Law and Justice
 
 Deliberate non-changes, recorded in the file's `notes`: Articles **124 and 222 keep the pre-NJAC text** (the official text shows the 99th Amendment version, which the Supreme Court struck down, so the dataset text is the operative law); **124A-124C are not added** (also struck down); 232 is not added (only a substitution note, no text); 370 matches the official text.
 
-### IPC (`backend/sources/ipc_patches.json`, `ingestion/record_patches.py`)
+### IPC (`backend/sources/ipc_patches.json`, `law/ingestion/record_patches.py`)
 
 `apply_record_patches()` takes `{"replacements", "texts", "insertions"}`:
 
@@ -277,7 +277,7 @@ A fix is recorded **only where both older IPC copies agree**, on a section neith
 
 Validation happens in two layers: inside every build, and in separate verify scripts.
 
-### 5.1 During the build (`ingestion/report.py`)
+### 5.1 During the build (`law/ingestion/report.py`)
 
 `build_report()` produces per-Act counts and a list of warnings. **Any warning makes the build fail.**
 
@@ -315,7 +315,7 @@ Stated plainly in the source files so it is not mistaken for verified text:
 
 ## 6. Storage and embedding
 
-`Corpus` (`backend/src/legallens/corpus.py`) wraps a Chroma persistent collection named `provisions`, with **cosine** distance.
+`Corpus` (`backend/src/legallens/law/corpus.py`) wraps a Chroma persistent collection named `provisions`, with **cosine** distance.
 
 ### 6.1 Splitting long Provisions into pieces
 
@@ -417,15 +417,15 @@ python scripts/smoke_retrieval.py      # needs the built store
 
 **Add a new Act**
 
-1. Put the PDF in `backend/data/raw/…` and pin it by sha256 in `ingestion/sources.py`.
-2. Write an adapter in `ingestion/pdf_text.py` that returns `{section, chapter, text}` records (reuse `gazette_sections` if it is a Gazette print), with tests on a real excerpt.
+1. Put the PDF in `backend/data/raw/…` and pin it by sha256 in `law/ingestion/sources.py`.
+2. Write an adapter in `law/ingestion/pdf_text.py` that returns `{section, chapter, text}` records (reuse `gazette_sections` if it is a Gazette print), with tests on a real excerpt.
 3. Register it in `CRIMINAL_ACTS` or `EVERYDAY_ACTS` with its name, Status and **exact** expected count; load it in `load_criminal_codes` / `load_everyday_acts`.
-4. Add alias spellings to `ACT_ALIASES` in `refs.py` so Queries can name it.
+4. Add alias spellings to `ACT_ALIASES` in `law/refs.py` so Queries can name it.
 5. If it replaces an old Act, add a mapping-table parser and feed it to `apply_mappings`.
 6. Update the frontend's copies of the Act list: `CORPUS_ACTS` in `frontend/src/lib/corpus.ts` and the aliases in `frontend/src/lib/mentions.ts` (which mirror `ACT_ALIASES`).
 7. Add a verify check (for an everyday Act, `verify_everyday_acts.py` expects an entry in `PUBLISHED` or its own branch), record provenance in `backend/sources/*.json`, rebuild, and add Queries to `backend/evaluation/golden_set.json`.
 
-**Tests:** `cd backend && pytest`. Ingestion tests: `test_ingestion.py`, `test_criminal_ingestion.py`, `test_criminal_sources.py`, `test_everyday_ingestion.py`, the per-source adapter tests (`test_gazette_adapter.py`, `test_crpc_adapter.py`, `test_iea_adapter.py`, `test_ipc_kanoon_adapter.py`, `test_tpa_adapter.py`, `test_model_tenancy_adapter.py`, `test_everyday_gazette_adapter.py`, `test_contract_act_adapter.py`), the mapping tests (`test_mapping_table.py`, `test_bns_table.py`, `test_bsa_table.py`), `test_record_patches.py`, `test_refs.py`, `test_long_provisions.py` and `test_embeddings.py`. `test_constitution_endpoint.py`, `test_repeal_endpoint.py` and `test_everyday_endpoint.py` run `build()` and query the result through the API; `test_ready.py` covers the sample fixture and `REQUIRE_CORPUS`. The adapter and table tests mostly keep their PDF excerpts inline; shared JSON records are in `backend/tests/fixtures/`.
+**Tests:** `cd backend && pytest`. Law tests live in `backend/tests/law/`. Ingestion tests: `test_ingestion.py`, `test_criminal_ingestion.py`, `test_criminal_sources.py`, `test_everyday_ingestion.py`, the per-source adapter tests (`test_gazette_adapter.py`, `test_crpc_adapter.py`, `test_iea_adapter.py`, `test_ipc_kanoon_adapter.py`, `test_tpa_adapter.py`, `test_model_tenancy_adapter.py`, `test_everyday_gazette_adapter.py`, `test_contract_act_adapter.py`), the mapping tests (`test_mapping_table.py`, `test_bns_table.py`, `test_bsa_table.py`), `test_record_patches.py`, `test_refs.py`, `test_long_provisions.py` and `test_embeddings.py`. `test_constitution_endpoint.py`, `test_repeal_endpoint.py` and `test_everyday_endpoint.py` run `build()` and query the result through the API; `test_ready.py` covers the sample fixture and `REQUIRE_CORPUS`. The adapter and table tests mostly keep their PDF excerpts inline; shared JSON records are in `backend/tests/fixtures/`.
 
 Only `test_criminal_sources.py` parses real PDFs (skipped when they are absent). No test does so for the eight everyday Acts, the Contract Act included: `verify_everyday_acts.py` and the build's counts are what check those.
 
@@ -435,19 +435,19 @@ Only `test_criminal_sources.py` parses real PDFs (skipped when they are absent).
 
 | Path | Role |
 |---|---|
-| `backend/src/legallens/build_corpus.py` | CLI entry point; `build()` orchestration; staging and swap |
-| `backend/src/legallens/ingestion/sources.py` | Pinned dataset and PDF hashes; loaders for all Acts and mappings |
-| `backend/src/legallens/ingestion/constitution.py` | Constitution parser, Part lookup, patch application |
-| `backend/src/legallens/ingestion/criminal_codes.py` | `CRIMINAL_ACTS`, `parse_section_records`, `apply_mappings` |
-| `backend/src/legallens/ingestion/everyday_acts.py` | `EVERYDAY_ACTS` |
-| `backend/src/legallens/ingestion/pdf_text.py` | PDF text extraction and the per-source adapters |
-| `backend/src/legallens/ingestion/mapping_tables.py` | NCRB corresponding-section table parsers |
-| `backend/src/legallens/ingestion/record_patches.py` | Patch applier for section records (IPC) |
-| `backend/src/legallens/ingestion/report.py` | Count ranges and build warnings |
-| `backend/src/legallens/corpus.py` | Piece splitting, Chroma store, `get` / `search` / listing |
+| `backend/src/legallens/law/build_corpus.py` | CLI entry point; `build()` orchestration; staging and swap |
+| `backend/src/legallens/law/ingestion/sources.py` | Pinned dataset and PDF hashes; loaders for all Acts and mappings |
+| `backend/src/legallens/law/ingestion/constitution.py` | Constitution parser, Part lookup, patch application |
+| `backend/src/legallens/law/ingestion/criminal_codes.py` | `CRIMINAL_ACTS`, `parse_section_records`, `apply_mappings` |
+| `backend/src/legallens/law/ingestion/everyday_acts.py` | `EVERYDAY_ACTS` |
+| `backend/src/legallens/law/ingestion/pdf_text.py` | PDF text extraction and the per-source adapters |
+| `backend/src/legallens/law/ingestion/mapping_tables.py` | NCRB corresponding-section table parsers |
+| `backend/src/legallens/law/ingestion/record_patches.py` | Patch applier for section records (IPC) |
+| `backend/src/legallens/law/ingestion/report.py` | Count ranges and build warnings |
+| `backend/src/legallens/law/corpus.py` | Piece splitting, Chroma store, `get` / `search` / listing |
 | `backend/src/legallens/embeddings.py` | `VoyageEmbedder` (Corpus) and `GeminiEmbedder` (Clauses) |
 | `backend/src/legallens/reembed_contracts.py` | Re-embeds every stored Contract's Clauses |
-| `backend/src/legallens/refs.py` | Act aliases, reference formatting and parsing, `find_references` |
+| `backend/src/legallens/law/refs.py` | Act aliases, reference formatting and parsing, `find_references` |
 | `backend/sources/*.json` | Recorded patches, verification notes and accepted differences |
 | `backend/data/raw/` | Source PDFs and dataset (gitignored) |
 | `backend/data/chroma/` | Built Corpus (gitignored) |

@@ -11,8 +11,8 @@ import pytest
 from conftest import TEST_DB, FakeEmbedder, FakeVerifier, auth_for, connect
 from fastapi.testclient import TestClient
 
-from legallens.corpus import Corpus
 from legallens.db import Database
+from legallens.law.corpus import Corpus
 from legallens.main import create_app
 from legallens.migrate import upgrade
 

@@ -16,7 +16,7 @@ from pathlib import Path
 import chromadb
 import numpy as np
 
-from legallens.corpus import split_text
+from legallens.law.corpus import split_text
 
 BACKEND = Path(__file__).resolve().parents[1]
 CASES = ("english", "hindi", "repealed_code")

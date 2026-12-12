@@ -140,7 +140,7 @@ Full detail: [AUTH_AND_DATABASE.md](AUTH_AND_DATABASE.md).
 - **Constitution of India** (Articles).
 - **Everyday law:** Indian Contract Act (added for the Contract feature, so non-compete and penalty Clauses have something to cite), Consumer Protection Act, Transfer of Property Act, Model Tenancy Act (Status `model`, a template States may adopt), Code on Wages, Industrial Relations Code, Code on Social Security, OSH Code.
 
-**Ingestion** (`ingestion/`): a parser per Act family, hash-checked pinned sources, manual patch files for known errors, and an **ingestion report** that makes the build exit non-zero if a count falls outside its expected range. Verification scripts check text against official PDFs. See [INGESTION.md](INGESTION.md).
+**Ingestion** (`law/ingestion/`): a parser per Act family, hash-checked pinned sources, manual patch files for known errors, and an **ingestion report** that makes the build exit non-zero if a count falls outside its expected range. Verification scripts check text against official PDFs. See [INGESTION.md](INGESTION.md).
 
 **User data** (Postgres, 5 Alembic migrations): `users`, `contracts` (extracted text and brief), `clauses` (text and 1024-dimension vectors), `contract_conversations`, `contract_messages`, `usage`. See [DATA_FLOW.md](DATA_FLOW.md).
 
@@ -433,14 +433,14 @@ Backend paths are under `backend/src/legallens/`.
 | Corrective-loop logic | `pipeline.py` |
 | Gemini prompts and structured outputs | `llm.py` |
 | Web Fallback / Citation check | `fallback.py`, `citation_check.py` |
-| Vector store, search / embeddings | `corpus.py`, `embeddings.py` |
+| Vector store, search / embeddings | `law/corpus.py`, `embeddings.py` |
 | Contract intake and Clause splitting | `contract_intake.py`, `clauses.py` |
 | Contract brief and Flagged clauses | `contract_brief.py` |
 | Queries in a Contract conversation | `contract_answering.py` |
 | Database models and queries / migrations | `db.py`, `migrate.py`, `migrations/versions/` |
 | Sign-in / rate limit and daily caps | `auth.py`, `rate_limit.py` |
 | Cache / request log | `answer_cache.py`, `request_log.py` |
-| Ingestion per Act | `ingestion/`, `build_corpus.py` |
+| Ingestion per Act | `law/ingestion/`, `law/build_corpus.py` |
 | Evaluation harnesses | `evaluate.py`, `evaluation.py`, `retrieval_evaluation.py`, `contract_evaluation.py`, `evaluation_report.py` |
 | Golden set, report, sample Contracts | `backend/evaluation/`, `backend/fixtures/contracts/` |
 | Frontend screens | `frontend/src/app/` (`ask/`, `contracts/`, `law/`) |

@@ -35,8 +35,8 @@ from legallens.core.llm import (
     ProvisionRef,
     TermDraft,
 )
-from legallens.corpus import Corpus
 from legallens.db import Database
+from legallens.law.corpus import Corpus
 from legallens.main import create_app
 
 RENT = """RENT AGREEMENT

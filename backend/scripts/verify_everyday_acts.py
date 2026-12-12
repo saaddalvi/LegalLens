@@ -41,8 +41,8 @@ import re
 import sys
 from pathlib import Path
 
-from legallens.ingestion import EVERYDAY_ACTS, parse_everyday_act
-from legallens.ingestion.sources import load_everyday_acts, read_everyday_pdf_pages
+from legallens.law.ingestion import EVERYDAY_ACTS, parse_everyday_act
+from legallens.law.ingestion.sources import load_everyday_acts, read_everyday_pdf_pages
 
 # Section and chapter totals as published (the Acts' own last section and last chapter).
 PUBLISHED = {

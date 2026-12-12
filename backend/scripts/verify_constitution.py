@@ -20,8 +20,8 @@ from pathlib import Path
 
 from pypdf import PdfReader
 
-from legallens.ingestion import parse_constitution
-from legallens.ingestion.sources import fetch_constitution, load_patches
+from legallens.law.ingestion import parse_constitution
+from legallens.law.ingestion.sources import fetch_constitution, load_patches
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 _NOT_FOOTNOTE = r"(?!Ins\.|Subs\.|Added|Rep\.|Renumbered|The (?:words?|brackets|figures?)|Clauses?|Sub-clause)"

@@ -64,7 +64,7 @@ flowchart LR
 Where the files live:
 
 - The Constitution JSON is downloaded automatically and cached in `backend/data/raw/`.
-- The PDFs cannot be fetched automatically (India Code returns 504s and the Gazette needs a manual download). They sit in `backend/data/raw/criminal/` and `backend/data/raw/everyday/`, which are gitignored. Each is pinned by SHA-256 in `ingestion/sources.py`, and the build fails if a file is missing or its hash differs.
+- The PDFs cannot be fetched automatically (India Code returns 504s and the Gazette needs a manual download). They sit in `backend/data/raw/criminal/` and `backend/data/raw/everyday/`, which are gitignored. Each is pinned by SHA-256 in `law/ingestion/sources.py`, and the build fails if a file is missing or its hash differs.
 - The commented source registries are `backend/sources/criminal_codes.json` and `everyday_acts.json`. They record what each text was checked against.
 
 ### 1.2 Supporting data
@@ -118,18 +118,18 @@ Embedding, vector search over the Corpus, Clause splitting, reference checking, 
 
 ## 2. Build-time flow: source documents to Corpus
 
-Run with `cd backend && python -m legallens.build_corpus` (`backend/src/legallens/build_corpus.py`). Full detail: [INGESTION.md](INGESTION.md).
+Run with `cd backend && python -m legallens.build_corpus` (`backend/src/legallens/law/build_corpus.py`). Full detail: [INGESTION.md](INGESTION.md).
 
 1. **Fetch and verify.** The Constitution dataset is downloaded (hash-checked). The criminal-law and everyday-law PDFs are read from `data/raw/` and each is hash-checked.
-2. **Extract text.** `ingestion/pdf_text.py` turns each PDF into section records of the form `{section, chapter, text}`. There is one adapter per source layout: Gazette prints (BNS, BNSS, BSA, the Consumer Protection Act and the four Labour Codes), the Indian Contract Act, CrPC and IEA from India Code, the IPC from Indian Kanoon, the Transfer of Property Act's lease chapter, and the Model Tenancy Act. The adapters strip page furniture, side-headings, footnotes and amendment marks.
-3. **Patch.** `ingestion/record_patches.py` (IPC) and the Constitution patch file apply recorded corrections. A patch that no longer matches is an error, not a silent skip.
-4. **Parse into Provisions.** `ingestion/constitution.py`, `criminal_codes.py` and `everyday_acts.py` turn records into `Provision` objects (Act, chapter, number, Status, text). **One Section or Article is one Provision** (ADR 0002). Duplicate numbers are an error. The Constitution's Preamble is not ingested.
+2. **Extract text.** `law/ingestion/pdf_text.py` turns each PDF into section records of the form `{section, chapter, text}`. There is one adapter per source layout: Gazette prints (BNS, BNSS, BSA, the Consumer Protection Act and the four Labour Codes), the Indian Contract Act, CrPC and IEA from India Code, the IPC from Indian Kanoon, the Transfer of Property Act's lease chapter, and the Model Tenancy Act. The adapters strip page furniture, side-headings, footnotes and amendment marks.
+3. **Patch.** `law/ingestion/record_patches.py` (IPC) and the Constitution patch file apply recorded corrections. A patch that no longer matches is an error, not a silent skip.
+4. **Parse into Provisions.** `law/ingestion/constitution.py`, `criminal_codes.py` and `everyday_acts.py` turn records into `Provision` objects (Act, chapter, number, Status, text). **One Section or Article is one Provision** (ADR 0002). Duplicate numbers are an error. The Constitution's Preamble is not ingested.
 5. **Assign Status.** The old codes are `repealed`, as are Constitution Articles whose text says they are omitted or repealed. The new codes and the other Acts are `in_force`, and the Model Tenancy Act is `model`.
-6. **Link old to new.** The NCRB tables are parsed (`ingestion/mapping_tables.py`). Each repealed Provision gets `superseded_by` (for example IPC 302 to BNS 103) and each in-force one gets `supersedes`. A mapping that names a Provision that does not exist is an error.
+6. **Link old to new.** The NCRB tables are parsed (`law/ingestion/mapping_tables.py`). Each repealed Provision gets `superseded_by` (for example IPC 302 to BNS 103) and each in-force one gets `supersedes`. A mapping that names a Provision that does not exist is an error.
 7. **Split long Provisions.** A Provision over 800 characters is split at line ends into pieces, because the embedding model reads only about 512 tokens (ADR 0002 amendment).
 8. **Embed.** Each piece is embedded by Voyage (`voyage-4-large`, input type `document`), in requests of at most 12,000 characters. Queries later use input type `query`.
 9. **Store.** Pieces go into a Chroma collection (`provisions`, cosine distance). The first piece of each Provision carries the whole verbatim text, so a Provision can be fetched whole by `(Act, number)`. The build writes to a `.building` directory.
-10. **Report and gate.** `ingestion/report.py` checks each Act's Provision count (an exact number, or a range of 480 to 520 for the Constitution), missing Acts, duplicates and empty text. Any warning stops the build and the existing store is left untouched. Only a clean build replaces the live store at `CHROMA_PATH` (default `backend/data/chroma`).
+10. **Report and gate.** `law/ingestion/report.py` checks each Act's Provision count (an exact number, or a range of 480 to 520 for the Constitution), missing Acts, duplicates and empty text. Any warning stops the build and the existing store is left untouched. Only a clean build replaces the live store at `CHROMA_PATH` (default `backend/data/chroma`).
 
 The built store is gitignored. To deploy, `scripts/deploy_space.py` stages it beside the code and the Dockerfile, which copies it into the backend image.
 

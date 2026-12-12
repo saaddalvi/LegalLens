@@ -44,9 +44,9 @@ from .core.models import (
     Provision,
     TrustLabel,
 )
-from .corpus import Corpus
 from .db import ClauseHit
 from .fallback import WebFallback
+from .law.corpus import Corpus
 from .pipeline import (
     CANNOT_ANSWER_RELIABLY,
     Cancelled,

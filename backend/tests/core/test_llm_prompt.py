@@ -206,7 +206,12 @@ def test_a_list_of_paragraphs_becomes_an_answer_with_blank_lines_between_them():
         def with_structured_output(self, schema):
             return RunnableLambda(
                 lambda prompt: schema(
-                    paragraphs=["You have rights:", " 1. Be told why. ", "", "2. Call a lawyer."],
+                    paragraphs=[
+                        "You have rights:",
+                        " 1. Be told why. ",
+                        "",
+                        "2. Call a lawyer.",
+                    ],
                     citations=[],
                 )
             )
@@ -214,7 +219,9 @@ def test_a_list_of_paragraphs_becomes_an_answer_with_blank_lines_between_them():
     generation = GeminiLLM("primary", chat_factory=lambda name: ListChat()).generate(
         "q", [provision("in_force")], []
     )
-    assert generation.answer == "You have rights:\n\n1. Be told why.\n\n2. Call a lawyer."
+    assert (
+        generation.answer == "You have rights:\n\n1. Be told why.\n\n2. Call a lawyer."
+    )
 
 
 # ── Asking what can be done is not asking for a choice ─────────────────────

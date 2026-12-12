@@ -25,7 +25,7 @@ from conftest import (
 
 from legallens import main
 from legallens.answer_cache import AnswerCache
-from legallens.corpus import Corpus
+from legallens.law.corpus import Corpus
 from legallens.main import create_app
 from legallens.request_log import LOGGER_NAME
 

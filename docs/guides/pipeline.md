@@ -1,6 +1,6 @@
 # The Corrective RAG pipeline, start to end
 
-This document explains what happens between a user asking a question on `/ask` and the answer appearing on screen. It follows the code in `backend/src/legallens/`, mainly `pipeline.py` (the decision logic), `answering.py` (the `Answerer` that wraps it), `main.py` (the HTTP layer), `auth.py` and `rate_limit.py` (the gates), `corpus.py` (retrieval), `llm.py` (every Gemini call), `fallback.py` (web search) and `citation_check.py` (verification).
+This document explains what happens between a user asking a question on `/ask` and the answer appearing on screen. It follows the code in `backend/src/legallens/`, mainly `pipeline.py` (the decision logic), `answering.py` (the `Answerer` that wraps it), `main.py` (the HTTP layer), `auth.py` and `rate_limit.py` (the gates), `law/corpus.py` (retrieval), `llm.py` (every Gemini call), `fallback.py` (web search) and `citation_check.py` (verification).
 
 Questions about an uploaded **Contract** go through a second path that reuses parts of this one. Section 7 says which parts; [CONTRACTS.md](CONTRACTS.md) explains it in depth.
 
@@ -182,7 +182,7 @@ Unlike in a Contract conversation, the rewrite does reach the web search: a Law 
 
 ### Stage `retrieval` (local, no API call)
 
-`retrieve()` in `pipeline.py`, using `Corpus.search()` and `Corpus.get()` in `corpus.py`. Retrieval combines three things. All of it runs locally.
+`retrieve()` in `pipeline.py`, using `Corpus.search()` and `Corpus.get()` in `law/corpus.py`. Retrieval combines three things. All of it runs locally.
 
 **(a) Explicitly named Provisions.** `refs.find_references()` scans the Query with regular expressions for things like `IPC 302`, `section 302 of the IPC`, `BNS 103`, `धारा 302 IPC`. A table of aliases (`ACT_ALIASES`) maps each spelling (`ipc`, `i.p.c.`, `indian penal code`, ...) to the exact Act name. Each match is fetched **directly by key**, `Corpus.get(act, number)`; a number that does not exist is dropped. This matters because embeddings are poor at matching a bare section number (ADR 0003 reports that cases depending on naming a section, such as IPC 302 and IEA 65B, were missed by the long-input models it compared).
 
@@ -456,7 +456,7 @@ The settings that shape this pipeline. [API_ROUTES.md](API_ROUTES.md) covers the
 | `WARM_START` | `1` loads the Corpus and makes one embedding request at startup | unset |
 | `CORS_ORIGINS` | Allowed browser origins | `http://localhost:3000` |
 
-Constants in code: `TOP_K = 10`, `CORRECT_THRESHOLD = 0.7`, `INCORRECT_THRESHOLD = 0.3` (`pipeline.py`); `PIECE_CHARS = 800` (`corpus.py`); `PREFERRED_DOMAINS`, `MAX_SNIPPET_CHARS = 1000` (`fallback.py`); `KEEPALIVE_SECONDS = 10` (`main.py`).
+Constants in code: `TOP_K = 10`, `CORRECT_THRESHOLD = 0.7`, `INCORRECT_THRESHOLD = 0.3` (`pipeline.py`); `PIECE_CHARS = 800` (`law/corpus.py`); `PREFERRED_DOMAINS`, `MAX_SNIPPET_CHARS = 1000` (`fallback.py`); `KEEPALIVE_SECONDS = 10` (`main.py`).
 
 ## 11. Worked examples
 

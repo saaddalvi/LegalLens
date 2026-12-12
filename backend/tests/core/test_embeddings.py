@@ -17,8 +17,8 @@ from legallens.core.embeddings import (
     GeminiEmbedder,
     VoyageEmbedder,
 )
-from legallens.corpus import Corpus
 from legallens.db import EMBEDDING_DIMENSIONS
+from legallens.law.corpus import Corpus
 
 SECRET_TEXT = "The Tenant shall pay Rs. 20,000 each month."
 
