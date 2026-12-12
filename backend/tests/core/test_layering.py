@@ -21,7 +21,7 @@ ORDER = [
 NAME = "legallens"
 
 
-def imported_packages(path: Path) -> set[str]:
+def imported_packages(path: Path, as_path: Path | None = None) -> set[str]:
     """The feature packages a module imports from, relative and absolute imports both."""
     parts = (
         path.relative_to(ROOT.parent).with_suffix("").parts
@@ -59,10 +59,9 @@ def test_every_package_in_the_backend_is_in_the_order():
     assert packages == set(ORDER)
 
 
-def test_the_check_catches_a_backwards_import():
-    bad = ROOT / "core" / "_probe.py"
-    bad.write_text("from ..ask import router\n")
-    try:
-        assert imported_packages(bad) == {"ask"}
-    finally:
-        bad.unlink()
+def test_the_check_catches_a_backwards_import(tmp_path):
+    probe = ROOT / "core" / "_probe.py"
+    source = tmp_path / "probe.py"
+    source.write_text("from ..ask import router\n")
+    # Read it as if it lived in core: the check resolves relative imports from the path.
+    assert imported_packages(source, as_path=probe) == {"ask"}
