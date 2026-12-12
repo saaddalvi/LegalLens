@@ -302,14 +302,17 @@ def test_the_section_states_the_run_the_figures_and_each_cases_rewrite_and_ranks
     assert "Run on 2026-12-12" in text
     assert "fake-embed" in text and "fake-gemini" in text
     assert "| Overall | 1 | 50% | 0% | 100% (1/1) | 100% (1/1) | 100% (1/1) |" in text
-    assert "| recovers | alpha | Test Act 1: 1; Test Act 12: not retrieved |" in text
+    assert (
+        "| recovers | alpha | same | Test Act 1: 1; Test Act 12: not retrieved |"
+        in text
+    )
     assert "Excluded" in text and "typo: case-set error" in text
 
 
 def test_a_rewrite_with_a_pipe_or_newline_does_not_break_the_table(make_corpus):
     llm = RewritingLLM({"gamma": "alpha | beta\nsecond line"})
     text = run(make_corpus(PROVISIONS), [case("odd", 1, follow_up="gamma")], llm)
-    assert "| odd | alpha \\| beta second line |" in text
+    assert "| odd | alpha \\| beta second line | same |" in text
 
 
 def test_a_followup_run_replaces_only_its_own_section(tmp_path, make_corpus):
@@ -639,3 +642,26 @@ def test_the_option_takes_a_case_kind_filter(monkeypatch, capsys):
     with pytest.raises(SystemExit):
         main()
     assert "invalid choice" in capsys.readouterr().err
+
+
+def test_each_case_row_says_whether_the_rewrite_kept_the_language(make_corpus):
+    llm = RewritingLLM({"हिन्दी": "alpha", "x": "alpha"})
+    text = run(
+        make_corpus(PROVISIONS),
+        [
+            case("kept", 1, follow_up="x"),
+            case("changed", 1, follow_up="हिन्दी", kind="hindi"),
+            case("none", follow_up="x", expect_refusal=True),
+        ],
+        llm,
+    )
+    rows = {
+        l.split(" | ")[0]: l.split(" | ")[2]
+        for l in text.splitlines()
+        if l.startswith("| ")
+    }
+    assert (rows["| kept"], rows["| changed"], rows["| none"]) == (
+        "same",
+        "changed",
+        "n/a",
+    )

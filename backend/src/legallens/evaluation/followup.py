@@ -363,6 +363,12 @@ def _answer_cell(o: FollowUpOutcome) -> str:
     return "answered, accurate" if o.accurate else "answered, wrong"
 
 
+def _language_cell(o: FollowUpOutcome) -> str:
+    if o.rewrite_language_ok is None:
+        return "n/a"
+    return "same" if o.rewrite_language_ok else "changed"
+
+
 def _row(name: str, m: FollowUpMetrics) -> str:
     cells = [
         name,
@@ -430,10 +436,10 @@ def render_followup_report(
         _row("Overall", result.overall),
         *(_row(KIND_NAMES.get(k, k), m) for k, m in result.by_kind.items()),
         "",
-        "| Case | Rewrite | Expected Provisions: rank with the rewrite | Rank with the raw Query | Answer |",
-        "|---|---|---|---|---|",
+        "| Case | Rewrite | Rewrite language | Expected Provisions: rank with the rewrite | Rank with the raw Query | Answer |",
+        "|---|---|---|---|---|---|",
         *(
-            f"| {o.case_id} | {_cell(o.rewrite)} | {_ranks_cell(o.with_rewrite)} | {_ranks_cell(o.raw)} | {_answer_cell(o)} |"
+            f"| {o.case_id} | {_cell(o.rewrite)} | {_language_cell(o)} | {_ranks_cell(o.with_rewrite)} | {_ranks_cell(o.raw)} | {_answer_cell(o)} |"
             for o in scored
         ),
         "",
