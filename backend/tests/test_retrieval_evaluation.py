@@ -10,11 +10,11 @@ from conftest import FakeFallback, FakeLLM
 from pytest import approx
 
 from legallens.answering import Answerer
+from legallens.core.llm import ProvisionRef
+from legallens.core.models import Provision
 from legallens.evaluate import main, run_retrieval
 from legallens.evaluation import GoldenCase
 from legallens.evaluation_report import write_report
-from legallens.llm import ProvisionRef
-from legallens.models import Provision
 from legallens.retrieval_evaluation import (
     render_grader_report,
     render_retrieval_report,

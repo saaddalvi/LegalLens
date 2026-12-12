@@ -4,10 +4,10 @@ import pytest
 from conftest import ART_21, IPC_302, FakeEmbedder, FakeFallback, FakeLLM
 from fastapi.testclient import TestClient
 
+from legallens.core.models import Provision
+from legallens.core.rate_limit import RateLimiter
 from legallens.corpus import Corpus
 from legallens.main import create_app
-from legallens.models import Provision
-from legallens.rate_limit import RateLimiter
 
 CONSTITUTION = "Constitution of India"
 OSH = "Occupational Safety, Health and Working Conditions Code"

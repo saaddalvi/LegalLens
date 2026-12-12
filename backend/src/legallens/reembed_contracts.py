@@ -13,8 +13,8 @@ import sys
 
 from sqlalchemy import bindparam, select, update
 
+from .core.embeddings import Embedder, GeminiEmbedder
 from .db import Clause, Database
-from .embeddings import Embedder, GeminiEmbedder
 
 
 async def reembed(database: Database, embedder: Embedder) -> tuple[int, int]:

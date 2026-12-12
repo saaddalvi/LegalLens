@@ -12,11 +12,11 @@ from dataclasses import dataclass
 from threading import Event
 
 from .answer_cache import AnswerCache
+from .core.language import Language, detect_language
+from .core.llm import LLM
+from .core.models import AskResponse, LawTurn
 from .corpus import Corpus
 from .fallback import WebFallback
-from .language import Language, detect_language
-from .llm import LLM
-from .models import AskResponse, LawTurn
 from .pipeline import Cancelled, Decisions, answer_query
 from .request_log import RequestLog
 

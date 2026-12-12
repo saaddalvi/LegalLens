@@ -2,6 +2,9 @@ from pathlib import Path
 
 from conftest import ART_21, IPC_302, FakeEmbedder, FakeLLM
 
+from legallens.core.language import detect_language
+from legallens.core.llm import Generation, ProvisionRef, ScopeDecision
+from legallens.core.models import FallbackSource
 from legallens.corpus import Corpus
 from legallens.evaluation import (
     GoldenCase,
@@ -9,9 +12,6 @@ from legallens.evaluation import (
     render_report,
     run_evaluation,
 )
-from legallens.language import detect_language
-from legallens.llm import Generation, ProvisionRef, ScopeDecision
-from legallens.models import FallbackSource
 
 GOLDEN_SET = Path(__file__).parents[1] / "evaluation" / "golden_set.json"
 WEB = FallbackSource(

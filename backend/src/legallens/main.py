@@ -28,30 +28,32 @@ from svix.webhooks import Webhook, WebhookVerificationError
 
 from .answer_cache import AnswerCache
 from .answering import Answerer, Cancelled, Stage, StageFailed
-from .auth import ClerkVerifier, InvalidToken, TokenVerifier
 from .contract_answering import ContractAnswerer
 from .contract_intake import MAX_UPLOAD_BYTES, ContractIntake, Refused, Source
-from .corpus import Corpus
-from .db import Database
-from .embeddings import Embedder, GeminiEmbedder, VoyageEmbedder
-from .fallback import WebFallback, default_fallback
-from .llm import LLM, GeminiLLM
-from .models import (
-    ActIndex,
-    ActSummary,
-    AskRequest,
+from .core.auth import ClerkVerifier, InvalidToken, TokenVerifier
+from .core.embeddings import Embedder, GeminiEmbedder, VoyageEmbedder
+from .core.llm import LLM, GeminiLLM
+from .core.models import (
     AskResponse,
-    ContractDetail,
-    ContractSummary,
-    ConversationAskRequest,
     ConversationRef,
     ConversationSummary,
     ConversationTurn,
     LawTurn,
     Provision,
+)
+from .core.rate_limit import DailyCaps, RateLimiter
+from .corpus import Corpus
+from .db import Database
+from .fallback import WebFallback, default_fallback
+from .models import (
+    ActIndex,
+    ActSummary,
+    AskRequest,
+    ContractDetail,
+    ContractSummary,
+    ConversationAskRequest,
     ProvisionSummary,
 )
-from .rate_limit import DailyCaps, RateLimiter
 from .request_log import RequestLog
 
 # Starlette spools an uploaded file to a temp file on disk once it passes 1MB. A Contract is

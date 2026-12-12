@@ -16,8 +16,8 @@ import shutil
 import sys
 from pathlib import Path
 
+from .core.embeddings import VoyageEmbedder
 from .corpus import Corpus
-from .embeddings import VoyageEmbedder
 from .ingestion import (
     Report,
     apply_mappings,

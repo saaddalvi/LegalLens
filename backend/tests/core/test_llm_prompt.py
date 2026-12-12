@@ -3,14 +3,14 @@
 import pytest
 from langchain_core.runnables import RunnableLambda
 
-from legallens.llm import (
+from legallens.core.llm import (
     _PROMPT,
     GeminiLLM,
     RelevanceScore,
     RewrittenQuery,
     ScopeDecision,
 )
-from legallens.models import AskResponse, LawTurn, Provision
+from legallens.core.models import AskResponse, LawTurn, Provision
 
 
 def provision(status):
@@ -48,7 +48,7 @@ def test_prompt_tells_the_llm_to_answer_from_web_sources_when_there_are_no_provi
 def test_citation_schema_tells_the_llm_to_give_act_name_and_number_separately():
     # Hindi answers once came back with "Consumer Protection Act 35" in the act field,
     # which the Hallucinated-citation check rightly rejected.
-    from legallens.llm import ProvisionRef
+    from legallens.core.llm import ProvisionRef
 
     fields = ProvisionRef.model_fields
     assert "without the number" in (fields["act"].description or "")
@@ -143,13 +143,13 @@ def test_gemini_requests_are_retried_with_backoff_before_giving_up(monkeypatch):
 def source(
     title="RTI fees", url="https://rti.gov.in/fees", snippet="The fee is Rs 10."
 ):
-    from legallens.models import FallbackSource
+    from legallens.core.models import FallbackSource
 
     return FallbackSource(title=title, url=url, snippet=snippet)
 
 
 def test_each_web_source_is_fenced_and_marked_as_untrusted():
-    from legallens.llm import _WEB_NOTE
+    from legallens.core.llm import _WEB_NOTE
 
     block = GeminiLLM._format_sources(
         [source(), source(title="Other", url="https://a.gov.in/x")]

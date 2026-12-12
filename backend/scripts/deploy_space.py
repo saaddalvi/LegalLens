@@ -36,8 +36,8 @@ IGNORE = shutil.ignore_patterns("__pycache__", "*.egg-info", "*.pyc")
 
 def check_corpus(store: Path) -> int:
     """Count the built Corpus's Provisions; refuse one that is missing or only the sample."""
+    from legallens.core.embeddings import VoyageEmbedder
     from legallens.corpus import Corpus
-    from legallens.embeddings import VoyageEmbedder
     from legallens.main import is_fixture_corpus
 
     if not (store / "chroma.sqlite3").exists():

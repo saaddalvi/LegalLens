@@ -3,7 +3,7 @@
 import re
 from collections import Counter
 
-from ..models import Provision
+from ..core.models import Provision
 
 ACT = "Constitution of India"
 

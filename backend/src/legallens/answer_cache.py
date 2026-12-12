@@ -7,7 +7,7 @@ import time
 from collections import OrderedDict
 from collections.abc import Callable
 
-from .models import AskResponse
+from .core.models import AskResponse
 
 
 def _normalise(query: str) -> str:

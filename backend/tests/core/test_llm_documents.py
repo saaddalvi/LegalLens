@@ -2,7 +2,7 @@
 
 import base64
 
-from legallens.llm import ContractCheck, GeminiLLM
+from legallens.core.llm import ContractCheck, GeminiLLM
 
 
 class Reply:

@@ -23,10 +23,10 @@ from pypdf.errors import PyPdfError
 
 from .clauses import count_clauses, split_clauses
 from .contract_brief import BriefWriter
+from .core.embeddings import Embedder
+from .core.llm import DocumentLLM
 from .corpus import Corpus
 from .db import Database
-from .embeddings import Embedder
-from .llm import DocumentLLM
 from .models import ContractBrief
 
 log = logging.getLogger(__name__)

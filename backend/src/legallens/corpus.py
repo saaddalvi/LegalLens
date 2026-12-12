@@ -4,8 +4,8 @@ from pathlib import Path
 
 import chromadb
 
-from .embeddings import Embedder
-from .models import Provision
+from .core.embeddings import Embedder
+from .core.models import Provision
 
 _COLLECTION = "provisions"
 

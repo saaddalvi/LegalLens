@@ -22,13 +22,14 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from .auth import InvalidToken
 from .contract_evaluation import (
     load_samples,
     render_contracts_report,
     run_contract_evaluation,
 )
-from .embeddings import VOYAGE_MODEL
+from .core.auth import InvalidToken
+from .core.embeddings import VOYAGE_MODEL
+from .core.llm import GeminiLLM
 from .evaluation import (
     GeminiJudge,
     GoldenCase,
@@ -41,7 +42,6 @@ from .evaluation import (
 )
 from .evaluation_report import write_report
 from .fallback import default_fallback
-from .llm import GeminiLLM
 from .main import BACKEND_DIR, default_corpus
 from .retrieval_evaluation import (
     render_grader_report,

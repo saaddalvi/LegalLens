@@ -26,8 +26,8 @@ from conftest import (
 
 from legallens.answer_cache import AnswerCache
 from legallens.answering import Answered, Cancelled, StageFailed
-from legallens.llm import Generation, ProvisionRef, ScopeDecision
-from legallens.models import Provision
+from legallens.core.llm import Generation, ProvisionRef, ScopeDecision
+from legallens.core.models import Provision
 from legallens.pipeline import TOP_K
 
 HINDI_LIBERTY = "क्या मुझे व्यक्तिगत स्वतंत्रता से वंचित किया जा सकता है?"

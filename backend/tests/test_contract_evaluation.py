@@ -32,11 +32,12 @@ from legallens.contract_evaluation import (
     run_contract_evaluation,
     unverified_clause_references,
 )
+from legallens.core.llm import ContractScope, ProvisionRef
+from legallens.core.models import ClauseReference
 from legallens.corpus import Corpus
 from legallens.db import Database
-from legallens.llm import ContractScope, ProvisionRef
 from legallens.main import create_app
-from legallens.models import ClauseOut, ClauseReference
+from legallens.models import ClauseOut
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "contracts"
 USER = "user_eval"

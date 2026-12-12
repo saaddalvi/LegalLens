@@ -4,11 +4,9 @@ from dataclasses import dataclass
 from typing import Literal
 
 from .citation_check import check_citations
-from .corpus import Corpus
-from .fallback import WebFallback
-from .language import Language, detect_language
-from .llm import LLM
-from .models import (
+from .core.language import Language, detect_language
+from .core.llm import LLM
+from .core.models import (
     AskResponse,
     Citation,
     FallbackSource,
@@ -16,6 +14,8 @@ from .models import (
     Provision,
     TrustLabel,
 )
+from .corpus import Corpus
+from .fallback import WebFallback
 from .refs import find_references, split_refs
 
 TOP_K = 10  # the evaluation found expected Provisions ranked 6th-10th by the embeddings

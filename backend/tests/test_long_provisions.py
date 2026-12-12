@@ -2,8 +2,8 @@
 
 from conftest import FakeEmbedder
 
+from legallens.core.models import Provision
 from legallens.corpus import Corpus
-from legallens.models import Provision
 
 
 class WideEmbedder(FakeEmbedder):

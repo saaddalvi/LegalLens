@@ -33,18 +33,15 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.pool import NullPool
 
 from .clauses import ClausePiece, count_clauses
-from .models import (
+from .core.models import (
     AskResponse,
-    ClauseOut,
     ContractAnswer,
-    ContractBrief,
-    ContractDetail,
-    ContractSummary,
     ConversationRef,
     ConversationSummary,
     ConversationTurn,
     LawTurn,
 )
+from .models import ClauseOut, ContractBrief, ContractDetail, ContractSummary
 
 EMBEDDING_DIMENSIONS = 1024  # gemini-embedding-2 asked for 1024 dimensions (ADR 0007)
 TITLE_CHARS = 60  # the longest title of a Conversation, the ellipsis included

@@ -2,7 +2,7 @@ from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
-from ..models import Provision
+from ..core.models import Provision
 from .constitution import ACT
 from .criminal_codes import CRIMINAL_ACTS
 from .everyday_acts import EVERYDAY_ACTS

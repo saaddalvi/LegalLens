@@ -12,11 +12,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from legallens.answering import Answerer
-from legallens.auth import InvalidToken
+from legallens.core.auth import InvalidToken
+from legallens.core.llm import Generation, ProvisionRef, ScopeDecision
+from legallens.core.models import ConversationRef, FallbackSource, Provision
 from legallens.corpus import Corpus
-from legallens.llm import Generation, ProvisionRef, ScopeDecision
 from legallens.migrate import upgrade
-from legallens.models import ConversationRef, FallbackSource, Provision
 
 ART_21 = Provision(
     act="Constitution of India",

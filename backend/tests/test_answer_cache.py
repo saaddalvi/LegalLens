@@ -11,10 +11,10 @@ from conftest import (
 )
 
 from legallens.answer_cache import AnswerCache
+from legallens.core.models import AskResponse
+from legallens.core.rate_limit import RateLimiter
 from legallens.corpus import Corpus
 from legallens.main import create_app
-from legallens.models import AskResponse
-from legallens.rate_limit import RateLimiter
 
 # How the Answerer uses the cache (hits, misses, what is kept) is tested in test_answering.py.
 

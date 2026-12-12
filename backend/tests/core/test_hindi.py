@@ -1,6 +1,6 @@
 import pytest
 
-from legallens.language import detect_language
+from legallens.core.language import detect_language
 
 
 @pytest.mark.parametrize(

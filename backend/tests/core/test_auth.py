@@ -15,9 +15,9 @@ from conftest import (
 )
 from fastapi.testclient import TestClient
 
+from legallens.core.rate_limit import RateLimiter
 from legallens.corpus import Corpus
 from legallens.main import create_app
-from legallens.rate_limit import RateLimiter
 
 QUERY = "Can I be deprived of my life or personal liberty?"
 
@@ -82,7 +82,7 @@ def test_asking_with_a_valid_token_works(make_client, path):
 def test_an_expired_token_is_401(make_client):
     class Expired:
         def verify(self, token):
-            from legallens.auth import InvalidToken
+            from legallens.core.auth import InvalidToken
 
             raise InvalidToken("expired")
 

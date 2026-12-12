@@ -19,16 +19,15 @@ from dataclasses import dataclass
 
 from .citation_check import check_citations
 from .clauses import ClausePiece
+from .core.llm import BriefDraft, DocumentLLM
+from .core.models import ClauseReference, Provision
 from .corpus import Corpus
-from .llm import BriefDraft, DocumentLLM
 from .models import (
     BriefTerm,
-    ClauseReference,
     ContractBrief,
     FlaggedClause,
     Obligation,
     PartyObligations,
-    Provision,
 )
 
 PROVISIONS_PER_CLAUSE = 2

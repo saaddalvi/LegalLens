@@ -1,8 +1,8 @@
 import json
 from pathlib import Path
 
+from legallens.core.models import Provision
 from legallens.ingestion import build_report, parse_constitution
-from legallens.models import Provision
 
 RAW = json.loads(
     (Path(__file__).parent / "fixtures" / "constitution_raw.json").read_text()

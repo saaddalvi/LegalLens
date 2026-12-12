@@ -30,10 +30,10 @@ from fastapi.testclient import TestClient
 from svix.webhooks import Webhook
 
 from legallens.answer_cache import AnswerCache
+from legallens.core.llm import ScopeDecision
+from legallens.core.rate_limit import DailyCaps, RateLimiter
 from legallens.db import Database
-from legallens.llm import ScopeDecision
 from legallens.main import create_app
-from legallens.rate_limit import DailyCaps, RateLimiter
 from legallens.request_log import LOGGER_NAME
 
 SECOND = "What is the punishment for murder?"

@@ -27,10 +27,10 @@ from svix.webhooks import Webhook
 from test_contract_conversation import ASK, ConversationLLM
 from test_contracts import RENT, Embedder1024
 
+from legallens.core.rate_limit import DailyCaps
 from legallens.corpus import Corpus
 from legallens.db import Database
 from legallens.main import create_app
-from legallens.rate_limit import DailyCaps
 
 SECRET = "whsec_" + base64.b64encode(b"test-signing-secret-bytes").decode()
 ID_NEVER = "00000000-0000-0000-0000-000000000000"

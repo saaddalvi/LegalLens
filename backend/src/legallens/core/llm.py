@@ -45,7 +45,7 @@ class _GenerationOut(BaseModel):
     )
     citations: list[ProvisionRef]
 
-    def to_generation(self) -> "Generation":
+    def to_generation(self) -> Generation:
         text = "\n\n".join(p.strip() for p in self.paragraphs if p.strip())
         return Generation(answer=text, citations=self.citations)
 

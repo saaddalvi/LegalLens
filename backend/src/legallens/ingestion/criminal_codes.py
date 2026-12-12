@@ -9,7 +9,7 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 
-from ..models import Provision, Status
+from ..core.models import Provision, Status
 from ..refs import format_ref, join_refs
 
 _NUMBER = re.compile(r"^\d+[A-Z]{0,3}$")

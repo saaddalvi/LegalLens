@@ -3,7 +3,7 @@ from typing import Protocol
 
 import httpx
 
-from .models import FallbackSource
+from .core.models import FallbackSource
 
 
 class WebFallback(Protocol):

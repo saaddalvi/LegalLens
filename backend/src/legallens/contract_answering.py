@@ -31,13 +31,10 @@ from .answering import (
 )
 from .citation_check import check_citations
 from .contract_brief import clause_number
-from .corpus import Corpus
-from .db import ClauseHit
-from .embeddings import Embedder
-from .fallback import WebFallback
-from .language import Language, detect_language
-from .llm import LLM, ContractGeneration, ConversationLLM
-from .models import (
+from .core.embeddings import Embedder
+from .core.language import Language, detect_language
+from .core.llm import LLM, ContractGeneration, ConversationLLM
+from .core.models import (
     AskResponse,
     ClauseReference,
     ContractAnswer,
@@ -47,6 +44,9 @@ from .models import (
     Provision,
     TrustLabel,
 )
+from .corpus import Corpus
+from .db import ClauseHit
+from .fallback import WebFallback
 from .pipeline import (
     CANNOT_ANSWER_RELIABLY,
     Cancelled,

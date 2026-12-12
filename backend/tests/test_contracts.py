@@ -26,9 +26,7 @@ from fastapi.testclient import TestClient
 from pypdf import PdfWriter
 
 from legallens.contract_intake import MAX_PAGES
-from legallens.corpus import Corpus
-from legallens.db import Database
-from legallens.llm import (
+from legallens.core.llm import (
     BriefDraft,
     ContractCheck,
     FlagDraft,
@@ -37,6 +35,8 @@ from legallens.llm import (
     ProvisionRef,
     TermDraft,
 )
+from legallens.corpus import Corpus
+from legallens.db import Database
 from legallens.main import create_app
 
 RENT = """RENT AGREEMENT

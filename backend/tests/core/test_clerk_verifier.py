@@ -7,7 +7,7 @@ import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
 
-from legallens.auth import ClerkVerifier, InvalidToken
+from legallens.core.auth import ClerkVerifier, InvalidToken
 
 ISSUER = "https://clerk.example.test"
 ORIGIN = "http://localhost:3000"

@@ -9,9 +9,7 @@ import pytest
 from conftest import ART_21, IPC_302, FakeEmbedder
 
 from legallens.contract_brief import MAX_CLAUSES_SEARCHED, candidate_provisions
-from legallens.corpus import Corpus
-from legallens.db import EMBEDDING_DIMENSIONS
-from legallens.embeddings import (
+from legallens.core.embeddings import (
     DIMENSIONS,
     GEMINI_EMBEDDING_MODEL,
     VOYAGE_MODEL,
@@ -19,6 +17,8 @@ from legallens.embeddings import (
     GeminiEmbedder,
     VoyageEmbedder,
 )
+from legallens.corpus import Corpus
+from legallens.db import EMBEDDING_DIMENSIONS
 
 SECRET_TEXT = "The Tenant shall pay Rs. 20,000 each month."
 

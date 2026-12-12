@@ -12,9 +12,9 @@ from conftest import (
 )
 from fastapi.testclient import TestClient
 
+from legallens.core.rate_limit import RateLimiter
 from legallens.corpus import Corpus
 from legallens.main import create_app
-from legallens.rate_limit import RateLimiter
 
 QUERY = "Can I be deprived of my life or personal liberty?"
 
