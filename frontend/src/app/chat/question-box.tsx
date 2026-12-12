@@ -61,7 +61,7 @@ export default function QuestionBox({
         onClick={(e) => {
           if (e.target === e.currentTarget) boxRef.current?.focus();
         }}
-        className="mx-auto flex w-full max-w-2xl cursor-text items-end gap-2 rounded-[1.75rem] border border-muted bg-ledger py-1.5 pr-1.5 pl-5 focus-within:border-ink has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-offset-2 has-[textarea:focus-visible]:outline-stamp"
+        className="mx-auto flex w-full max-w-2xl cursor-text items-end gap-2 rounded-md border border-muted bg-ledger py-1.5 pr-1.5 pl-5 focus-within:border-ink has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-offset-2 has-[textarea:focus-visible]:outline-stamp"
       >
         <label htmlFor={id} className="sr-only">
           {label}
@@ -88,7 +88,7 @@ export default function QuestionBox({
           aria-label={busy ? undefined : "Ask"}
           title={busy ? undefined : "Ask"}
           aria-disabled={!value.trim() || undefined}
-          className={`${BUTTON_CLASS} ${DIMMED_BUTTON_CLASS} aria-disabled:bg-rule! inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-full! ${busy ? "px-4! text-sm!" : "w-11 px-0!"}`}
+          className={`${BUTTON_CLASS} ${DIMMED_BUTTON_CLASS} aria-disabled:bg-rule! inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-sm! ${busy ? "px-4! text-sm!" : "w-11 px-0!"}`}
         >
           {busy ? (
             "Ask this instead"

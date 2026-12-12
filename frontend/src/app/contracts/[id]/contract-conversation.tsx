@@ -81,7 +81,7 @@ export default function ContractConversation({
                     type="button"
                     lang="en"
                     onClick={() => ask(s.query)}
-                    className="min-h-11 break-words rounded-3xl border border-rule px-4 py-2 text-left hover:border-ink hover:bg-ledger"
+                    className="min-h-11 break-words rounded-md border border-rule px-4 py-2 text-left hover:border-ink hover:bg-ledger"
                   >
                     <StarterText starter={s} />
                   </button>

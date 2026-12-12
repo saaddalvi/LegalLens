@@ -60,7 +60,7 @@ function Turn({
         ref={latest ? questionRef : undefined}
         tabIndex={-1}
         lang={detectedLang(query)}
-        className="max-w-[85%] scroll-mt-4 self-end whitespace-pre-wrap break-words rounded-3xl rounded-br-md bg-ledger px-4 py-2.5"
+        className="max-w-[85%] scroll-mt-4 self-end whitespace-pre-wrap break-words rounded-md bg-ledger px-4 py-2.5"
       >
         <span className="sr-only">You asked: </span>
         {query}

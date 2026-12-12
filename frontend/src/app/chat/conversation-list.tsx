@@ -68,7 +68,7 @@ export default function ConversationList({
       <a
         ref={startButton}
         {...link(newHref, openId === null, onStartNew)}
-        className="mx-3 flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-ink bg-paper px-4 font-semibold hover:bg-ink hover:text-ink-contrast"
+        className="mx-3 flex min-h-11 shrink-0 items-center gap-2 rounded-md border border-ink bg-paper px-4 font-semibold hover:bg-ink hover:text-ink-contrast"
       >
         <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.75">
           <path d="M8 3v10M3 8h10" strokeLinecap="round" />
@@ -86,13 +86,13 @@ export default function ConversationList({
                 rows.current.set(c.id, row);
                 return () => void rows.current.delete(c.id);
               }}
-              className="group flex shrink-0 flex-wrap items-center rounded-lg hover:bg-paper/60 has-[a[aria-current]]:bg-paper"
+              className="group flex shrink-0 flex-wrap items-center rounded-md hover:bg-paper/60 has-[a[aria-current]]:bg-paper"
             >
               <a
                 {...link(hrefOf(c.id), c.id === openId, () => onOpen(c.id))}
                 lang={detectedLang(c.title)}
                 title={c.title}
-                className="flex min-h-11 min-w-0 flex-1 items-center rounded-lg px-3 py-2 aria-[current]:font-semibold"
+                className="flex min-h-11 min-w-0 flex-1 items-center rounded-md px-3 py-2 aria-[current]:font-semibold"
               >
                 <span className="line-clamp-2 wrap-anywhere">{c.title}</span>
               </a>
@@ -109,7 +109,7 @@ export default function ConversationList({
                     <path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.6 6.5v4.5M9.4 6.5v4.5" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 }
-                triggerClassName="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-muted hover:text-ink mouse:opacity-0 mouse:group-focus-within:opacity-100 mouse:group-hover:opacity-100"
+                triggerClassName="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted hover:text-ink mouse:opacity-0 mouse:group-focus-within:opacity-100 mouse:group-hover:opacity-100"
               />
             </li>
           ))}

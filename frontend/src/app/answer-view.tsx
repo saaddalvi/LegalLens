@@ -413,7 +413,7 @@ export function Answer({
                 aria-expanded={unfolded}
                 aria-controls={sourcesId}
                 onClick={() => setUnfolded((u) => !u)}
-                className="inline-flex min-h-11 items-center gap-2 rounded-3xl border border-rule px-4 py-2 text-left text-sm font-medium hover:border-ink"
+                className="inline-flex min-h-11 items-center gap-2 rounded-md border border-rule px-4 py-2 text-left text-sm font-medium hover:border-ink"
               >
                 <svg
                   aria-hidden="true"
