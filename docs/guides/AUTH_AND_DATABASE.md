@@ -22,7 +22,7 @@ flowchart LR
 | Sending signed-out visitors to sign in | Next.js proxy (a convenience, not the security boundary) | `frontend/src/proxy.ts` |
 | Verifying the token | `ClerkVerifier` | `backend/src/legallens/auth.py` |
 | Requiring a user on a route | `current_user`, `limit` | `backend/src/legallens/main.py` |
-| Tables and every query | `Database` | `backend/src/legallens/db.py` |
+| Tables and every query | `Database`, composed of per-feature mixins | `backend/src/legallens/db.py` (Contract tables and queries in `contracts/database.py`) |
 | Schema changes | Alembic | `backend/src/legallens/migrate.py`, `migrations/` |
 | Per-minute limit and daily caps | `RateLimiter`, `DailyCaps` | `backend/src/legallens/rate_limit.py` |
 
@@ -355,7 +355,7 @@ The backend does **not** migrate on startup: the Dockerfile only starts uvicorn.
 3. For each Contract that still has messages, creates one conversation, titled with its first Query and dated from its first and last message, and points the messages at it. A Contract with no Queries gets none.
 4. Makes `conversation_id` `NOT NULL`.
 
-It imports `conversation_title` from `db.py`, so editing that function would change what this old migration produces on a fresh run over old data. Its downgrade merges all of a Contract's conversations back into one, losing their boundaries and titles. `tests/test_conversation_migration.py` seeds rows at `0004`, upgrades and checks the result.
+It imports `conversation_title` from `db.py` (defined in `ask/database.py`), so editing that function would change what this old migration produces on a fresh run over old data. Its downgrade merges all of a Contract's conversations back into one, losing their boundaries and titles. `tests/contracts/test_conversation_migration.py` seeds rows at `0004`, upgrades and checks the result.
 
 ---
 
@@ -432,7 +432,7 @@ Things that follow from this:
 
 ### 10.2 Daily caps: when counted, when given back
 
-`reserve` in `main.py` counts **before** any work or stream starts and returns the day it counted on. `give_back` releases that same day, so a refusal that arrives after midnight does not credit the new day. If giving back fails, it is logged and the count stays.
+`reserve` in `main.py` (used by `contracts/router.py`) counts **before** any work or stream starts and returns the day it counted on. `give_back` releases that same day, so a refusal that arrives after midnight does not credit the new day. If giving back fails, it is logged and the count stays.
 
 | What happens | Counted? |
 |---|---|
@@ -520,10 +520,10 @@ How it works:
 | `test_auth.py` | 401 before any work, public routes, limits per user, token not logged | no |
 | `test_rate_limit.py` | Windows, shared allowance, `Retry-After`, settings | no |
 | `test_users_db.py` | Row creation, webhook signature and deletion, `/ask` with no or dead database | partly |
-| `test_delete_and_caps.py` | Cascades, caps, refunds, midnight, CORS headers | yes (except the settings test) |
-| `test_conversation_migration.py` | Migration `0005` on old rows | yes |
+| `tests/contracts/test_delete_and_caps.py` | Cascades, caps, refunds, midnight, CORS headers | yes (except the settings test) |
+| `tests/contracts/test_conversation_migration.py` | Migration `0005` on old rows | yes |
 | `test_law_conversations.py` | Saving and reading Law conversations, ownership, cascade, 503s | yes |
-| `test_contracts.py`, `test_contract_conversation.py` | Among much else, sign-in and other users' ids getting 404 | partly |
+| `tests/contracts/test_contracts.py`, `test_contract_conversation.py` | Among much else, sign-in and other users' ids getting 404 | partly |
 
 ---
 
@@ -566,7 +566,10 @@ Found by reading the code. None of these was reproduced against a running servic
 |---|---|
 | `backend/src/legallens/auth.py` | `ClerkVerifier`, `TokenVerifier`, `InvalidToken` |
 | `backend/src/legallens/main.py` | `create_app`, `current_user`, `limit`, `clerk_webhook`, `reserve`, `give_back`, `require_uuids`, routes |
-| `backend/src/legallens/db.py` | Table models, `Database`, `driver_url`, `_owned_conversation`, `conversation_title` |
+| `backend/src/legallens/db.py` | `Database`, composed from the mixins below |
+| `backend/src/legallens/contracts/database.py` | Contract, Clause and Contract conversation tables and queries, `_owned_conversation`, `EMBEDDING_DIMENSIONS` |
+| `backend/src/legallens/ask/database.py` | Law conversation tables and queries, `conversation_title` |
+| `backend/src/legallens/core/database.py` | `driver_url`, the users and usage tables and queries |
 | `backend/src/legallens/rate_limit.py` | `RateLimiter`, `DailyCaps` |
 | `backend/src/legallens/migrate.py` | `upgrade`, the `python -m legallens.migrate` entry point |
 | `backend/src/legallens/migrations/env.py`, `versions/` | Alembic environment and the five revisions |

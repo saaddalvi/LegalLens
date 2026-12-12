@@ -897,8 +897,8 @@ def test_a_reader_who_left_during_the_last_stage_saves_nothing():
     from threading import Event
 
     from legallens.ask.answering import Cancelled
-    from legallens.contract_answering import ContractAnswerer
-    from legallens.db import ClauseHit
+    from legallens.contracts.answering import ContractAnswerer
+    from legallens.contracts.database import ClauseHit
 
     saved = []
 

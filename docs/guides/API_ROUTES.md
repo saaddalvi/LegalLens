@@ -263,7 +263,7 @@ The Contract may be at most 30 pages: a PDF's own page count, or 105,000 charact
 | 413 | File over 20 MB (`"That file is too large."`) |
 | 429 | Daily cap on new Contracts reached |
 
-FastAPI reads the whole form before it checks the token, so even an unauthenticated upload is received in full. `main.py` raises Starlette's spool threshold so that a file within the size limit stays in memory; a larger one spills to a temporary file on disk before the **413**.
+FastAPI reads the whole form before it checks the token, so even an unauthenticated upload is received in full. `contracts/router.py` raises Starlette's spool threshold so that a file within the size limit stays in memory; a larger one spills to a temporary file on disk before the **413**.
 
 **Events** (same headers and keepalives as `/ask/stream`):
 
@@ -284,7 +284,7 @@ FastAPI reads the whole form before it checks the token, so even an unauthentica
 | `citation_check` | Verifying Clause references and Citations | |
 | `citation_recheck` | Something could not be verified; rewriting and rechecking | Only when the draft held a Hallucinated clause reference or Hallucinated citation |
 
-**Refusal reasons** (`REFUSALS` in `contract_intake.py`; `message` is a sentence for the user):
+**Refusal reasons** (`REFUSALS` in `contracts/intake.py`; `message` is a sentence for the user):
 
 | `reason` | When | Stages sent first |
 |---|---|---|

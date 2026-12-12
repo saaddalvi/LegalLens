@@ -17,11 +17,11 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from .ask.citation_check import check_citations
+from ..ask.citation_check import check_citations
+from ..core.llm import BriefDraft, DocumentLLM
+from ..core.models import ClauseReference, Provision
+from ..law.corpus import Corpus
 from .clauses import ClausePiece
-from .core.llm import BriefDraft, DocumentLLM
-from .core.models import ClauseReference, Provision
-from .law.corpus import Corpus
 from .models import (
     BriefTerm,
     ContractBrief,

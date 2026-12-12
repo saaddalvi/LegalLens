@@ -1,6 +1,6 @@
 """Splitting a Contract's text into Clauses: deterministic code, tested on fixture Contracts."""
 
-from legallens.clauses import PIECE_CHARS, count_clauses, split_clauses
+from legallens.contracts.clauses import PIECE_CHARS, count_clauses, split_clauses
 
 NUMBERED = """RENT AGREEMENT
 This agreement is made between Asha Rao (Landlord) and Ravi Kumar (Tenant).

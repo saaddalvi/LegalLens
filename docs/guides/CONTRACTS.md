@@ -1,6 +1,6 @@
 # The Contract feature, start to end
 
-This document explains the backend of the Contract feature: what happens between a user uploading a **Contract** and reading its **Contract brief**, and between asking a **Query** about it and getting a checked answer. It follows the code in `backend/src/legallens/`, mainly `contract_intake.py` (upload), `clauses.py` (splitting), `contract_brief.py` (the brief and its checks), `contract_answering.py` (Queries), `llm.py` (every Gemini call), `db.py` (storage) and `main.py` (the HTTP layer).
+This document explains the backend of the Contract feature: what happens between a user uploading a **Contract** and reading its **Contract brief**, and between asking a **Query** about it and getting a checked answer. It follows the code in `backend/src/legallens/`, mainly `contracts/intake.py` (upload), `contracts/clauses.py` (splitting), `contracts/brief.py` (the brief and its checks), `contracts/answering.py` (Queries), `core/llm.py` (every Gemini call), `contracts/database.py` (storage) and `contracts/router.py` (the HTTP layer).
 
 Terms in **bold** (Contract, Clause, Clause reference, Contract brief, Flagged clause, Contract conversation, Follow-up, Stage, Verdict, Trust label, Citation, Provision, Corpus, Fallback) are defined in `GLOSSARY.md`. The design decisions behind the feature are in `docs/adr/0005` and `0006` and in the specs under `.scratch/contract-explainer/` and `.scratch/contract-conversations/`. Where a spec and the code differ, this document follows the code.
 
@@ -82,9 +82,9 @@ All need a signed-in user and a database. Request and response bodies, status co
 
 ## 2. Upload: from file to stored Contract
 
-`ContractIntake.process` (`contract_intake.py`) is the single entry point. It returns a `Stored` result or raises `Refused`, and its only database write is its last step, so a refusal or failure stores nothing.
+`ContractIntake.process` (`contracts/intake.py`) is the single entry point. It returns a `Stored` result or raises `Refused`, and its only database write is its last step, so a refusal or failure stores nothing.
 
-### 2.1 Before the pipeline (`upload_contract` in `main.py`)
+### 2.1 Before the pipeline (`upload_contract` in `contracts/router.py`)
 
 In order:
 
@@ -95,7 +95,7 @@ In order:
 5. `Source.from_bytes` tells the file type by its first bytes, not its name: `%PDF` is a PDF, `PK` (a zip) is treated as DOCX, anything else is refused as `unsupported_file`.
 6. `ContractIntake.process` runs in an asyncio task that feeds the SSE stream.
 
-`main.py` raises Starlette's `spool_max_size` above the upload limit so an accepted file stays in memory and is never written to disk. A file *over* the limit does pass that threshold, so Starlette spools it to a temporary file while parsing the request, before the 413.
+`contracts/router.py` raises Starlette's `spool_max_size` above the upload limit so an accepted file stays in memory and is never written to disk. A file *over* the limit does pass that threshold, so Starlette spools it to a temporary file while parsing the request, before the 413.
 
 ### 2.2 Precheck (no Stage, no model call)
 
@@ -156,7 +156,7 @@ Errors are logged as Stage id and exception **type** only, never message or trac
 
 ## 3. Splitting into Clauses
 
-`split_clauses` (`clauses.py`) is plain deterministic code. A model would be free to renumber or reword, and the number LegalLens quotes should be the number on the user's paper.
+`split_clauses` (`contracts/clauses.py`) is plain deterministic code. A model would be free to renumber or reword, and the number LegalLens quotes should be the number on the user's paper.
 
 ### 3.1 Numbered Contracts
 
@@ -223,7 +223,7 @@ These follow from the rules above:
 
 ## 4. The Contract brief
 
-`BriefWriter.write` (`contract_brief.py`) produces the brief once, at upload. It is stored on the Contract and never regenerated: reopening a Contract makes no model call. It belongs to the Contract, not to any Contract conversation. It is always in English.
+`BriefWriter.write` (`contracts/brief.py`) produces the brief once, at upload. It is stored on the Contract and never regenerated: reopening a Contract makes no model call. It belongs to the Contract, not to any Contract conversation. It is always in English.
 
 ### 4.1 What the model is given
 
@@ -272,9 +272,9 @@ Worked example (illustrative model output): the first draft puts a key term on C
 
 ## 5. Answering a Query
 
-`ContractAnswerer.answer` (`contract_answering.py`) sits beside `Answerer` (`answering.py`) with the same shape: the same collaborators plus a Contract store and an embedder, Stages through `on_stage`, cancellation through `cancel`, one request log line, and `StageFailed` or `Cancelled` on the way out. It is `async`, and runs each model and embedding call in a thread.
+`ContractAnswerer.answer` (`contracts/answering.py`) sits beside `Answerer` (`ask/answering.py`) with the same shape: the same collaborators plus a Contract store and an embedder, Stages through `on_stage`, cancellation through `cancel`, one request log line, and `StageFailed` or `Cancelled` on the way out. It is `async`, and runs each model and embedding call in a thread.
 
-### 5.1 Before the Stages (`ask_contract` in `main.py`)
+### 5.1 Before the Stages (`ask_contract` in `contracts/router.py`)
 
 | Order | Check | Failure |
 |---|---|---|
@@ -514,8 +514,8 @@ A Contract is text written by someone else. The prompts call it untrusted data. 
 | Pages / characters | 30 / 105,000 | `MAX_PAGES`, `CHARS_PER_PAGE` |
 | Text read by the Contract check | 6,000 characters | `CHECK_CHARS` |
 | Contract title | 120 characters | `ContractIntake.process` |
-| Clause piece / heading | 800 / 80 characters | `clauses.py` |
-| Candidate Provisions | 2 per Clause, 20 in all, 40 Clauses searched, 600 characters each | `contract_brief.py` |
+| Clause piece / heading | 800 / 80 characters | `contracts/clauses.py` |
+| Candidate Provisions | 2 per Clause, 20 in all, 40 Clauses searched, 600 characters each | `contracts/brief.py` |
 | Earlier turns | 10 | `HISTORY_TURNS` |
 | Clause pieces searched / Clauses shown | 5 / 5 | `CLAUSE_PIECES`, `MAX_CLAUSES` |
 | Verdict | correct `>= 0.7`, incorrect `<= 0.3` | `pipeline.py` |
@@ -533,7 +533,7 @@ A Contract is text written by someone else. The prompts call it untrusted data. 
 
 | Decision | Why | Cost |
 |---|---|---|
-| Clauses in pgvector, Corpus stays in Chroma (ADR 0005) | Durable storage, per-user filtering, one cascading delete; `/ask` keeps working with no database | Two retrieval paths and two embedding models (ADR 0007); changing the Clause model means running `reembed_contracts` |
+| Clauses in pgvector, Corpus stays in Chroma (ADR 0005) | Durable storage, per-user filtering, one cascading delete; `/ask` keeps working with no database | Two retrieval paths and two embedding models (ADR 0007); changing the Clause model means running `reembed_contracts` (`contracts/reembed_contracts.py`) |
 | Split Clauses in code | Numbers match the paper, testable, free | Regular expressions miss layouts (3.5) |
 | Keep only the extracted text | Less private data held | The file cannot be re-read or checked later |
 | Brief from the whole text, Queries from retrieved Clauses | A brief must cover everything; a Query needs a small prompt | A relevant Clause outside the top 5 is invisible to the answer |
@@ -549,6 +549,8 @@ A Contract is text written by someone else. The prompts call it untrusted data. 
 ---
 
 ## 10. Tests
+
+All in `backend/tests/contracts/` except `test_contract_evaluation.py`, which stays in `backend/tests/` until the evaluation package exists.
 
 | File | Covers |
 |---|---|
@@ -567,7 +569,7 @@ Tests use fake models and embedders. Those needing a database skip without a tes
 
 ## 11. Contract evaluation
 
-`contract_evaluation.py` scores the real system on three sample Contracts in `backend/fixtures/contracts/` (a rent agreement, a job offer, an NDA; no real personal data), listed in `cases.json`. Each has expected Flagged clauses and six cases: `clause_supported`, `contract_silent`, `law`, `sign_refusal`, `hindi` (each in its own conversation) and `follow_up` (asked after an earlier Query in one conversation).
+`contract_evaluation.py` (top level, until it moves into an evaluation package) scores the real system on three sample Contracts in `backend/fixtures/contracts/` (a rent agreement, a job offer, an NDA; no real personal data), listed in `cases.json`. Each has expected Flagged clauses and six cases: `clause_supported`, `contract_silent`, `law`, `sign_refusal`, `hindi` (each in its own conversation) and `follow_up` (asked after an earlier Query in one conversation).
 
 ```bash
 cd backend && python -m legallens.evaluate --contracts --database-url <migrated Postgres it may write to>
@@ -615,25 +617,28 @@ The run before it (2026-11-25, Qwen3 Clause embeddings) was recall 25%, precisio
 
 ## 13. File map
 
-All under `backend/src/legallens/` unless shown otherwise.
+All under `backend/src/legallens/` unless shown otherwise. Contract code lives in `contracts/`; shared code in `core/`, `law/` and `ask/`.
 
 | File | Role in the Contract feature |
 |---|---|
-| `contract_intake.py` | `ContractIntake`, `Source`, `Refused`, `REFUSALS`, upload limits |
-| `clauses.py` | `split_clauses`, `count_clauses`, `ClausePiece` |
-| `contract_brief.py` | `candidate_provisions`, `BriefWriter`, `check_brief`, `clause_texts`, `clause_number` |
-| `contract_answering.py` | `ContractAnswerer`, `ContractStore`, `_web_query`, `_trust`, labels and fixed messages |
-| `llm.py` | `DocumentLLM` and `ConversationLLM` protocols, draft schemas, Contract prompts |
-| `models.py` | `ContractBrief`, `FlaggedClause`, `ClauseReference`, `ContractAnswer`, conversation models |
-| `db.py` | `Database`: Contract, Clause, conversation and usage storage |
-| `pipeline.py` | reused: `retrieve`, `verdict_for`, `search_fallback`, `with_superseding`, `refusal`, `Decisions`, `Cancelled` |
-| `answering.py` | reused: `Stage`, `StageFailed`, `Answered`, five Stage labels |
-| `citation_check.py` | reused: `check_citations` |
-| `rate_limit.py` | `RateLimiter`, `DailyCaps` |
-| `request_log.py` | one log line per upload (`contracts_stream`) and Query (`contract_ask_stream`) |
-| `law/corpus.py`, `embeddings.py`, `fallback.py`, `language.py` | Corpus search, embeddings over HTTP (Voyage for the Corpus, Gemini for Clauses), web search, language detection |
-| `main.py` | the `/contracts` routes, SSE, cap reserve and give-back |
+| `contracts/intake.py` | `ContractIntake`, `Source`, `Refused`, `REFUSALS`, upload limits |
+| `contracts/clauses.py` | `split_clauses`, `count_clauses`, `ClausePiece` |
+| `contracts/brief.py` | `candidate_provisions`, `BriefWriter`, `check_brief`, `clause_texts`, `clause_number` |
+| `contracts/answering.py` | `ContractAnswerer`, `ContractStore`, `_web_query`, `_trust`, labels and fixed messages |
+| `core/llm.py` | `DocumentLLM` and `ConversationLLM` protocols, draft schemas, Contract prompts |
+| `contracts/models.py` | `ContractBrief`, `FlaggedClause`, `ContractSummary`, `ContractDetail`, `ClauseOut` |
+| `core/models.py` | shared: `ClauseReference`, `ContractAnswer`, conversation turns and summaries |
+| `contracts/database.py` | the Contract, Clause and Contract conversation tables and queries (`ContractQueries`) |
+| `db.py` | `Database`: composes `ContractQueries`, the Law conversation queries and the core queries |
+| `ask/pipeline.py` | reused: `retrieve`, `verdict_for`, `search_fallback`, `with_superseding`, `refusal`, `Decisions`, `Cancelled` |
+| `ask/answering.py` | reused: `Stage`, `StageFailed`, `Answered`, five Stage labels |
+| `ask/citation_check.py` | reused: `check_citations` |
+| `core/rate_limit.py` | `RateLimiter`, `DailyCaps` |
+| `ask/request_log.py` | one log line per upload (`contracts_stream`) and Query (`contract_ask_stream`) |
+| `law/corpus.py`, `core/embeddings.py`, `ask/fallback.py`, `core/language.py` | Corpus search, embeddings over HTTP (Voyage for the Corpus, Gemini for Clauses), web search, language detection |
+| `contracts/router.py` | the `/contracts` routes |
+| `main.py` | builds the shared context (cap reserve and give-back, intake and answerer) and mounts the router; `core/sse.py` has the SSE helpers |
 | `contract_evaluation.py`, `evaluate.py` | Contract evaluation |
 | `migrations/versions/0002` to `0005` | Contract tables ([AUTH_AND_DATABASE.md](AUTH_AND_DATABASE.md)) |
 | `backend/fixtures/contracts/` | evaluation samples and cases |
-| `backend/tests/` | section 10 |
+| `backend/tests/contracts/` | section 10 |

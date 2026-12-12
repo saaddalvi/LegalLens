@@ -1,4 +1,4 @@
-from legallens.db import Base
+from legallens.core.database import Base
 
 EXPECTED_TABLES = {
     "users",

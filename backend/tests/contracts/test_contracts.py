@@ -25,7 +25,7 @@ from conftest import (
 from fastapi.testclient import TestClient
 from pypdf import PdfWriter
 
-from legallens.contract_intake import MAX_PAGES
+from legallens.contracts.intake import MAX_PAGES
 from legallens.core.llm import (
     BriefDraft,
     ContractCheck,
@@ -395,7 +395,7 @@ def test_clause_retrieval_is_filtered_to_one_contract(make_app, pg_client):
 def test_an_uploaded_file_is_never_spooled_to_disk():
     from starlette.formparsers import MultiPartParser
 
-    from legallens.contract_intake import MAX_UPLOAD_BYTES
+    from legallens.contracts.intake import MAX_UPLOAD_BYTES
 
     assert MultiPartParser.spool_max_size > MAX_UPLOAD_BYTES
 

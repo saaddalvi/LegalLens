@@ -28,11 +28,11 @@ from typing import Literal, Protocol
 
 from pydantic import BaseModel
 
+from .contracts.models import ClauseOut
 from .core.llm import ProvisionRef
 from .core.models import AskResponse, ClauseReference, ContractAnswer
 from .evaluation import GoldenCase, Judge, _mean, _pct, _with_retries
 from .evaluation_report import CONTRACT
-from .models import ClauseOut
 
 log = logging.getLogger(__name__)
 

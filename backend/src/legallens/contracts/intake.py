@@ -21,12 +21,12 @@ from xml.etree import ElementTree
 from pypdf import PdfReader
 from pypdf.errors import PyPdfError
 
+from ..core.embeddings import Embedder
+from ..core.llm import DocumentLLM
+from ..law.corpus import Corpus
+from .brief import BriefWriter
 from .clauses import count_clauses, split_clauses
-from .contract_brief import BriefWriter
-from .core.embeddings import Embedder
-from .core.llm import DocumentLLM
-from .db import Database
-from .law.corpus import Corpus
+from .database import ContractQueries
 from .models import ContractBrief
 
 log = logging.getLogger(__name__)
@@ -127,7 +127,7 @@ class ContractIntake:
         *,
         llm: DocumentLLM,
         embedder: Embedder,
-        database: Database,
+        database: ContractQueries,
         corpus: Corpus,
     ):
         self._llm, self._embedder, self._db = llm, embedder, database

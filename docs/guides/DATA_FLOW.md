@@ -220,7 +220,7 @@ With `crag=False` the pipeline skips grading and the Fallback: scope check, retr
 
 ## 4. Contract upload: file to Contract brief
 
-Entry point: `POST /contracts/stream`, with a PDF file, a DOCX file or pasted text. `ContractIntake.process` (`contract_intake.py`) does the work. Full detail: [CONTRACTS.md](CONTRACTS.md).
+Entry point: `POST /contracts/stream`, with a PDF file, a DOCX file or pasted text. `ContractIntake.process` (`contracts/intake.py`) does the work. Full detail: [CONTRACTS.md](CONTRACTS.md).
 
 ```mermaid
 flowchart TD
@@ -272,7 +272,7 @@ Corpus vectors stay in Chroma and Clause vectors in Postgres (ADR 0005). They us
 
 ## 5. A Query about a Contract
 
-`POST /contracts/{id}/ask/stream`, through `ContractAnswerer` (`backend/src/legallens/contract_answering.py`):
+`POST /contracts/{id}/ask/stream`, through `ContractAnswerer` (`backend/src/legallens/contracts/answering.py`):
 
 ```mermaid
 flowchart TD

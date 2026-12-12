@@ -38,7 +38,7 @@ Be precise about the last sentence. The check proves that a cited Provision or C
 | **Contract Clauses in Postgres (pgvector) on Neon; the Corpus stays in Chroma** | Private per-user data needs durable storage, isolation and one-transaction deletion. The shared Corpus is read-only and rebuildable, and `/ask` needs no database. | [ADR 0005](../../docs/adr/0005-contract-clauses-in-pgvector-corpus-in-chroma.md) |
 | **A Follow-up's rewrite never reaches the web** | The rewrite is built from earlier answers, which can quote the Contract. The web search is built only from the user's own Queries. | [ADR 0006](../../docs/adr/0006-follow-up-rewrite-never-reaches-the-web.md) |
 | **Sign-in with Clerk**; the backend verifies the token itself | Contracts are private to a user, and limits protecting the Gemini quota are per user. No passwords to store. | `auth.py` |
-| **Keep as little as possible** | The uploaded file is never stored; `/ask` Queries are not saved to a database; logs hold no Query, answer or Contract text on the request line. | `contract_intake.py`, `request_log.py` |
+| **Keep as little as possible** | The uploaded file is never stored; `/ask` Queries are not saved to a database; logs hold no Query, answer or Contract text on the request line. | `contracts/intake.py`, `ask/request_log.py` |
 
 ## 4. Architecture
 
@@ -97,19 +97,19 @@ All three POSTs stream **Stages** to the browser as server-sent events.
 
 Stage detail: [pipeline.md](pipeline.md).
 
-### 5b. Uploading a Contract (`contract_intake.py`)
+### 5b. Uploading a Contract (`contracts/intake.py`)
 
 Takes a PDF, a DOCX or pasted text, up to 20 MB and about 30 pages.
 
 1. **Read:** PDFs (scans too) are transcribed by Gemini; DOCX is parsed locally; the file stays in memory and is never stored.
 2. **Contract check:** one Gemini call on the first 6,000 characters. Not a Contract, or not English, is a refusal.
-3. **Split into Clauses** (`clauses.py`): deterministic code that follows the Contract's own numbering, so "Clause 7.2" is the number on the user's paper. Long Clauses become ~800-character pieces.
+3. **Split into Clauses** (`contracts/clauses.py`): deterministic code that follows the Contract's own numbering, so "Clause 7.2" is the number on the user's paper. Long Clauses become ~800-character pieces.
 4. **Embed** the pieces with the same local model as the Corpus.
-5. **Contract brief** (`contract_brief.py`): parties, purpose, key terms, obligations and Flagged clauses, written from the whole text plus up to 20 candidate Provisions retrieved from the Corpus.
+5. **Contract brief** (`contracts/brief.py`): parties, purpose, key terms, obligations and Flagged clauses, written from the whole text plus up to 20 candidate Provisions retrieved from the Corpus.
 6. **Verify:** unknown Clause numbers or Citations trigger one regeneration; what still fails is dropped. A Flagged clause needs a real Clause and at least one verified Citation, and the Clause text shown is the stored text.
 7. **Store** the text, brief, Clauses and vectors in one transaction. Nothing is stored unless this succeeds.
 
-### 5c. A Query in a Contract conversation (`contract_answering.py`)
+### 5c. A Query in a Contract conversation (`contracts/answering.py`)
 
 1. **Scope check:** *in scope*, *personal advice* (refused), or *unrelated* (refused, pointing to `/ask`).
 2. **Follow-up rewrite:** if there is history, "when do I get it back?" becomes a standalone Query. If the rewrite fails, the original is used.

@@ -32,12 +32,12 @@ from legallens.contract_evaluation import (
     run_contract_evaluation,
     unverified_clause_references,
 )
+from legallens.contracts.models import ClauseOut
 from legallens.core.llm import ContractScope, ProvisionRef
 from legallens.core.models import ClauseReference
 from legallens.db import Database
 from legallens.law.corpus import Corpus
 from legallens.main import create_app
-from legallens.models import ClauseOut
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "contracts"
 USER = "user_eval"
@@ -336,7 +336,7 @@ def test_at_least_two_sample_cases_follow_up_on_earlier_queries():
 
 
 def test_every_expected_flag_clause_exists_in_its_sample_contract():
-    from legallens.clauses import split_clauses
+    from legallens.contracts.clauses import split_clauses
 
     for s in load_samples(FIXTURES / "cases.json"):
         numbers = {p.number for p in split_clauses(s.text)}

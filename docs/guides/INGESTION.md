@@ -45,7 +45,7 @@ The counts are the exact expected totals enforced by the build (see [Validation]
 
 ### A separate path: users' Contract uploads
 
-A Contract a user uploads is ingested at request time by `ContractIntake.process` (`contract_intake.py`) and shares very little with the build described here. [CONTRACTS.md](CONTRACTS.md) covers it.
+A Contract a user uploads is ingested at request time by `ContractIntake.process` (`contracts/intake.py`) and shares very little with the build described here. [CONTRACTS.md](CONTRACTS.md) covers it.
 
 | | Corpus build (this document) | Contract upload |
 |---|---|---|
@@ -399,7 +399,7 @@ The build always rebuilds **from scratch**. There is no incremental update. A ba
 cd backend && python -m legallens.build_corpus
 ```
 
-Changing the Corpus model needs only this build. Changing the Clause model reaches further (ADR 0005, ADR 0007): run `python -m legallens.reembed_contracts` to re-embed every stored Contract, and note that the vector width is fixed at 1024 (`EMBEDDING_DIMENSIONS` in `db.py` and migration `0002`). Vectors from different models have the same width here, so a stale store gives wrong rankings without an error.
+Changing the Corpus model needs only this build. Changing the Clause model reaches further (ADR 0005, ADR 0007): run `python -m legallens.reembed_contracts` to re-embed every stored Contract, and note that the vector width is fixed at 1024 (`EMBEDDING_DIMENSIONS` in `contracts/database.py` and migration `0002`). Vectors from different models have the same width here, so a stale store gives wrong rankings without an error.
 
 **Re-verify**
 
@@ -446,7 +446,7 @@ Only `test_criminal_sources.py` parses real PDFs (skipped when they are absent).
 | `backend/src/legallens/law/ingestion/report.py` | Count ranges and build warnings |
 | `backend/src/legallens/law/corpus.py` | Piece splitting, Chroma store, `get` / `search` / listing |
 | `backend/src/legallens/embeddings.py` | `VoyageEmbedder` (Corpus) and `GeminiEmbedder` (Clauses) |
-| `backend/src/legallens/reembed_contracts.py` | Re-embeds every stored Contract's Clauses |
+| `backend/src/legallens/contracts/reembed_contracts.py` | Re-embeds every stored Contract's Clauses (`python -m legallens.reembed_contracts` is a shim for it) |
 | `backend/src/legallens/law/refs.py` | Act aliases, reference formatting and parsing, `find_references` |
 | `backend/sources/*.json` | Recorded patches, verification notes and accepted differences |
 | `backend/data/raw/` | Source PDFs and dataset (gitignored) |

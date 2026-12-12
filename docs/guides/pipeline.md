@@ -375,7 +375,7 @@ These are small samples (for example, 5 poor-retrieval cases), so treat single-c
 
 ## 7. The Contract path: what it reuses
 
-A Query about an uploaded Contract goes to `POST /contracts/{id}/ask/stream` and is answered by `ContractAnswerer` (`contract_answering.py`), which sits beside the `Answerer`. It does **not** call `answer_query()`; it assembles its own loop from the same parts. The full explanation is in [CONTRACTS.md](CONTRACTS.md).
+A Query about an uploaded Contract goes to `POST /contracts/{id}/ask/stream` and is answered by `ContractAnswerer` (`contracts/answering.py`), which sits beside the `Answerer`. It does **not** call `answer_query()`; it assembles its own loop from the same parts. The full explanation is in [CONTRACTS.md](CONTRACTS.md).
 
 Its Stages, in order: `scope_check`, `follow_up` (Follow-ups only), `clause_retrieval`, `clause_grading`, `retrieval`, `grading`, `fallback` (if needed), `generation`, `citation_check`, `citation_recheck` (if needed).
 

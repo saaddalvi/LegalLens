@@ -22,16 +22,16 @@ from dataclasses import dataclass
 from threading import Event
 from typing import Protocol
 
-from .ask.answering import (
+from ..ask.answering import (
     HISTORY_TURNS,
     STAGE_LABELS,
     Answered,
     Stage,
     StageFailed,
 )
-from .ask.citation_check import check_citations
-from .ask.fallback import WebFallback
-from .ask.pipeline import (
+from ..ask.citation_check import check_citations
+from ..ask.fallback import WebFallback
+from ..ask.pipeline import (
     CANNOT_ANSWER_RELIABLY,
     Cancelled,
     Decisions,
@@ -41,12 +41,11 @@ from .ask.pipeline import (
     verdict_for,
     with_superseding,
 )
-from .ask.request_log import RequestLog
-from .contract_brief import clause_number
-from .core.embeddings import Embedder
-from .core.language import Language, detect_language
-from .core.llm import LLM, ContractGeneration, ConversationLLM
-from .core.models import (
+from ..ask.request_log import RequestLog
+from ..core.embeddings import Embedder
+from ..core.language import Language, detect_language
+from ..core.llm import LLM, ContractGeneration, ConversationLLM
+from ..core.models import (
     AskResponse,
     ClauseReference,
     ContractAnswer,
@@ -56,8 +55,9 @@ from .core.models import (
     Provision,
     TrustLabel,
 )
-from .db import ClauseHit
-from .law.corpus import Corpus
+from ..law.corpus import Corpus
+from .brief import clause_number
+from .database import ClauseHit
 
 __all__ = ["ContractAnswered", "ContractAnswerer", "ContractStore"]
 
