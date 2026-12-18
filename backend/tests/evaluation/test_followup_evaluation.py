@@ -18,7 +18,6 @@ from legallens.evaluation.followup import (
     KIND_NAMES,
     FollowUpCase,
     PinnedTurn,
-    law_turns,
     load_followup_cases,
     render_followup_report,
 )
@@ -86,13 +85,12 @@ class FakeJudge:
 
 
 def run_followup_evaluation(cases, *, corpus, llm, judge=None, answerer=None):
-    """The evaluation with, unless given, an Answerer over a separate LLM and an agreeable judge."""
+    """The evaluation with, unless given, an Answerer over `llm` and an agreeable judge."""
     return _evaluate(
         cases,
         corpus=corpus,
-        llm=llm,
         answerer=answerer
-        or Answerer(corpus=corpus, llm=RewritingLLM(), fallback=FakeFallback()),
+        or Answerer(corpus=corpus, llm=llm, fallback=FakeFallback()),
         judge=judge or FakeJudge(),
     )
 
@@ -239,42 +237,94 @@ def test_cases_that_expect_a_refusal_or_no_provisions_have_no_recall(make_corpus
     assert [o.case_id for o in result.outcomes] == ["none", "refusal", "ok"]
     assert [o.with_rewrite for o in result.outcomes[:2]] == [[], []]
     assert result.not_measured == 2
-    assert len(llm.asked) == 1  # only the measured case was rewritten for recall
+    assert len(llm.asked) == 3  # one rewrite per case, the answer's own
 
 
-def test_the_evaluation_uses_no_answer_cache(make_corpus):
-    corpus = make_corpus(PROVISIONS)
-    llm = RewritingLLM({"x": "alpha"})
-    run_followup_evaluation([case("c", 1, follow_up="x")], corpus=corpus, llm=llm)
-    assert llm.seen == []  # nothing was generated, so nothing was cached or answered
+class DriftingLLM(RewritingLLM):
+    """Rewrites differently each time it is asked, and fails the calls it is told to."""
+
+    def __init__(self, *rewrites, generate_failures=0):
+        """Each rewrite is used once, the last one for good; None is a failed rewrite call."""
+        super().__init__()
+        self.script = list(rewrites)
+        self.generate_failures = generate_failures
+
+    def standalone_law_query(self, query, history, language):
+        super().standalone_law_query(query, history, language)
+        rewrite = self.script.pop(0) if len(self.script) > 1 else self.script[0]
+        if rewrite is None:
+            raise RuntimeError("503")
+        return rewrite
+
+    def generate(self, query, provisions, sources=(), language="en", history=()):
+        if self.generate_failures:
+            self.generate_failures -= 1
+            raise RuntimeError("503")
+        return super().generate(query, provisions, sources, language, history)
 
 
-class RecordingLLM(RewritingLLM):
-    """Keeps the Query the Grader was given and the Provisions."""
-
-    def __init__(self, rewrites):
-        super().__init__(rewrites)
-        self.graded: list[tuple[str, list[Provision]]] = []
-
-    def grade(self, query, provisions):
-        self.graded.append((query, list(provisions)))
-        return super().grade(query, provisions)
+@pytest.fixture
+def no_waits(monkeypatch):
+    monkeypatch.setattr("time.sleep", lambda s: None)
 
 
-def test_the_rewrite_and_its_retrieval_are_what_the_answer_path_uses(make_corpus):
-    corpus = make_corpus(PROVISIONS)
-    llm = RecordingLLM({"what about it": "alpha under IPC 302"})
-    Answerer(corpus=corpus, llm=llm, fallback=FakeFallback()).answer(
-        "what about it", endpoint="test", history=law_turns(HISTORY)
-    )
+def one_case(make_corpus, llm, **kw):
     result = run_followup_evaluation(
-        [case("drift", 1, follow_up="what about it")], corpus=corpus, llm=llm
+        [case("c", 1, **kw)], corpus=make_corpus(PROVISIONS), llm=llm
     )
-    [from_app] = llm.graded
-    [outcome] = result.outcomes
-    assert outcome.rewrite == from_app[0]
-    app_ranks = {p.number: i for i, p in enumerate(from_app[1], start=1)}
-    assert ranks(outcome.with_rewrite) == {"1": app_ranks.get("1")}
+    return result.outcomes[0]
+
+
+def test_the_rewrite_and_recall_are_those_behind_the_judged_answer(
+    make_corpus, no_waits
+):
+    llm = DriftingLLM("alpha", "gamma", generate_failures=1)
+    outcome = one_case(make_corpus, llm)
+    assert len(llm.asked) == 2  # one rewrite per try
+    assert outcome.answer and outcome.answer_error is None
+    assert outcome.rewrite == "gamma"
+    assert ranks(outcome.with_rewrite) == {"1": None}
+
+
+def test_a_failed_rewrite_is_retried_by_answering_again(make_corpus, no_waits):
+    llm = DriftingLLM(None, "alpha")
+    outcome = one_case(make_corpus, llm, follow_up="gamma")
+    assert len(llm.asked) == 2
+    assert outcome.error is None and outcome.rewrite == "alpha"
+    # The answer judged is the second one, made from the rewrite's Provisions.
+    assert outcome.citations == ["Test Act 1"]
+
+
+def test_failed_rewrites_and_failed_answers_share_the_tries(make_corpus, no_waits):
+    llm = DriftingLLM(None, "alpha", None, "alpha", generate_failures=99)
+    outcome = one_case(make_corpus, llm)
+    assert len(llm.asked) == 4
+    assert "the answer call failed after retries" in outcome.answer_error
+
+
+def test_a_case_whose_answer_always_fails_keeps_the_last_rewritten_retrieval(
+    make_corpus, no_waits
+):
+    llm = DriftingLLM("gamma", "alpha", None, generate_failures=99)
+    outcome = one_case(make_corpus, llm)
+    assert outcome.error is None and "answer call failed" in outcome.answer_error
+    assert outcome.recall_measured and outcome.rewrite == "alpha"
+    assert ranks(outcome.with_rewrite) == {"1": 1}
+
+
+def test_a_wrongly_refused_case_has_no_recall_and_counts_in_the_scope_check():
+    llm = ScopedLLM({"sue them": "personal_advice"})
+    result = evaluate([case("wrong", 1, follow_up="sue them", reference="r")], llm)
+    [o] = result.outcomes
+    assert o.recall_measured is False and o.rewrite_language_ok is None
+    assert o.with_rewrite == [] and o.raw == []
+    assert (result.overall.scope_correct, result.overall.scope_total) == (0, 1)
+    assert result.overall.raw.recall_at_10 is None
+    assert result.not_measured == 1
+    text = render_followup_report(
+        result, run_date=date(2026, 12, 18), embedding_model="e", gemini_model="g"
+    )
+    assert "were wrongly refused" in text
 
 
 def run(corpus, cases, llm=None, run_date=date(2026, 12, 12)) -> str:

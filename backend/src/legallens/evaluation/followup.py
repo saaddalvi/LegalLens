@@ -2,10 +2,10 @@
 Follow-up is about, against searching the raw Query with no history.
 
 Each hand-written case is a two-turn Law conversation: pinned earlier turns, then the Follow-up.
-The Follow-up is rewritten with the app's own rewrite step and the result retrieved with the
-app's own retrieval, and the raw Query is retrieved the same way as a baseline. Each case is also
-answered by the app's own Answerer, with no answer cache: whether it was refused is checked
-against the case, and an answer is judged against the case's reference points.
+Each case is answered by the app's own Answerer, with no answer cache: whether it was refused is
+checked against the case, and an answer is judged against the case's reference points. The rewrite
+and the Provisions retrieved for it are those the answer reports, and the raw Query is retrieved
+with the app's own retrieval as a baseline.
 
 Run it with `python -m legallens.evaluate --follow-ups`.
 """
@@ -19,10 +19,10 @@ from typing import Literal, Protocol
 
 from pydantic import BaseModel
 
-from ..ask.answering import Answerer
-from ..ask.pipeline import retrieve, standalone_or_original
+from ..ask.answering import Answered, Answerer, SearchReport, StageFailed
+from ..ask.pipeline import retrieve
 from ..core.language import detect_language
-from ..core.llm import LLM, ProvisionRef
+from ..core.llm import ProvisionRef
 from ..core.models import AskResponse, LawTurn
 from ..law.corpus import Corpus
 from ..law.refs import format_ref
@@ -157,7 +157,8 @@ class FollowUpEvaluation(BaseModel):
     overall: FollowUpMetrics
     by_kind: dict[str, FollowUpMetrics]
     outcomes: list[FollowUpOutcome]
-    # Cases with no expected Provisions, or that expect a refusal: recall has no part in them.
+    # Scored cases without recall: no expected Provisions, a refusal expected or wrongly given,
+    # or no try got as far as retrieval.
     not_measured: int
 
 
@@ -199,24 +200,6 @@ def _case_set_error(case: FollowUpCase, corpus: Corpus) -> str | None:
     return None
 
 
-class _RetryingRewrites:
-    """The LLM with its rewrite call retried, and a failure that survives the retries kept:
-    the app's rewrite step falls back to the Query as asked, which must not be scored."""
-
-    def __init__(self, llm: LLM):
-        self._llm = llm
-        self.failure: Exception | None = None
-
-    def standalone_law_query(self, query, history, language):
-        try:
-            return _with_retries(
-                lambda: self._llm.standalone_law_query(query, history, language)
-            )
-        except Exception as exc:
-            self.failure = exc
-            raise
-
-
 def _ranks(case: FollowUpCase, retrieved) -> list[ExpectedRank]:
     position = _positions(retrieved)
     return [
@@ -225,59 +208,76 @@ def _ranks(case: FollowUpCase, retrieved) -> list[ExpectedRank]:
     ]
 
 
-def _recall_outcome(case: FollowUpCase, *, corpus: Corpus, llm: LLM) -> FollowUpOutcome:
-    """Rank the expected Provisions for the app's rewrite of the Follow-up and for the Follow-up
-    as asked; the outcome carries an error if the rewrite call failed."""
-    rewriter = _RetryingRewrites(llm)
-    rewrite = standalone_or_original(
-        case.follow_up,
-        law_turns(case.history),
-        detect_language(case.follow_up),
-        llm=rewriter,  # type: ignore[arg-type]
-    )
-    if rewriter.failure:
-        log.error("rewriting case %s failed", case.id, exc_info=rewriter.failure)
-        name = type(rewriter.failure).__name__
-        return FollowUpOutcome(
-            case_id=case.id,
-            kind=case.kind,
-            error=f"the rewrite call failed after retries ({name})",
-        )
-    return FollowUpOutcome(
-        case_id=case.id,
-        kind=case.kind,
-        recall_measured=True,
-        rewrite=rewrite,
-        rewrite_language_ok=detect_language(rewrite) == "en",
-        with_rewrite=_ranks(case, retrieve(rewrite, corpus)),
-        raw=_ranks(case, retrieve(case.follow_up, corpus)),
-    )
-
-
 def _asked(case: FollowUpCase) -> str:
     return " → ".join([*(t.query for t in case.history), case.follow_up])
+
+
+class RewriteFailed(Exception):
+    """A try whose answer was made from the Follow-up as asked, which must not be scored."""
+
+
+def _answer(
+    case: FollowUpCase, answerer: Answerer
+) -> tuple[AskResponse | None, list[SearchReport], str]:
+    """Answer the Follow-up as the app does, again after a failed call or a failed rewrite.
+
+    Returns the answer, None when every try failed; the reports behind it, which are the
+    successful try's alone or else every try's; and the last failure's name."""
+    reports: list[SearchReport] = []
+
+    def attempt() -> Answered:
+        try:
+            answered = answerer.answer(
+                case.follow_up, endpoint="evaluation", history=law_turns(case.history)
+            )
+        except StageFailed as exc:
+            reports.append(exc.report or SearchReport())
+            raise
+        reports.append(answered.report or SearchReport())
+        if reports[-1].rewrite_failed:
+            raise RewriteFailed()
+        return answered
+
+    try:
+        answered = _with_retries(attempt)
+    except Exception as exc:
+        log.exception("answering case %s failed", case.id)
+        failure = type(exc).__name__
+        if isinstance(exc, RewriteFailed):
+            failure = "the last rewrite failed"
+        return None, reports, failure
+    return answered.response, reports[-1:], ""
+
+
+def _record_search(
+    case: FollowUpCase,
+    outcome: FollowUpOutcome,
+    reports: list[SearchReport],
+    corpus: Corpus,
+) -> None:
+    """Record the rewrite and Recall of the last try that rewrote and retrieved, if any did.
+    A refusal by the scope check did neither."""
+    for report in reversed(reports):
+        if report.rewrite_failed or report.provisions is None:
+            continue
+        rewrite = report.search_query
+        assert rewrite is not None  # retrieval is for a search Query
+        outcome.recall_measured = True
+        outcome.rewrite = rewrite
+        outcome.rewrite_language_ok = detect_language(rewrite) == "en"
+        outcome.with_rewrite = _ranks(case, report.provisions)
+        outcome.raw = _ranks(case, retrieve(case.follow_up, corpus))
+        return
 
 
 def _score_answer(
     case: FollowUpCase,
     outcome: FollowUpOutcome,
-    answerer: Answerer,
+    response: AskResponse,
     judge: FollowUpJudge,
 ) -> None:
-    """Answer the Follow-up as the app does and record refusal, scope-check correctness and
-    accuracy on the outcome. A failed call is recorded and leaves the rest of the outcome."""
-    try:
-        response = _with_retries(
-            lambda: answerer.answer(
-                case.follow_up, endpoint="evaluation", history=law_turns(case.history)
-            )
-        ).response
-    except Exception as exc:
-        log.exception("answering case %s failed", case.id)
-        outcome.answer_error = (
-            f"the answer call failed after retries ({type(exc).__name__})"
-        )
-        return
+    """Record refusal, scope-check correctness and accuracy on the outcome. A failed judge
+    call is recorded and leaves the rest of the outcome."""
     outcome.answer = response.answer
     outcome.citations = [format_ref(c.act, c.number) for c in response.citations]
     outcome.refused = response.response_type == "refusal"
@@ -310,19 +310,28 @@ def _outcome(
     case: FollowUpCase,
     *,
     corpus: Corpus,
-    llm: LLM,
     answerer: Answerer,
     judge: FollowUpJudge,
 ) -> FollowUpOutcome:
     if error := _case_set_error(case, corpus):
         return FollowUpOutcome(case_id=case.id, kind=case.kind, error=error)
-    if case.expected_provisions and not case.expect_refusal:
-        outcome = _recall_outcome(case, corpus=corpus, llm=llm)
-        if outcome.error:
+    outcome = FollowUpOutcome(case_id=case.id, kind=case.kind)
+    measures_recall = bool(case.expected_provisions) and not case.expect_refusal
+    response, reports, failure = _answer(case, answerer)
+    if response is None:
+        rewrite_failed = any(r.rewrite_failed for r in reports)
+        rewritten = any(
+            r.search_query is not None and not r.rewrite_failed for r in reports
+        )
+        if not rewritten and (rewrite_failed or measures_recall):
+            call = "rewrite" if rewrite_failed else "answer"
+            outcome.error = f"the {call} call failed after retries"
             return outcome
-    else:
-        outcome = FollowUpOutcome(case_id=case.id, kind=case.kind)
-    _score_answer(case, outcome, answerer, judge)
+        outcome.answer_error = f"the answer call failed after retries ({failure})"
+    if measures_recall:
+        _record_search(case, outcome, reports, corpus)
+    if response is not None:
+        _score_answer(case, outcome, response, judge)
     return outcome
 
 
@@ -330,19 +339,17 @@ def run_followup_evaluation(
     cases: list[FollowUpCase],
     *,
     corpus: Corpus,
-    llm: LLM,
     answerer: Answerer,
     judge: FollowUpJudge,
 ) -> FollowUpEvaluation:
-    """Score every case as the app does, with no answer cache.
+    """Score every case as the app does. `answerer` must have no answer cache.
 
-    A case that has expected Provisions and expects no refusal has its Follow-up rewritten and
-    those Provisions ranked in what is retrieved for the rewrite and for the Follow-up as asked.
     Every case is answered: a refusal is checked against the case, and an answer is judged
-    against its reference points."""
+    against its reference points. A case that has expected Provisions and expects no refusal
+    also has them ranked in what the answer retrieved for its rewrite, and in what is
+    retrieved for the Follow-up as asked."""
     outcomes = [
-        _outcome(case, corpus=corpus, llm=llm, answerer=answerer, judge=judge)
-        for case in cases
+        _outcome(case, corpus=corpus, answerer=answerer, judge=judge) for case in cases
     ]
     grouped: dict[str, list[FollowUpOutcome]] = defaultdict(list)
     for o in outcomes:
@@ -441,18 +448,18 @@ def render_followup_report(
             f"Run on {run_date.isoformat()} with the embedding model {embedding_model} and "
             f"the Gemini model {gemini_model}. Kinds: {kinds}. "
             f"Cases measured: {len(scored)}. Excluded: {len(excluded)}. Selected but not "
-            "measured (they have no expected Provisions or expect a refusal): "
+            "measured for recall (they have no expected Provisions, expect a refusal, were "
+            "wrongly refused or never got as far as retrieval): "
             f"{result.not_measured}."
         ),
         "",
         (
-            "Each case is a Follow-up after pinned, hand-written earlier turns. The app's own "
-            "rewrite makes the Follow-up stand on its own and the app's own retrieval finds "
-            "Provisions for the rewrite; the raw Query is the Follow-up as asked, retrieved "
-            "with no history. Recall@10 is the share of a case's expected Provisions in the "
+            "Each case is a Follow-up after pinned, hand-written earlier turns, answered by the "
+            "app's Answerer with no answer cache. The rewrite that makes the Follow-up stand on "
+            "its own and the Provisions retrieved for it are those behind the judged answer; "
+            "the raw Query is the Follow-up as asked, retrieved with no history. Recall@10 is the share of a case's expected Provisions in the "
             "first 10 retrieved, averaged over cases. The language check is that the rewrite's "
-            "detected language, by the app's own detection, is English, whatever the Follow-up's language. Each case is also answered by the app's "
-            "Answerer with no answer cache. The scope check is correct when the response is a "
+            "detected language, by the app's own detection, is English, whatever the Follow-up's language. The scope check is correct when the response is a "
             "refusal if and only if one is expected; answer accuracy is judged against the "
             "reference points over answered cases only, so a wrong refusal counts once, in the "
             "scope check. The set is small: one case moves a kind's figure by 20 points or "

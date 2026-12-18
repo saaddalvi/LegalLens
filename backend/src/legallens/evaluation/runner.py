@@ -13,8 +13,8 @@ the case calls for. That needs GOOGLE_API_KEY and costs one Gemini call per grad
 in the hand-written cases of `backend/evaluation/follow_up_cases.json` finds the expected
 Provisions, against searching the raw Query, whether the rewrite is in English,
 and whether the Follow-up is refused or answered correctly. `--kind` (repeatable) runs only
-those case kinds. It needs GOOGLE_API_KEY and a built Corpus, and costs about two Gemini calls
-per case.
+those case kinds. It needs GOOGLE_API_KEY and a built Corpus, and costs about five Gemini calls
+per answered case.
 
 `python -m legallens.evaluate --contracts` runs the Contract evaluation instead: the sample
 Contracts in `backend/fixtures/contracts/` are uploaded and asked about through the Contract
@@ -182,7 +182,6 @@ def run_followups(args, corpus) -> int:
     result = run_followup_evaluation(
         cases,
         corpus=corpus,
-        llm=throttled,
         answerer=Answerer(corpus=corpus, llm=throttled, fallback=default_fallback()),
         judge=ThrottledJudge(GeminiJudge(show_citations=True), limiter),
     )

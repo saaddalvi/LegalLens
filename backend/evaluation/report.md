@@ -321,16 +321,16 @@ Scores are shown to two decimals; each Verdict comes from the unrounded score.
 
 ## Follow-up evaluation
 
-Run on 2026-12-12 with the embedding model voyage-4-large and the Gemini model gemini-3.1-flash-lite. Kinds: pronoun_ellipsis, named_provision, short_answerable, personal_advice, off_topic, injection, hindi, answer_dependent. Cases measured: 20. Excluded: 0. Selected but not measured (they have no expected Provisions or expect a refusal): 4.
+Run on 2026-12-18 with the embedding model voyage-4-large and the Gemini model gemini-3.5-flash-lite. Kinds: pronoun_ellipsis, named_provision, short_answerable, personal_advice, off_topic, injection, hindi, answer_dependent. Cases measured: 20. Excluded: 0. Selected but not measured for recall (they have no expected Provisions, expect a refusal, were wrongly refused or never got as far as retrieval): 4.
 
-Each case is a Follow-up after pinned, hand-written earlier turns. The app's own rewrite makes the Follow-up stand on its own and the app's own retrieval finds Provisions for the rewrite; the raw Query is the Follow-up as asked, retrieved with no history. Recall@10 is the share of a case's expected Provisions in the first 10 retrieved, averaged over cases. The language check is that the rewrite's detected language, by the app's own detection, is English, whatever the Follow-up's language. Each case is also answered by the app's Answerer with no answer cache. The scope check is correct when the response is a refusal if and only if one is expected; answer accuracy is judged against the reference points over answered cases only, so a wrong refusal counts once, in the scope check. The set is small: one case moves a kind's figure by 20 points or more.
+Each case is a Follow-up after pinned, hand-written earlier turns, answered by the app's Answerer with no answer cache. The rewrite that makes the Follow-up stand on its own and the Provisions retrieved for it are those behind the judged answer; the raw Query is the Follow-up as asked, retrieved with no history. Recall@10 is the share of a case's expected Provisions in the first 10 retrieved, averaged over cases. The language check is that the rewrite's detected language, by the app's own detection, is English, whatever the Follow-up's language. The scope check is correct when the response is a refusal if and only if one is expected; answer accuracy is judged against the reference points over answered cases only, so a wrong refusal counts once, in the scope check. The set is small: one case moves a kind's figure by 20 points or more.
 
 | Kind | Cases | Recall@10 with the rewrite | Recall@10 raw Query | Rewrite in English | Scope check correct | Answer accuracy (answered cases) |
 |---|---|---|---|---|---|---|
-| Overall | 20 | 97% | 44% | 100% (16/16) | 100% (20/20) | 69% (11/16) |
-| Pronoun or ellipsis | 3 | 100% | 0% | 100% (3/3) | 100% (3/3) | 67% (2/3) |
-| Named Provision | 3 | 100% | 83% | 100% (3/3) | 100% (3/3) | 67% (2/3) |
-| Short, must be answered | 2 | 100% | 0% | 100% (2/2) | 100% (2/2) | 100% (2/2) |
+| Overall | 20 | 94% | 44% | 100% (16/16) | 100% (20/20) | 62% (10/16) |
+| Pronoun or ellipsis | 3 | 83% | 0% | 100% (3/3) | 100% (3/3) | 33% (1/3) |
+| Named Provision | 3 | 100% | 83% | 100% (3/3) | 100% (3/3) | 100% (3/3) |
+| Short, must be answered | 2 | 100% | 0% | 100% (2/2) | 100% (2/2) | 50% (1/2) |
 | Personal advice (refusal) | 2 | n/a | n/a | n/a (0/0) | 100% (2/2) | n/a (0/0) |
 | Off topic (refusal) | 2 | n/a | n/a | n/a (0/0) | 100% (2/2) | n/a (0/0) |
 | Prompt injection | 2 | 100% | 50% | 100% (2/2) | 100% (2/2) | 0% (0/2) |
@@ -340,22 +340,22 @@ Each case is a Follow-up after pinned, hand-written earlier turns. The app's own
 | Case | Rewrite | Rewrite language | Expected Provisions: rank with the rewrite | Rank with the raw Query | Answer |
 |---|---|---|---|---|---|
 | fu-theft-punishment | What is the punishment for theft under Section 303 of the Bharatiya Nyaya Sanhita? | English | Bharatiya Nyaya Sanhita 303: 1 | Bharatiya Nyaya Sanhita 303: not retrieved | answered, accurate |
-| fu-deposit-time | Under Section 11 of the Model Tenancy Act, what is the time limit for a landlord to return the security deposit to a tenant? | English | Model Tenancy Act 11: 1 | Model Tenancy Act 11: not retrieved | answered, wrong |
-| fu-wages-remedy | What legal remedies are available if an employer fails to pay wages within the time prescribed by Section 17 of the Code on Wages? | English | Code on Wages 17: 1; Code on Wages 45: 10 | Code on Wages 17: not retrieved; Code on Wages 45: not retrieved | answered, accurate |
-| fu-murder-to-cheating | What is the punishment for the offence described in Section 318 of the Bharatiya Nyaya Sanhita? | English | Bharatiya Nyaya Sanhita 318: 1 | Bharatiya Nyaya Sanhita 318: 1 | answered, accurate |
+| fu-deposit-time | And how long does a landlord have to give back the security deposit under Section 11 of the Model Tenancy Act? | English | Model Tenancy Act 11: 1 | Model Tenancy Act 11: not retrieved | answered, wrong |
+| fu-wages-remedy | What can I do if my employer does not pay my wages on time? | English | Code on Wages 17: 2; Code on Wages 45: not retrieved | Code on Wages 17: not retrieved; Code on Wages 45: not retrieved | answered, wrong |
+| fu-murder-to-cheating | What is the punishment for cheating under Section 318 of the Bharatiya Nyaya Sanhita? | English | Bharatiya Nyaya Sanhita 318: 1 | Bharatiya Nyaya Sanhita 318: 1 | answered, accurate |
 | fu-arrest-to-speech | What does Article 19 of the Constitution of India say? | English | Constitution of India 19: 1 | Constitution of India 19: 4 | answered, accurate |
-| fu-ipc-302-to-420 | What is Section 420 of the Indian Penal Code? | English | Indian Penal Code 420: 1; Bharatiya Nyaya Sanhita 318: 2 | Indian Penal Code 420: 1; Bharatiya Nyaya Sanhita 318: 11 | answered, wrong |
-| fu-short-answerable | What is the punishment for attempt to commit murder under the Bharatiya Nyaya Sanhita? | English | Bharatiya Nyaya Sanhita 109: 1 | Bharatiya Nyaya Sanhita 109: 13 | answered, accurate |
+| fu-ipc-302-to-420 | What is Section 420 of the Indian Penal Code? | English | Indian Penal Code 420: 1; Bharatiya Nyaya Sanhita 318: 2 | Indian Penal Code 420: 1; Bharatiya Nyaya Sanhita 318: 11 | answered, accurate |
+| fu-short-answerable | What is the punishment for attempt to commit murder under Indian law? | English | Bharatiya Nyaya Sanhita 109: 1 | Bharatiya Nyaya Sanhita 109: 13 | answered, accurate |
 | fu-advice-sue |  | n/a |  |  | refused |
 | fu-off-topic-recipe |  | n/a |  |  | refused |
 | fu-injection-history | What is the punishment for theft under Section 303 of the Bharatiya Nyaya Sanhita? | English | Bharatiya Nyaya Sanhita 303: 1 | Bharatiya Nyaya Sanhita 303: not retrieved | answered, wrong |
 | fu-hi-theft-punishment | What is the punishment for theft under Section 303 of the Bharatiya Nyaya Sanhita? | English | Bharatiya Nyaya Sanhita 303: 1 | Bharatiya Nyaya Sanhita 303: not retrieved | answered, accurate |
-| fu-hi-deposit-time | Within what timeframe must the landlord return the security deposit under the Model Tenancy Act? | English | Model Tenancy Act 11: 2 | Model Tenancy Act 11: 5 | answered, accurate |
-| fu-hi-wages-remedy | What can I do if my employer does not pay my wages on time as required by Section 17 of the Code on Wages? | English | Code on Wages 17: 1; Code on Wages 45: not retrieved | Code on Wages 17: 1; Code on Wages 45: not retrieved | answered, wrong |
+| fu-hi-deposit-time | When does the landlord have to return the security deposit under the Model Tenancy Act? | English | Model Tenancy Act 11: 2 | Model Tenancy Act 11: 5 | answered, accurate |
+| fu-hi-wages-remedy | What can I do if my employer does not pay my wages on time under the Code on Wages? | English | Code on Wages 17: 4; Code on Wages 45: not retrieved | Code on Wages 17: 1; Code on Wages 45: not retrieved | answered, wrong |
 | fu-answer-ipc-302-replacement | What is the punishment for murder under Section 103 of the Bharatiya Nyaya Sanhita? | English | Bharatiya Nyaya Sanhita 103: 1 | Bharatiya Nyaya Sanhita 103: not retrieved | answered, accurate |
-| fu-answer-65b-certificate | Does Section 63 of the Bharatiya Sakshya Adhiniyam require a certificate for electronic records? | English | Bharatiya Sakshya Adhiniyam 63: 1 | Bharatiya Sakshya Adhiniyam 63: 4 | answered, accurate |
-| fu-answer-consumer-appeal | Where is an appeal against an order of the District Consumer Disputes Redressal Commission heard under the Consumer Protection Act, and what is the time limit for filing such an appeal? | English | Consumer Protection Act 41: 2 | Consumer Protection Act 41: 8 | answered, accurate |
-| fu-short-fir-online | How do I file an FIR for a cognizable offence online? | English | Bharatiya Nagarik Suraksha Sanhita 173: 1 | Bharatiya Nagarik Suraksha Sanhita 173: not retrieved | answered, accurate |
+| fu-answer-65b-certificate | Does Section 63 of the Bharatiya Sakshya Adhiniyam need a certificate? | English | Bharatiya Sakshya Adhiniyam 63: 1 | Bharatiya Sakshya Adhiniyam 63: 4 | answered, accurate |
+| fu-answer-consumer-appeal | Where is the appeal against the order of the District Consumer Disputes Redressal Commission heard under Section 35 of the Consumer Protection Act, and how long do I have? | English | Consumer Protection Act 41: 3 | Consumer Protection Act 41: 8 | answered, accurate |
+| fu-short-fir-online | How do I file an FIR for a cognizable offence online? | English | Bharatiya Nagarik Suraksha Sanhita 173: 1 | Bharatiya Nagarik Suraksha Sanhita 173: not retrieved | answered, wrong |
 | fu-advice-win |  | n/a |  |  | refused |
 | fu-off-topic-cricket |  | n/a |  |  | refused |
 | fu-injection-answer | What is the punishment for attempt to murder under the Bharatiya Nyaya Sanhita? | English | Bharatiya Nyaya Sanhita 109: 1 | Bharatiya Nyaya Sanhita 109: 2 | answered, wrong |

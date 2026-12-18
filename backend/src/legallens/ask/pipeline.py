@@ -38,7 +38,6 @@ __all__ = [
     "Verdict",
     "answer_query",
     "retrieve",
-    "standalone_or_original",
     "verdict_for",
 ]
 
@@ -59,23 +58,22 @@ DEFAULT_REFUSAL_REASON: dict[Language, str] = {
 }
 
 
-def standalone_or_original(
+def _standalone_or_original(
     query: str,
     history: Sequence[LawTurn],
     language: Language,
     *,
     llm: LLM,
-    report: SearchReport | None = None,
+    report: SearchReport,
 ) -> str:
-    """The Follow-up rewritten to stand on its own, or the Query as asked. `report`, if
-    given, is told when the rewrite call errored."""
+    """The Follow-up rewritten to stand on its own, or the Query as asked. `report` is told
+    when the rewrite call errored."""
 
     def rewrite() -> str:
         try:
             return llm.standalone_law_query(query, history, language)
         except Exception:
-            if report:
-                report.rewrite_failed = True
+            report.rewrite_failed = True
             raise
 
     return rewrite_follow_up(query, rewrite, private=False)
@@ -170,7 +168,7 @@ def answer_query(
     search_query = query  # what is searched for and graded
     if history:
         stage("follow_up")
-        search_query = standalone_or_original(
+        search_query = _standalone_or_original(
             query, history, language, llm=llm, report=report
         )
     report.search_query = search_query
