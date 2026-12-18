@@ -314,14 +314,6 @@ class ContractQueries:
             )
             return turns(rows, ConversationTurn)
 
-    async def owns_conversation(
-        self, user_id: str, contract_id: str, conversation_id: str
-    ) -> bool:
-        async with self.engine.connect() as conn:
-            return await self._has_conversation(
-                conn, user_id, contract_id, conversation_id
-            )
-
     @staticmethod
     async def _has_conversation(
         conn: AsyncConnection, user_id: str, contract_id: str, conversation_id: str
@@ -345,14 +337,6 @@ class ContractQueries:
                 .returning(Conversation.id)
             )
             return deleted.first() is not None
-
-    async def recent_turns(
-        self, user_id: str, contract_id: str, conversation_id: str, count: int
-    ) -> list[ConversationTurn]:
-        """The last `count` Queries of one Contract conversation with their answers, oldest
-        first. Never another conversation's, and never someone else's."""
-        turns = await self.get_conversation(user_id, contract_id, conversation_id)
-        return turns[-count:] if turns and count > 0 else []
 
     async def add_turn(
         self,

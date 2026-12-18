@@ -712,6 +712,18 @@ def test_the_fallbacks_web_query_never_contains_clause_text(make_client):
     assert not any("Rs. 1,00,000" in q or "Tenant" in q for q in fb.queries)
 
 
+def test_a_failed_web_search_is_logged_by_type_only(make_client, caplog):
+    class Quoting:
+        def search(self, query):
+            raise RuntimeError(f"provider down on: {DEPOSIT_CLAUSE}")
+
+    c = make_client(llm=ConversationLLM(score=0.0), fallback=Quoting())
+    answer = final(ask(c, upload(c)))
+    assert answer["fallback_sources"] == []
+    assert "web Fallback failed: RuntimeError" in caplog.text
+    assert "1,00,000" not in caplog.text
+
+
 def test_another_users_contract_is_404_and_nothing_is_done(make_client):
     llm = ConversationLLM()
     a, b = make_client("user_a", llm=llm), make_client("user_b", llm=llm)
@@ -892,7 +904,6 @@ def test_the_trust_label_counts_a_clause_only_if_it_is_quoted(make_client):
 
 
 def test_a_reader_who_left_during_the_last_stage_saves_nothing():
-    import asyncio
     from threading import Event
 
     from legallens.ask.answering import Cancelled
@@ -902,17 +913,11 @@ def test_a_reader_who_left_during_the_last_stage_saves_nothing():
     saved = []
 
     class Store:
-        async def search_clauses(self, *a, **k):
+        def search_clauses(self, *a, **k):
             return [ClauseHit("1", "", "1. Rent", 0)]
 
-        async def get_clauses(self, *a):
+        def get_clauses(self, *a):
             return {"1": "1. Rent"}
-
-        async def recent_turns(self, *a):
-            return []
-
-        async def add_turn(self, *a):
-            saved.append(a)  # the only thing that could start a conversation
 
     class Corp:
         def search(self, q, k):
@@ -936,7 +941,13 @@ def test_a_reader_who_left_during_the_last_stage_saves_nothing():
             gone.set()  # the reader leaves; no later Stage starts, but the answer is finished
 
     with pytest.raises(Cancelled):
-        asyncio.run(
-            answerer.answer("u", "c", ASK, endpoint="t", on_stage=on_stage, cancel=gone)
+        answerer.answer(
+            "u",
+            "c",
+            ASK,
+            endpoint="t",
+            on_stage=on_stage,
+            cancel=gone,
+            save=saved.append,  # the only thing that could start a conversation
         )
     assert saved == []

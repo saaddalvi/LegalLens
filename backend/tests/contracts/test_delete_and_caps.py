@@ -297,6 +297,26 @@ def test_a_query_about_someone_elses_contract_is_404_and_not_counted(make_client
     assert ask_raw(b, upload(b)).status_code == 200
 
 
+def test_earlier_turns_that_cannot_be_loaded_are_a_503_and_not_counted(
+    make_client, caplog
+):
+    c = make_client(caps=DailyCaps(contracts=5, queries=2, clock=Clock(NOON)))
+    cid = upload(c)
+    events = parse_sse(ask_raw(c, cid).text)
+    [conversation] = [d["id"] for e, d in events if e == "conversation"]
+    body = {"query": ASK, "conversation_id": conversation}
+    with connect() as conn:  # a stored answer that cannot be read back
+        conn.execute(
+            "UPDATE contract_messages SET payload = %s",
+            (json.dumps({"unreadable": "Rs. 1,00,000"}),),
+        )
+    r = c.post(f"/contracts/{cid}/ask/stream", json=body)
+    assert r.status_code == 503  # before any stream starts
+    assert "1,00,000" not in caplog.text  # the error may quote the Contract
+    with connect() as conn:
+        assert conn.execute("SELECT sum(queries) FROM usage").fetchone() == (1,)
+
+
 def test_caps_come_from_the_environment(monkeypatch):
     monkeypatch.delenv("DAILY_CONTRACT_CAP", raising=False)
     monkeypatch.delenv("DAILY_QUERY_CAP", raising=False)

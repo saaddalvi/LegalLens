@@ -1,6 +1,8 @@
 import asyncio
 import logging
 import threading
+from collections.abc import Coroutine
+from contextlib import suppress
 from datetime import date
 from typing import Annotated, Protocol
 
@@ -11,7 +13,7 @@ from starlette.formparsers import MultiPartParser
 from ..ask.answering import Cancelled, Stage, StageFailed
 from ..ask.models import ConversationAskRequest
 from ..ask.request_log import RequestLog
-from ..core.models import ConversationTurn
+from ..core.models import ContractAnswer, ConversationRef, ConversationTurn
 from ..core.sse import (
     NO_CONVERSATION,
     SSE_HEADERS,
@@ -19,8 +21,8 @@ from ..core.sse import (
     async_frames,
     single_event_response,
 )
-from .answering import ContractAnswerer
-from .database import ContractQueries
+from .answering import ContractAnswerer, ContractStore
+from .database import ClauseHit, ContractQueries
 from .intake import MAX_UPLOAD_BYTES, ContractIntake, Refused, Source
 from .models import ContractDetail, ContractSummary
 
@@ -36,12 +38,30 @@ def _refusal(r: Refused) -> dict:
     return {"reason": r.code, "message": r.message}
 
 
+class _LoopClauses:
+    """The async database's Clause reads, for the thread that answers: each call is handed to
+    the event loop, which the database's connections belong to."""
+
+    def __init__(self, db: ContractQueries, loop: asyncio.AbstractEventLoop):
+        self._db, self._loop = db, loop
+
+    def _wait[T](self, call: Coroutine[object, object, T]) -> T:
+        return asyncio.run_coroutine_threadsafe(call, self._loop).result()
+
+    def search_clauses(
+        self, user_id: str, contract_id: str, vector: list[float], k: int = 5
+    ) -> list[ClauseHit]:
+        return self._wait(self._db.search_clauses(user_id, contract_id, vector, k))
+
+    def get_clauses(self, user_id: str, contract_id: str) -> dict[str, str]:
+        return self._wait(self._db.get_clauses(user_id, contract_id))
+
+
 class ContractsContext(Protocol):
     """What the contracts router needs from the app's shared context."""
 
     current_user: object  # FastAPI dependency: the signed-in user id
     limit: object  # FastAPI dependency: the per-minute rate limit
-    background: set[asyncio.Task]  # keeps running answers from being collected
 
     def require_database(self) -> ContractQueries: ...
 
@@ -49,7 +69,7 @@ class ContractsContext(Protocol):
 
     def intake(self) -> ContractIntake: ...
 
-    def contract_answerer(self) -> ContractAnswerer: ...
+    def contract_answerer(self, clauses: ContractStore) -> ContractAnswerer: ...
 
     async def reserve(self, user: str, kind: str) -> date | None: ...
 
@@ -178,12 +198,27 @@ def contracts_router(ctx: ContractsContext) -> APIRouter:
         ctx.require_uuids(NO_CONTRACT, contract_id)
         if not await db.owns_contract(user, contract_id):
             raise HTTPException(404, NO_CONTRACT)
+        # Loaded before the Query is counted, so a failure here costs the user nothing.
+        history: list[ConversationTurn] = []
         if req.conversation_id is not None:
             ctx.require_uuids(NO_CONVERSATION, req.conversation_id)
-            if not await db.owns_conversation(user, contract_id, req.conversation_id):
+            try:
+                found = await db.get_conversation(
+                    user, contract_id, req.conversation_id
+                )
+            except Exception as exc:  # noqa: BLE001
+                # Type only: the text of an error can quote the Contract.
+                logging.getLogger(__name__).error(
+                    "could not load the earlier turns: %s", type(exc).__name__
+                )
+                raise HTTPException(503, UNAVAILABLE) from None
+            if found is None:
                 raise HTTPException(404, NO_CONVERSATION)
+            history = found
+        loop = asyncio.get_running_loop()
         try:
-            a = ctx.contract_answerer()  # 503 here, before any stream starts
+            # 503 here, before any stream starts
+            a = ctx.contract_answerer(_LoopClauses(db, loop))
         except Exception as exc:
             logging.getLogger(__name__).exception("dependencies unavailable")
             raise HTTPException(503, UNAVAILABLE) from exc
@@ -191,44 +226,53 @@ def contracts_router(ctx: ContractsContext) -> APIRouter:
 
         events: asyncio.Queue[tuple[str, dict] | None] = asyncio.Queue()
         cancelled = threading.Event()
+        saved: list[ConversationRef] = []
+
+        def send(event: tuple[str, dict] | None) -> None:
+            # A closed loop means the server is stopping, and nobody is reading.
+            with suppress(RuntimeError):
+                loop.call_soon_threadsafe(events.put_nowait, event)
 
         def on_stage(stage: Stage) -> None:
-            events.put_nowait(("stage", {"id": stage.id, "label": stage.label}))
+            send(("stage", {"id": stage.id, "label": stage.label}))
 
-        async def run() -> None:
+        def save(response: ContractAnswer) -> None:
+            adding = db.add_turn(
+                user, contract_id, req.conversation_id, req.query, response
+            )
+            saved.append(asyncio.run_coroutine_threadsafe(adding, loop).result())
+
+        def work() -> None:
             try:
-                answered = await a.answer(
+                answered = a.answer(
                     user,
                     contract_id,
                     req.query,
-                    conversation_id=req.conversation_id,
                     endpoint="contract_ask_stream",
+                    history=history,
                     on_stage=on_stage,
                     cancel=cancelled,
+                    save=save,
                 )
                 # Named first, so the client can move to the conversation's own address.
-                events.put_nowait(
-                    ("conversation", answered.conversation.model_dump(mode="json"))
-                )
-                events.put_nowait(("answer", answered.response.model_dump(mode="json")))
+                send(("conversation", saved[0].model_dump(mode="json")))
+                send(("answer", answered.response.model_dump(mode="json")))
             except Cancelled:
                 pass  # the reader is gone
             except StageFailed as exc:
-                events.put_nowait(
-                    ("error", {"stage": exc.stage, "message": UNAVAILABLE})
-                )
+                send(("error", {"stage": exc.stage, "message": UNAVAILABLE}))
             except Exception as exc:  # noqa: BLE001
                 # Type only: the text of an error can quote the Contract.
                 logging.getLogger(__name__).error(
                     "contract answering failed outside a Stage: %s", type(exc).__name__
                 )
-                events.put_nowait(("error", {"stage": None, "message": UNAVAILABLE}))
+                send(("error", {"stage": None, "message": UNAVAILABLE}))
             finally:
-                events.put_nowait(None)
+                send(None)
 
-        task = asyncio.create_task(run())
-        ctx.background.add(task)
-        task.add_done_callback(ctx.background.discard)
+        # A thread of its own: answering takes many seconds and waits on this loop for the
+        # Clauses and the save, so on the shared pool it could block them.
+        threading.Thread(target=work, daemon=True).start()
         # The client leaving stops the work at its next Stage; nothing is saved then.
         return StreamingResponse(
             async_frames(events, cancelled.set),

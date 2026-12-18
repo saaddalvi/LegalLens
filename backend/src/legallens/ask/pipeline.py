@@ -1,41 +1,46 @@
-import logging
-from collections.abc import Callable, Sequence
-from dataclasses import dataclass
-from typing import Literal
+"""The Law pipeline: the scope check, the Follow-up rewrite and the order of the shared steps
+(shared.py) for a Query in a Law conversation."""
+
+from collections.abc import Sequence
 
 from ..core.language import Language, detect_language
-from ..core.llm import LLM
-from ..core.models import (
-    AskResponse,
-    Citation,
-    FallbackSource,
-    LawTurn,
-    Provision,
-    TrustLabel,
-)
+from ..core.llm import LLM, Generation
+from ..core.models import AskResponse, FallbackSource, LawTurn, Provision
 from ..law.corpus import Corpus
-from ..law.refs import find_references, split_refs
 from .citation_check import check_citations
 from .fallback import WebFallback
+from .shared import (
+    CANNOT_ANSWER_RELIABLY,
+    CORRECT_THRESHOLD,
+    INCORRECT_THRESHOLD,
+    TOP_K,
+    Cancelled,
+    Decisions,
+    StageCallback,
+    Verdict,
+    consult_corpus,
+    generate_checked,
+    refusal,
+    retrieve,
+    rewrite_follow_up,
+    trust_label,
+    verdict_for,
+    with_superseding,
+)
 
-TOP_K = 10  # the evaluation found expected Provisions ranked 6th-10th by the embeddings
+__all__ = [
+    "CORRECT_THRESHOLD",
+    "INCORRECT_THRESHOLD",
+    "TOP_K",
+    "Cancelled",
+    "Decisions",
+    "Verdict",
+    "answer_query",
+    "retrieve",
+    "standalone_or_original",
+    "verdict_for",
+]
 
-# Verdict thresholds on the Grader's relevance score (recorded in ADR 0004).
-CORRECT_THRESHOLD = 0.7
-INCORRECT_THRESHOLD = 0.3
-
-Verdict = Literal["correct", "ambiguous", "incorrect"]
-
-CANNOT_ANSWER_RELIABLY: dict[Language, str] = {
-    "en": (
-        "LegalLens cannot answer reliably: it could not confirm this answer's citations "
-        "against the Corpus. Please try rephrasing your question."
-    ),
-    "hi": (
-        "LegalLens भरोसेमंद उत्तर नहीं दे सकता: यह उत्तर के उद्धरणों की पुष्टि Corpus से "
-        "नहीं कर सका। कृपया अपना प्रश्न दूसरे शब्दों में पूछें।"
-    ),
-}
 CANNOT_ANSWER_NO_SOURCES: dict[Language, str] = {
     "en": (
         "LegalLens cannot answer this question: the Corpus does not cover it and the web "
@@ -52,113 +57,21 @@ DEFAULT_REFUSAL_REASON: dict[Language, str] = {
     "hi": "LegalLens केवल भारतीय कानून समझाता है और निजी फैसलों पर सलाह नहीं दे सकता।",
 }
 
-StageCallback = Callable[[str], None]
-
-
-@dataclass
-class Decisions:
-    """What the corrective loop decided on the way to an answer. None means the decision
-    was never reached (no Grader in plain RAG, no Fallback after a Correct verdict)."""
-
-    grader_score: float | None = None
-    # In a Contract conversation: the Grader's score for the Contract's Clauses.
-    clause_score: float | None = None
-    verdict: Verdict | None = None
-    fallback_sources: int | None = None  # how many sources the Fallback returned
-    # Whether the first generation cited a Provision missing from the Corpus and so needed a
-    # rewrite; None when no generation with Provisions was checked.
-    citation_recheck: bool | None = None
-    # The rewrite was still unverified, so the answer was blocked.
-    citation_blocked: bool = False
-
-
-log = logging.getLogger(__name__)
-
-
-class Cancelled(Exception):
-    """The reader left: stop at the next Stage boundary. Error handling must let it through."""
-
-
-def verdict_for(score: float) -> Verdict:
-    if score >= CORRECT_THRESHOLD:
-        return "correct"
-    if score <= INCORRECT_THRESHOLD:
-        return "incorrect"
-    return "ambiguous"
-
-
-def refusal(message: dict[Language, str], language: Language) -> AskResponse:
-    """A "cannot answer" message: no source supports it, so its Trust label is "none"."""
-    return AskResponse(
-        answer=message[language],
-        answer_language=language,
-        trust_label="none",
-        citations=[],
-        fallback_sources=[],
-    )
-
-
-def retrieve(query: str, corpus: Corpus) -> list[Provision]:
-    """Chunks for a Query: Provisions it names, then matches without a Superseding provision, then the superseded ones.
-
-    A repealed Provision brings along its Superseding provision so the answer can point
-    to current law. Search matches that have a Superseding provision rank behind those that do not.
-    """
-    named = [p for ref in find_references(query) if (p := corpus.get(*ref))]
-    found = [
-        p for p in corpus.search(query, TOP_K) if (p.act, p.number) not in _ids(named)
-    ]
-    found.sort(key=lambda p: bool(p.superseded_by))  # stable: keeps similarity order
-    chunks = named + found
-    for p in list(chunks):
-        for ref in split_refs(p.superseded_by):
-            if ref not in _ids(chunks) and (current := corpus.get(*ref)):
-                chunks.append(current)
-    return chunks
-
-
-def _ids(provisions: list[Provision]) -> set[tuple[str, str]]:
-    return {(p.act, p.number) for p in provisions}
-
-
-def with_superseding(citations: list[Citation], corpus: Corpus) -> list[Citation]:
-    """Add the current Provision for every cited repealed one, so users see its text."""
-    out = list(citations)
-    cited = {(c.act, c.number) for c in citations}
-    for c in citations:
-        for ref in split_refs(c.superseded_by):
-            if ref not in cited and (current := corpus.get(*ref)):
-                cited.add(ref)
-                out.append(Citation(**current.model_dump()))
-    return out
-
-
-def search_fallback(
-    query: str, *, llm: LLM, fallback: WebFallback
-) -> list[FallbackSource]:
-    """Rewrite the Query and run the Fallback; any provider failure yields no sources."""
-    try:
-        return fallback.search(llm.rewrite(query))
-    except Cancelled:
-        raise
-    except Exception:
-        log.exception("web Fallback failed")
-        return []
+DEFAULT_REFUSAL_REASON: dict[Language, str] = {
+    "en": "LegalLens only explains Indian law and cannot advise on personal decisions.",
+    "hi": "LegalLens केवल भारतीय कानून समझाता है और निजी फैसलों पर सलाह नहीं दे सकता।",
+}
 
 
 def standalone_or_original(
     query: str, history: Sequence[LawTurn], language: Language, *, llm: LLM
 ) -> str:
-    """The Follow-up rewritten to stand on its own, or the Query as asked when the
-    rewrite fails: a vaguer search is better than no answer."""
-    try:
-        rewritten = llm.standalone_law_query(query, history, language)
-    except Cancelled:
-        raise
-    except Exception:
-        log.exception("follow-up rewrite failed")
-        return query
-    return rewritten.strip() or query
+    """The Follow-up rewritten to stand on its own, or the Query as asked."""
+    return rewrite_follow_up(
+        query,
+        lambda: llm.standalone_law_query(query, history, language),
+        private=False,
+    )
 
 
 def _answer(
@@ -168,47 +81,34 @@ def _answer(
     *,
     corpus: Corpus,
     llm: LLM,
-    trust_label: TrustLabel,
     language: Language,
     history: Sequence[LawTurn],
-    on_stage: StageCallback | None = None,
+    stage: StageCallback,
     decisions: Decisions,
 ) -> AskResponse:
-    """Generate, verifying Citations against the Corpus (one regeneration, then block)."""
-    stage = on_stage or (lambda _id: None)
-    if not provisions:
-        # Fallback-only answer: web sources are listed, never cited as Provisions.
-        stage("generation")
-        gen = llm.generate(
-            query, provisions, sources, language=language, history=history
-        )
-        return AskResponse(
-            answer=gen.answer,
-            answer_language=language,
-            trust_label=trust_label,
-            citations=[],
-            fallback_sources=sources,
-        )
-    stage("generation")
-    gen = llm.generate(query, provisions, sources, language=language, history=history)
-    stage("citation_check")
-    result = check_citations(gen.citations, corpus=corpus)
-    decisions.citation_recheck = not result.all_valid
-    if not result.all_valid:
-        stage("citation_recheck")
-        gen = llm.generate(
-            query, provisions, sources, language=language, history=history
-        )
+    """Generate, verifying Citations against the Corpus. A Fallback-only answer has none to
+    verify: web sources are listed, never cited as Provisions."""
+
+    def checked(gen: Generation):
         result = check_citations(gen.citations, corpus=corpus)
-    if not result.all_valid:
-        decisions.citation_blocked = True
-        log.warning("answer blocked: a Citation could not be verified after a rewrite")
+        return result.all_valid, result.valid
+
+    done = generate_checked(
+        lambda: llm.generate(
+            query, provisions, sources, language=language, history=history
+        ),
+        checked if provisions else None,
+        stage=stage,
+        decisions=decisions,
+    )
+    if done is None:
         return refusal(CANNOT_ANSWER_RELIABLY, language)
+    gen, valid = done
     return AskResponse(
         answer=gen.answer,
         answer_language=language,
-        trust_label=trust_label,
-        citations=with_superseding(result.valid, corpus),
+        trust_label=trust_label(corpus=bool(provisions), fallback=bool(sources)),
+        citations=with_superseding(valid or [], corpus),
         fallback_sources=sources,
     )
 
@@ -262,81 +162,30 @@ def answer_query(
         stage("follow_up")
         search_query = standalone_or_original(query, history, language, llm=llm)
 
-    stage("retrieval")
-    provisions = retrieve(search_query, corpus)
-    if not crag:
-        return _answer(
-            query,
-            provisions,
-            [],
+    if crag:
+        provisions, sources = consult_corpus(
+            search_query,
+            web_query=search_query,
             corpus=corpus,
             llm=llm,
-            trust_label="corpus",
-            language=language,
-            history=history,
-            on_stage=on_stage,
+            fallback=fallback,
+            stage=stage,
             decisions=decisions,
+            private=False,
         )
-
-    stage("grading")
-    score = llm.grade(search_query, provisions)
-    verdict = verdict_for(score)
-    decisions.grader_score = round(score, 2)
-    decisions.verdict = verdict
-    if verdict == "correct":
-        return _answer(
-            query,
-            provisions,
-            [],
-            corpus=corpus,
-            llm=llm,
-            trust_label="corpus",
-            language=language,
-            history=history,
-            on_stage=on_stage,
-            decisions=decisions,
-        )
-
-    stage("fallback")
-    sources = search_fallback(search_query, llm=llm, fallback=fallback)
-    decisions.fallback_sources = len(sources)
-    if verdict == "ambiguous":
-        if not sources:
-            return _answer(
-                query,
-                provisions,
-                [],
-                corpus=corpus,
-                llm=llm,
-                trust_label="corpus",
-                language=language,
-                history=history,
-                on_stage=on_stage,
-                decisions=decisions,
-            )
-        return _answer(
-            query,
-            provisions,
-            sources,
-            corpus=corpus,
-            llm=llm,
-            trust_label="corpus_and_fallback",
-            language=language,
-            history=history,
-            on_stage=on_stage,
-            decisions=decisions,
-        )
-    if not sources:
-        return refusal(CANNOT_ANSWER_NO_SOURCES, language)
+        if decisions.verdict == "incorrect" and not sources:
+            return refusal(CANNOT_ANSWER_NO_SOURCES, language)
+    else:
+        stage("retrieval")
+        provisions, sources = retrieve(search_query, corpus), []
     return _answer(
         query,
-        [],
+        provisions,
         sources,
         corpus=corpus,
         llm=llm,
-        trust_label="fallback",
         language=language,
         history=history,
-        on_stage=on_stage,
+        stage=stage,
         decisions=decisions,
     )

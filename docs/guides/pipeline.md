@@ -65,7 +65,7 @@ A first Query makes **at most 5 Gemini calls** in this loop, and a Follow-up one
 
 ## 2. Two ways in, one Answerer
 
-The frontend (Next.js) calls the FastAPI backend. There are two `/ask` endpoints, both defined in `ask/router.py`. Neither runs the pipeline itself: both call `Answerer.answer()` in `ask/answering.py`, which in turn calls `answer_query()` in `ask/pipeline.py`.
+The frontend (Next.js) calls the FastAPI backend. There are two `/ask` endpoints, both defined in `ask/router.py`. Neither runs the pipeline itself: both call `Answerer.answer()` in `ask/answering.py`, which in turn calls `answer_query()` in `ask/pipeline.py`. The steps a Law answer has in common with a Contract answer (the run, the Corpus part, the check loop and the Trust label) are in `ask/shared.py`.
 
 | Endpoint | Returns | Used by |
 |---|---|---|
@@ -98,7 +98,7 @@ The same windows are shared with Queries in Contract conversations. Its purpose 
 
 ### 2.4 The Answerer
 
-An `Answerer` is the one object that owns everything around the corrective loop:
+An `Answerer` is the one object that owns everything around the corrective loop. The history, Stages, cancellation, request log and error rows are done by `run()` in `ask/shared.py`, which `ContractAnswerer` uses too:
 
 | It owns | How |
 |---|---|
@@ -182,7 +182,7 @@ Unlike in a Contract conversation, the rewrite does reach the web search: a Law 
 
 ### Stage `retrieval` (local, no API call)
 
-`retrieve()` in `ask/pipeline.py`, using `Corpus.search()` and `Corpus.get()` in `law/corpus.py`. Retrieval combines three things. All of it runs locally.
+`retrieve()` in `ask/shared.py`, using `Corpus.search()` and `Corpus.get()` in `law/corpus.py`. Retrieval combines three things. All of it runs locally.
 
 **(a) Explicitly named Provisions.** `refs.find_references()` scans the Query with regular expressions for things like `IPC 302`, `section 302 of the IPC`, `BNS 103`, `धारा 302 IPC`. A table of aliases (`ACT_ALIASES`) maps each spelling (`ipc`, `i.p.c.`, `indian penal code`, ...) to the exact Act name. Each match is fetched **directly by key**, `Corpus.get(act, number)`; a number that does not exist is dropped. This matters because embeddings are poor at matching a bare section number (ADR 0003 reports that cases depending on naming a section, such as IPC 302 and IEA 65B, were missed by the long-input models it compared).
 
@@ -226,7 +226,7 @@ A notable design choice: the Verdict is made by the LLM on the *whole retrieved 
 
 ### Stage `fallback` (LLM call + web search), only when the Verdict is not `correct`
 
-`search_fallback()` in `ask/pipeline.py`, `TavilyFallback` in `ask/fallback.py`.
+`consult_corpus()` (retrieval, grading and this step) and `search_fallback()` in `ask/shared.py`, `TavilyFallback` in `ask/fallback.py`.
 
 **First, rewrite.** `GeminiLLM.rewrite()` turns the user's question (which may be in Hindi, or conversational) into a concise **English web-search query using precise legal terms** and naming the relevant statute if clear. The search provider receives this rewrite, not the raw Query.
 
@@ -237,7 +237,7 @@ A notable design choice: the Verdict is made by the LLM on the *whole retrieved 
 
 Up to **5 results** are returned per search. Each becomes a `FallbackSource(title, url, snippet)` with the snippet clipped to **1,000 characters**. (This amendment to ADR 0004 was made after an open-web search for an RTI fee returned a YouTube video and a Facebook post among the top five.)
 
-**Failure handling.** `search_fallback` wraps the rewrite and the search in `try/except`. Any failure (Gemini error, HTTP error, the 10 second timeout, bad response) is logged and yields **no sources** rather than failing the request; only `Cancelled` is let through. A failed official-sites search is not retried on the open web. With no `WEB_SEARCH_API_KEY` configured, `NoFallback` is used and always returns no sources (the rewrite call is still made first). The number of sources found is recorded in `Decisions.fallback_sources`.
+**Failure handling.** `search_fallback` wraps the rewrite and the search in `try/except`. Any failure (Gemini error, HTTP error, the 10 second timeout, bad response) is logged (by type only for a Contract Query) and yields **no sources** rather than failing the request; only `Cancelled` is let through. A failed official-sites search is not retried on the open web. With no `WEB_SEARCH_API_KEY` configured, `NoFallback` is used and always returns no sources (the rewrite call is still made first). The number of sources found is recorded in `Decisions.fallback_sources`.
 
 ### Branching on the Verdict
 
@@ -253,7 +253,7 @@ After the Fallback, the pipeline takes one of these paths:
 
 So the degradation is graceful: an ambiguous Verdict with a failed web search still answers from the Corpus, while an incorrect Verdict with a failed web search says it cannot answer instead of guessing from irrelevant statute text.
 
-The "cannot answer, no sources" message (`CANNOT_ANSWER_NO_SOURCES`, in English and Hindi) says the Corpus does not cover the question and the web search could not supply reliable sources, and asks the user to rephrase. It is built by the `refusal()` helper in `ask/pipeline.py`, but despite the name its `response_type` is `answer`, not `refusal`.
+The "cannot answer, no sources" message (`CANNOT_ANSWER_NO_SOURCES`, in English and Hindi) says the Corpus does not cover the question and the web search could not supply reliable sources, and asks the user to rephrase. It is built by the `refusal()` helper in `ask/shared.py`, but despite the name its `response_type` is `answer`, not `refusal`.
 
 ### Stage `generation` (LLM call)
 
@@ -277,7 +277,7 @@ Key instructions in the prompt:
 
 ### Stages `citation_check` (local) and `citation_recheck`
 
-`_answer()` in `ask/pipeline.py` and `check_citations()` in `ask/citation_check.py`.
+`_answer()` in `ask/pipeline.py`, the regenerate-once loop `generate_checked()` in `ask/shared.py` and `check_citations()` in `ask/citation_check.py`.
 
 *Skipped for the `incorrect` path:* with no Provisions supplied there is nothing to cite, so the answer is returned straight after generation with `citations=[]` and the web sources listed.
 
@@ -375,18 +375,18 @@ These are small samples (for example, 5 poor-retrieval cases), so treat single-c
 
 ## 7. The Contract path: what it reuses
 
-A Query about an uploaded Contract goes to `POST /contracts/{id}/ask/stream` and is answered by `ContractAnswerer` (`contracts/answering.py`), which sits beside the `Answerer`. It does **not** call `answer_query()`; it assembles its own loop from the same parts. The full explanation is in [CONTRACTS.md](CONTRACTS.md).
+A Query about an uploaded Contract goes to `POST /contracts/{id}/ask/stream` and is answered by `ContractAnswerer` (`contracts/answering.py`), which sits beside the `Answerer`. It does **not** call `answer_query()`, which is the Law pipeline. Both are built on `ask/shared.py`. The full explanation is in [CONTRACTS.md](CONTRACTS.md).
 
 Its Stages, in order: `scope_check`, `follow_up` (Follow-ups only), `clause_retrieval`, `clause_grading`, `retrieval`, `grading`, `fallback` (if needed), `generation`, `citation_check`, `citation_recheck` (if needed).
 
 | Reused as is | Replaced or new |
 |---|---|
-| `retrieve()` for the Corpus side | Scope check: `classify_contract_query()`, with `in_scope`, `personal_advice`, `unrelated` |
-| `GeminiLLM.grade()` and `verdict_for()` with the same thresholds | `standalone_query()` rewrites a Follow-up before searching |
-| `search_fallback()` (and so `rewrite()` and Tavily) | Clause search in Postgres and `grade_clauses()` |
-| `check_citations()`, `with_superseding()` | `generate_contract_answer()` with its own prompt; a Clause reference check |
-| `refusal()`, `CANNOT_ANSWER_RELIABLY`, one regeneration then block | Its own fixed messages and Trust label rules |
-| `Cancelled`, `Decisions`, `Stage`, `StageFailed`, `RequestLog`, five of the `STAGE_LABELS` | `STAGE_LABELS_CONTRACT` adds three Stages and rewords the two check labels |
+| `run()`: Stages, cancellation, the request log line, errors and the save step | Scope check: `classify_contract_query()`, with `in_scope`, `personal_advice`, `unrelated` |
+| `consult_corpus()`: retrieval, the Grader, the Verdict and the Fallback | `standalone_query()` rewrites a Follow-up before searching |
+| `generate_checked()`: generate, check, regenerate once, then block | Clause search in Postgres and `grade_clauses()` |
+| `trust_label()`, `check_citations()`, `with_superseding()` | `generate_contract_answer()` with its own prompt; a Clause reference check |
+| `refusal()`, `CANNOT_ANSWER_RELIABLY`, `verdict_for()` with the same thresholds | Its own fixed messages; a Clause counts towards the Trust label only when quoted |
+| `Cancelled`, `Decisions`, `Stage`, `StageFailed`, six of the `STAGE_LABELS` | `STAGE_LABELS_CONTRACT` adds three Stages and rewords the two check labels |
 | In `llm.py`: the structured-call wrapper, Provision formatting, fenced web sources | Clauses and earlier turns get their own fences |
 
 How the behaviour differs:

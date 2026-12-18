@@ -272,7 +272,7 @@ Worked example (illustrative model output): the first draft puts a key term on C
 
 ## 5. Answering a Query
 
-`ContractAnswerer.answer` (`contracts/answering.py`) sits beside `Answerer` (`ask/answering.py`) with the same shape: the same collaborators plus a Contract store and an embedder, Stages through `on_stage`, cancellation through `cancel`, one request log line, and `StageFailed` or `Cancelled` on the way out. It is `async`, and runs each model and embedding call in a thread.
+`ContractAnswerer.answer` (`contracts/answering.py`) sits beside `Answerer` (`ask/answering.py`) with the same shape: the same collaborators plus a Contract store and an embedder, earlier turns and a `save` step passed in, Stages through `on_stage`, cancellation through `cancel`, one request log line, and `StageFailed` or `Cancelled` on the way out. Like `Answerer` it blocks. The route runs it in a thread of its own, and its store (`_LoopClauses` in `contracts/router.py`, which only reads and searches Clauses) hands each database call to the event loop. What the two answerers share is in `ask/shared.py`.
 
 ### 5.1 Before the Stages (`ask_contract` in `contracts/router.py`)
 
@@ -281,13 +281,14 @@ Worked example (illustrative model output): the first draft puts a key term on C
 | 1 | Signed in, then the per-user rate limit (the **same in-memory limiter as `/ask`**, default 5 a minute and 50 in 24 hours) | 401, 429 |
 | 2 | Body: `query` at most 2,000 characters, not blank | 422 |
 | 3 | A database is configured | 503 |
-| 4 | The Contract is the user's; the `conversation_id`, if given, is that Contract's | 404 |
-| 5 | The answerer can be built | 503 |
-| 6 | Daily Query cap (default 50 per UTC day) | 429 |
+| 4 | The Contract is the user's | 404 |
+| 5 | The earlier turns of `conversation_id`, if given, are loaded; it must be that Contract's | 404, or 503 if they cannot be loaded |
+| 6 | The answerer can be built | 503 |
+| 7 | Daily Query cap (default 50 per UTC day) | 429 |
 
 Because the limiter is shared, Queries on `/ask` use up the same 24-hour allowance, so a user can hit it before the daily Query cap. A Query counted against the daily cap is **never given back**: refusals, blocked answers, errors and abandoned streams all count.
 
-Then the earlier turns are loaded: the last 10 (`HISTORY_TURNS`) of the open conversation only. A new conversation has none.
+The model is shown the last 10 (`HISTORY_TURNS`) earlier turns, of the open conversation only. A new conversation has none.
 
 The Query's language (`detect_language`: Hindi when most letters are Devanagari, else English) sets the Stage labels, the answer language and the fixed messages.
 
@@ -335,7 +336,7 @@ Here the Verdict is only a gate. **Incorrect** (score 0.3 or less): no Clause is
 
 ### 5.6 `retrieval`, `grading` and `fallback`: the Corpus side
 
-This reuses `pipeline.py` and runs for **every** in-scope Query, whether or not the Clauses already answer it: `retrieve` (named Provisions, top 10 search results, Superseding provisions), the Grader, then the Verdict.
+This is `consult_corpus` in `ask/shared.py`, which `/ask` uses too. It runs for **every** in-scope Query, whether or not the Clauses already answer it: `retrieve` (named Provisions, top 10 search results, Superseding provisions), the Grader, then the Verdict.
 
 | Corpus Verdict | Provisions kept | Web search |
 |---|---|---|
@@ -366,7 +367,7 @@ The rule protects text only as far as "the user's own Queries" holds. Three gaps
 
 - **Starter questions can carry a Clause heading.** The frontend (`starter-questions.ts`) builds questions such as `What does Clause 4 (<heading>) say, and what does Indian law provide?` for a Flagged clause with a title-like heading, and pressing one sends it as the user's Query. That heading is Contract text, so it can reach the web search.
 - A refusal's suggested reformulation is written by a model that has seen earlier answers. If the user sends it, it counts as their Query (noted as an open question in `.scratch/contract-conversations/issues/02-follow-up-rewrite.md`).
-- Anything a user types or pastes into a Query goes with it, including into later Follow-ups' web Queries. `search_fallback` also logs provider errors with a traceback, which could echo those Queries.
+- Anything a user types or pastes into a Query goes with it, including into later Follow-ups' web Queries. A failed web search for a Contract Query is logged by type only.
 
 ### 5.7 `generation`
 
@@ -400,7 +401,7 @@ If **no** Clause was shown, `clause_numbers` the model returns anyway do not fai
 
 - Citations of repealed Provisions get their Superseding provision added (`with_superseding`).
 - If no Clause was shown, "Your Contract does not address this question." is prefixed in the Query's language.
-- The Trust label is computed (`_trust`):
+- The Trust label is computed (`trust_label` in `ask/shared.py`):
 
 | Counts as support | When |
 |---|---|
@@ -408,7 +409,7 @@ If **no** Clause was shown, `clause_numbers` the model returns anyway do not fai
 | Corpus | Provisions were **shown**, cited or not |
 | Fallback | web sources were found |
 
-The combinations give `contract`, `contract_and_corpus`, `contract_and_fallback`, `contract_corpus_and_fallback`, `corpus`, `fallback`, `corpus_and_fallback`. With no support of any kind the label is `none`, which can happen to an answer written from shown Clauses that lists no Clause number. (The `trust` value computed before `_generate` is passed in and then overwritten.)
+The combinations give `contract`, `contract_and_corpus`, `contract_and_fallback`, `contract_corpus_and_fallback`, `corpus`, `fallback`, `corpus_and_fallback`. With no support of any kind the label is `none`, which can happen to an answer written from shown Clauses that lists no Clause number.
 
 The response is a `ContractAnswer`: an `AskResponse` plus `clause_references` and `redirect_to_ask`. There is **no answer cache**.
 
@@ -451,7 +452,7 @@ On the rent agreement, in a new conversation. Model outputs and scores are illus
 - The Query and answer are written **after** the answer is complete, in one transaction (`add_turn`). The stream then sends `conversation` and `answer`. If saving fails, the user gets `error` and no answer.
 - A new conversation is created in that same transaction, so a failed or abandoned first Query leaves no empty conversation.
 - When the client leaves, `cancel` is set. The next Stage boundary raises `Cancelled`, and there is one more check before saving. A call already in flight finishes first. If the client leaves after the save, the turn stays.
-- Any other failure becomes `StageFailed(stage)` and an `error` event; nothing is saved. Loading the history happens before the first Stage, so its failure reports no Stage.
+- Any other failure becomes `StageFailed(stage)` and an `error` event; nothing is saved. The history is loaded before the stream starts, so failing to load it is a 503, not an `error` event, and is not counted against the daily cap.
 - A conversation or Contract deleted while its Query is being answered ends in `error`; `add_turn` does not recreate it. For an existing conversation it locks the row against deletion until commit.
 
 ---
@@ -518,7 +519,7 @@ A Contract is text written by someone else. The prompts call it untrusted data. 
 | Candidate Provisions | 2 per Clause, 20 in all, 40 Clauses searched, 600 characters each | `contracts/brief.py` |
 | Earlier turns | 10 | `HISTORY_TURNS` |
 | Clause pieces searched / Clauses shown | 5 / 5 | `CLAUSE_PIECES`, `MAX_CLAUSES` |
-| Verdict | correct `>= 0.7`, incorrect `<= 0.3` | `pipeline.py` |
+| Verdict | correct `>= 0.7`, incorrect `<= 0.3` | `ask/shared.py` |
 | Corpus search | 10 | `TOP_K` |
 | Web Fallback | 5 results, 10 s, snippets cut to 1,000 characters; official domains first | `fallback.py` |
 | Query length | 2,000 characters | `AskRequest` |
@@ -624,14 +625,14 @@ All under `backend/src/legallens/` unless shown otherwise. Contract code lives i
 | `contracts/intake.py` | `ContractIntake`, `Source`, `Refused`, `REFUSALS`, upload limits |
 | `contracts/clauses.py` | `split_clauses`, `count_clauses`, `ClausePiece` |
 | `contracts/brief.py` | `candidate_provisions`, `BriefWriter`, `check_brief`, `clause_texts`, `clause_number` |
-| `contracts/answering.py` | `ContractAnswerer`, `ContractStore`, `_web_query`, `_trust`, labels and fixed messages |
+| `contracts/answering.py` | `ContractAnswerer`, `ContractStore`, `_web_query`, labels and fixed messages |
 | `core/llm.py` | `DocumentLLM` and `ConversationLLM` protocols, draft schemas, Contract prompts |
 | `contracts/models.py` | `ContractBrief`, `FlaggedClause`, `ContractSummary`, `ContractDetail`, `ClauseOut` |
 | `core/models.py` | shared: `ClauseReference`, `ContractAnswer`, conversation turns and summaries |
 | `contracts/database.py` | the Contract, Clause and Contract conversation tables and queries (`ContractQueries`) |
 | `db.py` | `Database`: composes `ContractQueries`, the Law conversation queries and the core queries |
-| `ask/pipeline.py` | reused: `retrieve`, `verdict_for`, `search_fallback`, `with_superseding`, `refusal`, `Decisions`, `Cancelled` |
-| `ask/answering.py` | reused: `Stage`, `StageFailed`, `Answered`, five Stage labels |
+| `ask/shared.py` | shared with `/ask`: the run, the Corpus part, the check loop and the Trust label |
+| `ask/answering.py` | reused: six Stage labels |
 | `ask/citation_check.py` | reused: `check_citations` |
 | `core/rate_limit.py` | `RateLimiter`, `DailyCaps` |
 | `ask/request_log.py` | one log line per upload (`contracts_stream`) and Query (`contract_ask_stream`) |

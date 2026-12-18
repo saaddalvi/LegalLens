@@ -23,7 +23,7 @@ from .ask.answering import Answerer
 from .ask.database import LawConversationQueries
 from .ask.fallback import WebFallback, default_fallback
 from .ask.router import ask_router
-from .contracts.answering import ContractAnswerer
+from .contracts.answering import ContractAnswerer, ContractStore
 from .contracts.database import ContractQueries
 from .contracts.intake import ContractIntake
 from .contracts.router import contracts_router
@@ -117,9 +117,6 @@ class RouteContext:
         self._verifier = verifier
         self._rate_limiter = rate_limiter
         self._daily_caps = daily_caps
-        self.background: set[asyncio.Task] = (
-            set()
-        )  # keeps running answers from being collected
         # Built on first use, and again after a failed build.
         self.current_user = (
             self._current_user
@@ -132,7 +129,6 @@ class RouteContext:
         self.deps = lru_cache(maxsize=1)(self._build_deps)
         self.answerer = lru_cache(maxsize=1)(self._build_answerer)
         self.intake = lru_cache(maxsize=1)(self._build_intake)
-        self.contract_answerer = lru_cache(maxsize=1)(self._build_contract_answerer)
 
     def _build_deps(self) -> tuple[Corpus, LLM, WebFallback]:
         return (
@@ -152,11 +148,11 @@ class RouteContext:
             llm=l, embedder=self.clause_embedder, database=db, corpus=c
         )
 
-    def _build_contract_answerer(self) -> ContractAnswerer:
-        db = self.require_database()
+    def contract_answerer(self, clauses: ContractStore) -> ContractAnswerer:
+        """Built for each request: `clauses` reads through that request's event loop."""
         c, l, f = self.deps()
         return ContractAnswerer(
-            corpus=c, llm=l, fallback=f, store=db, embedder=self.clause_embedder
+            corpus=c, llm=l, fallback=f, store=clauses, embedder=self.clause_embedder
         )
 
     async def _current_user(self, request: Request) -> str:

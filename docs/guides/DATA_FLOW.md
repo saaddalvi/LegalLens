@@ -137,7 +137,7 @@ The built store is gitignored. To deploy, `scripts/deploy_space.py` stages it be
 
 ## 3. A Query on `/ask`
 
-Entry point: `POST /ask/stream` (Server-Sent Events) or `POST /ask` (plain JSON). The browser calls the FastAPI backend **directly** (`NEXT_PUBLIC_API_URL`) with the user's Clerk session token. Both routes call one `Answerer` (`backend/src/legallens/ask/answering.py`), which owns the answer cache, the Stage labels, cancellation and the request log line, and runs the corrective loop in `backend/src/legallens/ask/pipeline.py`. It returns an `Answered`: the `AskResponse` plus the **Decisions** the loop made. Stage by Stage detail: [pipeline.md](pipeline.md).
+Entry point: `POST /ask/stream` (Server-Sent Events) or `POST /ask` (plain JSON). The browser calls the FastAPI backend **directly** (`NEXT_PUBLIC_API_URL`) with the user's Clerk session token. Both routes call one `Answerer` (`backend/src/legallens/ask/answering.py`), which owns the answer cache, the Stage labels, cancellation and the request log line, and runs the corrective loop in `backend/src/legallens/ask/pipeline.py`. The parts it has in common with Contract answering are in `backend/src/legallens/ask/shared.py`. It returns an `Answered`: the `AskResponse` plus the **Decisions** the loop made. Stage by Stage detail: [pipeline.md](pipeline.md).
 
 ```mermaid
 flowchart TD
@@ -290,7 +290,7 @@ flowchart TD
     SAVE --> OUT[conversation event,<br/>then answer event]
 ```
 
-- Before any work, the route checks sign-in, the rate limit, that the Contract (and conversation, if named) is the user's, and the daily cap.
+- Before any work, the route checks sign-in, the rate limit, that the Contract (and conversation, if named) is the user's, loads that conversation's earlier turns (a 503 if it cannot), and then counts the daily cap.
 - A conversation is created only by its first answered Query, in the same transaction. A refusal or a "cannot answer" counts as an answer and is saved. A failure, or a client that leaves before the save, saves nothing.
 - A new conversation starts with no history. The Contract brief is never part of any conversation's history.
 - A **Follow-up** is first rewritten by Gemini, from the Query and the history, into a standalone Query in the Query's language (Stage `follow_up`). That rewrite drives the Clause search (a named "Clause 7" included), the Clause Grader, Corpus retrieval and the Corpus Grader. What is saved, shown and given to generation is the user's own wording, with the history. If the rewrite fails, the Query is searched as asked. A conversation's first Query is not rewritten.

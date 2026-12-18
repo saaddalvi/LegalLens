@@ -5,14 +5,19 @@ did, how the request ended. It never holds the Query or the answer, only the Que
 and language, because Queries can describe people's personal situations.
 """
 
+from __future__ import annotations
+
 import json
 import logging
 import time
 from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 from ..core.language import detect_language
 from ..core.models import AskResponse
-from .pipeline import Decisions
+
+if TYPE_CHECKING:
+    from .shared import Decisions  # shared.py writes these log lines
 
 LOGGER_NAME = "legallens.request"
 

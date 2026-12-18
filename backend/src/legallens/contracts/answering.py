@@ -1,67 +1,60 @@
 """Answering a follow-up Query in a Contract conversation, beside `Answerer` (answering.py).
 
-A ContractAnswerer takes the same collaborators as an Answerer (Corpus, LLM, WebFallback) plus a
-store of the user's Contract, and speaks the same interface: Stages through `on_stage`,
-cancellation through `cancel`, an `Answered` or a typed error back, and one request log line.
+A ContractAnswerer takes the same collaborators as an Answerer (Corpus, LLM, WebFallback) plus
+the Clauses of the user's Contract, and speaks the same interface: earlier turns and a save
+step in, Stages through `on_stage`, cancellation through `cancel`, an `Answered` or a typed
+error back, and one request log line. It blocks, as an Answerer does.
 
 The steps: the scope check (extended for Contract conversations), for a Follow-up its rewrite
 into a standalone Query, retrieval of the Contract's Clauses and the Grader on them, the
-existing corrective loop on the Corpus (the Fallback included), generation with the last few
-turns as context, and the Clause reference check and the Citation check. Contract text stays
-inside this module's calls to the model and the store: it is never logged, and the Fallback's
-web Query is built from the user's own Queries alone (ADR 0006).
+Corpus part (the Fallback included), generation with the last few turns as context, and the
+Clause reference check and the Citation check. Contract text stays inside this module's calls
+to the model and the store: errors are logged by type only, and the Fallback's web Query is
+built from the user's own Queries alone (ADR 0006).
 """
 
 from __future__ import annotations
 
-import asyncio
-import logging
 import re
-from collections.abc import Callable
-from dataclasses import dataclass
+from collections.abc import Callable, Sequence
 from threading import Event
 from typing import Protocol
 
-from ..ask.answering import (
-    HISTORY_TURNS,
-    STAGE_LABELS,
-    Answered,
-    Stage,
-    StageFailed,
-)
+from ..ask.answering import STAGE_LABELS
 from ..ask.citation_check import check_citations
 from ..ask.fallback import WebFallback
-from ..ask.pipeline import (
+from ..ask.shared import (
     CANNOT_ANSWER_RELIABLY,
-    Cancelled,
+    Answered,
     Decisions,
+    Stage,
+    StageCallback,
+    consult_corpus,
+    generate_checked,
     refusal,
-    retrieve,
-    search_fallback,
+    rewrite_follow_up,
+    run,
+    trust_label,
     verdict_for,
     with_superseding,
 )
-from ..ask.request_log import RequestLog
 from ..core.embeddings import Embedder
 from ..core.language import Language, detect_language
 from ..core.llm import LLM, ContractGeneration, ConversationLLM
 from ..core.models import (
     AskResponse,
+    Citation,
     ClauseReference,
     ContractAnswer,
-    ConversationRef,
     ConversationTurn,
     FallbackSource,
     Provision,
-    TrustLabel,
 )
 from ..law.corpus import Corpus
 from .brief import clause_number
 from .database import ClauseHit
 
-__all__ = ["ContractAnswered", "ContractAnswerer", "ContractStore"]
-
-log = logging.getLogger(__name__)
+__all__ = ["ContractAnswerer", "ContractStore"]
 
 CLAUSE_PIECES = 5  # Clause pieces fetched by similarity
 MAX_CLAUSES = 5  # whole Clauses the model is shown
@@ -137,53 +130,21 @@ SUGGESTED: dict[Language, str] = {
 
 
 class ContractStore(Protocol):
-    """The user's Contract as stored. Every call is scoped to one user's one Contract, so
-    nothing of another Contract or another user can come back. `Database` is one."""
+    """The Clauses of a user's Contract. Every call is scoped to one user's one Contract, so
+    nothing of another Contract or another user can come back."""
 
-    async def search_clauses(
+    def search_clauses(
         self, user_id: str, contract_id: str, vector: list[float], k: int = ...
     ) -> list[ClauseHit]: ...
 
-    async def get_clauses(self, user_id: str, contract_id: str) -> dict[str, str]: ...
-
-    async def recent_turns(
-        self, user_id: str, contract_id: str, conversation_id: str, count: int
-    ) -> list[ConversationTurn]: ...
-
-    async def add_turn(
-        self,
-        user_id: str,
-        contract_id: str,
-        conversation_id: str | None,
-        query: str,
-        response: ContractAnswer,
-    ) -> ConversationRef: ...
-
-
-@dataclass
-class ContractAnswered(Answered):
-    """An `Answered` Query, with the Contract conversation it was saved to."""
-
-    conversation: ConversationRef
+    def get_clauses(self, user_id: str, contract_id: str) -> dict[str, str]: ...
 
 
 class _ContractAndLLM(LLM, ConversationLLM, Protocol):
     pass
 
 
-def _trust(clauses: bool, provisions: bool, sources: bool) -> TrustLabel:
-    return {
-        (True, True, True): "contract_corpus_and_fallback",
-        (True, True, False): "contract_and_corpus",
-        (True, False, True): "contract_and_fallback",
-        (True, False, False): "contract",
-        (False, True, True): "corpus_and_fallback",
-        (False, True, False): "corpus",
-        (False, False, True): "fallback",
-    }[(clauses, provisions, sources)]
-
-
-def _web_query(query: str, history: list[ConversationTurn]) -> str:
+def _web_query(query: str, history: Sequence[ConversationTurn]) -> str:
     """What the Fallback's web search is made from: the user's own Queries in this Contract
     conversation and nothing else. Answers and the standalone Query can carry Contract text,
     so neither may come in here (ADR 0006)."""
@@ -213,83 +174,64 @@ class ContractAnswerer:
         self._corpus, self._llm, self._fallback = corpus, llm, fallback
         self._store, self._embedder = store, embedder
 
-    async def answer(
+    def answer(
         self,
         user_id: str,
         contract_id: str,
         query: str,
         *,
-        conversation_id: str | None = None,
         endpoint: str,
+        history: Sequence[ConversationTurn] = (),
         on_stage: Callable[[Stage], None] | None = None,
         cancel: Event | None = None,
-    ) -> ContractAnswered:
-        """Answer a Query about one of the user's Contracts and append the Query and its answer
-        to the Contract conversation `conversation_id`, or start one with them when it is None,
-        writing the request log line whatever the outcome.
+        save: Callable[[ContractAnswer], None] | None = None,
+    ) -> Answered:
+        """Answer a Query about one of the user's Contracts, writing the request log line
+        whatever the outcome.
 
-        `on_stage` hears each Stage as it starts. `cancel`, once set, stops the work at the next
-        Stage boundary with `Cancelled`, and nothing is saved. Any other failure is raised as
-        `StageFailed`; its cause is logged by type only, since it may quote the Contract.
-        There is no answer cache: Contract answers are private to the Contract.
+        `history` is the earlier turns of the Query's Contract conversation, oldest first; only
+        the last HISTORY_TURNS are used. `on_stage` hears each Stage as it starts. `cancel`,
+        once set, stops the work at the next Stage boundary with `Cancelled`. `save` is given
+        the answer unless the work was cancelled. Any other failure, one of `save` included,
+        is raised as `StageFailed`; its cause is logged by type only, since it may quote the
+        Contract. There is no answer cache: Contract answers are private to the Contract.
         """
-        rlog = RequestLog(endpoint, query)
-        decisions = Decisions()
-        language: Language = detect_language(query)
-        current: list[str] = []
 
-        def stage(stage_id: str) -> None:
-            if cancel is not None and cancel.is_set():
-                raise Cancelled()
-            current[:] = [stage_id]
-            rlog.stage(stage_id)
-            if on_stage:
-                on_stage(Stage(stage_id, STAGE_LABELS_CONTRACT[stage_id][language]))
+        def work(
+            history: Sequence[ConversationTurn],
+            stage: StageCallback,
+            decisions: Decisions,
+        ) -> ContractAnswer:
+            return self._answer(
+                user_id, contract_id, query, list(history), stage, decisions
+            )
 
-        try:
-            history = (
-                await self._store.recent_turns(
-                    user_id, contract_id, conversation_id, HISTORY_TURNS
-                )
-                if conversation_id
-                else []
-            )
-            response = await self._answer(
-                user_id, contract_id, query, history, language, stage, decisions
-            )
-            if cancel is not None and cancel.is_set():
-                raise Cancelled()  # the reader left during the last Stage: save nothing
-            conversation = await self._store.add_turn(
-                user_id, contract_id, conversation_id, query, response
-            )
-        except Cancelled:
-            rlog.finish("client_gone", decisions=decisions)
-            raise
-        except Exception as exc:
-            log.error(
-                "contract answering failed in stage %s: %s",
-                current[0] if current else None,
-                type(exc).__name__,
-            )
-            rlog.finish("error", decisions=decisions)
-            raise StageFailed(current[0] if current else None) from exc
-        rlog.finish("answer", response, decisions=decisions)
-        return ContractAnswered(response, decisions, conversation)
+        return run(
+            query,
+            work,
+            endpoint=endpoint,
+            labels=STAGE_LABELS_CONTRACT,
+            history=history,
+            private=True,
+            on_stage=on_stage,
+            cancel=cancel,
+            save=save,
+        )
 
-    async def _answer(
+    def _answer(
         self,
         user_id: str,
         contract_id: str,
         query: str,
         history: list[ConversationTurn],
-        language: Language,
-        stage: Callable[[str], None],
+        stage: StageCallback,
         decisions: Decisions,
     ) -> ContractAnswer:
         llm = self._llm
+        language = detect_language(query)
 
         stage("scope_check")
-        scope = await asyncio.to_thread(llm.classify_contract_query, query, history)
+        scope = llm.classify_contract_query(query, history)
         if scope.category == "personal_advice":
             reason = scope.reason or PERSONAL_ADVICE_REASON[language]
             return self._refused(reason, scope.suggested_reformulation, language)
@@ -306,86 +248,52 @@ class ContractAnswerer:
         standalone = query
         if history:
             stage("follow_up")
-            standalone = await self._rewrite_follow_up(query, history, language)
+            standalone = rewrite_follow_up(
+                query,
+                lambda: llm.standalone_query(query, history, language),
+                private=True,
+            )
 
         stage("clause_retrieval")
-        all_clauses = await self._store.get_clauses(user_id, contract_id)
+        all_clauses = self._store.get_clauses(user_id, contract_id)
         if not all_clauses:
             raise LookupError("no such Contract")
-        found = await self._find_clauses(user_id, contract_id, standalone, all_clauses)
+        found = self._find_clauses(user_id, contract_id, standalone, all_clauses)
 
         stage("clause_grading")
-        clause_score = await asyncio.to_thread(llm.grade_clauses, standalone, found)
+        clause_score = llm.grade_clauses(standalone, found)
         decisions.clause_score = round(clause_score, 2)
         # Clauses that do not bear on the Query are not shown to the model at all.
         clauses = found if verdict_for(clause_score) != "incorrect" else []
 
-        stage("retrieval")
-        provisions = await asyncio.to_thread(retrieve, standalone, self._corpus)
-        stage("grading")
-        score = await asyncio.to_thread(llm.grade, standalone, provisions)
-        verdict = verdict_for(score)
-        decisions.grader_score = round(score, 2)
-        decisions.verdict = verdict
-        sources: list[FallbackSource] = []
-        if verdict != "correct":
-            stage("fallback")
-            sources = await asyncio.to_thread(
-                search_fallback,
-                _web_query(query, history),
-                llm=llm,
-                fallback=self._fallback,
-            )
-            decisions.fallback_sources = len(sources)
-            if verdict == "incorrect":
-                provisions = []
-
+        provisions, sources = consult_corpus(
+            standalone,
+            web_query=_web_query(query, history),
+            corpus=self._corpus,
+            llm=llm,
+            fallback=self._fallback,
+            stage=stage,
+            decisions=decisions,
+            private=True,
+        )
         if not (clauses or provisions or sources):
             return _as_contract(refusal(CONTRACT_SILENT_NO_LAW, language))
-        trust = _trust(bool(clauses), bool(provisions), bool(sources))
-        return await self._generate(
-            query,
-            clauses,
-            provisions,
-            sources,
-            history,
-            language,
-            trust,
-            stage,
-            decisions,
+        return self._generate(
+            query, clauses, provisions, sources, history, language, stage, decisions
         )
 
-    async def _rewrite_follow_up(
-        self, query: str, history: list[ConversationTurn], language: Language
-    ) -> str:
-        """The Follow-up rewritten to stand on its own, or the Query as asked when the
-        rewrite fails: a vaguer search is better than no answer."""
-        try:
-            rewritten = await asyncio.to_thread(
-                self._llm.standalone_query, query, history, language
-            )
-        except Exception as exc:  # noqa: BLE001  any provider failure
-            # By type only: the message may quote the Contract.
-            log.warning("follow-up rewrite failed: %s", type(exc).__name__)
-            return query
-        return rewritten.strip() or query
-
-    async def _find_clauses(
+    def _find_clauses(
         self, user_id: str, contract_id: str, query: str, all_clauses: dict[str, str]
     ) -> list[ClauseReference]:
         """The Clauses the Query names ("clause 7.2"), then those closest to it."""
-        vector = (
-            await asyncio.to_thread(self._embedder.embed, [query], is_query=True)
-        )[0]
-        hits = await self._store.search_clauses(
-            user_id, contract_id, vector, CLAUSE_PIECES
-        )
+        vector = self._embedder.embed([query], is_query=True)[0]
+        hits = self._store.search_clauses(user_id, contract_id, vector, CLAUSE_PIECES)
         numbers = [m for m in _NAMED_CLAUSE.findall(query) if m in all_clauses]
         numbers += [h.number for h in hits]
         ordered = list(dict.fromkeys(numbers))[:MAX_CLAUSES]
         return [ClauseReference(number=n, text=all_clauses[n]) for n in ordered]
 
-    async def _generate(
+    def _generate(
         self,
         query: str,
         clauses: list[ClauseReference],
@@ -393,25 +301,20 @@ class ContractAnswerer:
         sources: list[FallbackSource],
         history: list[ConversationTurn],
         language: Language,
-        trust: TrustLabel,
-        stage: Callable[[str], None],
+        stage: StageCallback,
         decisions: Decisions,
     ) -> ContractAnswer:
         """Generate, verifying Clause references against the Contract and Citations against the
-        Corpus (one regeneration, then block)."""
+        Corpus."""
 
-        async def generate() -> ContractGeneration:
-            return await asyncio.to_thread(
-                self._llm.generate_contract_answer,
-                query,
-                clauses,
-                provisions,
-                sources,
-                history,
-                language,
+        def generate() -> ContractGeneration:
+            return self._llm.generate_contract_answer(
+                query, clauses, provisions, sources, history, language
             )
 
-        def checked(gen: ContractGeneration):
+        def checked(
+            gen: ContractGeneration,
+        ) -> tuple[bool, tuple[list[ClauseReference], list[Citation]]]:
             numbers = list(dict.fromkeys(clause_number(n) for n in gen.clause_numbers))
             # Only a Clause the model was shown can be quoted: a made-up number, a real Clause
             # the Grader set aside, and any number when no Clause was shown all fail.
@@ -429,40 +332,30 @@ class ContractAnswerer:
             ok = (refs is not None or not clauses) and (
                 cites is None or cites.all_valid
             )
-            return ok, refs or [], cites.valid if cites else []
+            return ok, (refs or [], cites.valid if cites else [])
 
-        stage("generation")
-        gen = await generate()
-        ok = True
-        refs: list[ClauseReference] = []
-        valid: list = []
-        if clauses or provisions:
-            stage("citation_check")
-            ok, refs, valid = checked(gen)
-            decisions.citation_recheck = not ok
-            if not ok:
-                stage("citation_recheck")
-                gen = await generate()
-                ok, refs, valid = checked(gen)
-        if not ok:
-            decisions.citation_blocked = True
-            log.warning(
-                "answer blocked: a reference could not be verified after a rewrite"
-            )
-            return _as_contract(refusal(CANNOT_ANSWER_RELIABLY, language))
-        # The Trust label says what the answer rests on: a Clause counts only if it is quoted.
-        trust = (
-            _trust(bool(refs), bool(provisions), bool(sources))
-            if (refs or provisions or sources)
-            else "none"
+        done = generate_checked(
+            generate,
+            checked if clauses or provisions else None,
+            stage=stage,
+            decisions=decisions,
         )
+        if done is None:
+            return _as_contract(refusal(CANNOT_ANSWER_RELIABLY, language))
+        gen, verified = done
+        refs, valid = verified or ([], [])
         text = gen.answer
         if not clauses:
             text = f"{CONTRACT_SILENT[language]}\n\n{text}"
         return ContractAnswer(
             answer=text,
             answer_language=language,
-            trust_label=trust,
+            # A Clause counts only if it is quoted.
+            trust_label=trust_label(
+                corpus=bool(provisions),
+                fallback=bool(sources),
+                own="contract" if refs else None,
+            ),
             citations=with_superseding(valid, self._corpus),
             fallback_sources=sources,
             clause_references=refs,

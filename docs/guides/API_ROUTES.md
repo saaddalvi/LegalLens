@@ -237,7 +237,7 @@ The Queries and answers of one Law conversation, oldest first: `[{ "query": stri
 
 ## Contracts
 
-Every route here needs a bearer token and a database (`DATABASE_URL`); without a database they answer **503**. Each one reads and writes only the signed-in user's data. On the routes that take an id, one that is unknown, malformed or someone else's is **404** (`"No such Contract."` or `"No such conversation."`), so its existence is not revealed. The two conversation routes say `"No such conversation."` even when it is the Contract id that is wrong. A database that is configured but failing gives a plain **500**.
+Every route here needs a bearer token and a database (`DATABASE_URL`); without a database they answer **503**. Each one reads and writes only the signed-in user's data. On the routes that take an id, one that is unknown, malformed or someone else's is **404** (`"No such Contract."` or `"No such conversation."`), so its existence is not revealed. The two conversation routes say `"No such conversation."` even when it is the Contract id that is wrong. A database that is configured but failing gives a plain **500**, except while a Contract Query's earlier turns are loaded, which is a **503**.
 
 How a Contract is read, split, briefed and answered about is in [CONTRACTS.md](CONTRACTS.md).
 
@@ -346,7 +346,7 @@ A conversation's `title` is its first Query on one line, shortened at a word bou
 - `query`: as for `/ask`.
 - `conversation_id`: optional. Without it (or with `null`) the Query starts a new Contract conversation; with it the Query is appended to that one, and the model is shown that conversation's last 10 turns only. One that is not this Contract's is **404**. Such a Follow-up is rewritten into a standalone Query for Clause retrieval, Corpus retrieval and the Grader; the saved Query stays as sent, and the Fallback's web search is built from the user's own Queries, never from the rewrite.
 
-**401**, **422**, **404**, **429** (rate limit, or the daily cap, marked `X-Limit-Scope: daily`) and **503** come before the stream starts. The events are:
+**401**, **422**, **404**, **429** (rate limit, or the daily cap, marked `X-Limit-Scope: daily`) and **503** (no database, dependencies that cannot load, or a conversation's earlier turns that cannot be loaded) come before the stream starts, and a Query refused with a 404 or 503 is not counted against the daily cap. The events are:
 
 | Event | Data | When |
 |---|---|---|
@@ -463,7 +463,7 @@ Each `/ask`, `/ask/stream`, Contract Query and Contract upload that gets as far 
 | 503 | `/ready`, browse routes | The Corpus or another dependency cannot load |
 | 503 | `/ask`, before an `/ask/stream` starts | Dependencies cannot load; for `/ask`, also a failure while answering |
 | 503 | `/ask/stream`, `/ask/conversations`, `/ask/conversations/{cid}` | No database, or it cannot be reached |
-| 503 | `/contracts*` | No database; for the upload and Contract Queries, also dependencies that cannot load |
+| 503 | `/contracts*` | No database; for the upload and Contract Queries, also dependencies that cannot load; for Contract Queries, also earlier turns that cannot be loaded |
 | 503 | `/webhooks/clerk` | Not configured |
 
 Checks run in this order: reading the body (400 for a bad form, 422 for unparseable JSON), then the token (401), then the rate limit (429), then field validation (422), then the route's own checks.
