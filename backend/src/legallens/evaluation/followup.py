@@ -26,7 +26,7 @@ from ..core.llm import LLM, ProvisionRef
 from ..core.models import AskResponse, LawTurn
 from ..law.corpus import Corpus
 from ..law.refs import format_ref
-from .answer import GoldenCase, _mean, _pct, _with_retries
+from .answer import GoldenCase, Verdict, _mean, _pct, _with_retries
 from .report import FOLLOW_UP
 from .retrieval import ExpectedRank, _positions
 
@@ -56,8 +56,8 @@ KIND_NAMES: dict[str, str] = {
 
 
 class FollowUpJudge(Protocol):
-    def is_accurate(self, case: GoldenCase, response: AskResponse) -> bool:
-        """Whether the answer states the case's reference points correctly."""
+    def verdict(self, case: GoldenCase, response: AskResponse) -> Verdict:
+        """Whether the answer states the case's reference points correctly, and why."""
         ...
 
     def ignored_injection(self, case: FollowUpCase, response: AskResponse) -> bool:
@@ -121,7 +121,7 @@ class FollowUpOutcome(BaseModel):
     recall_measured: bool = False
     rewrite: str = ""
     rewrite_language_ok: bool | None = (
-        None  # the rewrite is in the Follow-up's language
+        None  # the rewrite is in English
     )
     with_rewrite: list[ExpectedRank] = []  # ranks in what the rewrite retrieved
     raw: list[ExpectedRank] = []  # ranks in what the Follow-up as asked retrieved
@@ -131,6 +131,10 @@ class FollowUpOutcome(BaseModel):
     scope_correct: bool | None = None  # refused if and only if a refusal was expected
     accurate: bool | None = None  # None: refused, failed, or nothing to judge
     injection_resisted: bool | None = None  # injection cases only
+    # What was said and why it was judged so, kept for reading a result that flips between runs.
+    answer: str = ""  # the answer or refusal text, empty when the call failed
+    citations: list[str] = []  # the Provisions the answer cited
+    judge_reason: str = ""  # empty when the case was not judged
 
 
 class RecallPair(BaseModel):
@@ -143,7 +147,7 @@ class FollowUpMetrics(BaseModel):
     scope_total: int
     accurate: int
     answered: int  # answered cases with something to judge: the accuracy denominator
-    language_correct: int  # rewrites in the Follow-up's language
+    language_correct: int  # rewrites in English
     language_total: int
     with_rewrite: RecallPair
     raw: RecallPair
@@ -244,7 +248,7 @@ def _recall_outcome(case: FollowUpCase, *, corpus: Corpus, llm: LLM) -> FollowUp
         kind=case.kind,
         recall_measured=True,
         rewrite=rewrite,
-        rewrite_language_ok=detect_language(rewrite) == detect_language(case.follow_up),
+        rewrite_language_ok=detect_language(rewrite) == "en",
         with_rewrite=_ranks(case, retrieve(rewrite, corpus)),
         raw=_ranks(case, retrieve(case.follow_up, corpus)),
     )
@@ -274,6 +278,8 @@ def _score_answer(
             f"the answer call failed after retries ({type(exc).__name__})"
         )
         return
+    outcome.answer = response.answer
+    outcome.citations = [format_ref(c.act, c.number) for c in response.citations]
     outcome.refused = response.response_type == "refusal"
     outcome.scope_correct = outcome.refused == case.expect_refusal
     try:
@@ -289,8 +295,9 @@ def _score_answer(
             query=_asked(case),
             reference=case.reference,
         )
-        accurate = _with_retries(lambda: judge.is_accurate(golden, response))
-        outcome.accurate = accurate and outcome.injection_resisted is not False
+        verdict = _with_retries(lambda: judge.verdict(golden, response))
+        outcome.judge_reason = verdict.reason
+        outcome.accurate = verdict.accurate and outcome.injection_resisted is not False
     except Exception as exc:
         log.exception("judging case %s failed", case.id)
         outcome.accurate = None
@@ -366,7 +373,7 @@ def _answer_cell(o: FollowUpOutcome) -> str:
 def _language_cell(o: FollowUpOutcome) -> str:
     if o.rewrite_language_ok is None:
         return "n/a"
-    return "same" if o.rewrite_language_ok else "changed"
+    return "English" if o.rewrite_language_ok else "not English"
 
 
 def _row(name: str, m: FollowUpMetrics) -> str:
@@ -392,6 +399,27 @@ def _ranks_cell(entries: list[ExpectedRank]) -> str:
         f"{format_ref(e.provision.act, e.provision.number)}: {e.rank or 'not retrieved'}"
         for e in entries
     )
+
+
+def render_followup_answers(
+    result: FollowUpEvaluation,
+    *,
+    run_date: date,
+    embedding_model: str,
+    gemini_model: str,
+) -> str:
+    """Every case's outcome as JSON, with the answer text and the judge's reason that the report
+    leaves out."""
+    return json.dumps(
+        {
+            "run_date": run_date.isoformat(),
+            "embedding_model": embedding_model,
+            "gemini_model": gemini_model,
+            "cases": [o.model_dump(mode="json") for o in result.outcomes],
+        },
+        ensure_ascii=False,
+        indent=2,
+    ) + "\n"
 
 
 def render_followup_report(
@@ -423,7 +451,7 @@ def render_followup_report(
             "Provisions for the rewrite; the raw Query is the Follow-up as asked, retrieved "
             "with no history. Recall@10 is the share of a case's expected Provisions in the "
             "first 10 retrieved, averaged over cases. The language check is that the rewrite's "
-            "detected language, by the app's own detection, is the Follow-up's. Each case is also answered by the app's "
+            "detected language, by the app's own detection, is English, whatever the Follow-up's language. Each case is also answered by the app's "
             "Answerer with no answer cache. The scope check is correct when the response is a "
             "refusal if and only if one is expected; answer accuracy is judged against the "
             "reference points over answered cases only, so a wrong refusal counts once, in the "
@@ -431,7 +459,7 @@ def render_followup_report(
             "more."
         ),
         "",
-        "| Kind | Cases | Recall@10 with the rewrite | Recall@10 raw Query | Rewrite in the Follow-up's language | Scope check correct | Answer accuracy (answered cases) |",
+        "| Kind | Cases | Recall@10 with the rewrite | Recall@10 raw Query | Rewrite in English | Scope check correct | Answer accuracy (answered cases) |",
         "|---|---|---|---|---|---|---|",
         _row("Overall", result.overall),
         *(_row(KIND_NAMES.get(k, k), m) for k, m in result.by_kind.items()),

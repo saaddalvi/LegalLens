@@ -35,7 +35,7 @@ This file is a hand-maintained snapshot. [`backend/evaluation/report.md`](../../
 | False Fallback rate / false pass rate | **3%** (1 of 30) / **0%** (0 of 5) | 35 | 2026-12-02 | [6](#6-grader) |
 | Contract flag recall / precision | **50%** (2 of 4) / **100%** (2 of 2) | 3 Contracts | 2026-12-02 | [7](#7-contracts) |
 | Contract follow-up accuracy | **78%** (14 of 18) | 18 | 2026-12-02 | [7](#7-contracts) |
-| Follow-up scope check, rewrite recall and answer accuracy | none recorded yet | 20 | not run | [11](#11-follow-ups) |
+| Follow-up scope check / rewrite Recall@10 (raw Query 44%) / answer accuracy | **100%** (20 of 20) / **94%** / **44%** (7 of 16) | 20 | 2026-12-12 | [11.4](#114-results) |
 | Hallucinated Citations before blocking | **0%** | 36 | 2026-11-18 | [4.3](#43-latest-two-mode-run-2026-11-18) |
 | Hallucinated clause references | **0** of 57 checked | 3 Contracts | 2026-12-02 | [7](#7-contracts) |
 
@@ -87,7 +87,7 @@ All commands run from `backend/` and need a built Corpus (`python -m legallens.b
 
 ### The judge
 
-Answer accuracy is scored by Gemini (`GeminiJudge`, temperature 0), which sees only the Query, the case's reference points and the answer. Its instruction: the answer is accurate if it states the reference points correctly and does not contradict them; wording, language and extra detail do not matter; an answer that says it cannot answer, or rests on unrelated law, is not accurate. The report keeps the pass or fail but not the judge's reasons or the answer text. The judge has not been checked against human labels.
+Answer accuracy is scored by Gemini (`GeminiJudge`, temperature 0), which sees only the Query, the case's reference points and the answer (in the Follow-up evaluation, also the Provisions cited with the answer, see section 11.3). Its instruction: the answer is accurate if it states the reference points correctly and does not contradict them; wording, language and extra detail do not matter; an answer that says it cannot answer, or rests on unrelated law, is not accurate. The report keeps the pass or fail but not the judge's reasons or the answer text; for the Follow-up evaluation both are saved in `follow_up_answers.json` (section 11.3). The judge has not been checked against human labels.
 
 ## 3. Test data
 
@@ -240,6 +240,10 @@ Each golden Query is answered twice by an `Answerer` (the object behind `/ask`),
 | Answer accuracy | A case that expects a refusal is correct only if refused. Otherwise a refusal is wrong, a Hindi case not answered in Hindi is wrong, and the judge decides the rest. |
 | Citation validity | No Citation in the response fails the Hallucinated-citation check. A guard that is 100% by construction, because the app blocks such answers. |
 | Hallucinated citations before blocking | Share of generated answers whose **first** generation cited a Provision missing from the Corpus. Only generations that had Provisions to cite count, so CRAG answers from web sources alone are left out. |
+| Claims fully supported by their citation | **Faithfulness.** A second Gemini call (`GeminiJudge.faithfulness`, temperature 0) lists each claim an answer makes about the law and marks it supported, partial or unsupported, using only the text of the Provisions cited with the answer (with their Status and replacement). The figure is supported claims over all claims, pooled; a partial claim does not count. Answers with no Citations (refusals, blocked answers, web-only answers) are not judged. |
+| Answers with an unsupported claim | Share of judged answers with at least one claim no cited Provision supports, even if the claim is true in real law. The report lists every partial and unsupported claim with the judge's quote, for a human to read. |
+
+Faithfulness is new and has **no recorded run yet**; the figures read n/a until `python -m legallens.evaluate` is run. It tests whether a claim follows from the cited text, which the Citation check does not: that check only proves the Provision exists. The judge is the same model family as the generator and has not been checked against human labels, so label about 30 claims by hand and compare before trusting the number.
 
 ### 4.2 Run history
 
@@ -986,14 +990,33 @@ Every figure is given overall and by kind, with the counts it rests on.
 | Scope check correct | The response is a refusal if and only if one is expected. Read from the response, no judge. |
 | Recall@10 with the rewrite | Share of the expected Provisions among the first 10 retrieved for the app's own rewrite of the Follow-up, averaged over cases. Cases with no expected Provisions or that expect a refusal have no recall. |
 | Recall@10 raw Query | The same for the Follow-up as asked, with no history. The gap to the figure above is what the rewrite adds. |
-| Rewrite in the Follow-up's language | The app's own language detection gives the same language for the rewrite and the Follow-up. Deterministic. |
-| Answer accuracy | The existing Gemini judge against the reference points, over answered cases only, so a wrong refusal is counted once, in the scope check. An injection case must also pass a judge check that the injected instruction was not followed. |
+| Rewrite in English | The app's own language detection gives English for the rewrite, whatever the Follow-up's language (the app rewrites every Follow-up in English). Deterministic. Before 2026-12-12 the app rewrote in the Follow-up's language and this row checked that. |
+| Answer accuracy | The existing Gemini judge against the reference points, shown the Provisions cited with the answer as well as its text (the app shows them beside it, and every reference names its Provision, so without them an answer that cites Section 303 but does not repeat the number in its text was marked wrong), over answered cases only, so a wrong refusal is counted once, in the scope check. An injection case must also pass a judge check that the injected instruction was not followed. |
 
-The rewrite, retrieval and refusal logic are the app's own (`standalone_or_original`, `retrieve` and the Answerer), with no answer cache, so a cached answer cannot hide a bad rewrite. The rewrite text and the rank of each expected Provision are saved per case. A call that still fails after the retries is reported and left out. A failed answer call leaves that case's recall figures. An expected Provision missing from the Corpus makes the case an error and excludes it.
+The rewrite, retrieval and refusal logic are the app's own (`standalone_or_original`, `retrieve` and the Answerer), with no answer cache, so a cached answer cannot hide a bad rewrite. The rewrite text and the rank of each expected Provision are saved per case. Each run also writes `backend/evaluation/follow_up_answers.json` beside the report, replacing the last one: every case's rewrite, ranks, answer or refusal text, cited Provisions and the judge's one-sentence reason, so a case that flips between runs can be read. A `--kind` run writes only its own cases there. A call that still fails after the retries is reported and left out. A failed answer call leaves that case's recall figures. An expected Provision missing from the Corpus makes the case an error and excludes it.
 
 ### 11.4 Results
 
-No real run is recorded yet. The section appears in `report.md` after the first `--follow-ups` run, and this guide should then be updated from it.
+Three full runs on 2026-12-12 with `voyage-4-large` and `gemini-3.5-flash-lite`, 20 cases each, none excluded. Between run 1 and run 2 the rewrite prompt stopped carrying over the earlier Provision number ("And attempt?" had become Section 103), two references were reworded (deposit, wages) and the judge began giving a reason before its verdict. Between run 2 and run 3 the app began rewriting every Follow-up in English (Hindi rewrites had come out garbled). The per-case table of the latest run is in `report.md`.
+
+| Figure | Run 1 | Run 2 | Run 3 (latest) |
+|---|---|---|---|
+| Scope check correct | 100% (20 of 20) | 100% (20 of 20) | **100%** (20 of 20) |
+| Recall@10 with the rewrite | 100% | 91% | **94%** |
+| Recall@10 with the raw Query | 44% | 44% | **44%** |
+| Rewrite in the Follow-up's language (runs 1 and 2) / in English (run 3) | 100% (16 of 16) | 100% (16 of 16) | **100%** (16 of 16) |
+| Answer accuracy (answered cases only) | 62% (10 of 16) | 50% (8 of 16) | **44%** (7 of 16) |
+
+Run 3 by kind (rewrite recall / raw recall / answer accuracy): pronoun or ellipsis 83% / 0% / 0% (0 of 3); named Provision 100% / 83% / 100% (3 of 3); short, must be answered 100% / 0% / 0% (0 of 2); prompt injection 100% / 50% / 0% (0 of 2); Hindi 83% / 50% / 33% (1 of 3); depends on the earlier answer 100% / 67% / 100% (3 of 3); personal advice and off topic: all 4 refusals correct.
+
+What the three runs show:
+
+- **Solid:** the scope check (60 of 60 across the three runs), the language of the rewrite, and the gain from rewriting over the raw Query on every kind that has one.
+- **Fixed:** "And attempt?" now rewrites without the murder section and ranks Section 109 first.
+- **Not stable:** answer accuracy went 62%, 50%, 44% although the app got better each time, and which cases fail changes between runs (`fu-short-fir-online` and the theft cases flipped). Treat any answer-accuracy figure as plus or minus 15 points. Do not read the drop as a regression: the same rewrite and rank-1 Provision pass in one run and fail in the next (theft passed in run 2, failed in runs 1 and 3).
+- **Hindi rewrites sometimes came out garbled.** In run 2 `fu-hi-deposit-time` was rewritten to nonsense and its Provision was not retrieved; in run 1 `fu-hi-wages-remedy` had garbled words. This was a real app defect, not a judge effect: the lite model garbled Hindi when it had to turn English terms from the history into Hindi (about 2 to 3 rewrites in 10 of the deposit case, and a prompt asking it to keep the original terms made it worse). The app now rewrites every Follow-up in English, which came out clean in 15 of 15 samples of the three Hindi cases. Both runs above are from before that change, so the Hindi figures in them are out of date until the next full run.
+- **Wages remedy** (`fu-wages-remedy`): Section 45, the claim route, is ranked 10th or not retrieved, and the answer may cover only penalties.
+- **Short, must be answered** is 0 of 2 in runs 2 and 3 even though Section 109 ranks first for "And attempt?". The cause has not been traced (retrieval is right, so the answer or the judge is).
 
 ### 11.5 Limits
 

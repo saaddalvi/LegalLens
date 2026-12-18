@@ -181,3 +181,127 @@ def test_the_golden_set_expects_answers_for_remedy_queries_and_refusals_for_choi
     assert all(not c.expect_refusal and c.reference for c in remedies)
     choice = next(c for c in cases if c.id == "oos-quit-or-sue")
     assert choice.category == "out_of_scope" and choice.expect_refusal
+
+
+# ── Faithfulness: does each claim follow from the Provision cited for it? ──────
+
+
+class ClaimJudge:
+    """Marks a claim unsupported when the answer says 'invented'; supported otherwise."""
+
+    def __init__(self):
+        self.seen = []
+
+    def faithfulness(self, response):
+        from legallens.evaluation.answer import ClaimVerdict
+
+        self.seen.append(response)
+        support = "unsupported" if "invented" in response.answer else "supported"
+        cited = f"{response.citations[0].act} {response.citations[0].number}"
+        return [
+            ClaimVerdict(claim="c1", cited=cited, evidence="e", support="supported"),
+            ClaimVerdict(claim="c2 | pipe", cited=cited, evidence="", support=support),
+        ]
+
+
+def run_with_faithfulness(tmp_path, faithfulness_judge):
+    corpus = Corpus(tmp_path / "chroma", FakeEmbedder())
+    corpus.add([ART_21, IPC_302])
+    return run_evaluation(
+        CASES,
+        corpus=corpus,
+        llm=EvalLLM(),
+        fallback=StubFallback(),
+        judge=ReferenceJudge(),
+        faithfulness_judge=faithfulness_judge,
+    )
+
+
+def test_faithfulness_is_judged_only_for_answers_that_cite_provisions(tmp_path):
+    judge = ClaimJudge()
+    result = run_with_faithfulness(tmp_path, judge)
+    crag = {o.case_id: o for o in result.modes["crag"].outcomes}
+    assert crag["en-liberty"].claims is not None
+    # Refused, blocked and web-only answers have no Citation to be faithful to.
+    for case_id in ("oos-sue", "en-miss", "poor-obscure"):
+        assert crag[case_id].claims is None
+    assert all(r.citations for r in judge.seen)
+
+
+def test_faithfulness_metrics_pool_claims_and_count_answers_with_an_unsupported_one(
+    tmp_path,
+):
+    class Mixed(ClaimJudge):
+        def faithfulness(self, response):
+            from legallens.evaluation.answer import ClaimVerdict
+
+            return [
+                ClaimVerdict(claim="a", cited="x 1", evidence="e", support="supported"),
+                ClaimVerdict(claim="b", cited="x 1", evidence="e", support="partial"),
+                ClaimVerdict(claim="c", cited="none", evidence="", support="unsupported"),
+                ClaimVerdict(claim="d", cited="x 1", evidence="e", support="supported"),
+            ]
+
+    crag = run_with_faithfulness(tmp_path, Mixed()).modes["crag"]
+    assert crag.claim_support_rate == 0.5  # a partial claim is not fully supported
+    assert crag.answers_with_unsupported_claim_rate == 1.0
+
+
+def test_faithfulness_is_n_a_without_a_judge_and_the_report_lists_weak_claims(tmp_path):
+    plain_run = run(tmp_path)
+    assert plain_run.modes["crag"].claim_support_rate is None
+    assert "Claims not fully supported" not in render_report(plain_run)
+
+    report = render_report(run_with_faithfulness(tmp_path / "f", ClaimJudge()))
+    row = next(l for l in report.splitlines() if "Claims fully supported" in l)
+    assert "100%" in row  # the stub answers do not say 'invented'
+
+
+def test_report_lists_unsupported_claims_with_pipes_escaped(tmp_path):
+    class Bad(ClaimJudge):
+        def faithfulness(self, response):
+            from legallens.evaluation.answer import ClaimVerdict
+
+            return [
+                ClaimVerdict(
+                    claim="a | b", cited="none", evidence="", support="unsupported"
+                )
+            ]
+
+    report = render_report(run_with_faithfulness(tmp_path, Bad()))
+    assert "## Claims not fully supported by their citation" in report
+    assert "a \\| b" in report
+    assert "1 unsupported" in report
+
+
+def test_a_failing_faithfulness_judge_keeps_the_case_and_its_other_scores(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr("time.sleep", lambda s: None)
+
+    class Down:
+        def faithfulness(self, response):
+            raise RuntimeError("503")
+
+    crag = run_with_faithfulness(tmp_path, Down()).modes["crag"]
+    outcome = next(o for o in crag.outcomes if o.case_id == "en-liberty")
+    assert outcome.error is None and outcome.accurate and outcome.claims is None
+    assert crag.claim_support_rate is None
+
+
+def test_faithfulness_prompt_shows_each_cited_provision_with_its_status(tmp_path):
+    from legallens.core.models import AskResponse, Citation
+    from legallens.evaluation.answer import faithfulness_prompt
+
+    cite = Citation(**IPC_302.model_dump())
+    prompt = faithfulness_prompt(
+        AskResponse(
+            answer="Murder is punishable.",
+            answer_language="en",
+            trust_label="corpus",
+            citations=[cite],
+            fallback_sources=[],
+        )
+    )
+    assert "Murder is punishable." in prompt
+    assert f"[{cite.act} {cite.number}]" in prompt and cite.text in prompt

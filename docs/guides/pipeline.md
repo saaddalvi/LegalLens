@@ -174,7 +174,7 @@ If the category is anything but `in_scope`, the pipeline **stops here**. It retu
 
 ### Stage `follow_up` (LLM call), Follow-ups only
 
-`standalone_or_original()` in `ask/pipeline.py`, using `GeminiLLM.standalone_law_query()`. Gemini rewrites the Query, from it and the earlier turns, into a **standalone Query** in the Query's language: "what about for a minor?" becomes a question naming the offence and, where the earlier turns say which, the Provision (in the English form `retrieve()` can match by name).
+`standalone_or_original()` in `ask/pipeline.py`, using `GeminiLLM.standalone_law_query()`. Gemini rewrites the Query, from it and the earlier turns, into a **standalone Query** in English, whatever the Query's language (the Corpus is English, and a Hindi rewrite sometimes came out garbled): "what about for a minor?" becomes a question naming the offence and, where the earlier turns say which, the Provision (in the English form `retrieve()` can match by name).
 
 The standalone Query drives retrieval, the Grader and the Fallback. Generation, the saved turn and the screen keep the user's own words. If the call fails or returns nothing, the Query is searched for as asked.
 

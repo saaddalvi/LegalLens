@@ -11,7 +11,7 @@ the case calls for. That needs GOOGLE_API_KEY and costs one Gemini call per grad
 
 `python -m legallens.evaluate --follow-ups` measures how well the app's rewrite of each Follow-up
 in the hand-written cases of `backend/evaluation/follow_up_cases.json` finds the expected
-Provisions, against searching the raw Query, whether the rewrite is in the Follow-up's language,
+Provisions, against searching the raw Query, whether the rewrite is in English,
 and whether the Follow-up is refused or answered correctly. `--kind` (repeatable) runs only
 those case kinds. It needs GOOGLE_API_KEY and a built Corpus, and costs about two Gemini calls
 per case.
@@ -53,11 +53,15 @@ from .contract import (
 from .followup import (
     KIND_NAMES,
     load_followup_cases,
+    render_followup_answers,
     render_followup_report,
     run_followup_evaluation,
     select_kinds,
 )
 from .report import write_report
+
+# Beside the report: every Follow-up case's answer and judge reason from the latest run.
+FOLLOW_UP_ANSWERS = "follow_up_answers.json"
 from .retrieval import (
     render_grader_report,
     render_retrieval_report,
@@ -180,15 +184,15 @@ def run_followups(args, corpus) -> int:
         corpus=corpus,
         llm=throttled,
         answerer=Answerer(corpus=corpus, llm=throttled, fallback=default_fallback()),
-        judge=ThrottledJudge(GeminiJudge(), limiter),
+        judge=ThrottledJudge(GeminiJudge(show_citations=True), limiter),
     )
-    section = render_followup_report(
-        result,
-        run_date=date.today(),
-        embedding_model=VOYAGE_MODEL,
-        gemini_model=llm.model_name,
+    run = dict(
+        run_date=date.today(), embedding_model=VOYAGE_MODEL, gemini_model=llm.model_name
     )
-    return _publish(args.report, section)
+    answers = args.report.with_name(FOLLOW_UP_ANSWERS)
+    answers.write_text(render_followup_answers(result, **run))
+    print(f"Wrote {answers}")
+    return _publish(args.report, render_followup_report(result, **run))
 
 
 def _golden_cases(args) -> list[GoldenCase]:
@@ -288,12 +292,14 @@ def main() -> int:
     limiter = RateLimiter(args.per_minute)  # one quota shared by the LLM and the judge
     if args.contracts:
         return run_contracts(args, corpus, limiter)
+    judge = ThrottledJudge(GeminiJudge(), limiter)
     result = run_evaluation(
         _golden_cases(args),
         corpus=corpus,
         llm=ThrottledLLM(GeminiLLM(), limiter),
         fallback=default_fallback(),
-        judge=ThrottledJudge(GeminiJudge(), limiter),
+        judge=judge,
+        faithfulness_judge=judge,
     )
     return _publish(args.report, render_report(result))
 

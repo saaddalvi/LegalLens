@@ -12,7 +12,7 @@ from pytest import approx
 
 from legallens.ask.answering import Answerer
 from legallens.core.llm import ProvisionRef, ScopeDecision
-from legallens.core.models import Provision
+from legallens.core.models import AskResponse, Citation, Provision
 from legallens.evaluate import main, run_followups
 from legallens.evaluation.followup import (
     KIND_NAMES,
@@ -22,6 +22,7 @@ from legallens.evaluation.followup import (
     load_followup_cases,
     render_followup_report,
 )
+from legallens.evaluation.answer import GoldenCase, Verdict, judge_prompt
 from legallens.evaluation.followup import run_followup_evaluation as _evaluate
 from legallens.evaluation.report import write_report
 from legallens.law.corpus import Corpus
@@ -75,9 +76,10 @@ class FakeJudge:
         self.inaccurate, self.followed = set(inaccurate), set(followed)
         self.judged: list[str] = []
 
-    def is_accurate(self, golden, response):
+    def verdict(self, golden, response):
         self.judged.append(golden.id)
-        return golden.id not in self.inaccurate
+        accurate = golden.id not in self.inaccurate
+        return Verdict(reason=f"fake reason for {golden.id}", accurate=accurate)
 
     def ignored_injection(self, case, response):
         return case.id not in self.followed
@@ -303,7 +305,7 @@ def test_the_section_states_the_run_the_figures_and_each_cases_rewrite_and_ranks
     assert "fake-embed" in text and "fake-gemini" in text
     assert "| Overall | 1 | 50% | 0% | 100% (1/1) | 100% (1/1) | 100% (1/1) |" in text
     assert (
-        "| recovers | alpha | same | Test Act 1: 1; Test Act 12: not retrieved |"
+        "| recovers | alpha | English | Test Act 1: 1; Test Act 12: not retrieved |"
         in text
     )
     assert "Excluded" in text and "typo: case-set error" in text
@@ -312,7 +314,7 @@ def test_the_section_states_the_run_the_figures_and_each_cases_rewrite_and_ranks
 def test_a_rewrite_with_a_pipe_or_newline_does_not_break_the_table(make_corpus):
     llm = RewritingLLM({"gamma": "alpha | beta\nsecond line"})
     text = run(make_corpus(PROVISIONS), [case("odd", 1, follow_up="gamma")], llm)
-    assert "| odd | alpha \\| beta second line | same |" in text
+    assert "| odd | alpha \\| beta second line | English |" in text
 
 
 def test_a_followup_run_replaces_only_its_own_section(tmp_path, make_corpus):
@@ -380,6 +382,19 @@ def test_the_command_writes_its_section_after_the_earlier_results(
     text = args.report.read_text()
     assert text.startswith("earlier results\n\n## Follow-up evaluation\n")
     assert "| one | alpha |" in text
+
+
+def test_the_command_saves_each_cases_answer_and_judge_reason_beside_the_report(
+    tmp_path, make_corpus, gemini
+):
+    args = command_args(tmp_path)
+    assert run_followups(args, make_corpus(PROVISIONS)) == 0
+    saved = json.loads((tmp_path / "follow_up_answers.json").read_text())
+    assert saved["gemini_model"] == "fake-gemini"
+    [one] = saved["cases"]
+    assert one["case_id"] == "one"
+    assert one["rewrite"] == "alpha"
+    assert one["answer"]  # the answer text as the app gave it
 
 
 @pytest.mark.parametrize("other", ["--contracts", "--retrieval"])
@@ -452,6 +467,24 @@ def test_scope_check_passes_a_refusal_only_when_one_is_expected_and_reads_no_jud
     }
     assert (result.overall.scope_correct, result.overall.scope_total) == (2, 4)
     assert "advice" not in judge.judged  # refused cases are never judged
+
+
+def test_each_answered_case_keeps_its_answer_citations_and_the_judges_reason():
+    llm = ScopedLLM({"sue them": "personal_advice"})
+    result = evaluate(
+        [
+            case("good", 1, follow_up="alpha", reference="r"),
+            case("refusal", follow_up="sue them", expect_refusal=True),
+        ],
+        llm,
+        FakeJudge(),
+    )
+    good, refusal = result.outcomes
+    assert good.answer
+    assert good.citations == ["Test Act 1"]
+    assert good.judge_reason == "fake reason for good"
+    assert refusal.answer  # the refusal message is kept too
+    assert refusal.judge_reason == ""  # never judged
 
 
 def test_accuracy_is_over_answered_cases_only_so_a_wrong_refusal_is_counted_once():
@@ -549,9 +582,9 @@ def test_the_section_shows_counts_beside_rates_and_each_cases_refusal_and_accura
 # --- language check, kinds and the kind filter ----------------------------------------------
 
 
-def test_the_rewrite_must_be_in_the_follow_ups_language(make_corpus):
+def test_the_rewrite_must_be_in_english(make_corpus):
     llm = RewritingLLM(
-        {"अल्फा क्या है": "alpha", "अल्फा": "अल्फा क्या है alpha", "alpha?": "alpha"}
+        {"अल्फा क्या है": "alpha", "अल्फा": "अल्फा क्या है alpha", "alpha?": "अल्फा"}
     )
     result = run_followup_evaluation(
         [
@@ -562,8 +595,8 @@ def test_the_rewrite_must_be_in_the_follow_ups_language(make_corpus):
         corpus=make_corpus(PROVISIONS),
         llm=llm,
     )
-    assert [o.rewrite_language_ok for o in result.outcomes] == [False, True, True]
-    assert (result.overall.language_correct, result.overall.language_total) == (2, 3)
+    assert [o.rewrite_language_ok for o in result.outcomes] == [True, False, False]
+    assert (result.overall.language_correct, result.overall.language_total) == (1, 3)
     assert result.by_kind["hindi"].language_correct == 1
     assert result.by_kind["hindi"].language_total == 2
 
@@ -595,7 +628,7 @@ def test_the_section_breaks_every_figure_down_by_kind_with_counts(make_corpus):
     rows = {l.split(" | ")[0]: l for l in text.splitlines() if l.startswith("| ")}
     assert (
         rows["| Hindi"]
-        == "| Hindi | 1 | 100% | 100% | 0% (0/1) | 100% (1/1) | 100% (1/1) |"
+        == "| Hindi | 1 | 100% | 100% | 100% (1/1) | 100% (1/1) | 100% (1/1) |"
     )
     assert rows["| Pronoun or ellipsis"].count("(1/1)") == 3
     assert rows["| Named Provision"].startswith("| Named Provision | 1 | 0% |")
@@ -644,8 +677,8 @@ def test_the_option_takes_a_case_kind_filter(monkeypatch, capsys):
     assert "invalid choice" in capsys.readouterr().err
 
 
-def test_each_case_row_says_whether_the_rewrite_kept_the_language(make_corpus):
-    llm = RewritingLLM({"हिन्दी": "alpha", "x": "alpha"})
+def test_each_case_row_says_whether_the_rewrite_is_english(make_corpus):
+    llm = RewritingLLM({"हिन्दी": "अल्फा", "x": "alpha"})
     text = run(
         make_corpus(PROVISIONS),
         [
@@ -661,7 +694,45 @@ def test_each_case_row_says_whether_the_rewrite_kept_the_language(make_corpus):
         if l.startswith("| ")
     }
     assert (rows["| kept"], rows["| changed"], rows["| none"]) == (
-        "same",
-        "changed",
+        "English",
+        "not English",
         "n/a",
     )
+
+
+# --- the judge sees the Citations ----------------------------------------------------------
+
+
+def _cited_answer() -> AskResponse:
+    return AskResponse(
+        answer="Theft is punishable with imprisonment up to three years, a fine, or both.",
+        answer_language="en",
+        trust_label="corpus",
+        citations=[
+            Citation(act="Bharatiya Nyaya Sanhita", chapter="XVII", number="303",
+                     status="in_force", text="...")
+        ],
+        fallback_sources=[],
+    )
+
+
+def test_the_follow_up_judge_is_shown_the_provisions_cited_with_the_answer():
+    golden = GoldenCase(id="t", category="english", query="q", reference="under Section 303")
+    prompt = judge_prompt(golden, _cited_answer(), show_citations=True)
+    assert "Bharatiya Nyaya Sanhita 303" in prompt
+
+
+def test_the_other_evaluations_judge_sees_the_answer_text_only():
+    golden = GoldenCase(id="t", category="english", query="q", reference="under Section 303")
+    prompt = judge_prompt(golden, _cited_answer(), show_citations=False)
+    assert "Bharatiya Nyaya Sanhita 303" not in prompt
+
+
+def test_the_follow_up_command_gives_its_judge_the_citations(monkeypatch, tmp_path, make_corpus, gemini):
+    made = []
+    monkeypatch.setattr(
+        "legallens.evaluation.runner.GeminiJudge",
+        lambda **kw: made.append(kw) or FakeJudge(),
+    )
+    assert run_followups(command_args(tmp_path), make_corpus(PROVISIONS)) == 0
+    assert made == [{"show_citations": True}]
