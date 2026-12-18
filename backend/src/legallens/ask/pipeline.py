@@ -99,11 +99,12 @@ def _answer(
     if done is None:
         return refusal(CANNOT_ANSWER_RELIABLY, language)
     gen, valid = done
+    citations = with_superseding(valid or [], corpus)
     return AskResponse(
         answer=gen.answer,
         answer_language=language,
-        trust_label=trust_label(corpus=bool(provisions), fallback=bool(sources)),
-        citations=with_superseding(valid or [], corpus),
+        trust_label=trust_label(citations=citations, sources=sources),
+        citations=citations,
         fallback_sources=sources,
     )
 

@@ -903,6 +903,22 @@ def test_the_trust_label_counts_a_clause_only_if_it_is_quoted(make_client):
     assert answer["trust_label"] == "none"
 
 
+@pytest.mark.parametrize(
+    ("score", "label"),
+    [(1.0, "contract"), (0.5, "contract_and_fallback")],
+    ids=["provisions_only", "provisions_and_web"],
+)
+def test_the_trust_label_counts_the_corpus_only_if_it_is_cited(
+    make_client, score, label
+):
+    gen = ContractGeneration(answer="Per Clause 3.", citations=[], clause_numbers=["3"])
+    llm = ConversationLLM(score=score, answers=[gen])
+    c = make_client(llm=llm, fallback=RecordingFallback(results=[WEB]))
+    answer = final(ask(c, upload(c)))
+    assert llm.provisions_seen and answer["citations"] == []
+    assert answer["trust_label"] == label
+
+
 def test_a_reader_who_left_during_the_last_stage_saves_nothing():
     from threading import Event
 

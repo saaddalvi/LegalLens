@@ -5,8 +5,10 @@ from pydantic import BaseModel
 
 Status = Literal["in_force", "repealed", "model"]
 ResponseType = Literal["answer", "refusal"]
-# "none": the answer is a "cannot answer" message that no source supports. The "contract" values
-# are for answers in a Contract conversation that rest, at least in part, on the user's Clauses.
+# Where an answer's support came from; "none" when no source supports it, as for a "cannot answer"
+# message or a refusal. The Corpus counts only when the answer has a Citation, and the Contract only
+# when it has a Clause reference (the "contract" values); the Fallback counts whenever its sources
+# were given to the model.
 TrustLabel = Literal[
     "corpus",
     "fallback",

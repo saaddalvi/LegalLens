@@ -347,16 +347,17 @@ class ContractAnswerer:
         text = gen.answer
         if not clauses:
             text = f"{CONTRACT_SILENT[language]}\n\n{text}"
+        citations = with_superseding(valid, self._corpus)
         return ContractAnswer(
             answer=text,
             answer_language=language,
             # A Clause counts only if it is quoted.
             trust_label=trust_label(
-                corpus=bool(provisions),
-                fallback=bool(sources),
+                citations=citations,
+                sources=sources,
                 own="contract" if refs else None,
             ),
-            citations=with_superseding(valid, self._corpus),
+            citations=citations,
             fallback_sources=sources,
             clause_references=refs,
         )

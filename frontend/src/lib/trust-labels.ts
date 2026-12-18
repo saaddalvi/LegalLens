@@ -23,7 +23,7 @@ export const TRUST_TEXT: Record<TrustLabel, string> = {
 export const TRUST_EXPLANATION: Record<TrustLabel, string> = {
   corpus: "Every claim rests on Provisions in the Corpus, and each Citation was checked against it.",
   fallback:
-    "The statutes did not cover your question, so the answer draws on web search. Read the sources and treat it with care.",
+    "No Provision is cited for this answer: it draws on web search. Read the sources and treat it with care.",
   corpus_and_fallback:
     "The statutes cover part of your question and web sources fill the rest.",
   contract:
@@ -34,7 +34,7 @@ export const TRUST_EXPLANATION: Record<TrustLabel, string> = {
     "The answer rests on Clauses of your Contract, and on web search for what the law says. Read the sources and treat that part with care.",
   contract_corpus_and_fallback:
     "The answer rests on Clauses of your Contract, on Provisions in the Corpus and on web sources that fill the gaps. Treat the web part with care.",
-  none: "LegalLens found nothing it can stand behind, so it says so instead of guessing.",
+  none: "No Provision, Clause or web source backs this reply. Do not rely on it for what the law says.",
 };
 
 // Labels whose support is weaker than statute text alone: the answer page says

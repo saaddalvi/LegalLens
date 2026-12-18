@@ -85,7 +85,7 @@ Where the files live:
 |---|---|---|
 | Clerk user id | `users` table (written on the first signed-in request when a database is configured, `/ask` included) and process memory | Until Clerk's `user.deleted` webhook |
 | An `/ask` **Query** (up to 2,000 characters) | Backend memory while the request runs, as the answer cache's key, and in `law_messages` (through `/ask/stream`). A link that carries one has it in the page address (`/ask?q=...`) until it is answered | See the rows below |
-| An `/ask` answer | In-memory answer cache (500 entries, 24 hours by default), shared by all users and keyed on the Query with case and spacing ignored. A "cannot answer" is never cached; a refusal is | Cleared on restart |
+| An `/ask` answer | In-memory answer cache (500 entries, 24 hours by default), shared by all users and keyed on the Query with case and spacing ignored. An answer labelled `none` is never cached; a refusal is | Cleared on restart |
 | Law conversations | `law_conversations` (title: the first Query, shortened) and `law_messages` (each Query and its whole answer, with Citation text and web snippets) | Until the user deletes the conversation, or is deleted |
 | Uploaded Contract file | Backend memory only (`MultiPartParser.spool_max_size` is raised so it is never spooled to disk) | The upload request |
 | Contract text, Clauses, vectors, Contract brief, Contract conversations | Postgres (section 4.2). The browser holds what it shows in page memory, not in web storage | Until the user deletes it. There is no expiry |
@@ -185,7 +185,7 @@ flowchart TD
 | 5 | `fallback` (if not correct) | Gemini rewrites the Query as an English search query. Tavily searches official domains first (`gov.in`, `nic.in`, `prsindia.org`, `indiankanoon.org`), and the open web only if those return nothing. Up to 5 results, snippets cut to 1,000 characters. Any failure yields no sources. | Rewritten query to title, URL and snippet per source |
 | 6 | `generation` | Gemini writes the answer in the Query's language, told to use only the supplied Provisions and web sources. Web snippets are fenced as untrusted data with angle brackets escaped. Repealed and `model` Provisions are marked. | Provisions + sources + Query to answer text + list of cited (Act, number) pairs |
 | 7 | `citation_check` | Every cited (Act, number) is looked up in the Corpus. Valid ones become **Citations** carrying the **verbatim English text from the Corpus**, not Gemini's version. If any is missing (a **Hallucinated citation**), the `citation_recheck` Stage regenerates once. A second failure blocks the answer. | Cited pairs to valid Citations |
-| 8 | Finish | For each cited repealed Provision, its superseding Provision is added to the Citations. The response is cached (except a "cannot answer"), and one log line is written. | Final `AskResponse` |
+| 8 | Finish | For each cited repealed Provision, its superseding Provision is added to the Citations. The response is cached (except an answer labelled `none`; refusals are cached), and one log line is written. | Final `AskResponse` |
 
 The Citation check is skipped for answers built from web sources alone, because there are no Provisions to cite. Those answers carry no Citations and list the web sources instead.
 
@@ -193,12 +193,12 @@ The Citation check is skipped for answers built from web sources alone, because 
 
 | Label | Meaning | How it arises |
 |---|---|---|
-| `corpus` | Supported by statute text only | Verdict correct, or ambiguous with no web sources found |
-| `corpus_and_fallback` | Statute text plus web sources | Verdict ambiguous, web sources found |
-| `fallback` | Web sources only, no Citations | Verdict incorrect, web sources found |
-| `none` | No source supports it | A refusal of an Out-of-scope query, or a "cannot answer" (no web sources, or Citations that could not be verified) |
+| `corpus` | Supported by statute text only | At least one Citation, no web sources |
+| `corpus_and_fallback` | Statute text plus web sources | At least one Citation, Verdict ambiguous, web sources found |
+| `fallback` | Web sources only, no Citations | Web sources found and nothing cited |
+| `none` | No source supports it | A refusal of an Out-of-scope query, a "cannot answer" (no web sources, or Citations that could not be verified), or an answer with no Citation and no web sources |
 
-The label is set from the path the loop took, not from what the answer text ended up citing. Section 5 lists the extra labels for Contracts.
+The Corpus counts only when the answer has a Citation; web sources count whenever they were given to the model. Section 5 lists the extra labels for Contracts.
 
 ### What reaches the browser
 
@@ -314,9 +314,9 @@ Saved data is read back through `GET /contracts`, `GET /contracts/{id}` (Clauses
 | `contract_and_fallback` | Clauses and web sources |
 | `contract_corpus_and_fallback` | All three |
 | `corpus`, `corpus_and_fallback`, `fallback` | No Clause quoted; as on `/ask` |
-| `none` | A refusal, a "cannot answer", or an answer with no quoted Clause, Provisions or sources |
+| `none` | A refusal, a "cannot answer", or an answer with no quoted Clause, Citation or web sources |
 
-A "contract" label requires at least one Clause reference in the answer. The statute and web parts reflect what was supplied to generation.
+A "contract" label requires at least one Clause reference in the answer, and a "corpus" part at least one Citation. The web part reflects what was supplied to generation.
 
 ### Contract evaluation
 

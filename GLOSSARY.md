@@ -55,7 +55,7 @@ What the corrective loop decided while answering one Query: the Grader's score a
 _Avoid_: Trace, debug info
 
 **Trust label**:
-The marker on an answer saying whether its support came from the Corpus, the Fallback, the user's Contract or a combination, or `none` for a "cannot answer" message or a refusal of an Out-of-scope query, which no source supports.
+The marker on an answer saying whether its support came from the Corpus, the Fallback, the user's Contract or a combination, or `none` when no source supports it, as for a "cannot answer" message or a refusal of an Out-of-scope query. The Corpus counts only when the answer has a Citation, and the Contract only when it has a Clause reference; the Fallback counts whenever its sources were given to the model.
 _Avoid_: Confidence, source tag
 
 ### Answer

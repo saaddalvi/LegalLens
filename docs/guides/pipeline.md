@@ -120,7 +120,7 @@ It returns `Answered(response, decisions)`. `pipeline.answer_query()` is its imp
 
 - In-memory LRU: up to **500 entries**, **24 hour** TTL (`ANSWER_CACHE_SIZE`, `ANSWER_CACHE_TTL_SECONDS`).
 - The cache is shared by all users: the same normalised Query gets the same stored answer.
-- A "cannot answer" (`answer` response with Trust label `none`) is **never cached**, since it may have come from a temporary outage of the web search or of Citation checking. A *refusal* of an Out-of-scope query is cached, since that outcome is settled.
+- An `answer` response with Trust label `none` (a "cannot answer", or an answer with no Citation and no web sources) is **never cached**: it may have come from a temporary outage of the web search or of Citation checking, and is worth trying again. A *refusal* of an Out-of-scope query is cached, since that outcome is settled.
 - Nothing in the key says CRAG or plain RAG, so one cache belongs to one `Answerer`.
 - A restart clears it, which is also how a rebuilt Corpus takes effect.
 
@@ -245,9 +245,9 @@ After the Fallback, the pipeline takes one of these paths:
 
 | Verdict | Web sources found? | Provisions passed on | Trust label | Citation check? |
 |---|---|---|---|---|
-| `correct` | not searched | all retrieved | `corpus` | yes |
-| `ambiguous` | yes | all retrieved **+** web sources | `corpus_and_fallback` | yes |
-| `ambiguous` | no | all retrieved | `corpus` | yes |
+| `correct` | not searched | all retrieved | `corpus`, or `none` with no Citation | yes |
+| `ambiguous` | yes | all retrieved **+** web sources | `corpus_and_fallback`, or `fallback` with no Citation | yes |
+| `ambiguous` | no | all retrieved | `corpus`, or `none` with no Citation | yes |
 | `incorrect` | yes | **none** (web sources only) | `fallback` | no (Citations are always empty) |
 | `incorrect` | no | n/a | `none` | n/a: "cannot answer" |
 
@@ -293,7 +293,7 @@ If any citation is hallucinated, the pipeline starts the `citation_recheck` Stag
 
 1. **Add current law.** `with_superseding()`: for each cited Provision that has a Superseding provision, the latter is added to the Citations if not already there, so the user sees the text of the *current* law next to the repealed one. (Cited IPC 302 produces BNS 103 as an extra Citation.)
 2. The `AskResponse` is returned to the `Answerer`.
-3. The `Answerer` stores it in the cache (except a "cannot answer").
+3. The `Answerer` stores it in the cache (except an answer labelled `none`; refusals are cached).
 4. It writes one log line (section 5).
 5. The result is sent to the browser.
 
@@ -320,12 +320,12 @@ The `TrustLabel` type in `core/models.py` also has `contract...` values; only Co
 
 | Label | Meaning | Arises from |
 |---|---|---|
-| `corpus` | Statute text only | Verdict `correct`; `ambiguous` with no web sources found; every answer in plain-RAG mode |
-| `corpus_and_fallback` | Statute text and web sources | Verdict `ambiguous`, sources found |
-| `fallback` | Web sources only, no Citations | Verdict `incorrect`, sources found |
-| `none` | No source supports it | A refusal; a "cannot answer" (no sources); or a blocked answer (unverifiable citations) |
+| `corpus` | Statute text only | At least one Citation and no web sources: Verdict `correct`, `ambiguous` with no web sources found, or plain-RAG mode |
+| `corpus_and_fallback` | Statute text and web sources | At least one Citation, Verdict `ambiguous`, sources found |
+| `fallback` | Web sources only, no Citations | Verdict `incorrect` with sources found, or `ambiguous` with sources found and nothing cited |
+| `none` | No source supports it | A refusal; a "cannot answer" (no sources); a blocked answer (unverifiable citations); or an answer with no Citation and no web sources |
 
-The label says what the model was *given*, not what it used: it is set by the branch taken. Because web answers rest on less reliable sources (ADR 0001 accepted this for broader recall), the label is always shown to the user. How the screen renders it is in [FRONTEND.md](FRONTEND.md).
+The Corpus counts only when the answer has a Citation. Web sources count whenever they were given to the model, since their use cannot be checked. `trust_label()` in `ask/shared.py` decides this for both kinds of Conversation. Because web answers rest on less reliable sources (ADR 0001 accepted this for broader recall), the label is always shown to the user. How the screen renders it is in [FRONTEND.md](FRONTEND.md).
 
 ### 4.3 Where each outcome comes from
 
@@ -333,6 +333,7 @@ The label says what the model was *given*, not what it used: it is set by the br
 |---|---|---|---|---|
 | Out-of-scope refusal | `refusal` | `none` | none | none |
 | Corpus answer | `answer` | `corpus` | verified | none |
+| Answer that cites nothing, no web sources | `answer` | `none` | none | none |
 | Corpus + web answer | `answer` | `corpus_and_fallback` | verified | listed |
 | Web-only answer | `answer` | `fallback` | none | listed |
 | No sources ("cannot answer") | `answer` | `none` | none | none |
@@ -359,7 +360,7 @@ The `Decisions` fields appear only when reached, and `citation_recheck` and `cit
 
 ## 6. Plain-RAG baseline (`crag=False`) and the evaluation
 
-The same code with the corrective loop switched off, used to measure what CRAG adds. After retrieval it goes straight to generation: no grading, no Fallback, no web sources, Trust label `corpus`, still with the scope check and the Citation check. It is selected with `Answerer(crag=False)`. `create_app(crag=False)` passes the same flag through for serving the baseline over HTTP; the app that `main.py` exports uses CRAG.
+The same code with the corrective loop switched off, used to measure what CRAG adds. After retrieval it goes straight to generation: no grading, no Fallback, no web sources, Trust label `corpus` (`none` with no Citation), still with the scope check and the Citation check. It is selected with `Answerer(crag=False)`. `create_app(crag=False)` passes the same flag through for serving the baseline over HTTP; the app that `main.py` exports uses CRAG.
 
 `python -m legallens.evaluate` (`evaluate.py` shim, `evaluation/runner.py`, `evaluation/answer.py`) answers the golden Queries in both modes through two `Answerer` objects with no cache, has a Gemini judge score the answers against reference points, and writes `backend/evaluation/report.md`.
 
@@ -385,7 +386,7 @@ Its Stages, in order: `scope_check`, `follow_up` (Follow-ups only), `clause_retr
 | `consult_corpus()`: retrieval, the Grader, the Verdict and the Fallback | `standalone_query()` rewrites a Follow-up before searching |
 | `generate_checked()`: generate, check, regenerate once, then block | Clause search in Postgres and `grade_clauses()` |
 | `trust_label()`, `check_citations()`, `with_superseding()` | `generate_contract_answer()` with its own prompt; a Clause reference check |
-| `refusal()`, `CANNOT_ANSWER_RELIABLY`, `verdict_for()` with the same thresholds | Its own fixed messages; a Clause counts towards the Trust label only when quoted |
+| `refusal()`, `CANNOT_ANSWER_RELIABLY`, `verdict_for()` with the same thresholds | Its own fixed messages; the Contract counts towards the Trust label only when a Clause is quoted |
 | `Cancelled`, `Decisions`, `Stage`, `StageFailed`, six of the `STAGE_LABELS` | `STAGE_LABELS_CONTRACT` adds three Stages and rewords the two check labels |
 | In `llm.py`: the structured-call wrapper, Provision formatting, fenced web sources | Clauses and earlier turns get their own fences |
 
@@ -411,7 +412,7 @@ How the behaviour differs:
 | Query blank or over 2,000 characters | HTTP 422 validation error |
 | Query is off-topic or asks for personal advice | Refusal with a suggested reformulation, after one Gemini call |
 | Corpus lacks the topic | Grader scores low; Fallback supplies web sources (label `fallback`) |
-| Web search fails, Verdict ambiguous | Answer from the Corpus only (label `corpus`) |
+| Web search fails, Verdict ambiguous | Answer from the Corpus only (label `corpus`, or `none` with no Citation) |
 | Web search fails, Verdict incorrect | "Cannot answer" (label `none`), not cached |
 | Model cites a Provision that does not exist | Regenerate once; if it happens again, block the answer |
 | A web page contains injected instructions | Fenced, escaped and flagged as untrusted data in the prompt |
@@ -423,14 +424,14 @@ How the behaviour differs:
 ## 9. Honest limits of the design
 
 - **The Citation check proves a Provision exists, not that it supports the claim.** It looks the Citation up in the whole Corpus, so a real Provision that was never shown to the model also passes. The verbatim text shown beside the answer lets the user judge relevance themselves.
-- **An answer labelled `corpus` can have no Citations**, for example when the model says the material does not answer the question. The check only rejects Citations that are wrong, not missing ones.
+- **An answer can have no Citations**, for example when the model says the material does not answer the question. The check only rejects Citations that are wrong, not missing ones; the Trust label then leaves the Corpus out (`none`, or `fallback` with web sources).
 - **The superseding links are not in the prompt.** `GeminiLLM._format()` sends each Provision's Act, number, Status and text, but not `superseded_by` or `supersedes`. The prompt asks the model to point to the replacing Provision, which is in the context but not marked as the replacement. `with_superseding()` still adds the right one to the Citations.
 - **The repeal date is applied too widely.** The prompt says every `repealed` Provision stopped being law on 1 July 2024. That is true of the old criminal codes, but the Corpus also marks 34 omitted or repealed Constitution Articles as `repealed`, so an answer about one could state the wrong date.
 - **The recheck is a plain retry.** Generation runs at temperature 0 with identical inputs, so the second attempt may reproduce the first.
 - **The grade is one number for the whole retrieved set.** A single irrelevant Provision cannot be dropped; only the set as a whole is judged.
 - **Verdict thresholds (0.7 and 0.3) are hand-set** and rest on a small golden set.
 - **Only some references are recognised in a Query.** `ACT_ALIASES` has no entry for the Constitution, so "Article 21" relies on semantic search.
-- **A degraded answer can be cached.** If the Verdict is `ambiguous` and the web search fails, the Corpus-only answer carries label `corpus` and is served from the cache for up to 24 hours.
+- **A degraded answer can be cached.** If the Verdict is `ambiguous` and the web search fails, a Corpus-only answer with a Citation carries label `corpus` and is served from the cache for up to 24 hours.
 - **Web-only answers carry no Citations**, so their claims cannot be verified against the Corpus. The Trust label is the only safeguard, plus the listed source links.
 - **Citation matching is exact** on the Act name and number as stored, so the prompt tells the model to copy both exactly.
 - **Cache and rate limiter are per process and in memory**, so they reset on restart and are not shared across instances.

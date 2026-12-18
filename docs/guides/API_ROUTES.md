@@ -136,14 +136,16 @@ A `Citation` has `act`, `chapter`, `number`, `status`, `text`, `superseded_by`, 
 
 | Value | Support | Returned by |
 |---|---|---|
-| `corpus` | Corpus | `/ask*` and Contract Queries |
+| `corpus` | Corpus (at least one Citation) | `/ask*` and Contract Queries |
 | `fallback` | Web Fallback | `/ask*` and Contract Queries |
 | `corpus_and_fallback` | Both | `/ask*` and Contract Queries |
 | `contract` | The user's Contract | Contract Queries only |
 | `contract_and_corpus` | Contract and Corpus | Contract Queries only |
 | `contract_and_fallback` | Contract and Fallback | Contract Queries only |
 | `contract_corpus_and_fallback` | All three | Contract Queries only |
-| `none` | No source: a refusal, or a "cannot answer" message | `/ask*` and Contract Queries |
+| `none` | No source: a refusal, a "cannot answer" message, or an answer that quotes no Clause, cites nothing and had no web sources | `/ask*` and Contract Queries |
+
+The Corpus counts only when `citations` is not empty, and the Contract only when `clause_references` is not empty. The Fallback counts whenever `fallback_sources` is not empty: those sources were given to the model, and their use cannot be checked.
 
 A refusal is HTTP 200 with `response_type: "refusal"` and `trust_label: "none"`. A "cannot answer" message (no reliable sources, or Citations that still fail after a rewrite) is also HTTP 200, with `response_type: "answer"` and `trust_label: "none"`.
 

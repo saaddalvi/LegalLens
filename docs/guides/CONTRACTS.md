@@ -406,10 +406,10 @@ If **no** Clause was shown, `clause_numbers` the model returns anyway do not fai
 | Counts as support | When |
 |---|---|
 | Contract | at least one Clause is **quoted** (returned in `clause_references`) |
-| Corpus | Provisions were **shown**, cited or not |
-| Fallback | web sources were found |
+| Corpus | at least one **Citation** (returned in `citations`) |
+| Fallback | web sources were found and given to the model, used or not |
 
-The combinations give `contract`, `contract_and_corpus`, `contract_and_fallback`, `contract_corpus_and_fallback`, `corpus`, `fallback`, `corpus_and_fallback`. With no support of any kind the label is `none`, which can happen to an answer written from shown Clauses that lists no Clause number.
+The combinations give `contract`, `contract_and_corpus`, `contract_and_fallback`, `contract_corpus_and_fallback`, `corpus`, `fallback`, `corpus_and_fallback`. With no support of any kind the label is `none`, which can happen to an answer that quotes no Clause, cites nothing and had no web sources.
 
 The response is a `ContractAnswer`: an `AskResponse` plus `clause_references` and `redirect_to_ask`. There is **no answer cache**.
 

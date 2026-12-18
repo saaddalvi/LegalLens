@@ -154,6 +154,28 @@ def test_plain_rag_never_grades_or_falls_back(make_answerer):
     assert (d.grader_score, d.verdict, d.fallback_sources) == (None, None, None)
 
 
+class CitesNothingLLM(FakeLLM):
+    def generate(self, query, provisions, sources=(), language="en", history=()):
+        return Generation(answer="Vaguely.", citations=[])
+
+
+@pytest.mark.parametrize(
+    ("score", "label"), [(0.9, "none"), (0.5, "fallback")], ids=["provisions_only", "provisions_and_web"]
+)
+def test_the_corpus_counts_towards_the_trust_label_only_when_cited(
+    make_answerer, score, label
+):
+    llm = CitesNothingLLM(score=score)
+    r = ask(make_answerer(llm, RecordingFallback())).response
+    assert r.citations == []
+    assert r.trust_label == label
+
+
+def test_a_plain_rag_answer_that_cites_nothing_has_no_trust_label(make_answerer):
+    r = ask(make_answerer(CitesNothingLLM(), crag=False)).response
+    assert r.trust_label == "none"
+
+
 def test_the_llm_sees_the_ten_best_matches(make_answerer):
     wages = [
         Provision(

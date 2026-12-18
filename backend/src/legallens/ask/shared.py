@@ -292,9 +292,16 @@ def generate_checked[Generated, Checked](
     return gen, checked
 
 
-def trust_label(*, corpus: bool, fallback: bool, own: str | None = None) -> TrustLabel:
-    """What the answer rests on. `own` names a source of the caller's own, ahead of the
-    Corpus and the web."""
+def trust_label(
+    *,
+    citations: Sequence[Citation],
+    sources: Sequence[FallbackSource],
+    own: str | None = None,
+) -> TrustLabel:
+    """What the answer rests on. The Corpus counts only when cited; the web counts whenever
+    its sources were given to the model, since their use cannot be checked. `own` names a
+    source of the caller's own that the answer references, ahead of the Corpus and the web."""
+    corpus, fallback = bool(citations), bool(sources)
     public = "_and_".join(
         name for name, used in (("corpus", corpus), ("fallback", fallback)) if used
     )

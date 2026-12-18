@@ -91,6 +91,7 @@ All three POSTs stream **Stages** to the browser as server-sent events.
    - **Ambiguous** → Corpus Provisions *plus* web sources (`corpus_and_fallback`), or Corpus only if the search yields nothing.
    - **Incorrect** → web sources only, no Citations (`fallback`).
    - Incorrect and no web sources → honest "cannot answer" (`none`).
+   - The label names the Corpus only if the answer has a Citation; an uncited answer is `none`, or `fallback` if it had web sources.
 5. **Generation:** Gemini writes a plain-language answer in the user's language.
 6. **Citation check:** every cited Act and number must exist in the Corpus. If not, regenerate once; if it still fails, block and say it cannot answer reliably.
 7. The user sees **Citations quoting the stored English text**, plus a Trust label.
@@ -268,7 +269,7 @@ Limits to state:
 
 - **Tests:** 49 backend test files (pytest, about 480 test functions) plus 15 frontend test files (Vitest, Testing Library). The LLM, embedder, web search and token verifier are behind interfaces, so tests inject fakes. Database tests use a real Postgres with pgvector, **skip** without one, and drop its `public` schema. There is **no CI** configuration in the repo.
 - **Rate limiting and daily caps:** HTTP 429 with `Retry-After`. The cap is one atomic upsert, so concurrent requests cannot pass it. A refused or failed upload is given back; one the user abandons still counts, otherwise leaving would reset the cap.
-- **Answer cache** for `/ask` only (in-memory, TTL); "cannot answer" results are never cached, and Contract answers are never cached.
+- **Answer cache** for `/ask` only (in-memory, TTL); answers labelled `none` (such as "cannot answer", but not refusals) are never cached, and Contract answers are never cached.
 - **Streaming and cancellation:** if the reader leaves, work stops at the next Stage or await and no conversation turn is saved. Keepalive comments stop proxies timing out.
 - **All-or-nothing writes:** a Contract, and each Query with its answer, are saved in a single transaction.
 - **Resilience:** Gemini retries transient errors, with an optional second model. A Fallback failure degrades to a Corpus-only answer or an explicit "cannot answer". A database outage does not stop `/ask`.
