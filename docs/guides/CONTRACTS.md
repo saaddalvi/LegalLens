@@ -485,7 +485,7 @@ Deleting a Contract cascades to its Clauses, vectors, conversations and messages
 | Chroma search | nothing leaves the service in this step |
 | Postgres (Neon) | everything stored above |
 | Tavily (web Fallback) | intended: nothing from the Contract (see the gaps in 5.6) |
-| Server logs | the request line holds only metadata (Stage timings, scores, Verdict, Trust label, Query length and language), and Contract failures are logged by exception type. One exception for Query text is in 5.6 |
+| Server logs | the request line holds only metadata (Stage timings, scores, Verdict, Trust label, Query length and language), and Contract failures are logged by exception type. |
 
 ---
 

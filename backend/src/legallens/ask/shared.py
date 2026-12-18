@@ -172,8 +172,11 @@ def rewrite_follow_up(query: str, rewrite: Callable[[], str], *, private: bool) 
         rewritten = rewrite()
     except Cancelled:
         raise
-    except Exception as exc:  # noqa: BLE001  any provider failure
-        _log_failure("follow-up rewrite failed", exc, private=private)
+    except Exception as exc:
+        if private:  # a warning: the Query is still answered
+            log.warning("follow-up rewrite failed: %s", type(exc).__name__)
+        else:
+            log.exception("follow-up rewrite failed")
         return query
     return rewritten.strip() or query
 

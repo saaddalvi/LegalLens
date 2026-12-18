@@ -430,7 +430,7 @@ Backend paths are under `backend/src/legallens/`.
 |---|---|
 | API endpoints, SSE streaming, auth dependency, caps, webhook | `main.py` |
 | Answering an `/ask` Query (cache, Stages, cancellation, log line) | `answering.py` |
-| Corrective-loop logic | `pipeline.py` |
+| The Law pipeline | `pipeline.py` |
 | What both kinds of answering share (run, Corpus part, check loop, Trust label) | `shared.py` |
 | Gemini prompts and structured outputs | `llm.py` |
 | Web Fallback / Citation check | `fallback.py`, `citation_check.py` |

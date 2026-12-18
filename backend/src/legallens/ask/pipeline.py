@@ -57,11 +57,6 @@ DEFAULT_REFUSAL_REASON: dict[Language, str] = {
     "hi": "LegalLens केवल भारतीय कानून समझाता है और निजी फैसलों पर सलाह नहीं दे सकता।",
 }
 
-DEFAULT_REFUSAL_REASON: dict[Language, str] = {
-    "en": "LegalLens only explains Indian law and cannot advise on personal decisions.",
-    "hi": "LegalLens केवल भारतीय कानून समझाता है और निजी फैसलों पर सलाह नहीं दे सकता।",
-}
-
 
 def standalone_or_original(
     query: str, history: Sequence[LawTurn], language: Language, *, llm: LLM

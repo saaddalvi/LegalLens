@@ -341,7 +341,7 @@ A "contract" label requires at least one Clause reference in the answer. The sta
 The line holds no user id, Contract id or text. Other log messages sit beside it:
 
 - **Contract answering and intake** log failures by Stage and exception type only, because an error's text can quote the Contract.
-- **`/ask`**, and the web Fallback on both paths, log full tracebacks (`log.exception`). The request log line never carries the Query, but this code does not scrub whatever a failing library puts in its error message.
+- **`/ask`**, its web Fallback included, logs full tracebacks (`log.exception`). A Contract Query's failures are logged by type only. The request log line never carries the Query, but this code does not scrub whatever a failing library puts in its error message.
 - A refused sign-in token logs the reason, not the token. The web server's own access log records request paths, which include Contract and conversation ids.
 
 ---
