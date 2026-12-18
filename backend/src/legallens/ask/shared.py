@@ -86,18 +86,32 @@ class Stage:
 
 
 @dataclass
+class SearchReport:
+    """What answering searched for and found, filled in as it goes, for callers that measure
+    it. None means that point was never reached. It holds Query text, so it is never logged."""
+
+    search_query: str | None = None  # what was searched for and graded
+    # Everything retrieval returned, before the Verdict drops any.
+    provisions: list[Provision] | None = None
+    rewrite_failed: bool = False  # the Follow-up rewrite call errored
+
+
+@dataclass
 class Answered:
     response: AskResponse
     decisions: Decisions  # what the corrective loop decided; all unset on a cache hit
+    # None on a cache hit, and from an answerer that reports none.
+    report: SearchReport | None = None
 
 
 class StageFailed(Exception):
     """Answering, or saving the answer, failed. `stage` is the Stage that was running (None
-    before the first)."""
+    before the first). `report` holds what was known by then, as on `Answered`."""
 
-    def __init__(self, stage: str | None):
+    def __init__(self, stage: str | None, report: SearchReport | None = None):
         super().__init__(f"answering failed in stage {stage}")
         self.stage = stage
+        self.report = report
 
 
 def run[Turn, Response: AskResponse](
@@ -109,6 +123,7 @@ def run[Turn, Response: AskResponse](
     history: Sequence[Turn],
     private: bool,
     cache_hit: bool = False,
+    report: SearchReport | None = None,
     on_stage: Callable[[Stage], None] | None,
     cancel: Event | None,
     save: Callable[[Response], None] | None,
@@ -116,8 +131,9 @@ def run[Turn, Response: AskResponse](
     """Run `work` as one answered Query, writing its request log line whatever the outcome.
 
     `work` is given the last HISTORY_TURNS of `history`, a callback to name each Stage as it
-    starts (its labels are in `labels`) and the Decisions to fill in. The rest is as the
-    answerers' `answer` describes it.
+    starts (its labels are in `labels`) and the Decisions to fill in. `report` is one `work`
+    fills in itself, carried on the outcome either way. The rest is as the answerers' `answer`
+    describes it.
     """
     rlog = RequestLog(endpoint, query)
     decisions = Decisions()
@@ -153,9 +169,9 @@ def run[Turn, Response: AskResponse](
         else:
             _log_failure(f"answering failed in stage {failed_in}", exc, private=private)
         rlog.finish("error", decisions=decisions)
-        raise StageFailed(failed_in) from exc
+        raise StageFailed(failed_in, report) from exc
     rlog.finish("answer", response, cache_hit=cache_hit, decisions=decisions)
-    return Answered(response, decisions)
+    return Answered(response, decisions, report)
 
 
 def _log_failure(what: str, exc: Exception, *, private: bool) -> None:
@@ -239,15 +255,19 @@ def consult_corpus(
     stage: StageCallback,
     decisions: Decisions,
     private: bool,
+    report: SearchReport | None = None,
 ) -> tuple[list[Provision], list[FallbackSource]]:
     """The Provisions and web sources to answer from, by the Grader's Verdict (ADR 0001).
 
     Correct: the Chunks. Ambiguous: the Chunks plus Fallback results. Incorrect: Fallback
     results only. `search_query` is retrieved and graded; `web_query` is what the Fallback is
-    given, and nothing else reaches the web.
+    given, and nothing else reaches the web. `report`, if given, is told what retrieval
+    returned.
     """
     stage("retrieval")
     provisions = retrieve(search_query, corpus)
+    if report:
+        report.provisions = provisions
     stage("grading")
     score = llm.grade(search_query, provisions)
     verdict = verdict_for(score)

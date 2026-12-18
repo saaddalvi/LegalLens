@@ -28,7 +28,7 @@ from legallens.ask.answer_cache import AnswerCache
 from legallens.ask.answering import Answered, Cancelled, StageFailed
 from legallens.ask.pipeline import TOP_K
 from legallens.core.llm import Generation, ProvisionRef, ScopeDecision
-from legallens.core.models import Provision
+from legallens.core.models import AskResponse, LawTurn, Provision
 
 HINDI_LIBERTY = "क्या मुझे व्यक्तिगत स्वतंत्रता से वंचित किया जा सकता है?"
 HINDI_ANSWER = "अनुच्छेद 21 के अनुसार, कानून की प्रक्रिया के बिना किसी को जीवन या स्वतंत्रता से वंचित नहीं किया जा सकता।"
@@ -626,3 +626,96 @@ def test_a_failed_answer_is_not_cached(make_answerer):
     with pytest.raises(StageFailed):
         ask(make_answerer(GenerationFailsLLM(score=0.9), cache=cache))
     assert cache.get(QUERY) is None
+
+
+# ── What an answer searched for ────────────────────────────────────────────
+
+FOLLOW_UP = "What about that?"
+STANDALONE = "Punishment for murder"
+EARLIER = [
+    LawTurn(
+        query=QUERY,
+        response=AskResponse(
+            answer="Article 21 protects it.",
+            answer_language="en",
+            trust_label="corpus",
+            citations=[],
+            fallback_sources=[],
+        ),
+    )
+]
+
+
+class FollowUpLLM(FakeLLM):
+    def standalone_law_query(self, query, history, language):
+        return STANDALONE
+
+
+def numbers(provisions) -> set[str]:
+    return {p.number for p in provisions}
+
+
+def test_an_answered_follow_up_reports_its_rewrite_and_the_provisions_for_it(
+    make_answerer,
+):
+    report = ask(make_answerer(FollowUpLLM()), FOLLOW_UP, history=EARLIER).report
+    assert (report.search_query, report.rewrite_failed) == (STANDALONE, False)
+    assert report.provisions[0].number == IPC_302.number  # found for the rewrite
+    assert numbers(report.provisions) == {ART_21.number, IPC_302.number}
+
+
+def test_without_history_the_search_query_is_the_query(make_answerer):
+    report = ask(make_answerer(FakeLLM())).report
+    assert (report.search_query, report.rewrite_failed) == (QUERY, False)
+    assert report.provisions
+
+
+def test_provisions_are_reported_though_an_incorrect_verdict_drops_them(make_answerer):
+    answered = ask(make_answerer(FakeLLM(score=0.1), RecordingFallback()))
+    assert answered.response.citations == []  # none reached generation
+    assert numbers(answered.report.provisions) == {ART_21.number, IPC_302.number}
+
+
+def test_plain_rag_reports_its_search_too(make_answerer):
+    report = ask(make_answerer(FakeLLM(), crag=False)).report
+    assert report.search_query == QUERY and report.provisions
+
+
+@pytest.mark.parametrize(
+    ("rewrite", "failed"), [(RuntimeError("gemini 503"), True), ("  ", False)]
+)
+def test_only_a_rewrite_call_that_errors_is_reported_as_failed(
+    make_answerer, rewrite, failed
+):
+    class NoRewriteLLM(FakeLLM):
+        def standalone_law_query(self, query, history, language):
+            if isinstance(rewrite, Exception):
+                raise rewrite
+            return rewrite
+
+    report = ask(make_answerer(NoRewriteLLM()), FOLLOW_UP, history=EARLIER).report
+    assert (report.search_query, report.rewrite_failed) == (FOLLOW_UP, failed)
+    assert report.provisions
+
+
+def test_a_failure_after_retrieval_still_carries_the_report(make_answerer):
+    class FailsToWrite(GenerationFailsLLM):
+        def standalone_law_query(self, query, history, language):
+            return STANDALONE
+
+    with pytest.raises(StageFailed) as caught:
+        ask(make_answerer(FailsToWrite(score=0.9)), FOLLOW_UP, history=EARLIER)
+    report = caught.value.report
+    assert (report.search_query, report.rewrite_failed) == (STANDALONE, False)
+    assert numbers(report.provisions) == {ART_21.number, IPC_302.number}
+
+
+def test_a_scope_check_refusal_searched_for_nothing(make_answerer):
+    report = ask(make_answerer(OutOfScopeLLM()), history=EARLIER).report
+    assert (report.search_query, report.provisions) == (None, None)
+
+
+def test_a_cache_hit_has_no_report(make_answerer):
+    answerer = make_answerer(FakeLLM(), cache=AnswerCache())
+    assert ask(answerer).report
+    assert ask(answerer).report is None

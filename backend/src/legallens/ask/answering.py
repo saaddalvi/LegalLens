@@ -3,8 +3,9 @@
 An Answerer owns the answer cache, the Law pipeline (pipeline.answer_query, which is its
 implementation, not a second interface) and the Stage labels. The run itself (Stages,
 cancellation, the request log line) is shared.py's. Callers get an `Answered`, or one of two
-typed errors. A caller that keeps what is answered passes `save`, so that an answer it could
-not keep counts as a failure.
+typed errors. `Answered` (except on a cache hit) and `StageFailed` carry a `SearchReport` of
+what was searched for and retrieved. A caller that keeps what is answered passes `save`, so
+that an answer it could not keep counts as a failure.
 """
 
 from collections.abc import Callable, Sequence
@@ -22,6 +23,7 @@ from .shared import (
     Answered,
     Cancelled,
     Decisions,
+    SearchReport,
     Stage,
     StageCallback,
     StageFailed,
@@ -34,6 +36,7 @@ __all__ = [
     "Answerer",
     "Cancelled",
     "Decisions",
+    "SearchReport",
     "Stage",
     "StageFailed",
 ]
@@ -118,6 +121,7 @@ class Answerer:
         cache = None if history else self._cache
         # A cached answer has no Stages to show: the verified answer is already known.
         hit = cache.get(query) if cache else None
+        report = SearchReport()
 
         def work(
             history: Sequence[LawTurn], stage: StageCallback, decisions: Decisions
@@ -133,6 +137,7 @@ class Answerer:
                 crag=self._crag,
                 on_stage=stage,
                 decisions=decisions,
+                report=report,
             )
             if cache:
                 cache.put(query, response)
@@ -146,6 +151,7 @@ class Answerer:
             history=history,
             private=False,
             cache_hit=bool(hit),
+            report=None if hit else report,
             on_stage=on_stage,
             cancel=cancel,
             save=save,

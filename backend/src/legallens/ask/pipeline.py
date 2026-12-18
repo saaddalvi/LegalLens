@@ -16,6 +16,7 @@ from .shared import (
     TOP_K,
     Cancelled,
     Decisions,
+    SearchReport,
     StageCallback,
     Verdict,
     consult_corpus,
@@ -59,14 +60,25 @@ DEFAULT_REFUSAL_REASON: dict[Language, str] = {
 
 
 def standalone_or_original(
-    query: str, history: Sequence[LawTurn], language: Language, *, llm: LLM
+    query: str,
+    history: Sequence[LawTurn],
+    language: Language,
+    *,
+    llm: LLM,
+    report: SearchReport | None = None,
 ) -> str:
-    """The Follow-up rewritten to stand on its own, or the Query as asked."""
-    return rewrite_follow_up(
-        query,
-        lambda: llm.standalone_law_query(query, history, language),
-        private=False,
-    )
+    """The Follow-up rewritten to stand on its own, or the Query as asked. `report`, if
+    given, is told when the rewrite call errored."""
+
+    def rewrite() -> str:
+        try:
+            return llm.standalone_law_query(query, history, language)
+        except Exception:
+            if report:
+                report.rewrite_failed = True
+            raise
+
+    return rewrite_follow_up(query, rewrite, private=False)
 
 
 def _answer(
@@ -119,11 +131,13 @@ def answer_query(
     crag: bool = True,
     on_stage: StageCallback | None = None,
     decisions: Decisions,
+    report: SearchReport,
 ) -> AskResponse:
     """Corrective RAG (ADR 0001); with crag=False, the plain-RAG baseline.
 
     `decisions` is filled in as the pipeline decides (the Grader's score and Verdict, how many
     Fallback sources came back, whether a Citation forced a rewrite or blocked the answer).
+    `report` is filled in likewise with what was searched for and retrieved.
 
     Out-of-scope queries are refused first, before any retrieval. The Grader scores retrieved Chunks into a Verdict. Correct: answer from Chunks.
     Ambiguous: Chunks plus Fallback results. Incorrect: Fallback results only. A
@@ -156,7 +170,10 @@ def answer_query(
     search_query = query  # what is searched for and graded
     if history:
         stage("follow_up")
-        search_query = standalone_or_original(query, history, language, llm=llm)
+        search_query = standalone_or_original(
+            query, history, language, llm=llm, report=report
+        )
+    report.search_query = search_query
 
     if crag:
         provisions, sources = consult_corpus(
@@ -168,12 +185,14 @@ def answer_query(
             stage=stage,
             decisions=decisions,
             private=False,
+            report=report,
         )
         if decisions.verdict == "incorrect" and not sources:
             return refusal(CANNOT_ANSWER_NO_SOURCES, language)
     else:
         stage("retrieval")
         provisions, sources = retrieve(search_query, corpus), []
+        report.provisions = provisions
     return _answer(
         query,
         provisions,
