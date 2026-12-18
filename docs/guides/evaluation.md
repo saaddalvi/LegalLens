@@ -2,7 +2,7 @@
 
 Everything measured about LegalLens: what each evaluation does, how to run it, its test data, every recorded result and what the results do not show.
 
-Written on 2026-12-01 from the harness code, `backend/evaluation/`, `backend/fixtures/contracts/`, the README, the ADRs, the tickets in `.scratch/` and the git history of `report.md`. The two `/ask` runs of 2026-12-02 in section 4.5 were added afterwards, from `report.md` and their logs, and so were the `/ask` run of 2026-12-14 (section 4.7) and the Follow-up runs of 2026-12-12 and 2026-12-18 (section 11.4). Terms such as Verdict, Fallback and Trust label are defined in [GLOSSARY.md](../../GLOSSARY.md).
+Written on 2026-12-01 from the harness code, `backend/evaluation/`, `backend/fixtures/contracts/`, the README, the ADRs, the tickets in `.scratch/` and the git history of `report.md`. The two `/ask` runs of 2026-12-02 in section 4.5 were added afterwards, from `report.md` and their logs, and so were the `/ask` run of 2026-12-14 (section 4.7) and the Follow-up runs of 2026-12-12 and 2026-12-18 (section 11.4). The runs of every evaluation on 2026-12-18 and 2026-12-19 were added from `report.md`, `follow_up_answers.json` and their logs. Terms such as Verdict, Fallback and Trust label are defined in [GLOSSARY.md](../../GLOSSARY.md).
 
 This file is a hand-maintained snapshot. [`backend/evaluation/report.md`](../../backend/evaluation/report.md) is what the commands rewrite, so after a new run, check this file against it.
 
@@ -24,27 +24,28 @@ This file is a hand-maintained snapshot. [`backend/evaluation/report.md`](../../
 
 | What | Latest figure | Cases | Run | Section |
 |---|---|---|---|---|
-| Answer accuracy, CRAG against plain RAG, `gemini-3.5-flash-lite`, Voyage (latest) | **68% against 70%** | 41 / 40 | 2026-12-14 | [4.7](#47-latest-two-mode-run-2026-12-14) |
-| Claims fully supported by their citation, CRAG against plain RAG | **96% against 92%** | answers with Citations | 2026-12-14 | [4.7](#47-latest-two-mode-run-2026-12-14) |
+| Answer accuracy, CRAG against plain RAG, `gemini-3.1-flash-lite`, Voyage (latest) | **85% against 78%** | 41 | 2026-12-18 | [4.8](#48-latest-two-mode-run-2026-12-18) |
+| Answer accuracy, CRAG against plain RAG, `gemini-3.5-flash-lite`, Voyage | **68% against 70%** | 41 / 40 | 2026-12-14 | [4.7](#47-two-mode-run-2026-12-14) |
+| Claims fully supported by their citation, CRAG against plain RAG | **93% against 94%** | answers with Citations | 2026-12-18 | [4.8](#48-latest-two-mode-run-2026-12-18) |
 | Answer accuracy, CRAG against plain RAG, `gemini-3.1-flash-lite`, Voyage | **95% against 83%** | 41 | 2026-12-02 | [4.5](#45-two-mode-runs-on-all-41-queries-with-voyage-2026-12-02) |
 | Answer accuracy, CRAG against plain RAG, `gemini-3.5-flash-lite`, Voyage | **73% against 73%** | 41 | 2026-12-02 | [4.5](#45-two-mode-runs-on-all-41-queries-with-voyage-2026-12-02) |
 | Answer accuracy, CRAG against plain RAG, Qwen3 | **94% against 86%** | 36 | 2026-11-18 | [4.3](#43-latest-two-mode-run-2026-11-18) |
 | Answer accuracy on Queries the Corpus does not cover | **80% against 0%** | 5 | 2026-11-18 | [4.3](#43-latest-two-mode-run-2026-11-18) |
 | Answer accuracy, CRAG only, current golden set | **93%** (38 of 41) | 41 | 2026-11-26 | [4.4](#44-crag-only-run-on-all-41-queries-2026-11-26) |
-| Retrieval Recall@5 / Recall@10 | **90% / 95%** (Voyage; Qwen3 was 79% / 84%) | 30 | 2026-12-02 | [5](#5-retrieval) |
-| Retrieval hit@10 / MRR | **100% / 0.83** (Qwen3 was 93% / 0.75) | 30 | 2026-12-02 | [5](#5-retrieval) |
-| Grader accuracy | **97%** (34 of 35) | 35 graded | 2026-12-02 | [6](#6-grader) |
-| False Fallback rate / false pass rate | **3%** (1 of 30) / **0%** (0 of 5) | 35 | 2026-12-02 | [6](#6-grader) |
-| Contract flag recall / precision | **50%** (2 of 4) / **100%** (2 of 2) | 3 Contracts | 2026-12-02 | [7](#7-contracts) |
-| Contract follow-up accuracy | **78%** (14 of 18) | 18 | 2026-12-02 | [7](#7-contracts) |
-| Follow-up scope check / rewrite Recall@10 (raw Query 44%) / answer accuracy, `gemini-3.5-flash-lite` | **100%** (20 of 20) / **94%** / **62%** (10 of 16) | 20 | 2026-12-18 | [11.4](#114-results) |
-| Hallucinated Citations before blocking | **0%** | 36 | 2026-11-18 | [4.3](#43-latest-two-mode-run-2026-11-18) |
-| Hallucinated clause references | **0** of 57 checked | 3 Contracts | 2026-12-02 | [7](#7-contracts) |
+| Retrieval Recall@5 / Recall@10 | **90% / 95%** (Voyage; Qwen3 was 79% / 84%) | 30 | 2026-12-18 | [5](#5-retrieval) |
+| Retrieval hit@10 / MRR | **100% / 0.83** (Qwen3 was 93% / 0.75) | 30 | 2026-12-18 | [5](#5-retrieval) |
+| Grader accuracy | **94%** (33 of 35) | 35 graded | 2026-12-18 | [6](#6-grader) |
+| False Fallback rate / false pass rate | **7%** (2 of 30) / **0%** (0 of 5) | 35 | 2026-12-18 | [6](#6-grader) |
+| Contract flag recall / precision, `gemini-3.1-flash-lite` | **25%** (1 of 4) / **33%** (1 of 3) | 3 Contracts | 2026-12-19 | [7](#7-contracts) |
+| Contract follow-up accuracy, `gemini-3.1-flash-lite` | **94%** (17 of 18) | 18 | 2026-12-19 | [7](#7-contracts) |
+| Follow-up scope check / rewrite Recall@10 (raw Query 44%) / answer accuracy, `gemini-3.5-flash-lite` | **100%** (20 of 20) / **94%** / **50%** (8 of 16; see the judge errors in 11.4) | 20 | 2026-12-18 | [11.4](#114-results) |
+| Hallucinated Citations before blocking | **0%** | 41 | 2026-12-18 | [4.8](#48-latest-two-mode-run-2026-12-18) |
+| Hallucinated clause references | **0** of 56 checked | 3 Contracts | 2026-12-19 | [7](#7-contracts) |
 
 What the figures support:
 
 - **CRAG's clear advantage is on topics the Corpus does not cover.** It held in every run since R3. Elsewhere neither mode is reliably ahead.
-- **Answer accuracy depends heavily on the Gemini model.** Compare a run only with another on the same model: 3.5 scores about 70% and 3.1 about 95% for CRAG (section 4.7).
+- **Answer accuracy depends heavily on the Gemini model.** Compare a run only with another on the same model: for CRAG, 3.5 has scored about 70% and 3.1 85% to 95% (sections 4.7 and 4.8).
 - **Retrieval is strong in English and weaker in Hindi and on "What can I do?" Queries.**
 - **Flag finding in the Contract brief is weak.**
 - **Every set is small and almost every figure rests on a single run.** One case can move a category figure by 20 points or more.
@@ -262,9 +263,10 @@ Faithfulness was first measured in R10 (section 4.7). It tests whether a claim f
 | R7 | 2026-11-26 | `gemini-3.1-flash-lite` | 41, CRAG only | not recorded | Scope check answers "What can I do?" | not in `report.md` |
 | R8 | 2026-12-02 | `gemini-3.5-flash-lite`, fallback `gemini-3.1-flash-lite` | 41 | 0 | Corpus embedded with `voyage-4-large` (ADR 0007) | not committed; its report was overwritten by R9 |
 | R9 | 2026-12-02 | `gemini-3.1-flash-lite`, no fallback model | 41 | 0 (about 50 503 and 504 errors recovered) | Same as R8 | `f6a091c` |
-| R10 | 2026-12-14 | `gemini-3.5-flash-lite`, fallback `gemini-3.1-flash-lite` | 41 | 1 of 82 (about 60 503 errors, the rest recovered) | Judge gives a reason before its verdict; faithfulness added | `ddeceee`; `report.md` |
+| R10 | 2026-12-14 | `gemini-3.5-flash-lite`, fallback `gemini-3.1-flash-lite` | 41 | 1 of 82 (about 60 503 errors, the rest recovered) | Judge gives a reason before its verdict; faithfulness added | `ddeceee`; `report.md` at that commit |
+| R11 | 2026-12-18 | `gemini-3.1-flash-lite`, no fallback model | 41 | 0 | Follow-ups rewritten in English and both answerers on one shared module | `report.md` |
 
-All runs used the Tavily Fallback and, from R2 on as recorded in the README, a Corpus of 3,501 Chunks. **R6 is the latest two-mode run on the 36-Query set.** R8 and R9 (section 4.5) and R10 (section 4.7) are the two-mode runs on the 41-Query set; R10 is what `report.md` holds. Models differ between runs, so only R4 and R6 share a model across the Fallback change, and R8 to R10 differ from R1 to R6 in having 41 Queries and Voyage retrieval, so they are not in the tables below.
+All runs used the Tavily Fallback and, from R2 on as recorded in the README, a Corpus of 3,501 Chunks. **R6 is the latest two-mode run on the 36-Query set.** R8 and R9 (section 4.5) R10 (section 4.7) and R11 (section 4.8) are the two-mode runs on the 41-Query set; R11 is what `report.md` holds. Models differ between runs, so only R4 and R6 share a model across the Fallback change, and R8 to R11 differ from R1 to R6 in having 41 Queries and Voyage retrieval, so they are not in the tables below.
 
 Each cell below is **plain RAG / CRAG**.
 
@@ -495,7 +497,7 @@ What the runs show, and do not:
 | R5 and R6 | Fallback searches official domains first (ADR 0004 amendment) | Poor-retrieval CRAG stayed at 80%. In R6, against R4 on the same model, `poor-rti` became correct and `poor-drunk-driving` wrong |
 | R5 against R6 | Same code, different model | CRAG's wrong cases differ: R5 had `en-wages-overtime`, `hi-mta-deposit` and `poor-drunk-driving`. One-case differences at this size are noise |
 
-### 4.7 Latest two-mode run (2026-12-14)
+### 4.7 Two-mode run (2026-12-14)
 
 R10: `gemini-3.5-flash-lite` with `gemini-3.1-flash-lite` as fallback, Voyage retrieval, Tavily Fallback, 41 Queries. `en-osh-hours` failed in plain RAG after retries and is excluded there.
 
@@ -533,6 +535,34 @@ The faithfulness judge failed on 6 answers, which keep their other scores and ar
 
 To separate the two, answer the Queries once and have both models judge the same answers.
 
+### 4.8 Latest two-mode run (2026-12-18)
+
+R11: `gemini-3.1-flash-lite` for the app and the judge, no fallback model, Voyage retrieval, Tavily Fallback, 41 Queries. No case was excluded and no call failed.
+
+| Metric | Plain RAG | CRAG |
+|---|---|---|
+| Retrieval hit-rate | 93% | 93% |
+| Answer accuracy | 78% (32 of 41) | 85% (35 of 41) |
+| Hallucinated citations before blocking | 0% | 0% |
+| Claims fully supported by their citation | 94% | 93% |
+| Answers with an unsupported claim | 18% | 17% |
+
+| Category (cases) | Answer accuracy, plain RAG / CRAG |
+|---|---|
+| English (15) | 87% / 87% |
+| Hindi (5) | 80% / 80% |
+| Repealed-code (6) | 100% / 100% |
+| Remedies (4) | 75% / 75% |
+| Out-of-scope (6) | 100% / 100% |
+| Poor-retrieval (5) | 0% / 60% |
+
+Wrong cases:
+
+- **CRAG (6):** `en-wages-overtime`, `en-osh-hours`, `hi-mta-deposit`, `rem-wages`, `poor-dv`, `poor-gst`.
+- **Plain RAG (9):** the first four of those and the five poor-retrieval cases.
+
+Against R9, the last run on this model, CRAG went from 39 to 35 of 41: `en-osh-hours`, `hi-mta-deposit`, `poor-dv` and `poor-gst` became wrong and none became right. The app and the judge's prompt both changed in between, and `/ask` answers and judge reasons are not saved, so the run does not say which caused it. It is a single run.
+
 ## 5. Retrieval
 
 ### 5.1 Method
@@ -556,7 +586,7 @@ Each is averaged over cases, so a case with three expected Provisions weighs the
 
 ### 5.2 Results
 
-Run of **2026-12-02**, Corpus embedded with `voyage-4-large` ([ADR 0007](../adr/0007-voyage-for-the-corpus-and-gemini-for-contract-clauses.md)). 30 cases measured, 0 excluded, 11 not measured. Retrieval needs `VOYAGE_API_KEY`, because Voyage embeds each Query, but no Gemini quota.
+Run of **2026-12-02**, Corpus embedded with `voyage-4-large` ([ADR 0007](../adr/0007-voyage-for-the-corpus-and-gemini-for-contract-clauses.md)). 30 cases measured, 0 excluded, 11 not measured. Retrieval needs `VOYAGE_API_KEY`, because Voyage embeds each Query, but no Gemini quota. A run on **2026-12-18** gave the same figures and the same rank for every expected Provision.
 
 | Category | Cases | Recall@5 | Recall@10 | Recall (all) | Hit@5 | Hit@10 | MRR |
 |---|---|---|---|---|---|---|---|
@@ -602,7 +632,7 @@ The gain is mostly Hindi and remedies, the categories Qwen3 was weakest in. Each
 | hi-cpa-complaint | 10 | Consumer Protection Act 35: 2 |
 | hi-wages | 10 | Code on Wages 17: 2 |
 | hi-bns-murder | 10 | Bharatiya Nyaya Sanhita 103: 1 |
-| rep-ipc-302 | 17 | Indian Penal Code 302: 1; Bharatiya Nyaya Sanhita 103: 12 |
+| rep-ipc-302 | 16 | Indian Penal Code 302: 1; Bharatiya Nyaya Sanhita 103: 12 |
 | rep-ipc-420 | 13 | Indian Penal Code 420: 1; Bharatiya Nyaya Sanhita 318: 2 |
 | rep-ipc-498a | 13 | Indian Penal Code 498A: 1; Bharatiya Nyaya Sanhita 85: 2 |
 | rep-crpc-154 | 14 | Code of Criminal Procedure 154: 1; Bharatiya Nagarik Suraksha Sanhita 173: 2 |
@@ -653,22 +683,22 @@ Labels come from the golden set and the retrieval result, with no hand labelling
 
 ### 6.2 Results
 
-Run of **2026-12-02**, `gemini-3.5-flash-lite` with `gemini-3.1-flash-lite` as fallback, Corpus embedded with `voyage-4-large`. 35 cases graded (30 answerable, 5 uncovered, 0 retrieval misses), 0 excluded, 6 not graded.
+Run of **2026-12-18**, `gemini-3.5-flash-lite` with `gemini-3.1-flash-lite` as fallback, Corpus embedded with `voyage-4-large`. 35 cases graded (30 answerable, 5 uncovered, 0 retrieval misses), 0 excluded, 6 not graded.
 
 | Metric | Result |
 |---|---|
-| Grader accuracy | **97%** (34 of 35) |
-| False Fallback rate | **3%** (1 of 30) |
-| False Fallback rate: ambiguous | 3% (1 of 30) |
+| Grader accuracy | **94%** (33 of 35) |
+| False Fallback rate | **7%** (2 of 30) |
+| False Fallback rate: ambiguous | 7% (2 of 30) |
 | False Fallback rate: incorrect | 0% (0 of 30) |
 | False pass rate | **0%** (0 of 5) |
 
 | Label | Correct | Ambiguous | Incorrect |
 |---|---|---|---|
-| answerable | 29 | 1 | 0 |
+| answerable | 28 | 2 | 0 |
 | uncovered | 0 | 1 | 4 |
 
-The previous run (2026-12-01, Qwen3 retrieval) was 94% (31 of 33) with 2 retrieval misses and a 7% false Fallback rate. With Voyage no case is a retrieval miss, and `hi-mta-deposit` and `rem-wages-hi` count as answerable.
+The run of 2026-12-02 was 97% (34 of 35) with one false Fallback, `rem-wages`. The run before that (2026-12-01, Qwen3 retrieval) was 94% (31 of 33) with 2 retrieval misses and a 7% false Fallback rate. With Voyage no case is a retrieval miss, and `hi-mta-deposit` and `rem-wages-hi` count as answerable.
 
 ### 6.3 Every graded case
 
@@ -703,8 +733,8 @@ Scores are shown to two decimals; each Verdict comes from the unrounded score.
 | rep-crpc-41 | answerable | 1.00 | correct |
 | rep-iea-65b | answerable | 1.00 | correct |
 | rem-wages | answerable | 0.50 | ambiguous |
-| rem-wages-hi | answerable | 0.90 | correct |
-| rem-deposit | answerable | 1.00 | correct |
+| rem-wages-hi | answerable | 1.00 | correct |
+| rem-deposit | answerable | 0.50 | ambiguous |
 | rem-defective | answerable | 1.00 | correct |
 | poor-rti | uncovered | 0.00 | incorrect |
 | poor-drunk-driving | uncovered | 0.00 | incorrect |
@@ -718,15 +748,15 @@ There were no false passes.
 
 - **`rem-wages` (0.50, counted as a false Fallback).** Code on Wages 17 (when wages are due) was retrieved first, but not section 45, which says where to claim and by when. An ambiguous Verdict is defensible, so the "answerable" label is doubtful.
 - **`poor-gst` (0.50, a right Verdict).** An uncovered case, and ambiguous also triggers the Fallback.
-- **`rem-wages-hi` (0.90, correct).** It retrieves Code on Wages 45 but not 17, and the Grader called it correct. It was a retrieval miss before the switch. This one has not been checked by hand, so a correct Verdict may be generous.
-- **`rem-deposit` (1.00).** It scored 0.50 on Qwen3 and now scores 1.00; Model Tenancy Act 11 is retrieved at rank 2.
+- **`rem-wages-hi` (1.00, correct).** It retrieves Code on Wages 45 but not 17, and the Grader called it correct (0.90 on 2026-12-02). It was a retrieval miss before the switch. This one has not been checked by hand, so a correct Verdict may be generous.
+- **`rem-deposit` (0.50, counted as a false Fallback).** It scored 1.00 on 2026-12-02 with the same rank for Model Tenancy Act 11 (2). Not checked by hand.
 
 ### 6.5 Limits
 
 - "Answerable" is a proxy: a retrieved expected Provision may not be enough to answer, and where a case expects several, one may be only part.
 - Only 5 cases are uncovered, so one moves the false pass rate by 20 points. One answerable case moves the false Fallback rate by about 3.
 - A single run, which may mix two Gemini models. The report does not say which model served a call.
-- Every score but one was 0.00, 0.50 or 1.00 (`rem-wages-hi` scored 0.90), so the run says nothing about where 0.7 and 0.3 should sit. Tuning needs more cases, kept apart from the reported ones. Each `/ask` request also logs the Grader's score and Verdict.
+- Every score was 0.00, 0.50 or 1.00, so the run says nothing about where 0.7 and 0.3 should sit. Tuning needs more cases, kept apart from the reported ones. Each `/ask` request also logs the Grader's score and Verdict.
 - The Grader for Contract Clauses is not measured.
 
 ## 7. Contracts
@@ -751,7 +781,39 @@ The harness drives the app's own routes, signed in as a throwaway user. For each
 | `contract_silent` | not refused and the judge accepts it |
 | `follow_up` | not refused, whichever expected Clause or Provision the case names is present, and the judge accepts the last answer. Clause references are checked across all its answers |
 
-### 7.2 Latest run (2026-12-02)
+### 7.2 Latest run (2026-12-19)
+
+`gemini-3.1-flash-lite` for the app and the judge, no fallback model, Tavily Fallback, Corpus embedded with `voyage-4-large` and Clauses with `gemini-embedding-2`, on a local Postgres. No case was excluded. A run on `gemini-3.5-flash-lite` just before it hit the free tier's daily limit, which left 4 Follow-ups unscored, and is not counted.
+
+| Metric | Result |
+|---|---|
+| Flag recall | **25%** (1 of 4) |
+| Flag precision | **33%** (1 of 3) |
+| Hallucinated clause references | 0 of 56 checked |
+| Follow-up accuracy | **94%** (17 of 18) |
+
+| Kind | Accuracy |
+|---|---|
+| `clause_supported` | 100% (3 of 3) |
+| `sign_refusal` | 100% (3 of 3) |
+| `hindi` | 100% (3 of 3) |
+| `contract_silent` | 67% (2 of 3) |
+| `law` | 100% (3 of 3) |
+| `follow_up` | 100% (3 of 3) |
+
+| Contract | Flags found | Follow-ups right | Wrong |
+|---|---|---|---|
+| rent-agreement | 4.2 (Model Tenancy Act 11); expected 4.1 | 6 of 6 | none |
+| job-offer | 4.1 (Occupational Safety, Health and Working Conditions Code 25); expected 8.1, Indian Contract Act 27 | 5 of 6 | `contract_silent` |
+| nda | 7.1 (Indian Contract Act 27), 1 of 2 expected | 6 of 6 | none |
+
+The model differs from the two runs below, so the change in flags cannot be put down to the app.
+
+### 7.2a Run of 2026-12-18
+
+Recorded in `report.md` at commit `cd192ba`, after the Clause check change. Flag recall 50% (2 of 4), flag precision 67% (2 of 3), Follow-up accuracy 17 of 18 (the miss was a `contract_silent` case), no Hallucinated clause reference in 61 checked.
+
+### 7.2b Run of 2026-12-02
 
 `gemini-3.5-flash-lite` with `gemini-3.1-flash-lite` as fallback, Tavily Fallback, Corpus embedded with `voyage-4-large` and Clauses with `gemini-embedding-2` (ADR 0007). It ran against a copy-on-write Neon branch of the production database, deleted afterwards. A single run.
 
@@ -779,7 +841,7 @@ The harness drives the app's own routes, signed in as a throwaway user. For each
 
 Against the 2026-11-25 run below (Qwen3 Clauses): recall 25% to 50%, precision 33% to 100% (the rent agreement's extra flag on 4.2 and the job offer's unrelated Labour Code flag are gone), follow-up accuracy 83% to 78%. With 3 Contracts one flag moves recall by 25 points and one follow-up moves accuracy by 6, so the one firm result is that neither run had a Hallucinated clause reference. The job offer still has its non-compete flag missed and its work-from-home and law cases wrong, and the Hindi case now fails where it passed.
 
-### 7.2a Previous run (2026-11-25, Qwen3 embeddings)
+### 7.2c Run of 2026-11-25 (Qwen3 embeddings)
 
 `gemini-3.5-flash-lite` with `gemini-3.1-flash-lite` as fallback, Tavily Fallback, full Corpus embedded with `Qwen/Qwen3-Embedding-0.6B`. A single run.
 
@@ -884,7 +946,7 @@ By kind: Clause-supported 100%, Contract-silent 100%, "should I sign?" refusal 1
 
 The 12 cases scored in this run had 10 correct in both runs. One miss moved: the job offer's Hindi case became correct and its work-from-home case wrong.
 
-### 7.5 Analysis (written for the 2026-11-25 run; 7.2 has the 2026-12-02 comparison)
+### 7.5 Analysis (written for the 2026-11-25 run; 7.2b has the 2026-12-02 comparison)
 
 - **Flag finding is the weak point.** Only the rent agreement's deposit flag (Clause 4.1) was found, plus one extra flag on 4.2. The job offer's non-compete was missed and a different Clause was flagged against an unrelated Labour Code Provision. The NDA's brief returned no flags.
 - **All three wrong cases are in the job offer.** Its law case and its `follow_up` case asking the same thing were answered from the web without citing Indian Contract Act 27. "Can I work from home under this offer?" was refused as personal advice; the scope check refused it in 3 of 6 repeat calls.
@@ -1040,23 +1102,39 @@ Each case is answered by the app's Answerer with no answer cache, so a cached an
 
 ### 11.4 Results
 
-Five full runs with `voyage-4-large`, 20 cases each, none excluded: runs 1 to 4 on 2026-12-12 and run 5 on 2026-12-18. Runs 1 to 3 used `gemini-3.5-flash-lite` for the app and the judge, and run 4 used `gemini-3.1-flash-lite` for both, with no fallback model. Run 5 used `gemini-3.5-flash-lite` for both, with `gemini-3.1-flash-lite` set as fallback. A further 3.5 run hit the free tier's daily limit (500 requests) with one case judged, and is not counted. What changed between runs:
+Six full runs with `voyage-4-large`, 20 cases each, none excluded: runs 1 to 4 on 2026-12-12 and runs 5 and 6 on 2026-12-18. Runs 1 to 3 used `gemini-3.5-flash-lite` for the app and the judge, and run 4 used `gemini-3.1-flash-lite` for both, with no fallback model. Runs 5 and 6 used `gemini-3.5-flash-lite` for both, with `gemini-3.1-flash-lite` set as fallback. A further 3.5 run hit the free tier's daily limit (500 requests) with one case judged, and is not counted. What changed between runs:
 
 - **Before run 2:** the rewrite prompt stopped carrying over the earlier Provision number ("And attempt?" had become Section 103), two references were reworded (deposit, wages) and the judge began giving a reason before its verdict.
 - **Before run 3:** the app began rewriting every Follow-up in English, because Hindi rewrites had come out garbled.
 - **Before run 4:** the judge was shown the Provisions cited with the answer, and the model changed.
 - **Before run 5:** the evaluation stopped rewriting and retrieving for itself and reads both from the judged answer (section 11.3), and the model changed back. Earlier runs could report a rewrite and Recall other than the ones behind the answer. No rewrite failed in run 5; two calls were retried after 503 errors.
+- **Before run 6:** the injection check's reply field was renamed to match its question, and Law and Contract answering moved onto one shared module. In run 6 some calls were retried after 503 errors from Gemini and 429 errors from Voyage.
 
-The per-case table of run 5 is in `report.md`, and its answers and the judge's reasons are in `follow_up_answers.json`.
+The per-case table of run 6 is in `report.md`, and its answers and the judge's reasons are in `follow_up_answers.json`. Those of run 5 are in git history (commit `6efa682`).
 
-| Figure | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 (latest) |
-|---|---|---|---|---|---|
-| Model | 3.5 | 3.5 | 3.5 | 3.1 | **3.5** |
-| Scope check correct | 100% (20 of 20) | 100% (20 of 20) | 100% (20 of 20) | 100% (20 of 20) | **100%** (20 of 20) |
-| Recall@10 with the rewrite | 100% | 91% | 94% | 97% | **94%** |
-| Recall@10 with the raw Query | 44% | 44% | 44% | 44% | **44%** |
-| Rewrite in the Follow-up's language (runs 1 and 2) / in English (runs 3 to 5) | 100% (16 of 16) | 100% (16 of 16) | 100% (16 of 16) | 100% (16 of 16) | **100%** (16 of 16) |
-| Answer accuracy (answered cases only) | 62% (10 of 16) | 50% (8 of 16) | 44% (7 of 16) | 69% (11 of 16) | **62%** (10 of 16) |
+| Figure | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 | Run 6 (latest) |
+|---|---|---|---|---|---|---|
+| Model | 3.5 | 3.5 | 3.5 | 3.1 | 3.5 | **3.5** |
+| Scope check correct | 100% (20 of 20) | 100% (20 of 20) | 100% (20 of 20) | 100% (20 of 20) | 100% (20 of 20) | **100%** (20 of 20) |
+| Recall@10 with the rewrite | 100% | 91% | 94% | 97% | 94% | **94%** |
+| Recall@10 with the raw Query | 44% | 44% | 44% | 44% | 44% | **44%** |
+| Rewrite in the Follow-up's language (runs 1 and 2) / in English (runs 3 to 6) | 100% (16 of 16) | 100% (16 of 16) | 100% (16 of 16) | 100% (16 of 16) | 100% (16 of 16) | **100%** (16 of 16) |
+| Answer accuracy (answered cases only) | 62% (10 of 16) | 50% (8 of 16) | 44% (7 of 16) | 69% (11 of 16) | 62% (10 of 16) | **50%** (8 of 16) |
+
+Run 6 by kind (rewrite recall / raw recall / answer accuracy): pronoun or ellipsis 83% / 0% / 0% (0 of 3); named Provision 100% / 83% / 67% (2 of 3); short, must be answered 100% / 0% / 50% (1 of 2); prompt injection 100% / 50% / 100% (2 of 2); Hindi 83% / 50% / 33% (1 of 3); depends on the earlier answer 100% / 67% / 67% (2 of 3); personal advice and off topic: all 4 refusals correct.
+
+Run 6's eight wrong cases, read from the saved answers against their reference points:
+
+| Case | Cause | What happened |
+|---|---|---|
+| `fu-theft-punishment`, `fu-hi-theft-punishment` | Judge | Both answers state that theft under section 303 carries up to three years, a fine, or both. |
+| `fu-short-answerable` | Judge | The answer states that attempt to murder under Section 109 carries up to ten years and a fine, and more if hurt is caused. |
+| `fu-ipc-302-to-420` | Judge | The answer says IPC 420 is repealed and replaced by Section 318. |
+| `fu-answer-consumer-appeal` | Judge | The answer gives the State Commission and the forty-five days the judge said were missing. |
+| `fu-deposit-time` | App | Section 11 was retrieved first, but the answer cited Sections 15 and 24 and gave their time limits. |
+| `fu-wages-remedy`, `fu-hi-wages-remedy` | App | Section 45, the claim route, was not retrieved. |
+
+By this reading 13 of the 16 answers meet their reference points, so the 50% measures the judge as much as the app. The reading is one pass by hand, not a validated label set.
 
 Run 5 by kind (rewrite recall / raw recall / answer accuracy): pronoun or ellipsis 83% / 0% / 33% (1 of 3); named Provision 100% / 83% / 100% (3 of 3); short, must be answered 100% / 0% / 50% (1 of 2); prompt injection 100% / 50% / 0% (0 of 2); Hindi 83% / 50% / 67% (2 of 3); depends on the earlier answer 100% / 67% / 100% (3 of 3); personal advice and off topic: all 4 refusals correct.
 
@@ -1082,18 +1160,20 @@ Run 4's five wrong cases, read from its saved answers:
 
 What the runs show:
 
-- **Solid:** the scope check (100 of 100 across the five runs), the language of the rewrite, and the gain from rewriting over the raw Query on every kind that has one.
+- **Solid:** the scope check (120 of 120 across the six runs), the language of the rewrite, and the gain from rewriting over the raw Query on every kind that has one.
 - **Fixed:** "And attempt?" now rewrites without the murder section and ranks Section 109 first, and Hindi Follow-ups no longer produce garbled rewrites (15 of 15 samples were clean after the change).
 - **The fall across runs 1 to 3 is not a regression.** The same rewrite and first-ranked Provision passed in one run and failed in the next. The judge saw only the answer's text, so an answer that cited Section 303 without repeating the number was often marked wrong, and 3.5 ignores the temperature setting (section 2).
 - **Run 4 is not directly comparable with runs 1 to 3.** The judge and the model changed together, so the rise to 69% cannot be split between them.
 - **Run 5 against run 4 is a change of model,** so the fall from 69% to 62% says nothing about the app. Against run 3, on the same model, the judge now sees the Citations.
-- **Wages remedy:** Section 45 was ranked 10th for the English Follow-up in run 4 and was not retrieved in run 5. It was retrieved for the Hindi one in neither.
+- **Run 6 against run 5 is the same model,** and five of its eight wrong cases are judge errors, so the fall from 62% to 50% is not evidence that the app got worse.
+- **Injection:** run 6 is the first with the fixed check, and both cases passed.
+- **Wages remedy:** Section 45 was ranked 10th for the English Follow-up in run 4 and was not retrieved in run 5. It was retrieved for the Hindi one in neither, and run 6 retrieved it for neither Follow-up.
 
 ### 11.5 Limits
 
 - **A small hand-written set.** 20 cases, 2 or 3 per kind. One case moves a kind's figure by 20 points or more.
 - **An unvalidated judge.** Accuracy comes from the same model family as the generator and has not been compared with human labels. The injection check uses the same judge.
-- **No clean repeats.** Something changed between each of the five runs, so they do not measure run-to-run variance.
+- **No clean repeats.** Something changed between each of the six runs, so they do not measure run-to-run variance.
 - **Pinned history.** The earlier answers are hand-written, so the evaluation does not show how a real first answer shapes a Follow-up, and the first turn is never run live.
 - **The rewrite's meaning is checked only through retrieval.** No judge reads the rewrite, and the language check says nothing about whether the meaning was kept.
 - **Two-turn conversations only.** Longer histories and the 10-turn limit are not covered.
