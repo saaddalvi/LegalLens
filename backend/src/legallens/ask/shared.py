@@ -64,8 +64,9 @@ class Decisions:
     clause_score: float | None = None
     verdict: Verdict | None = None
     fallback_sources: int | None = None  # how many sources the Fallback returned
-    # Whether the first generation cited a Provision missing from the Corpus and so needed a
-    # rewrite; None when no generation with Provisions was checked.
+    # Whether the first generation failed the check (a Citation missing from the Corpus, or in a
+    # Contract conversation a Clause that was not shown) and so needed a rewrite; None when no
+    # generation was checked.
     citation_recheck: bool | None = None
     # The rewrite was still unverified, so the answer was blocked.
     citation_blocked: bool = False

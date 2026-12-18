@@ -24,7 +24,6 @@ from ..ask.answering import STAGE_LABELS
 from ..ask.citation_check import check_citations
 from ..ask.fallback import WebFallback
 from ..ask.shared import (
-    CANNOT_ANSWER_RELIABLY,
     Answered,
     Decisions,
     Stage,
@@ -103,6 +102,16 @@ CONTRACT_SILENT_NO_LAW: dict[Language, str] = {
     "hi": (
         "आपका Contract इस प्रश्न को संबोधित नहीं करता, और LegalLens को इस पर भरोसेमंद कानून या "
         "स्रोत भी नहीं मिले। कृपया अपना प्रश्न दूसरे शब्दों में पूछें।"
+    ),
+}
+CANNOT_VERIFY_REFERENCE: dict[Language, str] = {
+    "en": (
+        "LegalLens cannot answer reliably: a reference to the Contract or the law could not "
+        "be verified. Please try rephrasing your question."
+    ),
+    "hi": (
+        "LegalLens भरोसेमंद उत्तर नहीं दे सकता: Contract या कानून के एक संदर्भ की पुष्टि नहीं हो "
+        "सकी। कृपया अपना प्रश्न दूसरे शब्दों में पूछें।"
     ),
 }
 PERSONAL_ADVICE_REASON: dict[Language, str] = {
@@ -317,7 +326,8 @@ class ContractAnswerer:
         ) -> tuple[bool, tuple[list[ClauseReference], list[Citation]]]:
             numbers = list(dict.fromkeys(clause_number(n) for n in gen.clause_numbers))
             # Only a Clause the model was shown can be quoted: a made-up number, a real Clause
-            # the Grader set aside, and any number when no Clause was shown all fail.
+            # the Grader set aside, and any number when no Clause was shown all fail the check.
+            # Citations named when no Provision was shown are discarded without failing it.
             shown = {c.number: c for c in clauses}
             refs = (
                 [shown[n] for n in numbers]
@@ -329,21 +339,13 @@ class ContractAnswerer:
                 if provisions
                 else None
             )
-            ok = (refs is not None or not clauses) and (
-                cites is None or cites.all_valid
-            )
+            ok = refs is not None and (cites is None or cites.all_valid)
             return ok, (refs or [], cites.valid if cites else [])
 
-        done = generate_checked(
-            generate,
-            checked if clauses or provisions else None,
-            stage=stage,
-            decisions=decisions,
-        )
+        done = generate_checked(generate, checked, stage=stage, decisions=decisions)
         if done is None:
-            return _as_contract(refusal(CANNOT_ANSWER_RELIABLY, language))
-        gen, verified = done
-        refs, valid = verified or ([], [])
+            return _as_contract(refusal(CANNOT_VERIFY_REFERENCE, language))
+        gen, (refs, valid) = done
         text = gen.answer
         if not clauses:
             text = f"{CONTRACT_SILENT[language]}\n\n{text}"

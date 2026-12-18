@@ -884,15 +884,52 @@ def test_the_request_log_has_neither_the_query_nor_the_contract(make_client, cap
 # --- found in review ----------------------------------------------------------------------------
 
 
+# Clause 1 exists in the Contract, but below, the Grader sets every Clause aside, so none is shown.
+def unshown_clause():
+    return ContractGeneration(
+        answer="Per Clause 1.", citations=[], clause_numbers=["1"]
+    )
+
+
 def test_a_clause_the_model_was_not_shown_cannot_be_quoted(make_client):
-    # Clause 1 exists in the Contract, but the Grader set every Clause aside, so none is shown.
-    gen = ContractGeneration(answer="Per Clause 1.", citations=[], clause_numbers=["1"])
-    llm = ConversationLLM(clause_score=0.0, score=0.0, answers=[gen])
-    fb = RecordingFallback(results=[WEB])
-    c = make_client(llm=llm, fallback=fb)
-    answer = final(ask(c, upload(c)))
+    llm = ConversationLLM(clause_score=0.0, score=0.0, answers=[unshown_clause()])
+    c = make_client(llm=llm, fallback=RecordingFallback(results=[WEB]))
+    events = ask(c, upload(c))
+    assert stage_ids(events)[-2:] == ["citation_check", "citation_recheck"]
+    answer = final(events)
+    assert llm.generations == 2
+    assert (
+        "a reference to the Contract or the law could not be verified"
+        in (answer["answer"])
+    )
+    assert answer["trust_label"] == "none"
     assert answer["clause_references"] == []
+    assert answer["fallback_sources"] == []
+
+
+def test_a_rewrite_that_names_no_unshown_clause_is_shown(make_client):
+    clean = ContractGeneration(
+        answer="The web says so.",
+        # No Provision is shown either: this Citation is discarded, not held against it.
+        citations=[ProvisionRef(act="Indian Penal Code", number="420")],
+        clause_numbers=[],
+    )
+    llm = ConversationLLM(
+        clause_score=0.0, score=0.0, answers=[unshown_clause(), clean]
+    )
+    c = make_client(llm=llm, fallback=RecordingFallback(results=[WEB]))
+    answer = final(ask(c, upload(c)))
+    assert llm.generations == 2
+    assert answer["answer"].endswith("The web says so.")
+    assert answer["citations"] == []
     assert answer["trust_label"] == "fallback"
+
+
+def test_a_blocked_answer_to_a_hindi_query_says_why_in_hindi(make_client):
+    llm = ConversationLLM(score=0.0, answers=[made_up_clause()])
+    c = make_client(llm=llm)
+    answer = final(ask(c, upload(c), HINDI_QUERY))
+    assert "Contract या कानून के एक संदर्भ की पुष्टि नहीं हो सकी" in answer["answer"]
 
 
 def test_the_trust_label_counts_a_clause_only_if_it_is_quoted(make_client):

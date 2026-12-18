@@ -379,23 +379,21 @@ The answer is a single string. `/ask` moved to a list of paragraphs because newl
 
 ### 5.8 `citation_check` and `citation_recheck`
 
-Run only if Clauses or Provisions were shown (a web-only answer has nothing to check).
+Run on every generated answer, a web-only one included.
 
-**Clause references.** Each returned number is normalised with `clause_number` and deduplicated. When Clauses were shown, **every** number must be one of those shown. A made-up number fails, and so does a real Clause that was not retrieved or that the Grader set aside. The returned `clause_references` are the shown objects, so their text is the stored text.
+**Clause references.** Each returned number is normalised with `clause_number` and deduplicated. **Every** number must be one of the Clauses shown. A made-up number fails, and so does a real Clause that was not retrieved or that the Grader set aside. When no Clause was shown, any number fails. The returned `clause_references` are the shown objects, so their text is the stored text.
 
-**Citations.** When Provisions were shown, every cited Provision must exist in the Corpus (`check_citations`; again, existence, not membership of what was shown). When none were shown, the model's Citations are discarded.
+**Citations.** When Provisions were shown, every cited Provision must exist in the Corpus (`check_citations`; again, existence, not membership of what was shown). When none were shown, the model's Citations are discarded, and do not fail the check.
 
 | First check | Second check | Outcome |
 |---|---|---|
 | passes | not run | the answer |
 | fails | passes | the regenerated answer |
-| fails | fails | **blocked**: "LegalLens cannot answer reliably...", Trust label `none`, saved |
+| fails | fails | **blocked**: "LegalLens cannot answer reliably: a reference to the Contract or the law could not be verified...", Trust label `none`, saved |
 
-The regeneration repeats the same call. The blocked message speaks of citations "against the Corpus" even when the failure was a Clause number.
+The regeneration repeats the same call. The blocked message is in the Query's language. It is the Contract's own: a blocked answer on `/ask` speaks of citations against the Corpus.
 
 An answer is blocked here, whereas the brief drops the bad item: an answer is one piece of prose that depends on its references.
-
-If **no** Clause was shown, `clause_numbers` the model returns anyway do not fail the check. They are silently dropped, while the prose is returned as written.
 
 ### 5.9 Finishing the answer
 
@@ -421,6 +419,8 @@ The response is a `ContractAnswer`: an `AskResponse` plus `clause_references` an
 | First Query, Corpus `correct`, check passes | 4: scope, Clause grade, Corpus grade, generation |
 | Follow-up with Fallback and a regeneration | 7: the 4, plus rewrite, web rewrite, second generation |
 | Nothing to answer from | no generation call |
+
+A failed first check adds one generation call on any path that generates.
 
 Embeddings are local.
 

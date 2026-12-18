@@ -367,7 +367,7 @@ A conversation's `title` is its first Query on one line, shortened at a word bou
 | `grading` | Checking whether the statutes answer your question | |
 | `fallback` | Searching the web for more information | Only when the Verdict on the Corpus is not correct |
 | `generation` | Writing the answer | Not reached when there are no Clauses, Provisions or web sources to answer from |
-| `citation_check` | Verifying Clause references and citations | Only when the model was shown Clauses or Provisions |
+| `citation_check` | Verifying Clause references and citations | Whenever an answer was generated |
 | `citation_recheck` | A reference could not be verified; rewriting and rechecking | Only after a failed check |
 
 A `ContractAnswer` is an `AskResponse` plus:

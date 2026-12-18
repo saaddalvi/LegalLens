@@ -196,7 +196,7 @@ The Citation check is skipped for answers built from web sources alone, because 
 | `corpus` | Supported by statute text only | At least one Citation, no web sources |
 | `corpus_and_fallback` | Statute text plus web sources | At least one Citation, Verdict ambiguous, web sources found |
 | `fallback` | Web sources only, no Citations | Web sources found and nothing cited |
-| `none` | No source supports it | A refusal of an Out-of-scope query, a "cannot answer" (no web sources, or Citations that could not be verified), or an answer with no Citation and no web sources |
+| `none` | No source supports it | A refusal of an Out-of-scope query, a "cannot answer" (no web sources, or a reference that could not be verified), or an answer with no Citation and no web sources |
 
 The Corpus counts only when the answer has a Citation; web sources count whenever they were given to the model. Section 5 lists the extra labels for Contracts.
 

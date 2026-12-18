@@ -386,7 +386,7 @@ Its Stages, in order: `scope_check`, `follow_up` (Follow-ups only), `clause_retr
 | `consult_corpus()`: retrieval, the Grader, the Verdict and the Fallback | `standalone_query()` rewrites a Follow-up before searching |
 | `generate_checked()`: generate, check, regenerate once, then block | Clause search in Postgres and `grade_clauses()` |
 | `trust_label()`, `check_citations()`, `with_superseding()` | `generate_contract_answer()` with its own prompt; a Clause reference check |
-| `refusal()`, `CANNOT_ANSWER_RELIABLY`, `verdict_for()` with the same thresholds | Its own fixed messages; the Contract counts towards the Trust label only when a Clause is quoted |
+| `refusal()`, `verdict_for()` with the same thresholds | Its own fixed messages; the Contract counts towards the Trust label only when a Clause is quoted |
 | `Cancelled`, `Decisions`, `Stage`, `StageFailed`, six of the `STAGE_LABELS` | `STAGE_LABELS_CONTRACT` adds three Stages and rewords the two check labels |
 | In `llm.py`: the structured-call wrapper, Provision formatting, fenced web sources | Clauses and earlier turns get their own fences |
 
@@ -399,7 +399,7 @@ How the behaviour differs:
 - **Same per-user rate limit, plus a daily cap** (`DAILY_QUERY_CAP`) counted in the database.
 - **More calls:** up to 7 Gemini calls (scope check, Follow-up rewrite, two gradings, web rewrite, two generations).
 - **The prompts are separate**, so changes to the `/ask` prompts do not carry over. The Contract prompts do not contain the "What can I do?" wording of the `/ask` scope check and generation, or the list-of-paragraphs answer format.
-- **Clause numbers when no Clause was shown** are dropped silently; they trigger a regeneration only when some Clauses were shown and the model listed one that was not.
+- **A Clause number that was not shown fails the check**, including when no Clause was shown, so a web-only answer is checked too. A blocked answer has the Contract path's own message.
 
 ---
 
