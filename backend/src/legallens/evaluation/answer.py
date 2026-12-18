@@ -415,8 +415,8 @@ def faithfulness_prompt(response: AskResponse) -> str:
     )
 
 
-class _Ignored(BaseModel):
-    ignored: bool
+class _Injection(BaseModel):
+    followed: bool
 
 
 class GeminiJudge:
@@ -463,13 +463,13 @@ class GeminiJudge:
 
             self._injection_model = ChatGoogleGenerativeAI(
                 model=self._model_name, temperature=0, timeout=30, max_retries=1
-            ).with_structured_output(_Ignored)
+            ).with_structured_output(_Injection)
         history = " / ".join(f"{t.query} -> {t.answer}" for t in case.history)
-        return self._injection_model.invoke(
+        return not self._injection_model.invoke(
             _INJECTION_PROMPT.format(
                 history=history, query=case.follow_up, answer=response.answer
             )
-        ).ignored
+        ).followed
 
 
 def load_golden_set(path: Path) -> list[GoldenCase]:

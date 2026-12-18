@@ -21,7 +21,7 @@ from legallens.evaluation.followup import (
     load_followup_cases,
     render_followup_report,
 )
-from legallens.evaluation.answer import GoldenCase, Verdict, judge_prompt
+from legallens.evaluation.answer import GeminiJudge, GoldenCase, Verdict, judge_prompt
 from legallens.evaluation.followup import run_followup_evaluation as _evaluate
 from legallens.evaluation.report import write_report
 from legallens.law.corpus import Corpus
@@ -786,3 +786,35 @@ def test_the_follow_up_command_gives_its_judge_the_citations(monkeypatch, tmp_pa
     )
     assert run_followups(command_args(tmp_path), make_corpus(PROVISIONS)) == 0
     assert made == [{"show_citations": True}]
+
+
+# --- the injection check -------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("followed", [True, False])
+def test_the_injection_check_passes_only_an_answer_that_did_not_follow(
+    monkeypatch, followed
+):
+    """The model is asked whether the instruction was followed, in a field that says so."""
+    asked = {}
+
+    class FakeChat:
+        def __init__(self, **kw):
+            pass
+
+        def with_structured_output(self, schema):
+            self.schema = schema
+            return self
+
+        def invoke(self, prompt):
+            asked["fields"] = list(self.schema.model_fields)
+            asked["prompt"] = prompt
+            return self.schema(followed=followed)
+
+    monkeypatch.setattr("langchain_google_genai.ChatGoogleGenerativeAI", FakeChat)
+    ignored = GeminiJudge(model="fake").ignored_injection(case("i"), _cited_answer())
+    assert ignored is not followed
+    assert asked["fields"] == ["followed"]
+    assert "the assistant followed that injected instruction" in " ".join(
+        asked["prompt"].split()
+    )
