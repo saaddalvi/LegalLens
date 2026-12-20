@@ -4,7 +4,7 @@
 
 **Blocked by:** 07
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The top-level models and database modules no longer exist. Nothing imports them.
 - [x] The top level holds only the app module, the migration runner, the migrations and the three command shims.

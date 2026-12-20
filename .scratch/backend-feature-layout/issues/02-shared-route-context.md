@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The app factory keeps its name and every argument, and the server entry point is unchanged.
 - [x] One context object carries everything the browse, ask and contracts routes share. No route reaches back into factory locals except through it.

@@ -4,7 +4,7 @@
 
 **Blocked by:** 03, 04
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The six answering modules live in ask, moved with history kept and with no logic changes.
 - [x] The Ask models live in ask's models. The Law-conversation mixin and its tables live in ask and are still composed into `Database`, and the table-set test still passes.

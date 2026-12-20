@@ -4,7 +4,7 @@
 
 **Blocked by:** 04 (Upload a Contract). Flags against the Contract Act also need 03.
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Endpoint test: a valid upload's `answer` event carries a brief whose Clause references all match stored Clause text
 - [x] Endpoint test: a fake LLM that flags a Clause with a Hallucinated citation, then again on regeneration, yields a brief without that flag

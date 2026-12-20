@@ -11,7 +11,7 @@ When no Clause is relevant, the answer says the Contract does not address the qu
 
 **Blocked by:** 05 (Contract brief)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Endpoint tests, one per path:
   - a Clause-supported answer

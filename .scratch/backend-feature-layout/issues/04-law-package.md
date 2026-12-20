@@ -4,7 +4,7 @@
 
 **Blocked by:** 01, 02
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The Corpus, references, ingestion and Corpus-building modules live in law, moved with history kept and with no logic changes.
 - [x] The browse models live in law's models. The browse routes are defined in law's router and mounted by the app factory from the shared context.

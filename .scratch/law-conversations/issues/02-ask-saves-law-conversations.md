@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] A first Query creates a conversation titled with it, and the address changes to the conversation's own without reloading or asking again.
 - [x] A later Query is saved to the open conversation and appended below the earlier turns.

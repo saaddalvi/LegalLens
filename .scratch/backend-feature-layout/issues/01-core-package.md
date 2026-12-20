@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The five infrastructure modules live in core and are moved with history kept (`git mv`), with no logic changes.
 - [x] The shared vocabulary lives in core's models. Feature-specific models stay in the old top-level models module for now.

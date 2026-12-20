@@ -4,7 +4,7 @@
 
 **Blocked by:** 06 (Contract conversation)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Endpoint test: deleting a Contract removes its rows from every table. Deleting another user's Contract gets 404
 - [x] Endpoint test: the Clerk `user.deleted` webhook removes the user's Contracts, Clauses and messages

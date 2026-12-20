@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The scope check sees the history: a short Follow-up is not refused as off topic, and "so should I sue them?" is refused as personal advice.
 - [x] A Follow-up is rewritten into a standalone Query in its own language, which drives retrieval (including a named Provision), the Grader and the web Fallback.

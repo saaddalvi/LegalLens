@@ -4,7 +4,7 @@
 
 **Blocked by:** 02, 04, 05
 
-**Status:** ready-for-human (the live deploy needs the owner's Hugging Face and Vercel accounts)
+**Status:** ready-for-human (deployment deferred 2026-11-26: a Hugging Face Docker Space needs a PRO subscription, see Notes)
 
 - [x] `backend/Dockerfile`: CPU-only torch, versions pinned by `backend/constraints.txt`, the embedding model baked in, runs as user 1000, `--proxy-headers`, `REQUIRE_CORPUS=1` and `WARM_START=1`
 - [x] `backend/.dockerignore` keeps `.env` and other bulk out of the image

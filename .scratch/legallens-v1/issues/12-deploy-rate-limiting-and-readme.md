@@ -4,7 +4,7 @@
 
 **Blocked by:** 10, 11
 
-**Status:** in progress. Everything that can be done without the owner's Hugging Face and Vercel accounts is done (see `../../launch-readiness/issues/`); the live deploy and the demo link are open.
+**Status:** ready-for-human (the code side is done, see `../../launch-readiness/issues/`; the live deploy and demo link are open, and deployment is deferred, see the notes on launch-readiness 07)
 
 - [ ] Frontend and backend are deployed to chosen hosts (open item from the spec) and the demo works end to end. Hosts chosen: Vercel (frontend) and a Hugging Face Docker Space (backend). Run `scripts/deploy-wizard.sh`.
 - [x] Endpoint test: requests beyond the limit receive a clear rate-limit response (launch-readiness 02; also checked against a running server: the 6th request in a minute gets 429)

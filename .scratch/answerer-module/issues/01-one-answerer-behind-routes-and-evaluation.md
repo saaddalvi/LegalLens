@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
 ## Why
 
@@ -43,8 +43,8 @@ The name: `Answerer` is an architecture name and stays out of the glossary. "Dec
 
 ## Acceptance criteria
 
-- [ ] `answering.py` exposes `Answerer`, `Answered`, the typed Stage failure and `Cancelled`. `main.py` and `evaluation.py` use nothing else from the corrective loop.
-- [ ] Tests at the `Answerer` interface cover:
+- [x] `answering.py` exposes `Answerer`, `Answered`, the typed Stage failure and `Cancelled`. `main.py` and `evaluation.py` use nothing else from the corrective loop.
+- [x] Tests at the `Answerer` interface cover:
   - the Verdict routing (correct, ambiguous, incorrect, and a failed or empty Fallback)
   - plain RAG mode
   - refusal of an Out-of-scope query
@@ -56,7 +56,7 @@ The name: `Answerer` is an architecture name and stays out of the glossary. "Dec
   - the Decisions returned for each path
 
   The tests use a real `Corpus` on `tmp_path` with `FakeEmbedder`, and fakes for the LLM and the Fallback.
-- [ ] The HTTP tests cover only what the routes do themselves:
+- [x] The HTTP tests cover only what the routes do themselves:
   - 429 before any work
   - 503 before a stream starts
   - 503 on `/ask` failure
@@ -64,11 +64,11 @@ The name: `Answerer` is an architecture name and stays out of the glossary. "Dec
   - the `error` frame carrying `stage`
   - a disconnect cancelling the work
   - a cache hit giving a single answer frame
-- [ ] `_GenerationRecorder`, `_ask` and the evaluation's `TestClient` are deleted. `test_evaluation.py` passes against the direct calls.
-- [ ] The `trace` parameter, `_ClientGone` and the route-level `RequestLog` calls are gone. The request log line has the same fields as before (`test_request_log.py` moves to the `Answerer` interface where it checks record content).
-- [ ] The shared fakes (`FakeEmbedder`, `GradingStub`, `FakeLLM`, `FakeFallback`, `ART_21`, `IPC_302`) move from `test_ask.py` to `tests/conftest.py`. No test file imports from another test file.
-- [ ] Old tests that checked the corrective loop through HTTP are deleted once their `Answerer` equivalents exist (replace, don't layer).
-- [ ] The whole backend suite and the frontend suite pass. No change to the SSE event shapes.
+- [x] `_GenerationRecorder`, `_ask` and the evaluation's `TestClient` are deleted. `test_evaluation.py` passes against the direct calls.
+- [x] The `trace` parameter, `_ClientGone` and the route-level `RequestLog` calls are gone. The request log line has the same fields as before (`test_request_log.py` moves to the `Answerer` interface where it checks record content).
+- [x] The shared fakes (`FakeEmbedder`, `GradingStub`, `FakeLLM`, `FakeFallback`, `ART_21`, `IPC_302`) move from `test_ask.py` to `tests/conftest.py`. No test file imports from another test file.
+- [x] Old tests that checked the corrective loop through HTTP are deleted once their `Answerer` equivalents exist (replace, don't layer).
+- [x] The whole backend suite and the frontend suite pass. No change to the SSE event shapes.
 
 ## Delivery
 
@@ -85,3 +85,7 @@ Test-first, in four commits:
 - Turning the pipeline into a generator of events was rejected. The SSE route still needs a thread so it can send keepalives during a blocking Gemini call, and a generator can't safely be closed from another thread.
 - Keeping `answer_query` as a second public interface was rejected. Two interfaces over the same behaviour leave tests at whichever one someone happened to pick.
 - From the architecture review of 2026-11-24 (candidate 1). Related candidate 3 (a typed Stage stream client on the frontend) reads the frames this ticket's SSE adapter produces. It is out of scope here.
+
+## Comments
+
+2026-12-20: Checked against the code. Later work moved things: `Answered`, `StageFailed` and `Cancelled` now live in `ask/shared.py`, later evaluations also import from `ask/pipeline.py`, the Contract evaluation (added later) uses a `TestClient`, and the Contract tests import from each other. Backend suite: 720 passed with a test Postgres. Frontend: 302 passed.

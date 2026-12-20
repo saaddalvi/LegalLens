@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The sidebar lists only the signed-in user's Law conversations, newest first, with the open one marked. Contract conversations are not in it.
 - [x] A new conversation appears in the list once its first answer arrives, and continuing an old one moves it to the top.

@@ -4,7 +4,7 @@
 
 **Blocked by:** 05
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The Contract modules live in contracts, moved with history kept and with no logic changes.
 - [x] The Contract models live in contracts' models. The Contract mixin and its tables live in contracts and are still composed into `Database`, and the table-set test still passes.

@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 (Neon baseline)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Unit tests for splitting on fixture Contracts: numbered, nested (7.2, 7(a)), unnumbered paragraphs, recitals as Clause 0, and a long Clause split into pieces that keep its number
 - [x] Endpoint tests for the Stage sequence of a valid upload, and for each refusal (not a Contract, Hindi, over-long). Refusals store nothing

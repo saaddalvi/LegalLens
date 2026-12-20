@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The shared parts take no Contract-specific data they don't need: Clause references, the Contract brief, starter questions and tabs stay with the Contract page.
 - [x] The Contract page looks and behaves as before, at desktop and phone width.

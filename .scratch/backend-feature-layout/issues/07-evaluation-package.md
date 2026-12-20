@@ -4,7 +4,7 @@
 
 **Blocked by:** 06
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The four evaluation modules and the runner live in evaluation, moved with history kept and with no logic changes.
 - [x] `python -m legallens.evaluate` runs as before, through a shim at the old location.

@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] `Database` has the same constructor, environment-based constructor and public methods as before. Callers and tests don't change.
 - [x] Core's database module imports nothing from Contracts or Ask. Feature helpers (Clause counting, conversation titles, turn conversion) live with the mixin that uses them.
