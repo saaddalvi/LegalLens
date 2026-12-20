@@ -25,7 +25,7 @@ log = logging.getLogger(LOGGER_NAME)
 log.setLevel(logging.INFO)
 if not log.handlers and not logging.getLogger().handlers:
     # Under uvicorn nothing else prints our INFO lines; a plain handler puts them on stderr,
-    # where a host's log viewer (a Space's Logs tab) picks them up.
+    # where a host's log viewer (Render's Logs page) picks them up.
     _handler = logging.StreamHandler()
     _handler.setFormatter(logging.Formatter("%(message)s"))
     log.addHandler(_handler)

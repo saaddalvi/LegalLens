@@ -5,7 +5,7 @@ import type { ActIndex, ActSummary, Provision } from "./ask-types";
 // when the Corpus is rebuilt, so each read is cached; a missing Act or Provision is a
 // result (null) and is cached too, while any other failure is thrown and never cached.
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-const TIMEOUT_MS = 15_000; // a sleeping Space can take a while to wake
+const TIMEOUT_MS = 15_000; // a sleeping backend can take longer than this to wake
 
 async function read<T>(path: string): Promise<T | null> {
   const res = await fetch(`${API_URL}${path}`, { signal: AbortSignal.timeout(TIMEOUT_MS) });

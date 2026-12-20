@@ -483,12 +483,12 @@ The frontend needs `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` and `
 `scripts/deploy-wizard.sh` walks through them (nothing is deployed yet, per `README.md`):
 
 - **Clerk keys.** It asks for the publishable key and derives `CLERK_ISSUER` by base64-decoding the host inside it, then checks that the JWKS answers.
-- **Neon.** It asks for a connection string for a database used only by the live site, and offers to run the migrations before anything is uploaded.
-- **Space settings.** You add `DATABASE_URL` and `CLERK_WEBHOOK_SECRET` as secrets, and `CLERK_ISSUER`, `CLERK_AUTHORIZED_PARTIES` and `CORS_ORIGINS` as variables.
+- **Neon.** It asks for a connection string for a database used only by the live site, and offers to run the migrations before anything is deployed.
+- **Render settings.** You add `DATABASE_URL`, `CLERK_WEBHOOK_SECRET`, `CLERK_ISSUER`, `CLERK_AUTHORIZED_PARTIES` and `CORS_ORIGINS` as environment variables of the service.
 - **Webhook.** An endpoint at `<backend>/webhooks/clerk` subscribed to `user.deleted` only.
 - **Final check.** An unsigned POST to the webhook must return 400 (503 means not configured). This proves a secret and a database URL are set, **not** that the secret is the right one or the database reachable.
 
-It keeps what you paste (including the database connection string and the Hugging Face token) in `.deploy.env`, which is gitignored and created readable by you only. It advises a Clerk development instance while the site is on a `*.vercel.app` address.
+It keeps what you paste (including the database connection string but not the registry token) in `.deploy.env`, which is gitignored and created readable by you only. It advises a Clerk development instance while the site is on a `*.vercel.app` address.
 
 ---
 
@@ -535,7 +535,7 @@ Found by reading the code. None of these was reproduced against a running servic
 
 - **Uploads that fail are free and unthrottled.** `/contracts/stream` has no per-minute limit, and a refused or errored upload is given back. A signed-in user can repeat, say, a long non-Contract PDF indefinitely, costing Gemini calls each time without ever reaching the daily cap.
 - **Bodies are read before sign-in is checked.** FastAPI parses a form body before running dependencies, and the app sets no total request size limit, so an unauthenticated large upload is received in full (spilling to a temporary file past about 20 MB) before the 401.
-- The per-minute limiter lives in memory: a restart (including a sleeping Space waking) clears it, and several instances would each count separately.
+- The per-minute limiter lives in memory: a restart (including a sleeping Render service waking) clears it, and several instances would each count separately.
 - A Contract Query that fails because of the service still costs one of the day's Queries. The spec says every Query counts, but uploads are treated more generously.
 
 **Accounts and deletion**

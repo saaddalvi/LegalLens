@@ -1,7 +1,8 @@
 # LegalLens backend, for a Docker host such as Render (it runs anywhere else Docker does).
 #
-# The build context is `backend/` with a built Corpus at `data/chroma/` (gitignored, so it
-# is not in a fresh clone; see `scripts/deploy_space.py`, which assembles the same layout).
+# The build context is `backend/` with a built Corpus at `data/chroma/`. That is gitignored, so
+# a host cannot build this from the repository: `scripts/deploy_image.py` builds it here and
+# pushes the image.
 # Secrets are never baked in: pass GOOGLE_API_KEY, VOYAGE_API_KEY and WEB_SEARCH_API_KEY at
 # run time. No embedding model is installed: both embedders call an API (ADR 0007).
 FROM python:3.14-slim
@@ -17,7 +18,7 @@ COPY constraints.txt pyproject.toml ./
 RUN python -c "import tomllib; print('\n'.join(tomllib.load(open('pyproject.toml','rb'))['project']['dependencies']))" > requirements.txt \
     && pip install -c constraints.txt -r requirements.txt
 
-# Hosts such as Hugging Face Spaces run the container as user 1000.
+# The app does not need root.
 RUN useradd -m -u 1000 user
 USER user
 WORKDIR /home/user/app
@@ -35,4 +36,5 @@ ENV PYTHONPATH=/home/user/app/src \
 EXPOSE 7860
 # --proxy-headers makes the client address the real one behind the host's proxy, which the
 # rate limit counts by.
-CMD ["uvicorn", "legallens.main:app", "--host", "0.0.0.0", "--port", "7860", "--proxy-headers", "--forwarded-allow-ips", "*"]
+# The port is Render's PORT, or 7860 where none is given.
+CMD ["sh", "-c", "exec uvicorn legallens.main:app --host 0.0.0.0 --port ${PORT:-7860} --proxy-headers --forwarded-allow-ips '*'"]

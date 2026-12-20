@@ -207,30 +207,40 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ENV_FILE="$ROOT/.deploy.env"
 PYTHON="$ROOT/backend/.venv/bin/python"
 
-banner "Deploy LegalLens: backend on a Hugging Face Space, frontend on Vercel"
+banner "Deploy LegalLens: backend on Render (as a Docker image), frontend on Vercel"
 
-stage "Hugging Face: token and Space name"
-say "The backend runs as a Docker Space on Hugging Face (free CPU tier, 16 GB RAM)."
-open_url "https://huggingface.co/settings/tokens"
-step "Sign up or log in first if you need to: https://huggingface.co/join"
-step "Click 'Create new token', choose the 'Write' tab, name it legallens-deploy, create it."
-step "Copy the token (it starts hf_). It is shown only once."
-ask_secret HF_TOKEN "Paste the token:"
-write_env HF_TOKEN "$HF_TOKEN"
-say ""
-step "Pick a name for the Space as USER/SPACE, e.g. yourname/legallens-api."
-note "USER is your Hugging Face username. Letters, digits, '-', '_' and '.' only."
-while true; do
-  ask HF_SPACE "Space id:"
-  [[ "$HF_SPACE" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] && break
-  warn "That is not in USER/SPACE form. Try again."
-done
-write_env HF_SPACE "$HF_SPACE"
+stage "GitHub registry: image name and sign-in"
+say "Render cannot build the backend from GitHub, because the Corpus is not in Git."
+say "So the image is built on this machine and pushed to GitHub's registry (ghcr.io)."
 if [[ ! -x "$PYTHON" ]]; then
   warn "No backend virtualenv at $PYTHON"
   note "Create it first (see the README, 'Backend setup'), then re-run this wizard."
   exit 1
 fi
+if ! docker info >/dev/null 2>&1; then
+  warn "Docker is not running."
+  note "Start Docker, then re-run this wizard."
+  exit 1
+fi
+while true; do
+  ask GITHUB_USER "Your GitHub username:"
+  [[ "$GITHUB_USER" =~ ^[A-Za-z0-9-]+$ ]] && break
+  warn "Letters, digits and '-' only."
+done
+write_env GITHUB_USER "$GITHUB_USER"
+# Registry names must be lower case.
+IMAGE_REPO="ghcr.io/$(printf '%s' "$GITHUB_USER" | tr '[:upper:]' '[:lower:]')/legallens-api"
+if confirm "Sign Docker in to ghcr.io now? (not needed if it already is)"; then
+  open_url "https://github.com/settings/tokens/new?scopes=write:packages&description=legallens-deploy"
+  step "Create a classic token with the write:packages scope and copy it (it starts ghp_)."
+  ask_secret GHCR_TOKEN "Paste the token:"
+  note "The token goes to 'docker login' only; the wizard does not save it."
+  if ! printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_USER" --password-stdin; then
+    warn "Docker could not sign in. Check the username and the token, then re-run."
+    exit 1
+  fi
+fi
+pause "Press Enter for the next stage."
 
 stage "Clerk: sign-in keys"
 say "Asking a question and uploading a Contract both need a signed-in user."
@@ -263,7 +273,7 @@ note "The Secret key on the same page goes straight into Vercel later; the wizar
 pause "Press Enter for the next stage."
 
 stage "Neon: database and migrations"
-say "Users and Contracts live in Postgres. The tables must exist before the Space starts."
+say "Users and Contracts live in Postgres. The tables must exist before the backend starts."
 open_url "https://console.neon.tech"
 step "Use a database for the live site only, not the one you develop against."
 note "A separate Neon project, or a separate database in your project, both work."
@@ -283,67 +293,80 @@ say "The migrations will run against: $DB_HOST"
 note "Re-run this wizard after any release that adds a migration."
 if confirm "Run the migrations now?"; then
   if ! (cd "$ROOT/backend" && DATABASE_URL="$DATABASE_URL" "$PYTHON" -m legallens.migrate); then
-    warn "The migrations failed, so nothing has been uploaded."
+    warn "The migrations failed, so nothing has been deployed."
     note "Fix the error above, then re-run this wizard."
     exit 1
   fi
   say "✓ The database is up to date."
 elif ! confirm "Are the migrations already applied to this database?"; then
-  say "Stopping: the Space must not start without its tables. Re-run when ready."
+  say "Stopping: the backend must not start without its tables. Re-run when ready."
   exit 0
 fi
 pause "Press Enter for the next stage."
 
-stage "Upload the backend to the Space"
-say "This uploads the backend code and the built Corpus (about 66 MB) to"
-say "https://huggingface.co/spaces/$HF_SPACE"
-say "No keys or secrets are uploaded: you add those in the next stage."
-warn "The Space is created public, because the browser must reach it. Anyone can read its files."
-if confirm "Create the Space and upload now?"; then
-  STAGE_DIR="$(mktemp -d)"
-  HF_TOKEN="$HF_TOKEN" "$PYTHON" "$ROOT/backend/scripts/deploy_space.py" "$STAGE_DIR/space" --push "$HF_SPACE"
-  rm -rf "$STAGE_DIR"
-  note "Hugging Face now builds the image. The build takes a few minutes; you can keep going while it runs."
+stage "Build and push the backend image"
+# A new tag each time, so Render never runs a cached older image under the same name.
+IMAGE="$IMAGE_REPO:$(date +%Y%m%d-%H%M%S)"
+say "This builds $IMAGE"
+say "with the backend code and the built Corpus (about 66 MB), and pushes it."
+say "No keys or secrets are in the image: you add those in the next stage."
+if confirm "Build and push now?"; then
+  if ! "$PYTHON" "$ROOT/backend/scripts/deploy_image.py" "$IMAGE" --push; then
+    warn "The image was not pushed, so there is nothing new to deploy."
+    exit 1
+  fi
+  write_env IMAGE "$IMAGE"
 else
-  say "Not uploaded. Re-run the wizard when you are ready."
-  exit 0
+  IMAGE="$(_existing IMAGE || true)"
+  if [[ -z "$IMAGE" ]]; then
+    say "Nothing has been pushed yet. Re-run the wizard when you are ready."
+    exit 0
+  fi
+  say "Keeping the last pushed image: $IMAGE"
 fi
+say ""
+say "A new package on ghcr.io is private, and Render must be able to pull it."
+open_url "https://github.com/users/$GITHUB_USER/packages/container/legallens-api/settings"
+step "Under 'Danger Zone', choose 'Change visibility' and make the package Public."
+note "Anyone can then pull the code and the law text in it, and GitHub cannot make it private again."
+note "To keep it private instead, add a registry credential in Render (a token with read:packages)."
 pause "Press Enter for the next stage."
 
-stage "Space: secrets, variables and address"
-open_url "https://huggingface.co/spaces/$HF_SPACE/settings"
-step "Scroll to 'Variables and secrets' and click 'New secret'."
-step "Add GOOGLE_API_KEY, with the value from backend/.env."
-step "Add VOYAGE_API_KEY (embeds the Corpus) and WEB_SEARCH_API_KEY (the Tavily key), also from backend/.env."
-note "This wizard deliberately does not ask for these three, so they never pass through it."
+stage "Render: the backend service"
+open_url "https://dashboard.render.com"
+if [[ -n "$(_existing BACKEND_URL || true)" ]]; then
+  say "If the service already exists, open it, set 'Image URL' in Settings and deploy:"
+  say "      $IMAGE"
+  say "Its environment variables stay as they are. Otherwise, create it as follows."
+fi
+step "Click 'New', then 'Web Service', then 'Existing Image'."
+say "      Image URL: $IMAGE"
+step "Choose the region nearest your Neon database, and the Free instance type."
+step "Set the Health Check Path to /ready."
+step "Add these environment variables, with the values from backend/.env and without quotes:"
+say "      GOOGLE_API_KEY, VOYAGE_API_KEY, WEB_SEARCH_API_KEY"
+say "      GEMINI_MODEL and GEMINI_FALLBACK_MODEL, if backend/.env sets them"
+note "This wizard deliberately does not ask for the three keys, so they never pass through it."
 step "Add DATABASE_URL: the connection string from the Neon stage, without quotes."
-pause "All four secrets added?"
-say ""
-step "Now click 'New variable' and add:"
 say "      CLERK_ISSUER = $CLERK_ISSUER"
-step "If backend/.env sets GEMINI_MODEL or GEMINI_FALLBACK_MODEL, add those as variables too."
-pause "Variables added?"
-say ""
-step "Open the Space page, click the ⋮ menu at the top right, choose 'Embed this Space', copy the Direct URL."
-note "If you cannot find it: it is https://USER-SPACE.hf.space, lower case, with '-' for '_' and '.'."
-open_url "https://huggingface.co/spaces/$HF_SPACE"
+step "Create the service. When it is live, copy its address (https://NAME.onrender.com)."
 while true; do
-  ask BACKEND_URL "Paste the Direct URL:"
+  ask BACKEND_URL "Paste the service address:"
   BACKEND_URL="${BACKEND_URL%/}"
   [[ "$BACKEND_URL" =~ ^https://[A-Za-z0-9.-]+$ ]] && break
   warn "Give the whole address, like https://name.example.app, with no path."
 done
 write_env BACKEND_URL "$BACKEND_URL"
+pause "Press Enter for the next stage."
 
 stage "Clerk: tell the backend about deleted users"
 say "When a user is deleted in Clerk, this webhook deletes their data too."
 open_url "https://dashboard.clerk.com/last-active?path=webhooks"
-step "Click 'Add Endpoint'."
+step "Click 'Add Endpoint' (skip this stage if the endpoint already exists)."
 say "      Endpoint URL: $BACKEND_URL/webhooks/clerk"
 step "Subscribe to the user.deleted event only, then create the endpoint."
 step "Copy its Signing Secret (it starts whsec_)."
-open_url "https://huggingface.co/spaces/$HF_SPACE/settings"
-step "In the Space, click 'New secret', name it CLERK_WEBHOOK_SECRET and paste the value."
+step "In the Render service, open 'Environment', add CLERK_WEBHOOK_SECRET with that value and save."
 pause "Secret saved?"
 
 stage "GitHub: push the code Vercel will build"
@@ -390,19 +413,18 @@ while true; do
 done
 write_env FRONTEND_URL "$FRONTEND_URL"
 
-stage "Space: allow the frontend's address"
+stage "Render: allow the frontend's address"
 say "The backend only accepts browser requests, and sign-ins, from addresses it is told about."
-open_url "https://huggingface.co/spaces/$HF_SPACE/settings"
-step "Under 'Variables and secrets', click 'New variable'."
-step "Name: CORS_ORIGINS"
-say "      Value: $FRONTEND_URL"
-step "Add a second variable, CLERK_AUTHORIZED_PARTIES, with the same value."
-note "Variables are enough, these are not secrets. No trailing slash, no path."
-step "Save. The Space restarts, which takes a minute or two."
+open_url "https://dashboard.render.com"
+step "In the service, open 'Environment' and add two variables:"
+say "      CORS_ORIGINS = $FRONTEND_URL"
+say "      CLERK_AUTHORIZED_PARTIES = $FRONTEND_URL"
+note "No trailing slash, no path."
+step "Save and let it redeploy, which takes a few minutes."
 pause "Both variables saved?"
 
 stage "Check the live deployment"
-say "Waiting for the backend at $BACKEND_URL (a first build can take 10+ minutes)..."
+say "Waiting for the backend at $BACKEND_URL (a sleeping service takes a minute or two to wake)..."
 READY=""
 for _ in $(seq 1 60); do
   if READY="$(curl -fsS --max-time 10 "$BACKEND_URL/ready" 2>/dev/null)"; then break; fi
@@ -413,13 +435,13 @@ done
 printf '\n'
 if [[ -z "$READY" ]]; then
   warn "The backend did not report ready in 10 minutes."
-  SKIPPED+=("Backend not ready: read the Space's Logs tab at https://huggingface.co/spaces/$HF_SPACE")
+  SKIPPED+=("Backend not ready: read the service's Logs in the Render dashboard")
 else
   say "/ready says: $READY"
   if [[ "$READY" == *'"fixture":false'* ]]; then
     say "✓ The full Corpus is loaded."
   else
-    SKIPPED+=("The backend is serving only the sample Corpus: check the upload")
+    SKIPPED+=("The backend is serving only the sample Corpus: rebuild the image")
     warn "The backend is serving only the sample Corpus."
   fi
   ALLOW="$(curl -sS -i --max-time 15 -X OPTIONS "$BACKEND_URL/ask/stream" \
@@ -429,7 +451,7 @@ else
   if [[ -n "$ALLOW" ]]; then
     say "✓ CORS allows the frontend ($ALLOW)"
   else
-    SKIPPED+=("CORS_ORIGINS does not allow $FRONTEND_URL: check the variable and wait for the restart")
+    SKIPPED+=("CORS_ORIGINS does not allow $FRONTEND_URL: check the variable and wait for the redeploy")
     warn "The backend does not allow $FRONTEND_URL yet."
   fi
   # An unsigned request gets 400 when the webhook is set up, 503 when it is not.
@@ -448,10 +470,10 @@ step "Sign in, then ask: What is the punishment for murder?"
 step "You should see the Stages, then the answer, the Trust label and Citations."
 step "Check the disclaimer is visible and that 'Copy answer' works."
 step "On Contracts, upload a sample from backend/fixtures/contracts/, ask about it, then delete it."
-note "Refused while signed in? Check CLERK_ISSUER and CLERK_AUTHORIZED_PARTIES in the Space."
-note "The free Space sleeps when idle, so the first question after a quiet spell is slow."
+note "Refused while signed in? Check CLERK_ISSUER and CLERK_AUTHORIZED_PARTIES in Render."
+note "A free Render service sleeps after 15 idle minutes, so the first question after a quiet spell is slow."
 if ! confirm "Did all of that work?"; then
-  SKIPPED+=("The manual check of the live site: read the Space's Logs tab, fix, and check again")
+  SKIPPED+=("The manual check of the live site: read the service's Logs in Render, fix, and check again")
 fi
 
 finish

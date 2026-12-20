@@ -386,7 +386,7 @@ The build always rebuilds **from scratch**. There is no incremental update. A ba
 ## 8. After the build
 
 - **Sample fixture:** if the store is empty, the app (not the build; anything that calls `default_corpus()`) seeds 3 sample Provisions from `backend/fixtures/sample_provisions.json` (Articles 14 and 21, IPC 302) so a fresh clone runs. Setting `REQUIRE_CORPUS=1` turns that into an error instead. `GET /ready` reports `"fixture": true` when only the sample is loaded.
-- **Deployment:** the Corpus and PDFs are gitignored, so a fresh clone cannot build the image. `backend/scripts/deploy_space.py STAGE_DIR` copies the Dockerfile, `constraints.txt`, `pyproject.toml`, `src/`, `fixtures/` and the built store into an empty directory, and uploads it to a Hugging Face Space only with `--push USER/SPACE`. It **refuses to ship an empty Corpus or the sample fixture**. The image bakes in the store (so a rebuilt Corpus needs a new upload) and no embedding model, and sets `CHROMA_PATH`, `REQUIRE_CORPUS=1` and `WARM_START=1`. `scripts/deploy-wizard.sh` runs the upload among its steps. As of 26 November 2026 there is no live deployment: it is deferred (ticket `launch-readiness/07`, where creating the Space returned 402).
+- **Deployment:** the Corpus and PDFs are gitignored, so a fresh clone cannot build the image. `backend/scripts/deploy_image.py IMAGE` builds it locally for `linux/amd64`, and pushes it only with `--push`; Render runs the pushed image. It **refuses to ship an empty Corpus or the sample fixture**. The image bakes in the store (so a rebuilt Corpus needs a new image) and no embedding model, and sets `CHROMA_PATH`, `REQUIRE_CORPUS=1` and `WARM_START=1`. `scripts/deploy-wizard.sh` runs the build and push among its steps. As of 20 December 2026 there is no live deployment.
 - **Reading it back:** the `/acts`, `/acts/{act}` and `/provision/{act}/{number}` routes read the Corpus directly (see [API_ROUTES.md](API_ROUTES.md)); answering an `/ask` Query searches it (see [pipeline.md](pipeline.md)), as do the Contract brief and Contract conversations (see [CONTRACTS.md](CONTRACTS.md)). The Hallucinated-citation check looks every cited Provision up in this store.
 
 ---
@@ -454,7 +454,7 @@ Only `test_criminal_sources.py` parses real PDFs (skipped when they are absent).
 | `backend/scripts/verify_*.py` | Checks of the parsed text against independent evidence |
 | `backend/scripts/smoke_retrieval.py` | Retrieval check for Contract Act ss.27 and 74 on the built store |
 | `backend/scripts/compare_embeddings.py` | Embedding-model comparison |
-| `backend/scripts/deploy_space.py` | Packages the built Corpus for deployment |
-| `scripts/deploy-wizard.sh` | Guided deployment; calls `deploy_space.py` |
+| `backend/scripts/deploy_image.py` | Builds the backend image, with the Corpus, for deployment |
+| `scripts/deploy-wizard.sh` | Guided deployment; calls `deploy_image.py` |
 | `backend/evaluation/golden_set.json` | Evaluation Queries, used to compare embedding models |
 | `backend/fixtures/sample_provisions.json` | 3-Provision sample used when no Corpus is built |

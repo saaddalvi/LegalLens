@@ -108,9 +108,9 @@ Two separate limits apply (`rate_limit.py`):
 | Clerk (sign-in) | The user's sign-in details, directly from the browser. The backend reads the user id from the token, fetches Clerk's signing keys, and receives its webhook | `CLERK_ISSUER`, `CLERK_AUTHORIZED_PARTIES`, `CLERK_WEBHOOK_SECRET` (secret); frontend: `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` (secret) |
 | Voyage AI | Provision pieces when the Corpus is built; every Query that searches the Corpus; for a Contract, up to 40 Clause excerpts of 600 characters each at upload and the standalone Query in each Contract conversation. Voyage's terms allow training on it unless the organisation opts out, which needs a payment method and has not been done | `VOYAGE_API_KEY` (secret) |
 | Postgres with pgvector (Neon) | Everything in section 4.2 | `DATABASE_URL` (secret). Unset means `/ask/stream` and the `/contracts` routes answer 503; `POST /ask` still works |
-| Hugging Face | Nothing from the app's code. It only hosts the Space the backend may be deployed to | none |
+| Render, GitHub's registry | Nothing from the app's code. Render may host the backend; `ghcr.io` holds its image (code and Corpus, no secrets) | none |
 
-The deployment scripts target a Hugging Face Docker Space for the backend and Vercel for the frontend (`backend/scripts/deploy_space.py`, `scripts/deploy-wizard.sh`). A host sees whatever passes through it. What each outside service retains is set by its own terms, not by this code.
+The deployment scripts target Render (running a Docker image) for the backend and Vercel for the frontend (`backend/scripts/deploy_image.py`, `scripts/deploy-wizard.sh`). A host sees whatever passes through it. What each outside service retains is set by its own terms, not by this code.
 
 Embedding, vector search over the Corpus, Clause splitting, reference checking, caching and rate limiting run in the backend process. Clause vector search runs inside Postgres.
 
@@ -131,7 +131,7 @@ Run with `cd backend && python -m legallens.build_corpus` (`backend/src/legallen
 9. **Store.** Pieces go into a Chroma collection (`provisions`, cosine distance). The first piece of each Provision carries the whole verbatim text, so a Provision can be fetched whole by `(Act, number)`. The build writes to a `.building` directory.
 10. **Report and gate.** `law/ingestion/report.py` checks each Act's Provision count (an exact number, or a range of 480 to 520 for the Constitution), missing Acts, duplicates and empty text. Any warning stops the build and the existing store is left untouched. Only a clean build replaces the live store at `CHROMA_PATH` (default `backend/data/chroma`).
 
-The built store is gitignored. To deploy, `scripts/deploy_space.py` stages it beside the code and the Dockerfile, which copies it into the backend image.
+The built store is gitignored. To deploy, `scripts/deploy_image.py` builds the backend image, into which the Dockerfile copies it.
 
 ---
 

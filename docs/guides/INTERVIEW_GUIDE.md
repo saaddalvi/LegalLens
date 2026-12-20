@@ -73,9 +73,9 @@ All three POSTs stream **Stages** to the browser as server-sent events.
 - **Backend:** Python 3.14, FastAPI, ChromaDB, Voyage and Gemini embeddings over HTTP, LangChain with Gemini (default `gemini-3.5-flash-lite`), Tavily, pydantic, pytest.
 - **Accounts and data:** Clerk, PyJWT, Svix (webhook signatures), Postgres with pgvector on Neon, SQLAlchemy 2 (async), psycopg 3, Alembic, pypdf.
 - **Frontend:** Next.js 16, React 19, TypeScript, Tailwind 4, `@clerk/nextjs`, Vitest.
-- **Deploy (planned, not live):** frontend on Vercel, backend as a Hugging Face Docker Space, database on Neon.
+- **Deploy (planned, not live):** frontend on Vercel, backend on Render as a Docker image, database on Neon.
 
-**Deployment status, honestly:** the Dockerfile, upload script and deploy wizard exist, and the image was built and smoke-tested locally with fake API keys (2026-11-26; a real Query and upload were not covered). A real wizard run then stopped because creating a Docker Space returned HTTP 402 (it now needs a paid Hugging Face plan), so deployment is **deferred** ([ticket notes](../../.scratch/launch-readiness/issues/07-deploy-to-vercel-and-hugging-face.md)). The README and wizard still say "free CPU tier"; that is out of date.
+**Deployment status, honestly:** nothing is live. The plan was a Hugging Face Docker Space, but creating one returned HTTP 402 (it now needs a paid plan; [ticket notes](../../.scratch/launch-readiness/issues/07-deploy-to-vercel-and-hugging-face.md)). On 20 December 2026 the image was run locally under Render's free memory limit: a law question, a Contract upload and a Contract question succeeded, with sign-in faked and a throwaway database.
 
 ## 5. How requests flow
 
@@ -447,5 +447,5 @@ Backend paths are under `backend/src/legallens/`.
 | Golden set, report, sample Contracts | `backend/evaluation/`, `backend/fixtures/contracts/` |
 | Frontend screens | `frontend/src/app/` (`ask/`, `contracts/`, `law/`) |
 | Frontend streaming, route protection | `frontend/src/lib/sse.ts`, `frontend/src/proxy.ts` |
-| Deployment | `backend/Dockerfile`, `backend/scripts/deploy_space.py`, `scripts/deploy-wizard.sh` |
+| Deployment | `backend/Dockerfile`, `backend/scripts/deploy_image.py`, `scripts/deploy-wizard.sh` |
 | Decisions / vocabulary | `docs/adr/0001`–`0006`, `GLOSSARY.md` |

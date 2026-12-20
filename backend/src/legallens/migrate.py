@@ -1,6 +1,6 @@
 """Runs the Alembic migrations: `python -m legallens.migrate` (DATABASE_URL must be set).
 
-Run it before starting the Space. The migrations live inside the package, so no alembic.ini
+Run it before starting the backend. The migrations live inside the package, so no alembic.ini
 is needed and the same command works in the Docker image.
 """
 

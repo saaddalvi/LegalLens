@@ -11,7 +11,7 @@ LegalLens is for information only and is not legal advice.
 ```mermaid
 flowchart LR
     B[Browser] -->|"POST /ask/stream (SSE)"| F[Next.js frontend<br/>Vercel]
-    F --> API[FastAPI backend<br/>Hugging Face Space]
+    F --> API[FastAPI backend<br/>Render]
     API --> RL[Rate limit and<br/>answer cache]
     RL --> S{Scope check<br/>Gemini}
     S -->|out of scope| R[Refusal]
@@ -139,7 +139,7 @@ client disconnects from does.
 
 ### Logs
 
-Each question writes one JSON line to the server's log (a Space's Logs tab shows it), for seeing where
+Each question writes one JSON line to the server's log (Render's Logs page shows it), for seeing where
 time and Gemini quota go:
 
 ```json
@@ -156,43 +156,63 @@ language, because Queries can describe people's personal situations.
 
 ## Deploy
 
-The frontend goes on Vercel and the backend on a Hugging Face Docker Space (free CPU tier, 16 GB RAM).
-Secrets live in the hosts' settings and are never committed or baked into the image.
+The frontend goes on Vercel and the backend on Render, as a Docker image. Render does not build the image from
+this repository: the built Corpus is gitignored, so a build from a clone fails. You build the image on your
+machine, push it to GitHub's container registry (`ghcr.io`) and have Render run it. Secrets live in the hosts'
+settings and are never committed or put in the image.
+
+You need Docker running, the backend virtualenv, a built Corpus, and accounts on GitHub, Render, Vercel, Clerk
+and Neon.
 
 ```bash
 ./scripts/deploy-wizard.sh
 ```
 
-The wizard walks through the steps only you can do (Hugging Face token and Space, Clerk keys and webhook,
-the Neon database, API keys, the Vercel project, the allowed frontend address), runs the migrations and the
-upload for you after asking, and finishes by checking the live `/ready`, CORS and the webhook. It stores its
-values, including the Hugging Face token and the database connection string, in `.deploy.env`, which is
-gitignored, and can be re-run.
+The wizard walks through the steps only you can do (registry token, Clerk keys and webhook, the Neon database,
+the Render service, the Vercel project, the allowed frontend address), runs the migrations and builds and pushes
+the image for you after asking, and finishes by checking the live `/ready`, CORS and the webhook. It stores its
+values, including the database connection string, in `.deploy.env`, which is gitignored, and can be re-run.
 
 Use a Clerk **development** instance while the site is on a `*.vercel.app` address: Clerk's
 [production instance](https://clerk.com/docs/guides/development/deployment/production) needs a domain you own.
 
 What it does, if you would rather do it by hand:
 
-1. **Build the Corpus** locally (`python -m legallens.build_corpus`). It is gitignored, so it cannot be built from a clone.
-2. **Upload the backend.** `python backend/scripts/deploy_space.py STAGE_DIR --push USER/SPACE` puts
-   `backend/Dockerfile`, the code and the built Corpus in `STAGE_DIR` and uploads them to the Space. Without
-   `--push` it only assembles the files. It refuses to ship an empty Corpus or the sample.
-   The image installs the versions pinned in `backend/constraints.txt`, because a Chroma store is only
-   guaranteed to load under the version that wrote it. The image contains no embedding model.
-3. **Run the migrations before starting the Space** (`DATABASE_URL=... python -m legallens.migrate`, from
-   your machine or any shell with the backend installed), and again after any release that adds one.
-   Then set the Space's secrets and variables: `GOOGLE_API_KEY`, `VOYAGE_API_KEY`, `WEB_SEARCH_API_KEY`, `DATABASE_URL`
-   (the Neon connection string) and `CLERK_WEBHOOK_SECRET` (secrets), `CLERK_ISSUER` and
-   `CLERK_AUTHORIZED_PARTIES`, and `CORS_ORIGINS` set to the Vercel address (variables). In Clerk, add a
-   webhook endpoint `https://<space>/webhooks/clerk` subscribed to `user.deleted`.
-4. **Deploy the frontend** on Vercel with root directory `frontend`, `NEXT_PUBLIC_API_URL` set to the
-   Space's address, and `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` from Clerk. The
-   `NEXT_PUBLIC_` ones are read at build time, so changing them needs a redeploy.
+1. **Build the Corpus** locally (`python -m legallens.build_corpus`).
+2. **Run the migrations** (`DATABASE_URL=... python -m legallens.migrate`, from your machine), and again before
+   any release that adds one.
+3. **Build and push the image**, with a new tag each time:
 
-The Space sleeps when idle, so the first question after a quiet spell is slow. The container starts uvicorn
-with `--proxy-headers`, so the request log sees each visitor's real address; the streaming endpoint sends
-`X-Accel-Buffering: no` so proxies do not hold back Stage updates.
+   ```bash
+   docker login ghcr.io -u YOUR_GITHUB_USER   # a classic token with write:packages
+   cd backend && .venv/bin/python scripts/deploy_image.py ghcr.io/your-github-user/legallens-api:v1 --push
+   ```
+
+   It builds for `linux/amd64` and refuses to ship an empty Corpus or the sample. The image installs the versions
+   pinned in `backend/constraints.txt`, because a Chroma store is only guaranteed to load under the version that
+   wrote it. It contains no embedding model. A new package on `ghcr.io` is private: make it public, or give
+   Render a registry credential.
+4. **Create the Render service** as a Web Service from an **Existing Image**, with the health check path `/ready`.
+   Set `GOOGLE_API_KEY`, `VOYAGE_API_KEY`, `WEB_SEARCH_API_KEY`, `DATABASE_URL`, `CLERK_ISSUER` and, if you use
+   them, `GEMINI_MODEL` and `GEMINI_FALLBACK_MODEL`. No port setting is needed. In Clerk, add a webhook endpoint
+   `https://<service>.onrender.com/webhooks/clerk` subscribed to `user.deleted`, and set its signing secret as
+   `CLERK_WEBHOOK_SECRET`.
+5. **Deploy the frontend** on Vercel with root directory `frontend`, `NEXT_PUBLIC_API_URL` set to the Render
+   address, and `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` from Clerk. The `NEXT_PUBLIC_` ones
+   are read at build time, so changing them needs a redeploy.
+6. **Allow the frontend.** Set `CORS_ORIGINS` and `CLERK_AUTHORIZED_PARTIES` on Render to the Vercel address.
+   Vercel preview addresses are not in the list, so previews cannot use the backend.
+
+A push to GitHub redeploys the frontend but not the backend. To release the backend, push a new image (step 3,
+or re-run the wizard) and set the service's Image URL to the new tag.
+
+Limits of Render's [free instance](https://render.com/docs/free) (512 MB, 0.1 CPU):
+
+- It sleeps after 15 idle minutes and takes a minute or more to wake. The `/law` pages give up after 15 seconds,
+  so the first visit after a quiet spell can show an error until the backend is awake.
+- The rate limit and answer cache are in memory, so they start empty after each wake.
+
+The streaming endpoint sends `X-Accel-Buffering: no` so proxies do not hold back Stage updates.
 
 To run the image locally (needs a built Corpus at `backend/data/chroma` and Docker running):
 
