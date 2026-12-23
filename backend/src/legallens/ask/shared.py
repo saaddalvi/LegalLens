@@ -14,6 +14,8 @@ from dataclasses import dataclass
 from threading import Event
 from typing import Literal, cast
 
+from langchain_core.exceptions import ModelError
+
 from ..core.language import Language, detect_language
 from ..core.llm import LLM
 from ..core.models import (
@@ -303,8 +305,8 @@ def generate_checked[Generated, Checked](
     to use with what `check` made of it, or None when the answer is blocked.
 
     An "unshown" generation can be used, since `check` has dropped the source that was not
-    shown: it stands when its rewrite fails. A "failed" one cannot, so when its rewrite fails
-    too the answer is blocked.
+    shown: it stands when its rewrite fails, or when the model call for the rewrite does. A
+    "failed" one cannot, so when its rewrite fails too the answer is blocked.
 
     `against_statutes` is False when no Provision was shown: the `citation_check` Stage is then
     not named and `citation_recheck` stays None, as no Citation was checked.
@@ -320,7 +322,14 @@ def generate_checked[Generated, Checked](
     if outcome == "ok":
         return gen, checked
     stage("citation_recheck")
-    rewrite = generate()
+    try:
+        rewrite = generate()
+    except ModelError as exc:
+        if outcome == "failed":
+            raise
+        # Type only: the error may quote the prompt, which can hold Contract text.
+        log.warning("rewrite failed, first answer kept: %s", type(exc).__name__)
+        return gen, checked
     rewrite_outcome, rewrite_checked = check(rewrite)
     if rewrite_outcome != "failed":
         return rewrite, rewrite_checked

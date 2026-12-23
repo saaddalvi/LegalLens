@@ -24,6 +24,7 @@ from conftest import (
     ScopeFailsLLM,
     generation,
 )
+from langchain_core.exceptions import ModelAPIError
 
 from legallens.ask.answer_cache import AnswerCache
 from legallens.ask.answering import Answered, Cancelled, StageFailed
@@ -500,7 +501,8 @@ GHOST = ProvisionRef(act="Indian Penal Code", number="420")
 
 
 class InTurnLLM(FakeLLM):
-    """Returns the given Generations in turn, the last one for any call after it."""
+    """Returns the given Generations in turn, the last one for any call after it. An
+    exception among them is raised."""
 
     def __init__(self, *generations, score=0.9):
         super().__init__(score)
@@ -510,7 +512,10 @@ class InTurnLLM(FakeLLM):
     def generate(self, query, provisions, sources=(), language="en", history=()):
         self.seen = provisions
         self.calls += 1
-        return self.generations[min(self.calls, len(self.generations)) - 1]
+        result = self.generations[min(self.calls, len(self.generations)) - 1]
+        if isinstance(result, Exception):
+            raise result
+        return result
 
 
 @pytest.fixture
@@ -574,6 +579,30 @@ def test_a_rewrite_that_hallucinates_leaves_the_first_answer(ask_wages):
     assert [c.number for c in r.points[0].citations] == [SHOWN.number]
     assert [c.number for c in r.citations] == [SHOWN.number]
     assert rechecks(answered) == (False, True, False)
+
+
+def test_a_rewrite_the_model_fails_to_write_leaves_the_first_answer(ask_wages):
+    llm = InTurnLLM(
+        generation("First.", [SHOWN, NOT_SHOWN]), ModelAPIError("gemini 503")
+    )
+    _, answered = ask_wages(llm)
+    r = answered.response
+    assert llm.calls == 2
+    assert r.answer == "First."
+    assert [c.number for c in r.points[0].citations] == [SHOWN.number]
+    assert rechecks(answered) == (False, True, False)
+
+
+@pytest.mark.parametrize(
+    ("first", "error"),
+    [(GHOST, ModelAPIError("gemini 503")), (NOT_SHOWN, RuntimeError("a bug"))],
+    ids=["first_try_hallucinated", "not_a_model_error"],
+)
+def test_any_other_error_in_the_rewrite_fails_the_request(ask_wages, first, error):
+    with pytest.raises(StageFailed) as caught:
+        ask_wages(InTurnLLM(generation("First.", [first]), error))
+    assert caught.value.stage == "citation_recheck"
+    assert caught.value.__cause__ is error
 
 
 def test_a_hallucination_rewritten_with_an_unshown_source_keeps_the_rewrite(ask_wages):
