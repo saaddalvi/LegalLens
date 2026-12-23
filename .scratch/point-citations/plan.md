@@ -444,6 +444,15 @@ def test_drawing_again_refuses_to_overwrite_a_file_that_has_labels(): ...  # bef
 
 ### Task 8: Documents, and the run after
 
+**Where this stands (2026-12-24):** all code and documents are finished, reviewed and committed. Steps 3 to 6 are left. The user does not have enough Gemini requests for the runs yet, so **ask again before starting**. Notes for whoever runs them:
+
+- Baseline to compare with: `.superpowers/sdd/plan/pc-before.md` (a copy of `/tmp/pc-before.md`, not in git) and the Result under Task 0.
+- Use the models of each baseline: the main run as in `backend/.env`; `--follow-ups` with `GEMINI_MODEL=gemini-3.5-flash-lite` and no fallback; `--contracts` with `GEMINI_MODEL=gemini-3.1-flash-lite` and no fallback.
+- Load `backend/.env`, then unset `DATABASE_URL`. For `--contracts` use the migrated `legallens_eval` database in the local `legallens-test-pg` container.
+- Save stderr of all three runs. Blocked answers in the Follow-up and Contract runs show only there, as `citation_blocked`.
+- Before comparing, check the report for cases that failed or could not be judged. A run cut short by the daily limit does not count.
+- Do not show the user the claims table or `claims_judged.json` before the claims are labelled.
+
 - [x] **Step 1:** Add **Point** and **Marker** to `GLOSSARY.md` as the spec defines them, and correct the **Decisions** entry (a source that was not shown can also force a regeneration).
 - [x] **Step 2:** Bring these up to date: `API_ROUTES.md` (`points`), `pipeline.md` and `CONTRACTS.md` (the check, and the prompt rules), `DATA_FLOW.md` (step 7, and that web-only answers are now checked), `FRONTEND.md` (Markers), `evaluation.md` (new rows, how to label, and that figures are not comparable with earlier runs). Remove the limitation "The repeal date is applied too widely" from `pipeline.md`, `DATA_FLOW.md` and `INTERVIEW_GUIDE.md`. Commit.
 - [ ] **Step 3: Ask the user**, then run `.venv/bin/python -m legallens.evaluate --draw-labels`. Expected: the report, `claims_to_label.md` and `claims_judged.json` are written. Then run it with `--follow-ups` and with `--contracts` (needs `EVAL_DATABASE_URL`; never the production database).
