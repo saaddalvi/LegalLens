@@ -215,7 +215,7 @@ class PointsChat:
     def with_structured_output(self, schema):
         def run(prompt):
             self.prompts.append(prompt)
-            return _LawOut(points=self.points)
+            return schema(points=self.points)
 
         return RunnableLambda(run)
 
@@ -289,9 +289,12 @@ def test_the_repeal_date_is_given_for_the_three_old_codes_only():
     assert repeal_date("Indian Evidence Act") == "1 July 2024"
     assert repeal_date("Constitution of India") is None
     for prompt in (_PROMPT, _CONTRACT_PROMPT):
+        prompt = " ".join(prompt.split())
         assert 'marked "repealed" are no longer law since' not in prompt
-        assert "Do not give that date for any other repealed Provision" in " ".join(
-            prompt.split()
+        assert (
+            "The Indian Penal Code, the Code of Criminal Procedure and the Indian Evidence "
+            "Act were repealed on 1 July 2024. Do not give that date for any other repealed "
+            "Provision." in prompt
         )
 
 
@@ -306,8 +309,13 @@ def test_both_prompts_ask_for_the_sources_of_each_point(prompt):
     prompt = " ".join(prompt.split())
     assert "For each point, name every source that states what the point says" in prompt
     assert "If no listed source states it, leave its sources empty" in prompt
+    assert "in their own fields, never as a list of sources in the text" in prompt
     # "Cite nothing" once meant Provisions; it would now also leave web sources unnamed.
     assert "cite nothing" not in prompt
+
+
+def test_a_gap_in_the_material_does_not_empty_the_sources_of_other_points():
+    assert "every other point still names its own" in " ".join(_PROMPT.split())
 
 
 # ── Asking what can be done is not asking for a choice ─────────────────────

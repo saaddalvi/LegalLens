@@ -131,6 +131,15 @@ def test_a_point_keeps_its_own_clauses_and_the_answer_gathers_them():
     assert gen.clause_numbers == ["3", "1", "2"]
 
 
+def test_clauses_are_still_named_when_there_are_no_provisions():
+    llm, chat = llm_with(_ContractOut(points=[]))
+    llm.generate_contract_answer(
+        "q", [ClauseReference(number="1", text="t")], [], [], [], "en"
+    )
+    prompt = " ".join(chat.prompts[0].split())
+    assert "a point that rests on a Clause must still name that Clause" in prompt
+
+
 def test_only_a_contract_answer_is_asked_for_clauses():
     assert "clause_numbers" in str(_ContractOut.model_json_schema())
     assert "clause" not in str(_LawOut.model_json_schema()).lower()

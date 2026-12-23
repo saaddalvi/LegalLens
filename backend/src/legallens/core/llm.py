@@ -325,10 +325,10 @@ source. The lead-in is a point too: when it states law, name its sources. Give t
 and the number in separate fields, one entry per Provision, and never name a web source as a
 Provision.
 
-If the material does not answer the question, say so and leave the sources empty. When there
-are no Provisions, answer from the web sources, say plainly that the answer rests on less
-reliable web sources and not on statute text, and name those web sources by id and no
-Provision.
+If the material does not answer the question, or part of it, say so in a point that names no
+sources; every other point still names its own. When there are no Provisions, answer from the
+web sources, say plainly that the answer rests on less reliable web sources and not on statute
+text, and name those web sources by id and no Provision.
 
 Do not give personal advice. When the user asks what they can do, explain the law that
 applies to their situation and set out each remedy the material supports, with where to go
@@ -349,8 +349,9 @@ Provisions:
 Question: {query}
 
 Format of the answer: plain text, no Markdown. A short lead-in, then one point per paragraph,
-with no list numbers, each with the sources that state it. Call Constitution provisions
-"Article N", never "Section N"."""
+with no list numbers. Put the sources that state each point in their own fields, never as a
+list of sources in the text; a sentence may still name a Provision. Call Constitution
+provisions "Article N", never "Section N"."""
 
 _WEB_NOTE = """
 Web sources (less reliable than Provisions; say when an answer rests on them). For each
@@ -525,7 +526,7 @@ source or a Clause as a Provision.
 
 When there are no Provisions, answer from the web sources if there are any, say plainly that
 this rests on less reliable web sources and not on statute text, and name those web sources by
-id and no Provision.
+id and no Provision; a point that rests on a Clause must still name that Clause.
 
 Never say or hint whether the user should sign, accept, reject or negotiate: explain,
 quote and cite. Do not invent terms the Contract does not contain. {silence}
@@ -551,8 +552,9 @@ Earlier turns:
 Question: {query}
 
 Format of the answer: plain text, no Markdown. A short lead-in, then one point per paragraph,
-with no list numbers, each with the sources that state it. Call Constitution provisions
-"Article N", never "Section N"."""
+with no list numbers. Put the sources that state each point in their own fields, never as a
+list of sources in the text; a sentence may still name a Provision. Call Constitution
+provisions "Article N", never "Section N"."""
 
 _SILENT = """No Clause of the Contract is relevant to this question. A sentence saying so has
 already been written, so do not say what the Contract does or does not contain; explain the law
