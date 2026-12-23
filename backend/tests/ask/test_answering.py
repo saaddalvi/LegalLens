@@ -4,6 +4,7 @@ failures. The real Corpus and the real corrective loop run; only the LLM and the
 import re
 import threading
 
+import httpx
 import pytest
 from conftest import (
     ART_21,
@@ -24,12 +25,18 @@ from conftest import (
     ScopeFailsLLM,
     generation,
 )
-from langchain_core.exceptions import ModelAPIError
+from langchain_core.exceptions import OutputParserException
+from langchain_core.runnables import RunnableLambda
 
 from legallens.ask.answer_cache import AnswerCache
 from legallens.ask.answering import Answered, Cancelled, StageFailed
 from legallens.ask.pipeline import TOP_K
-from legallens.core.llm import ProvisionRef, ScopeDecision
+from legallens.core.llm import (
+    GeminiLLM,
+    ProvisionRef,
+    RelevanceScore,
+    ScopeDecision,
+)
 from legallens.core.models import AskResponse, LawTurn, Provision, ProvisionKey
 
 HINDI_LIBERTY = "क्या मुझे व्यक्तिगत स्वतंत्रता से वंचित किया जा सकता है?"
@@ -527,9 +534,9 @@ def ask_wages(make_answerer):
             make_answerer(llm, provisions=[*WAGES, IPC_302], **kw), WAGES_QUERY
         )
         # Named by the model below, so the tests would prove nothing if it were shown.
-        shown = {(p.act, p.number) for p in llm.seen}
+        shown = {(p.act, p.number) for p in answered.report.provisions}
         assert (NOT_SHOWN.act, NOT_SHOWN.number) not in shown
-        assert not shown or (SHOWN.act, SHOWN.number) in shown
+        assert (SHOWN.act, SHOWN.number) in shown
         return [s.id for s in seen], answered
 
     return run
@@ -581,28 +588,59 @@ def test_a_rewrite_that_hallucinates_leaves_the_first_answer(ask_wages):
     assert rechecks(answered) == (False, True, False)
 
 
-def test_a_rewrite_the_model_fails_to_write_leaves_the_first_answer(ask_wages):
-    llm = InTurnLLM(
-        generation("First.", [SHOWN, NOT_SHOWN]), ModelAPIError("gemini 503")
-    )
-    _, answered = ask_wages(llm)
+class ScriptedChat:
+    """Gemini's chat model, for a real GeminiLLM: finds every Query in scope and answered by
+    the Provisions, then answers with the given sources in turn. An exception among them is
+    raised."""
+
+    def __init__(self, *replies):
+        self.replies = list(replies)
+
+    def with_structured_output(self, schema):
+        def run(_prompt):
+            if schema is ScopeDecision:
+                return ScopeDecision(category="in_scope")
+            if schema is RelevanceScore:
+                return RelevanceScore(score=0.9)
+            reply = self.replies.pop(0)
+            if isinstance(reply, Exception):
+                raise reply
+            point = {"text": "First.", "provisions": reply, "web_sources": []}
+            return schema.model_validate({"points": [point]})
+
+        return RunnableLambda(run)
+
+
+TIMEOUT = httpx.ReadTimeout("The read operation timed out")
+CUT_SHORT = OutputParserException("Invalid json output", llm_output='{"points": [')
+
+
+def gemini(chat) -> GeminiLLM:
+    return GeminiLLM("m", chat_factory=lambda name: chat)
+
+
+@pytest.mark.parametrize("error", [TIMEOUT, CUT_SHORT], ids=["timeout", "cut_short"])
+def test_a_rewrite_the_model_fails_to_write_leaves_the_first_answer(ask_wages, error):
+    chat = ScriptedChat([SHOWN, NOT_SHOWN], error)
+    _, answered = ask_wages(gemini(chat))
     r = answered.response
-    assert llm.calls == 2
+    assert chat.replies == []  # the rewrite was tried
     assert r.answer == "First."
     assert [c.number for c in r.points[0].citations] == [SHOWN.number]
     assert rechecks(answered) == (False, True, False)
 
 
-@pytest.mark.parametrize(
-    ("first", "error"),
-    [(GHOST, ModelAPIError("gemini 503")), (NOT_SHOWN, RuntimeError("a bug"))],
-    ids=["first_try_hallucinated", "not_a_model_error"],
-)
-def test_any_other_error_in_the_rewrite_fails_the_request(ask_wages, first, error):
+def test_a_failed_rewrite_of_a_hallucination_fails_the_request(ask_wages):
     with pytest.raises(StageFailed) as caught:
-        ask_wages(InTurnLLM(generation("First.", [first]), error))
+        ask_wages(gemini(ScriptedChat([GHOST], TIMEOUT)))
     assert caught.value.stage == "citation_recheck"
-    assert caught.value.__cause__ is error
+
+
+def test_an_error_that_is_not_the_models_fails_the_request(ask_wages):
+    bug = RuntimeError("a bug")
+    with pytest.raises(StageFailed) as caught:
+        ask_wages(InTurnLLM(generation("First.", [NOT_SHOWN]), bug))
+    assert caught.value.__cause__ is bug
 
 
 def test_a_hallucination_rewritten_with_an_unshown_source_keeps_the_rewrite(ask_wages):

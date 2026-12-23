@@ -574,6 +574,15 @@ query that uses precise legal terms and names the relevant Indian statute if cle
 Question: {query}"""
 
 
+class AnsweringCallFailed(Exception):
+    """The model call that writes an answer failed, on the backup model too when there is one:
+    an error status, a timeout, or a reply that could not be read. The original error is the
+    `__cause__`; its text is left out of this one's, since it can quote the reply."""
+
+    def __init__(self):
+        super().__init__("the model call that writes the answer failed")
+
+
 def _gemini_chat(model: str, timeout: int = 30, max_retries: int = 3):
     """A Gemini chat model that retries transient errors (429, 503) with backoff."""
     from langchain_google_genai import ChatGoogleGenerativeAI
@@ -635,6 +644,14 @@ class GeminiLLM:
         secondary = self._chat(self._fallback_name).with_structured_output(schema)
         return primary.with_fallbacks([secondary])
 
+    def _write_answer(self, schema, prompt: str) -> Generation:
+        model = self._structured(schema)
+        try:
+            out = model.invoke(prompt)
+        except Exception as exc:
+            raise AnsweringCallFailed() from exc
+        return out.to_generation()
+
     @staticmethod
     def _format_sources(sources: list[FallbackSource]) -> str:
         """Each source in its own fence, with the id a Point names it by. Angle brackets and
@@ -670,16 +687,16 @@ class GeminiLLM:
         web = ""
         if sources:
             web = _WEB_NOTE.format(sources=self._format_sources(sources))
-        out = self._structured(_LawOut).invoke(
+        return self._write_answer(
+            _LawOut,
             _PROMPT.format(
                 provisions=self._format(provisions),
                 web=web,
                 earlier=self._earlier(_ANSWER_EARLIER, history),
                 query=query,
                 language_name=LANGUAGE_NAMES[language],
-            )
+            ),
         )
-        return out.to_generation()
 
     def read_document(self, data: bytes, mime_type: str) -> str:
         message = HumanMessage(
@@ -789,7 +806,8 @@ class GeminiLLM:
         history: list[ConversationTurn],
         language: Language,
     ) -> Generation:
-        out = self._structured(_ContractOut).invoke(
+        return self._write_answer(
+            _ContractOut,
             _CONTRACT_PROMPT.format(
                 language_name=LANGUAGE_NAMES[language],
                 silence="" if clauses else _SILENT,
@@ -800,9 +818,8 @@ class GeminiLLM:
                 else "",
                 history=self._format_history(history),
                 query=query,
-            )
+            ),
         )
-        return out.to_generation()
 
     def classify(self, query: str, history: Sequence[LawTurn] = ()) -> ScopeDecision:
         return self._structured(ScopeDecision).invoke(

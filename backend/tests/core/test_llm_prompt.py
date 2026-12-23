@@ -6,6 +6,7 @@ from langchain_core.runnables import RunnableLambda
 from legallens.core.llm import (
     _CONTRACT_PROMPT,
     _PROMPT,
+    AnsweringCallFailed,
     GeminiLLM,
     RelevanceScore,
     RewrittenQuery,
@@ -106,6 +107,26 @@ def test_without_a_secondary_model_a_primary_failure_is_raised():
     llm = llm_with({"primary": FakeChat("primary", error=RuntimeError("503"))})
     with pytest.raises(RuntimeError, match="503"):
         grade(llm)
+
+
+ANSWERING_CALLS = {
+    "law": lambda llm: llm.generate("q", []),
+    "contract": lambda llm: llm.generate_contract_answer("q", [], [], [], [], "en"),
+}
+
+
+@pytest.mark.parametrize("call", ANSWERING_CALLS.values(), ids=ANSWERING_CALLS)
+def test_a_failed_answering_call_is_one_kind_of_error_once_both_models_failed(call):
+    primary = FakeChat("primary", error=RuntimeError("quotes the Contract"))
+    secondary = FakeChat("secondary", error=TimeoutError())
+    llm = llm_with(
+        {"primary": primary, "secondary": secondary}, fallback_model="secondary"
+    )
+    with pytest.raises(AnsweringCallFailed) as caught:
+        call(llm)
+    assert (primary.calls, secondary.calls) == (1, 1)
+    assert caught.value.__cause__ is primary.error
+    assert "quotes" not in str(caught.value)
 
 
 def test_the_secondary_model_comes_from_the_environment(monkeypatch):

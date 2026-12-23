@@ -14,10 +14,8 @@ from dataclasses import dataclass
 from threading import Event
 from typing import Literal, cast
 
-from langchain_core.exceptions import ModelError
-
 from ..core.language import Language, detect_language
-from ..core.llm import LLM
+from ..core.llm import LLM, AnsweringCallFailed
 from ..core.models import (
     AskResponse,
     Citation,
@@ -186,9 +184,16 @@ def run[Turn, Response: AskResponse](
 def _log_failure(what: str, exc: Exception, *, private: bool) -> None:
     """Call from the `except` block that caught `exc`."""
     if private:
-        log.error("%s: %s", what, type(exc).__name__)
+        log.error("%s: %s", what, _error_name(exc))
     else:
         log.exception("%s", what)
+
+
+def _error_name(exc: Exception) -> str:
+    """The error's type, or for a failed answering call the type of what made it fail."""
+    if isinstance(exc, AnsweringCallFailed) and exc.__cause__:
+        exc = exc.__cause__
+    return type(exc).__name__
 
 
 def rewrite_follow_up(query: str, rewrite: Callable[[], str], *, private: bool) -> str:
@@ -324,11 +329,11 @@ def generate_checked[Generated, Checked](
     stage("citation_recheck")
     try:
         rewrite = generate()
-    except ModelError as exc:
+    except AnsweringCallFailed as exc:
         if outcome == "failed":
             raise
-        # Type only: the error may quote the prompt, which can hold Contract text.
-        log.warning("rewrite failed, first answer kept: %s", type(exc).__name__)
+        # Type only: the error may quote the model's reply, which can hold Contract text.
+        log.warning("rewrite failed, first answer kept: %s", _error_name(exc))
         return gen, checked
     rewrite_outcome, rewrite_checked = check(rewrite)
     if rewrite_outcome != "failed":

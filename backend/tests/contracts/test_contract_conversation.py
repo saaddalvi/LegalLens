@@ -24,10 +24,12 @@ from conftest import (
     post_then_leave,
 )
 from fastapi.testclient import TestClient
+from langchain_core.exceptions import OutputParserException
+from langchain_core.runnables import RunnableLambda
 from test_contracts import RENT, ContractLLM, Embedder1024
 
 from legallens.ask.answer_cache import AnswerCache
-from legallens.core.llm import ContractScope, ProvisionRef
+from legallens.core.llm import ContractScope, GeminiLLM, ProvisionRef
 from legallens.core.models import FallbackSource
 from legallens.law.corpus import Corpus
 from legallens.main import Database, create_app
@@ -719,6 +721,28 @@ def test_a_failed_web_search_is_logged_by_type_only(make_client, caplog):
     assert answer["fallback_sources"] == []
     assert "web Fallback failed: RuntimeError" in caplog.text
     assert "1,00,000" not in caplog.text
+
+
+def test_a_failed_answering_call_is_logged_by_the_type_of_its_cause(
+    make_client, caplog
+):
+    class Chat:
+        def with_structured_output(self, schema):
+            def run(_prompt):
+                raise OutputParserException(f"Invalid json output: {DEPOSIT_CLAUSE}")
+
+            return RunnableLambda(run)
+
+    class CutShort(ConversationLLM):
+        def generate_contract_answer(self, *args):
+            gemini = GeminiLLM("m", chat_factory=lambda name: Chat())
+            return gemini.generate_contract_answer(*args)
+
+    c = make_client(llm=CutShort())
+    name, data = ask(c, upload(c))[-1]
+    assert (name, data["stage"]) == ("error", "generation")
+    assert "answering failed in stage generation: OutputParserException" in caplog.text
+    assert "1,00,000" not in caplog.text + json.dumps(data)
 
 
 def test_another_users_contract_is_404_and_nothing_is_done(make_client):
