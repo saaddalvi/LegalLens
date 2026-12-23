@@ -421,7 +421,7 @@ Label:
 
   The file opens with how to fill it in: `supported` if the law below states the claim, `partial` if it states only part, `unsupported` if it does not. Use only the law shown, including the line under its name.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```python
 def test_weak_claims_are_all_drawn_up_to_half_and_the_rest_at_random(): # 4 weak of 100 -> 4 + 26; 40 weak -> 15 + 15
@@ -435,10 +435,10 @@ def test_unlabelled_claims_are_counted_and_left_out(): ...   # "28 of 30 labelle
 def test_drawing_again_refuses_to_overwrite_a_file_that_has_labels(): ...  # before any Gemini call
 ```
 
-- [ ] **Step 2:** Run the file. Expected: FAIL.
-- [ ] **Step 3: Implement**, with no single overall agreement figure anywhere.
-- [ ] **Step 4:** Run the whole backend suite. Expected: PASS.
-- [ ] **Step 5:** Commit: "Compare the faithfulness judge with labels made by hand".
+- [x] **Step 2:** Run the file. Expected: FAIL.
+- [x] **Step 3: Implement**, with no single overall agreement figure anywhere.
+- [x] **Step 4:** Run the whole backend suite. Expected: PASS.
+- [x] **Step 5:** Commit: "Compare the faithfulness judge with labels made by hand".
 
 ---
 
