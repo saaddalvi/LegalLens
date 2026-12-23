@@ -53,6 +53,10 @@ export const REPLACED_BY: Partial<Record<(typeof CORPUS_ACTS)[number], string>> 
   "Indian Evidence Act": "BSA",
 };
 
+// The day an Act was repealed, for the three old criminal codes only (mirrors the backend's
+// repeal_date). Other repealed Provisions have other dates, so none is given for them.
+export const repealDate = (act: string): string | null => (act in REPLACED_BY ? "1 July 2024" : null);
+
 // The address that starts an answer to a Query on the asking screen.
 export const askHref = (q: string) => `/ask?${new URLSearchParams({ q })}`;
 

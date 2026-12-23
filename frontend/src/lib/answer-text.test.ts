@@ -77,7 +77,7 @@ describe("answerAsText", () => {
       ],
     });
     expect(text).toContain(
-      "- Indian Penal Code, Section 302 (repealed; now Bharatiya Nyaya Sanhita, Section 103 and Bharatiya Nyaya Sanhita, Section 104)",
+      "- Indian Penal Code, Section 302 (repealed on 1 July 2024; now Bharatiya Nyaya Sanhita, Section 103 and Bharatiya Nyaya Sanhita, Section 104)",
     );
   });
 
@@ -108,5 +108,49 @@ describe("answerAsText", () => {
     expect(text).toBe(
       `Question: What is Article 14?\n\nFrom statute text\n\nEquality before the law is guaranteed.\n\n${DISCLAIMER}`,
     );
+  });
+
+  it("dates the repeal of an old code that has nothing to replace it", () => {
+    const text = asText({
+      ...answer,
+      citations: [{ ...citation, act: "Indian Evidence Act", number: "2", status: "repealed" }],
+    });
+    expect(text).toContain("- Indian Evidence Act, Section 2 (repealed on 1 July 2024)\n");
+  });
+
+  it("ends each Point with the numbers of its sources, and puts them on the lists", () => {
+    const bns: Citation = { ...citation, act: "Bharatiya Nyaya Sanhita", number: "318" };
+    const text = asText({
+      ...answer,
+      trust_label: "contract_corpus_and_fallback",
+      answer: "It is a crime.\n\nYour Contract says so too.\n\nAsk the landlord.",
+      points: [
+        { text: "It is a crime.", citations: [bns], clauses: [], web: [] },
+        { text: "Your Contract says so too.", citations: [bns], clauses: ["7"], web: ["https://u.test"] },
+        { text: "Ask the landlord.", citations: [], clauses: [], web: [] },
+      ],
+      // Each list starts with a source no Point names, which goes last.
+      clause_references: [
+        { number: "2", text: "Rent is due monthly." },
+        { number: "7", text: "No subletting." },
+      ],
+      citations: [citation, bns],
+      fallback_sources: [
+        { title: "Unused", url: "https://unused.test", snippet: "..." },
+        { title: "Used", url: "https://u.test", snippet: "..." },
+      ],
+    });
+    // Sources are numbered as they first appear, a Point's Clauses before its Provisions.
+    expect(text).toContain(
+      "\n\nIt is a crime. [1]\n\nYour Contract says so too. [2] [1] [3]\n\nAsk the landlord.\n\n",
+    );
+    expect(text).toContain("[2] Clause 7\n  No subletting.\n- Clause 2\n  Rent is due monthly.");
+    expect(text).toContain("Citations:\n[1] Bharatiya Nyaya Sanhita, Section 318\n");
+    expect(text.indexOf("[1] Bharatiya")).toBeLessThan(text.indexOf("- Constitution of India"));
+    expect(text).toContain("Web sources:\n[3] Used (https://u.test)\n- Unused (https://unused.test)");
+  });
+
+  it("gives the answer as it is when it has an empty list of Points", () => {
+    expect(asText({ ...answer, points: [] })).toBe(asText(answer));
   });
 });

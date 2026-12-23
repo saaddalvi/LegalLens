@@ -13,6 +13,15 @@ export type Citation = {
 
 export type FallbackSource = { title: string; url: string; snippet: string };
 
+// One paragraph of an answer, with the sources it rests on: Provisions, numbers of the user's
+// Contract's Clauses, and urls of web sources.
+export type Point = {
+  text: string;
+  citations: { act: string; number: string }[];
+  clauses: string[];
+  web: string[];
+};
+
 export type AskResponse = {
   response_type: "answer" | "refusal";
   refusal_reason: string | null;
@@ -22,6 +31,8 @@ export type AskResponse = {
   trust_label: TrustLabel;
   citations: Citation[];
   fallback_sources: FallbackSource[];
+  // Absent from an answer saved before Points were recorded, and empty for a refusal.
+  points?: Point[];
 };
 
 // A Provision as the backend stores it. A Citation is one, quoted in an answer.
