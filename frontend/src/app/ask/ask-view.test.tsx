@@ -1243,6 +1243,18 @@ describe("Markers", () => {
     expect(window.location.href).toBe(before);
   });
 
+  it("draws a Provision's number in violet, and a web source's not", async () => {
+    await answered(pointed([point("Murder is grave.", { ...names(bns103), web: [web.url] })], { fallback_sources: [web] }));
+    await unfold();
+    const [provision, site] = markers();
+    expect(within(provision).getByText("1")).toHaveClass("text-stamp");
+    expect(within(site).getByText("2")).not.toHaveClass("text-stamp");
+    // The numbers beside the sources match.
+    expect(within(card(/^Bharatiya Nyaya/)).getByText("1")).toHaveClass("text-stamp");
+    const entry = screen.getByRole("link", { name: web.title }).closest("li")!;
+    expect(within(entry).getByText("2")).not.toHaveClass("text-stamp");
+  });
+
   it("lists a source no Point names last, without a number", async () => {
     const unused = { title: "Not used", url: "https://example.org/other", snippet: "" };
     await answered(

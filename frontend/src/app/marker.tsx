@@ -28,25 +28,34 @@ export function SourceNumber({ n, checked = false }: { n: number; checked?: bool
 // `checked` says the source is a Provision.
 export type MarkerSource = { n: number; name: string; checked: boolean; onPress: () => void };
 
-// A Point's Markers, drawn straight after its last word. The word joiner (U+2060) holds them to
-// that word, whatever it ends with: a no-break space would not hold after the Hindi "।".
-export function Markers({ sources }: { sources: MarkerSource[] }) {
-  if (sources.length === 0) return null;
+function Marker({ source: { n, name, checked, onPress } }: { source: MarkerSource }) {
   return (
-    <span className="whitespace-nowrap">
-      {"\u2060"}
-      {sources.map(({ n, name, checked, onPress }) => (
-        <button
-          key={n}
-          type="button"
-          lang="en"
-          aria-label={`Source ${n}: ${name}`}
-          onClick={onPress}
-          className="group/marker inline-flex min-h-6 min-w-6 cursor-pointer items-center justify-center align-middle first:ml-0.5 focus-visible:outline-offset-0!"
-        >
-          <NumberBox n={n} checked={checked} />
-        </button>
+    <button
+      type="button"
+      lang="en"
+      aria-label={`Source ${n}: ${name}`}
+      onClick={onPress}
+      className="group/marker inline-flex min-h-6 min-w-6 cursor-pointer items-center justify-center align-middle focus-visible:outline-offset-0!"
+    >
+      <NumberBox n={n} checked={checked} />
+    </button>
+  );
+}
+
+// A Point's Markers, drawn straight after its last word. The word joiner (U+2060) holds the
+// first to that word, whatever it ends with: a no-break space would not hold after the Hindi
+// "।". The rest may wrap, so that a long run fits a phone.
+export function Markers({ sources: [first, ...rest] }: { sources: MarkerSource[] }) {
+  if (!first) return null;
+  return (
+    <>
+      <span className="pl-0.5 whitespace-nowrap">
+        {"\u2060"}
+        <Marker source={first} />
+      </span>
+      {rest.map((source) => (
+        <Marker key={source.n} source={source} />
       ))}
-    </span>
+    </>
   );
 }

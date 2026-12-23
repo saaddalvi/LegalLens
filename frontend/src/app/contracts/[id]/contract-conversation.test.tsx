@@ -646,8 +646,12 @@ it("moves from a Clause's Marker to its quote in the same answer", async () => {
     "Source 1: Your Contract, Clause 3",
     "Source 2: Model Tenancy Act, Section 11",
   ]);
-  await user.click(within(second).getByRole("button", { name: "Source 1: Your Contract, Clause 3" }));
+  const clauseMarker = within(second).getByRole("button", { name: "Source 1: Your Contract, Clause 3" });
+  await user.click(clauseMarker);
   const quote = within(second).getByRole("figure");
+  // Violet is for what was checked against the Corpus, which a Clause is not.
+  expect(within(clauseMarker).getByText("1")).not.toHaveClass("text-stamp");
+  expect(within(quote).getByText("1")).not.toHaveClass("text-stamp");
   expect(quote).toHaveFocus();
   expect(quote).toBeVisible();
   expect(quote).toHaveTextContent("The Tenant pays Rs. 1,00,000.");
