@@ -29,8 +29,15 @@ from langchain_core.runnables import RunnableLambda
 from test_contracts import RENT, ContractLLM, Embedder1024
 
 from legallens.ask.answer_cache import AnswerCache
-from legallens.core.llm import ContractScope, GeminiLLM, ProvisionRef
-from legallens.core.models import FallbackSource
+from legallens.contracts.answering import CONTRACT_SILENT
+from legallens.core.llm import (
+    ContractScope,
+    DraftPoint,
+    GeminiLLM,
+    Generation,
+    ProvisionRef,
+)
+from legallens.core.models import FallbackSource, Provision
 from legallens.law.corpus import Corpus
 from legallens.main import Database, create_app
 
@@ -141,9 +148,16 @@ def make_client(tmp_path, pg):
     with connect() as conn:
         conn.execute("TRUNCATE users CASCADE")
 
-    def make(user="user_a", llm=None, fallback=None, cache=None, corpus_embedder=None):
+    def make(
+        user="user_a",
+        llm=None,
+        fallback=None,
+        cache=None,
+        corpus_embedder=None,
+        provisions=(ART_21, IPC_302),
+    ):
         corpus = Corpus(tmp_path / "chroma", corpus_embedder or FakeEmbedder())
-        corpus.add([ART_21, IPC_302])
+        corpus.add(list(provisions))
         app = create_app(
             corpus=corpus,
             llm=llm or ConversationLLM(),
@@ -375,6 +389,90 @@ def test_a_made_up_citation_forces_one_rewrite(make_client):
     events = ask(c, upload(c))
     assert stage_ids(events)[-1] == "citation_recheck"
     assert final(events)["citations"][0]["number"] == ART_21.number
+
+
+# --- each Point names its sources -------------------------------------------------------------
+
+ART_21_REF = ProvisionRef(act=ART_21.act, number=ART_21.number)
+ART_21_KEY = {"act": ART_21.act, "number": ART_21.number}
+# Enough Provisions close to the Query that IPC 302 is in the Corpus but never retrieved.
+DEPOSIT_LAW = [
+    Provision(
+        act="Model Tenancy Act",
+        chapter="Chapter III",
+        number=str(n),
+        status="in_force",
+        text=f"what is the deposit {n}",
+    )
+    for n in range(1, 13)
+]
+NOT_SHOWN = ProvisionRef(act=IPC_302.act, number=IPC_302.number)
+
+
+def test_a_point_names_its_clause_and_its_provision_apart(make_client):
+    two = Generation(
+        points=[
+            DraftPoint(text="The deposit is Rs. 1,00,000.", clause_numbers=["3"]),
+            DraftPoint(text="Liberty is protected.", citations=[ART_21_REF]),
+        ]
+    )
+    c = make_client(llm=ConversationLLM(answers=[two]))
+    answer = final(ask(c, upload(c)))
+    first, second = answer["points"]
+    assert (first["clauses"], first["citations"]) == (["3"], [])
+    assert (second["clauses"], second["citations"]) == ([], [ART_21_KEY])
+    assert answer["answer"] == f"{first['text']}\n\n{second['text']}"
+    assert answer["clause_references"] == [{"number": "3", "text": DEPOSIT_CLAUSE}]
+    assert [x["number"] for x in answer["citations"]] == [ART_21.number]
+
+
+def test_a_clause_named_as_clause_3_is_read_as_3(make_client):
+    named = generation("Per Clause 3.", clause_numbers=["Clause 3", "3"])
+    c = make_client(llm=ConversationLLM(answers=[named]))
+    answer = final(ask(c, upload(c)))
+    assert answer["points"][0]["clauses"] == ["3"]
+    assert answer["clause_references"] == [{"number": "3", "text": DEPOSIT_CLAUSE}]
+
+
+def test_an_unshown_provision_is_dropped_but_an_unshown_clause_twice_blocks(
+    make_client,
+):
+    unshown = generation("Per Clause 3.", [NOT_SHOWN], clause_numbers=["3"])
+    llm = ConversationLLM(answers=[unshown])
+    c = make_client(llm=llm, provisions=[*DEPOSIT_LAW, IPC_302])
+    events = ask(c, upload(c))
+    # Named by the model, so this would prove nothing if it were shown.
+    assert NOT_SHOWN.number not in [p.number for p in llm.provisions_seen]
+    assert llm.generations == 2
+    assert stage_ids(events)[-1] == "citation_recheck"
+    answer = final(events)
+    assert answer["points"][0]["citations"] == []
+    assert answer["points"][0]["clauses"] == ["3"]
+    assert answer["citations"] == []
+    assert answer["trust_label"] == "contract"
+
+    # With a Clause that was not shown as well, nothing can be dropped to save the answer.
+    both = generation("Per Clause 99.", [NOT_SHOWN], clause_numbers=["99"])
+    llm = ConversationLLM(answers=[both])
+    c = make_client(llm=llm, provisions=[*DEPOSIT_LAW, IPC_302])
+    answer = final(ask(c, upload(c)))
+    assert llm.generations == 2
+    assert "cannot answer reliably" in answer["answer"]
+    assert answer["points"] == [] and answer["clause_references"] == []
+
+
+def test_a_silent_contract_starts_with_a_point_that_has_no_source(make_client):
+    c = make_client(llm=ConversationLLM(clause_score=0.0))
+    answer = final(ask(c, upload(c)))
+    silent, law = answer["points"]
+    assert silent == {
+        "text": CONTRACT_SILENT["en"],
+        "citations": [],
+        "clauses": [],
+        "web": [],
+    }
+    assert law["citations"]
+    assert "\n\n".join(p["text"] for p in answer["points"]) == answer["answer"]
 
 
 # --- the conversation is remembered ------------------------------------------------------------

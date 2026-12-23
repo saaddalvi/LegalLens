@@ -8,9 +8,9 @@ error back, and one request log line. It blocks, as an Answerer does.
 The steps: the scope check (extended for Contract conversations), for a Follow-up its rewrite
 into a standalone Query, retrieval of the Contract's Clauses and the Grader on them, the
 Corpus part (the Fallback included), generation with the last few turns as context, and the
-Clause reference check and the Citation check. Contract text stays inside this module's calls
-to the model and the store: errors are logged by type only, and the Fallback's web Query is
-built from the user's own Queries alone (ADR 0006).
+check that each Point's Clauses and other sources were shown. Contract text stays inside this
+module's calls to the model and the store: errors are logged by type only, and the Fallback's
+web Query is built from the user's own Queries alone (ADR 0006).
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from threading import Event
 from typing import Protocol
 
 from ..ask.answering import STAGE_LABELS
-from ..ask.citation_check import check_citations
+from ..ask.citation_check import CheckedPoints, check_points
 from ..ask.fallback import WebFallback
 from ..ask.shared import (
     Answered,
@@ -43,11 +43,11 @@ from ..core.language import Language, detect_language
 from ..core.llm import LLM, ConversationLLM, Generation
 from ..core.models import (
     AskResponse,
-    Citation,
     ClauseReference,
     ContractAnswer,
     ConversationTurn,
     FallbackSource,
+    Point,
     Provision,
 )
 from ..law.corpus import Corpus
@@ -314,45 +314,50 @@ class ContractAnswerer:
         stage: StageCallback,
         decisions: Decisions,
     ) -> ContractAnswer:
-        """Generate, verifying Clause references against the Contract and Citations against the
-        Corpus."""
+        """Generate, checking that each Point's Clauses and other sources were shown to the
+        model."""
 
         def generate() -> Generation:
             return self._llm.generate_contract_answer(
                 query, clauses, provisions, sources, history, language
             )
 
-        def checked(
-            gen: Generation,
-        ) -> tuple[CheckOutcome, tuple[list[ClauseReference], list[Citation]]]:
-            numbers = list(dict.fromkeys(clause_number(n) for n in gen.clause_numbers))
+        def checked(gen: Generation) -> tuple[CheckOutcome, CheckedPoints]:
             # Only a Clause the model was shown can be quoted: a made-up number, a real Clause
             # the Grader set aside, and any number when no Clause was shown all fail the check.
-            # Citations named when no Provision was shown are discarded without failing it.
-            shown = {c.number: c for c in clauses}
-            refs = (
-                [shown[n] for n in numbers]
-                if all(n in shown for n in numbers)
-                else None
+            # Provisions named when none was shown are discarded without failing it.
+            result = check_points(
+                gen.points,
+                corpus=self._corpus,
+                provisions=provisions,
+                sources=sources,
             )
-            cites = (
-                check_citations(gen.citations, corpus=self._corpus)
-                if provisions
-                else None
-            )
-            ok = refs is not None and (cites is None or cites.all_valid)
-            return "ok" if ok else "failed", (refs or [], cites.valid if cites else [])
+            shown = {c.number for c in clauses}
+            points, unshown_clause = [], False
+            for draft, point in zip(gen.points, result.points, strict=True):
+                numbers = dict.fromkeys(clause_number(n) for n in draft.clause_numbers)
+                kept = [n for n in numbers if n in shown]
+                unshown_clause = unshown_clause or len(kept) < len(numbers)
+                points.append(point.model_copy(update={"clauses": kept}))
+            result = result.model_copy(update={"points": points})
+            if unshown_clause or result.hallucinated:
+                return "failed", result
+            return "unshown" if result.unshown else "ok", result
 
         done = generate_checked(generate, checked, stage=stage, decisions=decisions)
         if done is None:
             return _as_contract(refusal(CANNOT_VERIFY_REFERENCE, language))
-        gen, (refs, valid) = done
-        text = gen.answer
+        _, result = done
+        points = result.points
         if not clauses:
-            text = f"{CONTRACT_SILENT[language]}\n\n{text}"
-        citations = with_superseding(valid, self._corpus)
+            points = [Point(text=CONTRACT_SILENT[language]), *points]
+        quotable = {c.number: c for c in clauses}
+        refs = [
+            quotable[n] for n in dict.fromkeys(n for p in points for n in p.clauses)
+        ]
+        citations = with_superseding(result.citations, self._corpus)
         return ContractAnswer(
-            answer=text,
+            answer="\n\n".join(p.text for p in points),
             answer_language=language,
             # A Clause counts only if it is quoted.
             trust_label=trust_label(
@@ -363,6 +368,7 @@ class ContractAnswerer:
             citations=citations,
             fallback_sources=sources,
             clause_references=refs,
+            points=points,
         )
 
     @staticmethod
