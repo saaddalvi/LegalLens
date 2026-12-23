@@ -268,7 +268,7 @@ export function markerNumbers(points?: Point[]): Map<string, number>;
 export function numberedFirst<T>(items: T[], keyOf: (t: T) => string, numbers: Map<string, number>): T[];
 ```
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```ts
 it("counts from 1 by first appearance, in one series, and keeps a source's number", () => {
@@ -281,10 +281,10 @@ it("puts sources with no number last, in their given order", () => { /* numbered
 ```
 
   In `answer-text.test.ts`: with Points, a Point reads `It is a crime. [1]`, one with two sources ends ` [1] [2]`, one with none is unchanged. A numbered source starts `[1] Bharatiya Nyaya Sanhita, Section 318` where it now starts `- `; an unnumbered one keeps `- `. A repealed old code's note reads ` (repealed on 1 July 2024; now ...)`, a repealed Article's keeps ` (repealed)`. The existing tests, which have no `points`, pass unchanged but for those that assert the old repeal note.
-- [ ] **Step 2:** Run `npm test -- markers answer-text`. Expected: FAIL.
-- [ ] **Step 3: Implement.** Add `repealDate(act: string): string | null` to `lib/corpus.ts`, mirroring `repeal_date` in the backend. Apply `numberedFirst` in all three lists.
-- [ ] **Step 4:** Run the same tests, then `npm run typecheck`. Expected: PASS.
-- [ ] **Step 5:** Commit: "Number an answer's sources and keep the numbers when it is copied".
+- [x] **Step 2:** Run `npm test -- markers answer-text`. Expected: FAIL.
+- [x] **Step 3: Implement.** Add `repealDate(act: string): string | null` to `lib/corpus.ts`, mirroring `repeal_date` in the backend. Apply `numberedFirst` in all three lists.
+- [x] **Step 4:** Run the same tests, then `npm run typecheck`. Expected: PASS.
+- [x] **Step 5:** Commit: "Number an answer's sources and keep the numbers when it is copied".
 
 ---
 
