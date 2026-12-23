@@ -94,7 +94,7 @@ class Generation(BaseModel):          # replaces ContractGeneration too
 def generation(answer, citations=(), clause_numbers=(), web_sources=()) -> Generation  # one Point
 ```
 
-- [ ] **Step 1: Write the failing tests** in `tests/core/test_llm_prompt.py`. Use a fake chat that returns a given `_LawOut` and records the prompt, as `Capture` does in `test_contract_prompt.py`.
+- [x] **Step 1: Write the failing tests** in `tests/core/test_llm_prompt.py`. Use a fake chat that returns a given `_LawOut` and records the prompt, as `Capture` does in `test_contract_prompt.py`.
 
 ```python
 def test_a_point_keeps_its_own_sources_and_the_answer_joins_the_texts():
@@ -123,17 +123,19 @@ def test_the_repeal_date_is_given_for_the_three_old_codes_only():
         assert 'marked "repealed" are no longer law since' not in prompt
 ```
 
-- [ ] **Step 2:** Run `.venv/bin/python -m pytest tests/core/test_llm_prompt.py -q`. Expected: FAIL on the missing names.
-- [ ] **Step 3: Implement.** The model fills in private schemas `_LawOut` and `_ContractOut`, each `points: list[...]` with a `to_generation()`. Their Point has `text`, `provisions: list[ProvisionRef]` and `web_sources: list[int]`; only the Contract one has `clause_numbers: list[str]`, so a Law answer is never asked for Clauses. `to_generation` strips each text, turns blank lines inside it into one newline, removes a leading list number (`^\d{1,2}[.)]\s+`) and drops Points with no text. Delete `_GenerationOut` and `ContractGeneration`.
-- [ ] **Step 4: Change both answering prompts** and the schema descriptions:
+- [x] **Step 2:** Run `.venv/bin/python -m pytest tests/core/test_llm_prompt.py -q`. Expected: FAIL on the missing names.
+- [x] **Step 3: Implement.** The model fills in private schemas `_LawOut` and `_ContractOut`, each `points: list[...]` with a `to_generation()`. Their Point has `text`, `provisions: list[ProvisionRef]` and `web_sources: list[int]`; only the Contract one has `clause_numbers: list[str]`, so a Law answer is never asked for Clauses. `to_generation` strips each text, turns blank lines inside it into one newline, removes a leading list number (`^\d{1,2}[.)]\s+`) and drops Points with no text. Delete `_GenerationOut` and `ContractGeneration`.
+- [x] **Step 4: Change both answering prompts** and the schema descriptions:
   - Drop every instruction to number paragraphs. Ask for a short lead-in, then one Point per paragraph, with no list numbers.
   - Replace "cite" instructions for the whole answer with: "For each point, name every source that states what the point says: Provisions by exact Act name and number, web sources by id[, Clauses by number]. Name only sources listed below. If no listed source states it, leave its sources empty. You may mention an old equivalent that is not listed, but never name it as a source."
   - `_WEB_NOTE`: web sources are named by id in `web_sources`, never as Provisions.
   - Repeal: "Provisions marked "repealed" are no longer law: say so ... The Indian Penal Code, the Code of Criminal Procedure and the Indian Evidence Act were repealed on 1 July 2024. Do not give that date for any other repealed Provision."
   - Keep every other rule, including the rules on personal advice, model Acts and untrusted text.
-- [ ] **Step 5:** Move the tests' fakes to `generation(...)`. Their assertions do not change. Run the whole backend suite: `.venv/bin/python -m pytest -q`. Expected: PASS with the Contract conversation tests run, not skipped.
-- [ ] **Step 6: Try the real model** (about 25 Gemini calls; ask the user first). From a throwaway script outside the repo, ask five Queries through the answerers' LLM calls and print each Point with its sources: one English, one Hindi, IPC 302, one web-only, and one on a sample Contract. Expected: Points that state law name a source, and no Point starts with a list number. If law comes back with no sources, fix the prompt before Task 2: everything after rests on this.
-- [ ] **Step 7:** Commit: "Have the model write answers as Points with their own sources".
+- [x] **Step 5:** Move the tests' fakes to `generation(...)`. Their assertions do not change. Run the whole backend suite: `.venv/bin/python -m pytest -q`. Expected: PASS with the Contract conversation tests run, not skipped.
+- [x] **Step 6: Try the real model** (about 25 Gemini calls; ask the user first). From a throwaway script outside the repo, ask five Queries through the answerers' LLM calls and print each Point with its sources: one English, one Hindi, IPC 302, one web-only, and one on a sample Contract. Expected: Points that state law name a source, and no Point starts with a list number. If law comes back with no sources, fix the prompt before Task 2: everything after rests on this.
+- [x] **Step 7:** Commit: "Have the model write answers as Points with their own sources".
+
+**Result of Step 6 (2026-12-23):** five Queries, 19 Gemini calls. All 18 Points named a source, and every named source had been shown.
 
 ---
 
