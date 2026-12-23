@@ -294,7 +294,7 @@ it("puts sources with no number last, in their given order", () => { /* numbered
 
 **Interfaces, consumed:** Task 4.
 
-- [ ] **Step 1: Write the failing tests.** Marker names are `Source 1: Bharatiya Nyaya Sanhita, Section 103`, `Source 2: Your Contract, Clause 7` and `Source 3: <web title>`.
+- [x] **Step 1: Write the failing tests.** Marker names are `Source 1: Bharatiya Nyaya Sanhita, Section 103`, `Source 2: Your Contract, Clause 7` and `Source 3: <web title>`.
 
 ```tsx
 it("ends each Point with a Marker that opens its source", async () => {
@@ -313,15 +313,15 @@ it("dates the repeal of an old code but not of an Article of the Constitution", 
 ```
 
   In the Contract test: a Clause Marker moves focus to that Clause's quote in the same answer.
-- [ ] **Step 2:** Run `npm test -- ask-view contract-conversation`. Expected: the new tests FAIL.
-- [ ] **Step 3: Implement.**
+- [x] **Step 2:** Run `npm test -- ask-view contract-conversation`. Expected: the new tests FAIL.
+- [x] **Step 3: Implement.**
   - `RevealedParagraphs` draws a Point's Markers after its paragraph once settled. Points and paragraphs are matched by position; if their counts differ, draw no Markers rather than wrong ones.
   - Generalise `goToCitation` into one function that unfolds the sources, opens the card if the source is a Provision, scrolls, and moves focus. Every target id starts with `scope`.
   - A Marker is a `<button>` with `lang="en"`, at least 24 px square, that never wraps apart from the last word before it. Show the same number beside each source, hidden from screen readers there.
   - `ProvisionNotes` needs the Provision's `act`: "This Provision was repealed on 1 July 2024." for the old codes. `ReplacesNote` ends "..., repealed on 1 July 2024."
-- [ ] **Step 4:** Update the older tests that assert the undated repeal notices, which also show on the Act pages. Run `npm test`, `npm run typecheck` and `npm run lint`. Expected: PASS.
-- [ ] **Step 5:** Look at it in the running app, light and dark, at phone width and in Hindi: a Law answer, a web-only answer and a Contract answer. Fix what looks wrong.
-- [ ] **Step 6:** Commit: "Show which source backs each Point of an answer".
+- [x] **Step 4:** Update the older tests that assert the undated repeal notices, which also show on the Act pages. Run `npm test`, `npm run typecheck` and `npm run lint`. Expected: PASS.
+- [x] **Step 5:** Look at it in the running app, light and dark, at phone width and in Hindi: a Law answer, a web-only answer and a Contract answer. Fix what looks wrong.
+- [x] **Step 6:** Commit: "Show which source backs each Point of an answer".
 
 ---
 
