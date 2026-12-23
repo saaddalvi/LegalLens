@@ -15,6 +15,7 @@ from conftest import (
     MemoryDatabase,
     OutOfScopeLLM,
     RecordingFallback,
+    generation,
     signed_in,
 )
 
@@ -134,6 +135,23 @@ def test_a_citation_recheck_is_logged(make_answerer, logged):
     assert record["citation_recheck"] is True
     assert "citation_blocked" not in record
     assert record["trust_label"] == "corpus"
+
+
+def test_a_rewrite_for_a_source_that_was_not_shown_is_logged_apart(
+    make_answerer, logged
+):
+    class NamesWebSource(FakeLLM):
+        """Names a web source, though a Correct verdict gives it none."""
+
+        def generate(self, *args, **kwargs):
+            return generation("x", web_sources=[1])
+
+    ask(make_answerer(NamesWebSource()))
+    ask(make_answerer(FakeLLM()))
+    unshown, clean = logged()
+    assert unshown["unshown_recheck"] is True
+    assert "citation_recheck" not in unshown
+    assert "unshown_recheck" not in clean
 
 
 def test_a_blocked_answer_is_logged(make_answerer, logged):

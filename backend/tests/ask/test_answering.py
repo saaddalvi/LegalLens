@@ -29,7 +29,7 @@ from legallens.ask.answer_cache import AnswerCache
 from legallens.ask.answering import Answered, Cancelled, StageFailed
 from legallens.ask.pipeline import TOP_K
 from legallens.core.llm import ProvisionRef, ScopeDecision
-from legallens.core.models import AskResponse, LawTurn, Provision
+from legallens.core.models import AskResponse, LawTurn, Provision, ProvisionKey
 
 HINDI_LIBERTY = "क्या मुझे व्यक्तिगत स्वतंत्रता से वंचित किया जा सकता है?"
 HINDI_ANSWER = "अनुच्छेद 21 के अनुसार, कानून की प्रक्रिया के बिना किसी को जीवन या स्वतंत्रता से वंचित नहीं किया जा सकता।"
@@ -478,6 +478,161 @@ def test_a_citation_still_hallucinated_after_the_rewrite_is_blocked(make_answere
     assert "cannot answer reliably" in answered.response.answer.lower()
     assert answered.decisions.citation_recheck is True
     assert answered.decisions.citation_blocked is True
+
+
+# ── Sources that were not shown ────────────────────────────────────────────
+
+WAGES_QUERY = "employer pays wages"
+# More Provisions than the model is shown, all closer to the Query than IPC 302.
+WAGES = [
+    Provision(
+        act="Code on Wages",
+        chapter="Chapter II",
+        number=str(n),
+        status="in_force",
+        text=f"employer pays wages {n}",
+    )
+    for n in range(1, 13)
+]
+SHOWN = ProvisionRef(act="Code on Wages", number="1")
+NOT_SHOWN = ProvisionRef(act=IPC_302.act, number=IPC_302.number)
+GHOST = ProvisionRef(act="Indian Penal Code", number="420")
+
+
+class InTurnLLM(FakeLLM):
+    """Returns the given Generations in turn, the last one for any call after it."""
+
+    def __init__(self, *generations, score=0.9):
+        super().__init__(score)
+        self.generations = generations
+        self.calls = 0
+
+    def generate(self, query, provisions, sources=(), language="en", history=()):
+        self.seen = provisions
+        self.calls += 1
+        return self.generations[min(self.calls, len(self.generations)) - 1]
+
+
+@pytest.fixture
+def ask_wages(make_answerer):
+    """Asks about wages, with IPC 302 in the Corpus but never shown to the model."""
+
+    def run(llm, **kw):
+        seen, answered = staged(
+            make_answerer(llm, provisions=[*WAGES, IPC_302], **kw), WAGES_QUERY
+        )
+        # Named by the model below, so the tests would prove nothing if it were shown.
+        shown = {(p.act, p.number) for p in llm.seen}
+        assert (NOT_SHOWN.act, NOT_SHOWN.number) not in shown
+        assert not shown or (SHOWN.act, SHOWN.number) in shown
+        return [s.id for s in seen], answered
+
+    return run
+
+
+def rechecks(answered) -> tuple:
+    d = answered.decisions
+    return d.citation_recheck, d.unshown_recheck, d.citation_blocked
+
+
+def test_an_unshown_source_is_rewritten_once_then_dropped_and_the_answer_kept(
+    ask_wages,
+):
+    llm = InTurnLLM(
+        generation("First.", [NOT_SHOWN]), generation("Second.", [NOT_SHOWN])
+    )
+    stages, answered = ask_wages(llm)
+    r = answered.response
+    assert llm.calls == 2
+    assert stages[-3:] == CHECKED + ["citation_recheck"]
+    assert r.answer == "Second."
+    assert [p.text for p in r.points] == ["Second."]
+    assert r.points[0].citations == []
+    assert r.citations == []
+    assert rechecks(answered) == (False, True, False)
+
+
+def test_a_rewrite_that_names_only_shown_sources_replaces_the_first_answer(ask_wages):
+    llm = InTurnLLM(generation("First.", [NOT_SHOWN]), generation("Second.", [SHOWN]))
+    _, answered = ask_wages(llm)
+    r = answered.response
+    assert r.answer == "Second."
+    assert r.points[0].citations == [ProvisionKey(act=SHOWN.act, number=SHOWN.number)]
+    assert [(c.act, c.number) for c in r.citations] == [(SHOWN.act, SHOWN.number)]
+    assert r.trust_label == "corpus"
+    assert rechecks(answered) == (False, True, False)
+
+
+def test_a_rewrite_that_hallucinates_leaves_the_first_answer(ask_wages):
+    llm = InTurnLLM(
+        generation("First.", [SHOWN, NOT_SHOWN]), generation("Second.", [GHOST])
+    )
+    _, answered = ask_wages(llm)
+    r = answered.response
+    assert llm.calls == 2
+    assert r.answer == "First."
+    assert [c.number for c in r.points[0].citations] == [SHOWN.number]
+    assert [c.number for c in r.citations] == [SHOWN.number]
+    assert rechecks(answered) == (False, True, False)
+
+
+def test_a_hallucination_rewritten_with_an_unshown_source_keeps_the_rewrite(ask_wages):
+    llm = InTurnLLM(
+        generation("First.", [GHOST]), generation("Second.", [SHOWN, NOT_SHOWN])
+    )
+    _, answered = ask_wages(llm)
+    r = answered.response
+    assert llm.calls == 2
+    assert r.answer == "Second."
+    assert [c.number for c in r.points[0].citations] == [SHOWN.number]
+    assert rechecks(answered) == (True, False, False)
+
+
+def test_an_answer_left_with_no_source_is_labelled_none_and_not_cached(ask_wages):
+    cache = AnswerCache()
+    llm = InTurnLLM(generation("Kept.", [NOT_SHOWN]))
+    _, answered = ask_wages(llm, cache=cache)
+    assert answered.response.answer == "Kept."
+    assert answered.response.trust_label == "none"
+    assert cache.get(WAGES_QUERY) is None
+
+
+def test_a_web_only_answer_ties_its_points_to_web_sources(make_answerer):
+    llm = InTurnLLM(generation("From the web.", web_sources=[1]), score=0.1)
+    answered = ask(make_answerer(llm, RecordingFallback()))
+    r = answered.response
+    assert llm.calls == 1
+    assert r.points[0].web == [WEB.url]
+    assert r.trust_label == "fallback"
+    assert rechecks(answered) == (None, False, False)
+
+
+def test_a_web_only_answer_naming_an_unlisted_source_is_rewritten(make_answerer):
+    llm = InTurnLLM(
+        generation("First.", web_sources=[2]),
+        generation("Second.", web_sources=[1]),
+        score=0.1,
+    )
+    seen, answered = staged(make_answerer(llm, RecordingFallback()))
+    assert answered.response.answer == "Second."
+    assert answered.response.points[0].web == [WEB.url]
+    assert [s.id for s in seen][-2:] == ["generation", "citation_recheck"]
+    assert rechecks(answered) == (None, True, False)
+
+
+def test_a_point_with_no_source_does_not_cause_a_rewrite(ask_wages):
+    llm = InTurnLLM(generation("Nothing states this."))
+    _, answered = ask_wages(llm)
+    assert llm.calls == 1
+    assert answered.response.points[0].citations == []
+    assert rechecks(answered) == (False, False, False)
+
+
+def test_a_cannot_answer_message_and_a_refusal_have_no_points(make_answerer):
+    for llm in (FakeLLM(score=0.1), AlwaysHallucinatingLLM(), OutOfScopeLLM()):
+        r = ask(make_answerer(llm, FakeFallback())).response
+        assert r.trust_label == "none"
+        assert r.points == []
 
 
 # ── Cache ──────────────────────────────────────────────────────────────────

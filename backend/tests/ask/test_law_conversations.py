@@ -89,6 +89,19 @@ def test_a_first_query_starts_a_conversation_titled_with_it(make_client):
     assert turns(client, conversation["id"]) == [{"query": QUERY, "response": answer}]
 
 
+def test_an_answer_saved_before_points_reads_back_with_none(make_client):
+    client = make_client()
+    conversation, answer = asked(client)
+    assert answer["points"]
+    with connect() as conn:
+        conn.execute(
+            "UPDATE law_messages SET payload = payload #- '{response,points}'"
+            " WHERE role = 'assistant'"
+        )
+    (turn,) = turns(client, conversation["id"])
+    assert turn["response"] == {**answer, "points": []}
+
+
 def test_a_later_query_is_added_to_the_same_conversation(make_client):
     client = make_client()
     conversation, first = asked(client)

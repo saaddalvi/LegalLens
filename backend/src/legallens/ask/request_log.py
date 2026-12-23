@@ -103,6 +103,8 @@ def _decided(d: Decisions | None) -> dict:
         out["fallback_sources"] = d.fallback_sources
     if d.citation_recheck:
         out["citation_recheck"] = True
+    if d.unshown_recheck:
+        out["unshown_recheck"] = True
     if d.citation_blocked:
         out["citation_blocked"] = True
     return out

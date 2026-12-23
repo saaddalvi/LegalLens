@@ -7,7 +7,7 @@ from ..core.language import Language, detect_language
 from ..core.llm import LLM, Generation
 from ..core.models import AskResponse, FallbackSource, LawTurn, Provision
 from ..law.corpus import Corpus
-from .citation_check import check_citations
+from .citation_check import CheckedPoints, check_points
 from .fallback import WebFallback
 from .shared import (
     CANNOT_ANSWER_RELIABLY,
@@ -15,6 +15,7 @@ from .shared import (
     INCORRECT_THRESHOLD,
     TOP_K,
     Cancelled,
+    CheckOutcome,
     Decisions,
     SearchReport,
     StageCallback,
@@ -91,31 +92,37 @@ def _answer(
     stage: StageCallback,
     decisions: Decisions,
 ) -> AskResponse:
-    """Generate, verifying Citations against the Corpus. A Fallback-only answer has none to
-    verify: web sources are listed, never cited as Provisions."""
+    """Generate, checking that each Point's sources were shown to the model. A Fallback-only
+    answer has only web sources to check: they are listed, never cited as Provisions."""
 
-    def checked(gen: Generation):
-        result = check_citations(gen.citations, corpus=corpus)
-        return result.all_valid, result.valid
+    def check(gen: Generation) -> tuple[CheckOutcome, CheckedPoints]:
+        result = check_points(
+            gen.points, corpus=corpus, provisions=provisions, sources=sources
+        )
+        if result.hallucinated:
+            return "failed", result
+        return "unshown" if result.unshown else "ok", result
 
     done = generate_checked(
         lambda: llm.generate(
             query, provisions, sources, language=language, history=history
         ),
-        checked if provisions else None,
+        check,
         stage=stage,
         decisions=decisions,
+        against_statutes=bool(provisions),
     )
     if done is None:
         return refusal(CANNOT_ANSWER_RELIABLY, language)
-    gen, valid = done
-    citations = with_superseding(valid or [], corpus)
+    gen, checked = done
+    citations = with_superseding(checked.citations, corpus)
     return AskResponse(
         answer=gen.answer,
         answer_language=language,
         trust_label=trust_label(citations=citations, sources=sources),
         citations=citations,
         fallback_sources=sources,
+        points=checked.points,
     )
 
 
@@ -134,7 +141,7 @@ def answer_query(
     """Corrective RAG (ADR 0001); with crag=False, the plain-RAG baseline.
 
     `decisions` is filled in as the pipeline decides (the Grader's score and Verdict, how many
-    Fallback sources came back, whether a Citation forced a rewrite or blocked the answer).
+    Fallback sources came back, whether a source forced a rewrite or blocked the answer).
     `report` is filled in likewise with what was searched for and retrieved.
 
     Out-of-scope queries are refused first, before any retrieval. The Grader scores retrieved Chunks into a Verdict. Correct: answer from Chunks.

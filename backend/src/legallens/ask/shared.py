@@ -2,8 +2,8 @@
 
 It owns the run (Stages, cancellation, the request log line, the save step and turning a
 failure into `StageFailed`), the Corpus part (retrieval, the Grader, the Verdict and the
-Fallback), the check loop (generate, check, regenerate once, then block) and the Trust label
-rule. What differs between answerers is passed in. Everything here blocks.
+Fallback), the check loop (generate, check, regenerate once, then keep or block) and the Trust
+label rule. What differs between answerers is passed in. Everything here blocks.
 
 `private` means an error may quote what must not be logged, so it is logged by type only.
 """
@@ -38,6 +38,10 @@ INCORRECT_THRESHOLD = 0.3
 
 Verdict = Literal["correct", "ambiguous", "incorrect"]
 
+# What checking a generation's sources found: "unshown" when the only fault is a source that was
+# not shown to the model and can be dropped, "failed" when the answer cannot be used.
+CheckOutcome = Literal["ok", "unshown", "failed"]
+
 CANNOT_ANSWER_RELIABLY: dict[Language, str] = {
     "en": (
         "LegalLens cannot answer reliably: it could not confirm this answer's citations "
@@ -66,8 +70,11 @@ class Decisions:
     fallback_sources: int | None = None  # how many sources the Fallback returned
     # Whether the first generation failed the check (a Citation missing from the Corpus, or in a
     # Contract conversation a Clause that was not shown) and so needed a rewrite; None when no
-    # generation was checked.
+    # generation was checked, or a Law answer had no Provision to check.
     citation_recheck: bool | None = None
+    # Whether the first generation passed but for a source the model was not shown, and so was
+    # rewritten. Counted apart: such a source is not a Hallucinated citation.
+    unshown_recheck: bool | None = None
     # The rewrite was still unverified, so the answer was blocked.
     citation_blocked: bool = False
 
@@ -286,31 +293,42 @@ def consult_corpus(
 
 def generate_checked[Generated, Checked](
     generate: Callable[[], Generated],
-    check: Callable[[Generated], tuple[bool, Checked]] | None,
+    check: Callable[[Generated], tuple[CheckOutcome, Checked]],
     *,
     stage: StageCallback,
     decisions: Decisions,
-) -> tuple[Generated, Checked | None] | None:
-    """Generate and check, regenerating once. Returns the generation with what `check` made of
-    it, or None when the rewrite failed it too: that answer is blocked. With no `check` there
-    is nothing to verify, and what it made is None.
+    against_statutes: bool = True,
+) -> tuple[Generated, Checked] | None:
+    """Generate and check, regenerating once unless the check is "ok". Returns the generation
+    to use with what `check` made of it, or None when the answer is blocked.
+
+    An "unshown" generation can be used, since `check` has dropped the source that was not
+    shown: it stands when its rewrite fails. A "failed" one cannot, so when its rewrite fails
+    too the answer is blocked.
+
+    `against_statutes` is False when no Provision was shown: the `citation_check` Stage is then
+    not named and `citation_recheck` stays None, as no Citation was checked.
     """
     stage("generation")
     gen = generate()
-    if check is None:
-        return gen, None
-    stage("citation_check")
-    ok, checked = check(gen)
-    decisions.citation_recheck = not ok
-    if not ok:
-        stage("citation_recheck")
-        gen = generate()
-        ok, checked = check(gen)
-    if not ok:
-        decisions.citation_blocked = True
-        log.warning("answer blocked: a reference could not be verified after a rewrite")
-        return None
-    return gen, checked
+    if against_statutes:
+        stage("citation_check")
+    outcome, checked = check(gen)
+    if against_statutes:
+        decisions.citation_recheck = outcome == "failed"
+    decisions.unshown_recheck = outcome == "unshown"
+    if outcome == "ok":
+        return gen, checked
+    stage("citation_recheck")
+    rewrite = generate()
+    rewrite_outcome, rewrite_checked = check(rewrite)
+    if rewrite_outcome != "failed":
+        return rewrite, rewrite_checked
+    if outcome == "unshown":
+        return gen, checked
+    decisions.citation_blocked = True
+    log.warning("answer blocked: a reference could not be verified after a rewrite")
+    return None
 
 
 def trust_label(

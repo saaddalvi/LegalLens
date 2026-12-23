@@ -72,6 +72,16 @@ class FallbackSource(BaseModel):
     snippet: str
 
 
+class Point(BaseModel):
+    """One paragraph of an answer, with the sources the model says it rests on. Each was shown
+    to the model for this Query; that it states what the Point says is not checked."""
+
+    text: str
+    citations: list[ProvisionKey] = []
+    clauses: list[str] = []  # numbers of the user's Contract's Clauses
+    web: list[str] = []  # urls, each one of the answer's fallback_sources
+
+
 class AskResponse(BaseModel):
     response_type: ResponseType = "answer"
     refusal_reason: str | None = None
@@ -81,6 +91,9 @@ class AskResponse(BaseModel):
     trust_label: TrustLabel
     citations: list[Citation]
     fallback_sources: list[FallbackSource]
+    # Empty for a refusal, a "cannot answer" message and an answer saved before Points were
+    # recorded.
+    points: list[Point] = []
 
 
 class ClauseReference(BaseModel):

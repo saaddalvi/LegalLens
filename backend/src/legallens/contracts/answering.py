@@ -25,6 +25,7 @@ from ..ask.citation_check import check_citations
 from ..ask.fallback import WebFallback
 from ..ask.shared import (
     Answered,
+    CheckOutcome,
     Decisions,
     Stage,
     StageCallback,
@@ -323,7 +324,7 @@ class ContractAnswerer:
 
         def checked(
             gen: Generation,
-        ) -> tuple[bool, tuple[list[ClauseReference], list[Citation]]]:
+        ) -> tuple[CheckOutcome, tuple[list[ClauseReference], list[Citation]]]:
             numbers = list(dict.fromkeys(clause_number(n) for n in gen.clause_numbers))
             # Only a Clause the model was shown can be quoted: a made-up number, a real Clause
             # the Grader set aside, and any number when no Clause was shown all fail the check.
@@ -340,7 +341,7 @@ class ContractAnswerer:
                 else None
             )
             ok = refs is not None and (cites is None or cites.all_valid)
-            return ok, (refs or [], cites.valid if cites else [])
+            return "ok" if ok else "failed", (refs or [], cites.valid if cites else [])
 
         done = generate_checked(generate, checked, stage=stage, decisions=decisions)
         if done is None:
