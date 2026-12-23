@@ -62,7 +62,7 @@ flowchart TD
     V -->|ok| SV[(Save Query and answer)]
     V -->|unshown or failed| RC[citation_recheck<br/>regenerate once]
     RC -->|usable| SV
-    RC -->|failed, first was unshown| K[Keep the first answer]
+    RC -->|failed or worse supported,<br/>first was unshown| K[Keep the first answer]
     K --> SV
     RC -->|failed twice| BL[Blocked message, saved]
     BL --> SV
@@ -392,8 +392,9 @@ A Point with no source does not fail the check.
 | First check | Second check | Outcome |
 |---|---|---|
 | `ok` | not run | the answer |
-| `unshown` or `failed` | `ok` or `unshown` | the regenerated answer, without any dropped source |
+| `unshown` or `failed` | `ok` or `unshown` | the regenerated answer, without any dropped source (one exception below) |
 | `unshown` | `failed`, or the model call fails | the first answer, without the dropped source |
+| `unshown` | `ok` or `unshown`, but with no Points, or with no source where the first answer still has one | the first answer, without the dropped source |
 | `failed` | the model call fails | an `error` event (5.12) |
 | `failed` | `failed` | **blocked**: "LegalLens cannot answer reliably: a reference to the Contract or the law could not be verified...", Trust label `none`, saved |
 

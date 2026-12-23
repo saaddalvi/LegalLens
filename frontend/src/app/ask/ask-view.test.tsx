@@ -812,7 +812,7 @@ describe("answer reveal", () => {
     expect(screen.getByText(/draws on web search/)).toBeInTheDocument();
     cleanup();
     await startAnswering({ ...base, answer: "Short." });
-    expect(screen.queryByText(/Every claim rests on/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/The answer cites Provisions/)).not.toBeInTheDocument();
   });
 
   it("reveals a refusal the same way", async () => {

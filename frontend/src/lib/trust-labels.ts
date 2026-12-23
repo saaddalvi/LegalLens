@@ -21,7 +21,7 @@ export const TRUST_TEXT: Record<TrustLabel, string> = {
 };
 
 export const TRUST_EXPLANATION: Record<TrustLabel, string> = {
-  corpus: "Every claim rests on Provisions in the Corpus, and each Citation was checked against it.",
+  corpus: "The answer cites Provisions in the Corpus, and each Citation was checked against it.",
   fallback:
     "No Provision is cited for this answer: it draws on web search. Read the sources and treat it with care.",
   corpus_and_fallback:

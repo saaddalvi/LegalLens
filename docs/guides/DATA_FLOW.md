@@ -168,7 +168,7 @@ flowchart TD
     V -->|all were shown| OUT[Answer + Points<br/>+ Citations + Trust label]
     V -->|not shown, or<br/>not in the Corpus| RG[Regenerate once]
     RG --> V2{Check again}
-    V2 -->|usable, any source<br/>not shown dropped| OUT
+    V2 -->|a usable answer,<br/>either attempt| OUT
     V2 -->|not in the Corpus,<br/>both times| N2[Blocked: cannot answer reliably]
 ```
 
@@ -184,7 +184,7 @@ flowchart TD
 | 4 | `grading` | Gemini scores 0.0 to 1.0 how well those Provisions answer the Query. The score becomes a **Verdict**: ≥ 0.7 correct, ≤ 0.3 incorrect, otherwise ambiguous (ADR 0004). | Query + Provisions to score and Verdict |
 | 5 | `fallback` (if not correct) | Gemini rewrites the Query as an English search query. Tavily searches official domains first (`gov.in`, `nic.in`, `prsindia.org`, `indiankanoon.org`), and the open web only if those return nothing. Up to 5 results, snippets cut to 1,000 characters. Any failure yields no sources. | Rewritten query to title, URL and snippet per source |
 | 6 | `generation` | Gemini writes the answer in the Query's language, told to use only the supplied Provisions and web sources. Web snippets are fenced as untrusted data with angle brackets escaped. Repealed and `model` Provisions are marked. The answer comes back as **Points**, each naming the listed sources that state it. | Provisions + sources + Query to Points, each with (Act, number) pairs and web source ids |
-| 7 | `citation_check` | Each source a Point names must be one the model was shown. Provisions that were become **Citations** carrying the **verbatim English text from the Corpus**, not Gemini's version. If a Provision is not in the Corpus (a **Hallucinated citation**), the `citation_recheck` Stage regenerates once, and a second failure blocks the answer. A Provision or web source that was not shown also causes one rewrite, but is then only dropped as a source. If that rewrite fails, the first answer is kept without it. | Points to checked Points and Citations |
+| 7 | `citation_check` | Each source a Point names must be one the model was shown. Provisions that were become **Citations** carrying the **verbatim English text from the Corpus**, not Gemini's version. If a Provision is not in the Corpus (a **Hallucinated citation**), the `citation_recheck` Stage regenerates once, and a second failure blocks the answer. A Provision or web source that was not shown also causes one rewrite, but is then only dropped as a source. If that rewrite fails, has no Points, or has no source where the first answer still has one, the first answer is kept without it. | Points to checked Points and Citations |
 | 8 | Finish | For each cited repealed Provision, its superseding Provision is added to the Citations. The response is cached (except an answer labelled `none`; refusals are cached), and one log line is written. | Final `AskResponse` |
 
 Answers built from web sources alone are checked too: each web source a Point names must be one of those found. No Provision was shown, so any the model names is dropped, the `citation_check` Stage is not named, and the answer carries no Citations and lists the web sources instead.
@@ -297,7 +297,7 @@ flowchart TD
 - A **Follow-up** is first rewritten by Gemini, from the Query and the history, into a standalone Query in the Query's language (Stage `follow_up`). That rewrite drives the Clause search (a named "Clause 7" included), the Clause Grader, Corpus retrieval and the Corpus Grader. What is saved, shown and given to generation is the user's own wording, with the history. If the rewrite fails, the Query is searched as asked. A conversation's first Query is not rewritten.
 - The Clause search takes any Clause the Query names, then the nearest by vector, up to 5 whole Clauses. If the Clause Grader's score is "incorrect", none are shown to the model and the answer opens by saying the Contract does not address the question.
 - The web Fallback never sees the rewrite: its search is made from the user's own Queries in the conversation (the current one and the last 10 before it).
-- Generation may only reference Clauses it was shown. Clause references quote the stored text. Each Point names its Clauses as well as its Provisions and web sources. A Clause that was not shown, or a Provision that is not in the Corpus, causes one regeneration, then the answer is blocked. A Provision or web source that was not shown is treated as on `/ask`: one regeneration, then it is dropped.
+- Generation may only reference Clauses it was shown. Clause references quote the stored text. Each Point names its Clauses as well as its Provisions and web sources. A Clause that was not shown, or a Provision that is not in the Corpus, causes one regeneration, then the answer is blocked. A Provision or web source that was not shown is treated as on `/ask`: one regeneration, then it is dropped. The first answer is kept if the regenerated one has no Points, or has no source where the first still has one.
 - There is no answer cache for Contract answers.
 
 ### What reaches the browser

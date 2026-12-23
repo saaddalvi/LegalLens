@@ -57,7 +57,7 @@ flowchart TD
     V -->|unshown| RG[citation_recheck:<br/>regenerate once, check again]
     V -->|failed: not in the Corpus| RG
     RG -->|ok, or unshown<br/>source dropped| OUT
-    RG -->|failed, first was unshown| K[Keep the first answer,<br/>unshown source dropped]
+    RG -->|failed or worse supported,<br/>first was unshown| K[Keep the first answer,<br/>unshown source dropped]
     K --> OUT
     RG -->|failed twice| N2[Blocked, label none]
 ```
@@ -113,7 +113,7 @@ An `Answerer` is the one object that owns everything around the corrective loop.
 | The request log | One line however the Query ends (section 5) |
 | Errors | Anything other than `Cancelled` becomes `StageFailed(stage)` |
 
-It returns `Answered(response, decisions)`. `pipeline.answer_query()` is its implementation, not a second way in.
+It returns `Answered(response, decisions, report)`; `report` is what the pipeline searched for and retrieved, or None on a cache hit. `pipeline.answer_query()` is its implementation, not a second way in.
 
 `create_app()` builds the Corpus, LLM, Fallback and `Answerer` lazily, on the first request that needs them (or at startup with `WARM_START=1`). If that fails, the request gets HTTP 503, and for `/ask/stream` this happens before any stream starts.
 
@@ -140,7 +140,7 @@ It returns `Answered(response, decisions)`. `pipeline.answer_query()` is its imp
 
 ## 3. The pipeline, Stage by Stage
 
-`answer_query(query, *, history=(), corpus, llm, fallback, crag=True, on_stage=None, decisions)` in `ask/pipeline.py`. `history` is the earlier turns of the Law conversation, oldest first; empty for a first Query. The `on_stage` callback is how Stages are reported. `decisions` is a `Decisions` dataclass the pipeline fills in: `grader_score`, `verdict`, `fallback_sources`, `citation_recheck`, `unshown_recheck`, `citation_blocked` (and `clause_score`, used only by the Contract path). A field left unset means that decision was never reached.
+`answer_query(query, *, history=(), corpus, llm, fallback, crag=True, on_stage=None, decisions, report)` in `ask/pipeline.py`. `history` is the earlier turns of the Law conversation, oldest first; empty for a first Query. The `on_stage` callback is how Stages are reported. `decisions` is a `Decisions` dataclass the pipeline fills in: `grader_score`, `verdict`, `fallback_sources`, `citation_recheck`, `unshown_recheck`, `citation_blocked` (and `clause_score`, used only by the Contract path). A field left unset means that decision was never reached. `report` is a `SearchReport`, filled in likewise with what was searched for (`search_query`), the `provisions` retrieval returned and whether the Follow-up rewrite failed (`rewrite_failed`); the evaluation reads it, and it is never logged.
 
 | Stage id | English label | When it runs |
 |---|---|---|
@@ -297,7 +297,7 @@ A Point left with no source does not fail the check. The outcome is one of three
 | First check | When | What follows |
 |---|---|---|
 | `ok` | Every source was shown | The answer is used |
-| `unshown` | A source that was not shown was dropped, and nothing else was wrong | The rewrite is used, less any source not shown, unless it has a Hallucinated citation. Then the first answer is kept without the dropped source, as it is when the model call for the rewrite fails |
+| `unshown` | A source that was not shown was dropped, and nothing else was wrong | The rewrite is used, less any source not shown, unless it has a Hallucinated citation. Then the first answer is kept without the dropped source, as it is when the model call for the rewrite fails. It is also kept when the rewrite has no Points, or has no source where the first answer still has one |
 | `failed` | A Hallucinated citation | The rewrite is used, less any source not shown, unless it too has a Hallucinated citation. Then the answer is **blocked**. If the model call for the rewrite fails, so does the Query |
 
 A blocked answer gives the user `CANNOT_ANSWER_RELIABLY` ("could not confirm this answer's citations against the Corpus") with Trust label `none` and no citations. An answer with a source that was not shown is not blocked, because the prompt itself asks for the old equivalent of an in-force Provision, which is often not among those shown.
@@ -434,7 +434,7 @@ How the behaviour differs:
 | Web search fails, Verdict incorrect | "Cannot answer" (label `none`), not cached |
 | Model names a Provision that is not in the Corpus | Regenerate once; if it happens again, block the answer |
 | Model names a Provision or web source it was not shown | Regenerate once; if it happens again, drop it as a source and keep the answer |
-| The model call for that rewrite fails | The first answer is kept, without the source |
+| The model call for that rewrite fails, or the rewrite has no Points, or has no source where the first answer still has one | The first answer is kept, without the source |
 | A web page contains injected instructions | Fenced, escaped and flagged as untrusted data in the prompt |
 | Any other Gemini 429/503 outside the Fallback | Retried, then tried on the second model if configured; otherwise HTTP 503, or an SSE `error` event naming the Stage |
 | Client closes the stream | The pipeline stops when its next Stage would start |

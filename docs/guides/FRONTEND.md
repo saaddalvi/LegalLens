@@ -284,7 +284,7 @@ In both chats, `foldSources` hides item 4 behind a "Sources: 1 Clause, 2 Citatio
 
 ### The reveal
 
-A fresh answer fades in word by word (`useReveal`), timed to finish in about 800 ms however long it is. Words split only on whitespace, so Hindi graphemes stay whole, and the full text is in the DOM from the start. The sources, the Markers and the links appear once it has "settled". Clicking the text (unless selecting it) or pressing Escape skips the reveal. It is off for answers already read (`instant`) and under `prefers-reduced-motion`.
+A fresh answer fades in word by word (`useReveal`), about one word every 30 ms, and faster for a long answer so that it finishes within 6 seconds. Words split only on whitespace, so Hindi graphemes stay whole, and the full text is in the DOM from the start. The sources, the Markers and the links appear once it has "settled". Clicking the text (unless selecting it) or pressing Escape skips the reveal. It is off for answers already read (`instant`) and under `prefers-reduced-motion`.
 
 ### Markers
 
