@@ -34,6 +34,7 @@ usually production). Each sample Contract is deleted when it has been scored.
 
 import argparse
 import os
+import shlex
 import sys
 from datetime import date
 from pathlib import Path
@@ -69,6 +70,7 @@ from .followup import (
     select_kinds,
 )
 from .labels import (
+    SCORE_COMMAND,
     JudgedClaims,
     draw_claims,
     has_labels,
@@ -76,12 +78,6 @@ from .labels import (
     score_labels,
 )
 from .report import write_report
-
-# Beside the report: every Follow-up case's answer and judge reason from the latest run.
-FOLLOW_UP_ANSWERS = "follow_up_answers.json"
-# Beside the report too: the claims for a person to label, and the judge's verdicts on them.
-CLAIMS_TO_LABEL = "claims_to_label.md"
-CLAIMS_JUDGED = "claims_judged.json"
 from .retrieval import (
     render_grader_report,
     render_retrieval_report,
@@ -89,6 +85,12 @@ from .retrieval import (
 )
 
 EVAL_USER = "legallens-evaluation"
+DEFAULT_REPORT = BACKEND_DIR / "evaluation" / "report.md"
+# Beside the report: every Follow-up case's answer and judge reason from the latest run.
+FOLLOW_UP_ANSWERS = "follow_up_answers.json"
+# Beside the report too: the claims for a person to label, and the judge's verdicts on them.
+CLAIMS_TO_LABEL = "claims_to_label.md"
+CLAIMS_JUDGED = "claims_judged.json"
 
 
 class _EvalVerifier:
@@ -214,14 +216,34 @@ def run_followups(args, corpus) -> int:
     return _publish(args.report, render_followup_report(result, **run))
 
 
+def _read_text(path: Path) -> str | None:
+    """The text of a file that a person may have saved from an editor; None when it is not
+    UTF-8."""
+    try:
+        return path.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError:
+        return None
+
+
+def _score_command(report: Path) -> str:
+    """The command that scores the labels beside this report, run from backend/."""
+    if report.resolve() == DEFAULT_REPORT.resolve():
+        return SCORE_COMMAND
+    return f"{SCORE_COMMAND} --report {shlex.quote(str(report.resolve()))}"
+
+
 def _labels_in_the_way(args) -> bool:
     """Whether a new draw would overwrite labels someone has typed; says so if it would."""
     path = args.report.with_name(CLAIMS_TO_LABEL)
-    if not path.exists() or not has_labels(path.read_text(encoding="utf-8")):
+    if not path.exists():
+        return False
+    text = _read_text(path)
+    if text is not None and not has_labels(text):
         return False
     print(
         f"{path} has labels in it, or was changed. No new claims were drawn, so that they are "
-        f"not lost. To draw again, first move it and {CLAIMS_JUDGED} together to another folder.",
+        f"not lost. To draw again, first move it and {CLAIMS_JUDGED} together to another folder. "
+        "To score them there, add --report and the path of a report.md in that folder.",
         file=sys.stderr,
     )
     return True
@@ -242,7 +264,7 @@ def write_claims_to_label(args, result: EvaluationResult, judge_model: str) -> i
     judged = JudgedClaims(run_date=date.today(), gemini_model=judge_model, items=items)
     for name, text in (
         (CLAIMS_JUDGED, judged.model_dump_json(indent=2) + "\n"),
-        (CLAIMS_TO_LABEL, render_label_file(items)),
+        (CLAIMS_TO_LABEL, render_label_file(items, _score_command(args.report))),
     ):
         path = args.report.with_name(name)
         path.write_text(text, encoding="utf-8")
@@ -251,20 +273,39 @@ def write_claims_to_label(args, result: EvaluationResult, judge_model: str) -> i
 
 
 def run_score_labels(args) -> int:
-    paths = [args.report.with_name(n) for n in (CLAIMS_TO_LABEL, CLAIMS_JUDGED)]
-    if missing := [str(p) for p in paths if not p.exists()]:
+    label_file, judged_file = (
+        args.report.with_name(n) for n in (CLAIMS_TO_LABEL, CLAIMS_JUDGED)
+    )
+    if missing := [str(p) for p in (label_file, judged_file) if not p.exists()]:
         print(
-            f"Cannot find {' or '.join(missing)}. Both files are written by --draw-labels.",
+            f"Cannot find {' or '.join(missing)}. --draw-labels writes both files: if you moved "
+            "one, put it back.",
             file=sys.stderr,
         )
         return 1
-    text, judged = (p.read_text(encoding="utf-8") for p in paths)
+    text = _read_text(label_file)
+    if text is None:
+        return _not_compared(
+            f"{label_file} is not UTF-8 text. Open it in your editor and save it as plain text, "
+            "with the encoding UTF-8."
+        )
     try:
-        print(score_labels(text, JudgedClaims.model_validate_json(judged)), end="")
+        judged = JudgedClaims.model_validate_json(judged_file.read_bytes())
+    except ValueError:
+        return _not_compared(
+            f"{judged_file} cannot be read: it was changed after it was written. Put back an "
+            "unchanged copy of it."
+        )
+    try:
+        print(score_labels(text, judged), end="")
     except ValueError as exc:
-        print(f"The labels were not compared.\n{exc}", file=sys.stderr)
-        return 1
+        return _not_compared(f"In {label_file}:\n{exc}")
     return 0
+
+
+def _not_compared(reason: str) -> int:
+    print(f"The labels were not compared.\n{reason}", file=sys.stderr)
+    return 1
 
 
 def _golden_cases(args) -> list[GoldenCase]:
@@ -287,9 +328,7 @@ def main() -> int:
     ap.add_argument(
         "--golden", type=Path, default=BACKEND_DIR / "evaluation" / "golden_set.json"
     )
-    ap.add_argument(
-        "--report", type=Path, default=BACKEND_DIR / "evaluation" / "report.md"
-    )
+    ap.add_argument("--report", type=Path, default=DEFAULT_REPORT)
     ap.add_argument(
         "--per-minute", type=int, default=15, help="Gemini requests per minute"
     )

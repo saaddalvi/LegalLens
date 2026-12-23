@@ -167,6 +167,20 @@ def test_the_instructions_name_everything_that_would_give_the_verdicts_away():
     assert ".venv/bin/python -m legallens.evaluate --score-labels" in intro
 
 
+def test_the_instructions_define_the_labels_as_the_judge_is_told_to():
+    intro = " ".join(render_label_file(draw_claims(mix(1, 1))).split())
+    assert (
+        "supported: the law below states the claim, or it follows directly from it"
+        in intro
+    )
+    assert (
+        "partial: the law below backs only part of the claim, or the claim goes further than "
+        "the law" in intro
+    )
+    assert "unsupported: the law below neither states nor implies the claim" in intro
+    assert "Use only the law shown, including the line under its name" in intro
+
+
 def test_a_claim_is_laid_out_with_its_question_its_point_and_the_law_it_names():
     [item] = draw_claims([outcome(judged("Cheating is punished."))])
     text = render_label_file([item])
@@ -256,7 +270,7 @@ def test_an_unknown_label_is_refused_with_its_id():
 @pytest.mark.parametrize(
     "old, new, problem",
     [
-        ("## c02\n", "", "c01: "),  # c02's lines now follow c01's
+        ("## c02\n", "", "claim c02 "),  # c02's lines now follow c01's
         ("## c02\n", "## c01\n", "c01: "),
         ("Label:\n", "", "c01: "),
         ("Label:\n", "supported\nLabel:\n", "c01: "),  # typed above its line
@@ -270,6 +284,29 @@ def test_a_damaged_file_is_refused_rather_than_misread(old, new, problem):
     intro, claims = text.split("## c01\n")
     with pytest.raises(ValueError, match=problem):
         read_labels(intro + ("## c01\n" + claims).replace(old, new, count))
+
+
+def test_a_word_typed_below_the_law_is_refused_not_taken_as_a_label():
+    # It may be meant for the claim that follows.
+    text = render_label_file(draw_claims(mix(1, 1)))
+    with pytest.raises(ValueError, match="^c01: 'partial' is out of place"):
+        read_labels(text.replace("## c02\n", "partial\n\n## c02\n"))
+
+
+@pytest.mark.parametrize("damaged", ["", "{}\n", "## {} supported\n"])
+@pytest.mark.parametrize("id_", ["c01", "c02"])
+def test_a_damaged_heading_is_named_and_nothing_is_said_to_be_deleted(id_, damaged):
+    text = render_label_file(draw_claims(mix(1, 1)))
+    with pytest.raises(ValueError) as error:
+        read_labels(text.replace(f"## {id_}\n", damaged.format(id_)))
+    assert f"'## {id_}'" in str(error.value)
+    assert "delete" not in str(error.value).lower()
+
+
+def test_text_typed_above_the_first_claim_is_refused():
+    text = render_label_file(draw_claims(mix(1, 1)))
+    with pytest.raises(ValueError, match="'supported' is out of place"):
+        read_labels(text.replace("## c01\n", "supported\n## c01\n"))
 
 
 # ── The comparison ─────────────────────────────────────────────────────────
@@ -413,11 +450,12 @@ def test_drawing_again_refuses_to_overwrite_a_file_that_has_labels(
     assert (command.label_file.read_text(), command.judged_file.read_text()) == before
 
 
-def test_a_label_typed_above_its_line_is_not_overwritten(command):
+@pytest.mark.parametrize("place", ["## c01\n", "\nLabel:\n", "## c02\n"])
+def test_a_label_typed_in_the_wrong_place_is_not_overwritten(command, place):
     command("--draw-labels")
-    intro, claims = command.label_file.read_text().split("## c01\n")
-    claims = claims.replace("Label:", "supported\nLabel:", 1)
-    command.label_file.write_text(f"{intro}## c01\n{claims}")
+    text = command.label_file.read_text()
+    assert place in text
+    command.label_file.write_text(text.replace(place, f"\nsupported\n{place}", 1))
     assert command("--draw-labels") == 1 and command.calls == []
 
 
@@ -477,6 +515,96 @@ def test_scoring_names_an_unknown_label(command, capsys):
     type_label(command.label_file, "maybe")
     assert command("--score-labels") == 1
     assert "c01: 'maybe' is not a label" in capsys.readouterr().err
+
+
+def swap_headings(text):
+    text = text.replace("## c01\n", "## tmp\n").replace("## c03\n", "## c01\n")
+    return text.replace("## tmp\n", "## c03\n")
+
+
+@pytest.mark.parametrize(
+    "change, said",
+    [
+        (swap_headings, ["c01: its heading should be '## c03'", "c03: its heading"]),
+        (
+            lambda t: t.replace("Claim: ", "Claim: not ", 1),
+            ["c01: a line was changed or removed. It should be:\n    Claim: "],
+        ),
+        (
+            lambda t: t.replace("> (2) More.\n", "", 1),
+            ["c01: a line was changed or removed. It should be:\n    > (2) More."],
+        ),
+        (
+            lambda t: t.replace("> (2) More.\n", "> (2) More.\n> Even more.\n", 1),
+            ["c01: a line was added. Delete it:\n    > Even more."],
+        ),
+        (
+            lambda t: t.replace("## c02\n", "supported\n\n## c02\n"),
+            ["c01: 'supported' is out of place"],
+        ),
+        (
+            lambda t: t.split("## c08\n")[0],
+            ["c08: this claim is missing", "    ## c08\n    Question: "],
+        ),
+        (
+            lambda t: t + "\n## c20\nQuestion: Mine?\nLabel:\n",
+            ["c20: this is not one of the claims drawn"],
+        ),
+    ],
+)
+def test_a_label_file_whose_claims_were_changed_is_not_scored(
+    command, capsys, change, said
+):
+    command("--draw-labels")
+    type_label(command.label_file, "supported")
+    command.label_file.write_text(change(command.label_file.read_text()))
+    capsys.readouterr()
+    assert command("--score-labels") == 1
+    out, err = capsys.readouterr()
+    assert out == ""
+    for words in said:
+        assert words in err
+
+
+def test_what_an_editor_changes_by_itself_does_not_stop_the_scoring(command, capsys):
+    command("--draw-labels")
+    type_label(command.label_file, "supported")
+    text = command.label_file.read_text().replace("\n>\n", "\n> \n")
+    text = text.replace("\nLabel:\n", "  \nLabel: \n")
+    command.label_file.write_bytes(
+        b"\xef\xbb\xbf" + text.replace("\n", "\r\n").encode()
+    )
+    assert command("--score-labels") == 0
+    assert "1 of 8 labelled" in capsys.readouterr().out
+
+
+def test_a_label_file_that_is_not_utf_8_is_kept_and_named(command, capsys):
+    command("--draw-labels")
+    type_label(command.label_file, "supported")
+    saved = command.label_file.read_text().encode("utf-16")
+    command.label_file.write_bytes(saved)
+    assert command("--draw-labels") == 1
+    assert command.calls == [] and command.label_file.read_bytes() == saved
+    capsys.readouterr()
+    assert command("--score-labels") == 1
+    err = capsys.readouterr().err
+    assert str(command.label_file) in err and "save it" in err and "UTF-8" in err
+
+
+def test_verdicts_that_cannot_be_read_are_named(command, capsys):
+    command("--draw-labels")
+    command.judged_file.write_text("{}")
+    assert command("--score-labels") == 1
+    err = capsys.readouterr().err
+    assert str(command.judged_file) in err and "copy" in err
+
+
+def test_the_label_file_gives_the_command_that_scores_it(command):
+    command("--draw-labels")
+    text = command.label_file.read_text()
+    assert f"--score-labels --report {command.report}\n" in text
+    default = render_label_file(draw_claims(mix(1, 1)))
+    assert "legallens.evaluate --score-labels\n" in default
 
 
 @pytest.mark.parametrize("missing", ["label_file", "judged_file"])
