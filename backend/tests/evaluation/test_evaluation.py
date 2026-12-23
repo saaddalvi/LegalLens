@@ -331,7 +331,10 @@ def test_the_judge_is_told_the_repeal_date_of_the_old_codes_only():
     )
     assert provision_evidence(article) == "Repealed\nRepealed."
     model = article.model_copy(update={"act": "Model Tenancy Act", "status": "model"})
-    assert provision_evidence(model) == "From a model Act\nRepealed."
+    assert provision_evidence(model) == (
+        "From a model Act, a template that States may adopt: not law in force by itself\n"
+        "Repealed."
+    )
 
     prompt = faithfulness_prompt(
         answer_of([Point(text="Murder.", citations=[key(bns)])], ipc, bns, article)
@@ -403,22 +406,95 @@ def test_an_answer_resting_on_the_web_alone_has_no_part_in_the_marker_figures(tm
 
 
 @pytest.mark.parametrize(
-    "written, kept",
+    "point, written, kept",
     [
-        (f"[{IPC}]", IPC),
-        (f"{ART}; {IPC}", IPC),  # Article 21 is what the Point itself names
-        (ART, ""),
-        ("none", ""),
-        ("Bharatiya Nyaya Sanhita 103", ""),  # not cited with the answer
+        (1, f"[{IPC}]", IPC),
+        (1, f"{ART}; {IPC}", IPC),  # Article 21 is what the Point itself names
+        (1, "IPC 302", IPC),
+        (1, "Section 302 of the Indian Penal Code", IPC),
+        (1, "Section 302(1) of the Indian Penal Code", IPC),
+        (1, "Indian Penal Code 302(1)", IPC),
+        (1, "Indian Penal Code Section 302", IPC),
+        (1, "Indian Penal Code, 1860, Section 302", IPC),
+        (1, "Indian Penal Code (IPC) 302", IPC),
+        (1, "Section 302, Indian Penal Code", IPC),
+        (1, "Indian Penal Code 302.", IPC),
+        (1, "indian penal code 302", IPC),
+        (1, "IPC 302; Indian Penal Code 302", IPC),
+        (4, "Article 21 of the Constitution", ART),
+        (4, "Constitution of India, Article 21", ART),
+        (4, "Constitution of India, 1950, Art. 21(1)", ART),
+        (4, "constitution of india 21", ART),
+        (4, "Article 21A of the Constitution", ""),  # not cited with the answer
+        (1, "BNS 103", ""),
+        (1, "Bharatiya Nyaya Sanhita 103", ""),
+        (1, ART, ""),
+        (1, "Article 21 of the Constitution", ""),
+        (4, "IPC 302", ""),
+        (1, "none", ""),
+        (1, "None.", ""),
+        (1, "N/A", ""),
+        (1, "", ""),
     ],
 )
-def test_only_another_cited_provision_makes_a_marker_wrong(tmp_path, written, kept):
+def test_only_another_cited_provision_makes_a_marker_wrong_however_it_is_written(
+    tmp_path, caplog, point, written, kept
+):
     m = judged_points(
-        tmp_path, verdict("a", support="unsupported", other=written)
+        tmp_path, verdict("a", point=point, support="unsupported", other=written)
     ).modes["crag"]
     assert m.outcomes[0].claims[0].other == kept
     assert m.wrong_marker_rate == (1.0 if kept else 0.0)
     assert m.answers_with_unsupported_claim_rate == (0.0 if kept else 1.0)
+    assert "cannot tell which Provision" not in caplog.text
+
+
+def test_a_provision_the_judge_names_unreadably_is_logged(tmp_path, caplog):
+    written = f"the murder section; {IPC}"
+    m = judged_points(
+        tmp_path, verdict("a", support="unsupported", other=written)
+    ).modes["crag"]
+    assert m.outcomes[0].claims[0].other == IPC
+    assert "cannot tell which Provision the judge means: the murder section" in (
+        caplog.text
+    )
+
+
+@pytest.mark.parametrize("point", [2, 3])
+def test_a_claim_whose_point_names_no_provision_is_never_supported(tmp_path, point):
+    m = judged_points(
+        tmp_path, verdict("a", point=point), verdict("b", point=point, other=IPC)
+    ).modes["crag"]
+    claims = m.outcomes[0].claims
+    assert [(c.support, c.other) for c in claims] == [
+        ("unsupported", ""),
+        ("unsupported", IPC),
+    ]
+    # The web Point's claims are counted apart.
+    assert m.answers_with_unsupported_claim_rate == (1.0 if point == 2 else None)
+
+
+def test_the_report_names_the_answers_whose_claims_could_not_be_judged(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr("time.sleep", lambda s: None)
+
+    class DownForTheWeb(ClaimJudge):
+        def faithfulness(self, response):
+            if response.fallback_sources:
+                raise RuntimeError("503")
+            return super().faithfulness(response)
+
+    result = run_with_faithfulness(tmp_path, DownForTheWeb())
+    line = (
+        "The claims of 1 answers could not be judged after retries and are excluded from the "
+        "figures about claims: poor-obscure (CRAG)"
+    )
+    assert line in render_report(result).splitlines()
+    # Refused and blocked answers had no claims to judge.
+    all_judged = run_with_faithfulness(tmp_path, ClaimJudge())
+    assert "could not be judged" not in render_report(all_judged)
+    assert "could not be judged" not in render_report(run(tmp_path))
 
 
 @pytest.mark.parametrize("point", [0, -1, 5])

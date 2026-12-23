@@ -7,6 +7,7 @@ Run it with `python -m legallens.evaluate`.
 import json
 import logging
 import os
+import re
 import time
 from collections import defaultdict
 from functools import partial
@@ -21,7 +22,7 @@ from ..ask.fallback import WebFallback
 from ..core.llm import LLM, ProvisionRef
 from ..core.models import AskResponse, Citation, Point, repeal_date
 from ..law.corpus import Corpus
-from ..law.refs import format_ref, split_refs
+from ..law.refs import find_references, format_ref, split_refs
 
 Category = Literal[
     "english", "hindi", "repealed_code", "remedies", "out_of_scope", "poor_retrieval"
@@ -120,6 +121,7 @@ class CaseOutcome(BaseModel):
     unshown_recheck: bool | None = None  # None: no checked generation
     blocked: bool = False
     claims: list[JudgedClaim] | None = None  # None: not judged for faithfulness
+    judging_failed: bool = False  # the claims should have been judged, but could not be
     response: AskResponse | None = None  # None: the case has an error
     trust_label: str
     response_type: str
@@ -202,22 +204,53 @@ def _named(point: Point) -> str:
     return "; ".join(format_ref(c.act, c.number) for c in point.citations)
 
 
+_CONSTITUTION = "Constitution of India"
+# find_references knows no name for the Constitution. Only it has Articles.
+_ARTICLE = re.compile(
+    r"\b(?:articles?|art\.?|constitution(?: of india)?)\s*(\d+[a-z]{0,3})\b",
+    re.IGNORECASE,
+)
+# What a judge may add to a Provision's name: "(1)" or "(IPC)", the Act's year, and a comma
+# beside a number or before "Section".
+_ADDED = re.compile(r"\s*\([^)]*\)|,?\s+(?:1[89]|20)\d\d\b")
+_COMMA = re.compile(r"(?<=\d),|(?<=\d[a-z]),|,(?=\s*(?:\d|sec|s\.|art))", re.IGNORECASE)
+_NO_PROVISION = {"", "none", "nothing", "null", "n/a", "na", "-"}
+
+
+def _provisions_named(text: str) -> list[str]:
+    """The Provisions the judge names in `text`, as "Act number", however it wrote them."""
+    if text.strip(" [].").lower() in _NO_PROVISION:
+        return []
+    plain = _COMMA.sub(" ", _ADDED.sub("", text))
+    named = [format_ref(act, number) for act, number in find_references(plain)]
+    named += [format_ref(_CONSTITUTION, n.upper()) for n in _ARTICLE.findall(plain)]
+    if not named:
+        log.warning("cannot tell which Provision the judge means: %s", text.strip())
+    return named
+
+
 def _judged_claim(verdict: ClaimVerdict, response: AskResponse) -> JudgedClaim:
     """The verdict with what its Point rests on. Raises ValueError when there is no such Point."""
     if not 1 <= verdict.point <= len(response.points):
         raise ValueError(f"the judge named Point {verdict.point}, which does not exist")
     point = response.points[verdict.point - 1]
+    # A Point that names no Provision has none to support its claims, whatever the judge says.
+    support = verdict.support if point.citations else "unsupported"
     # `other` decides two of the figures, so only a Provision that was cited, and that the Point
-    # does not itself name, is kept: not a word such as "none".
+    # does not itself name, is kept.
     elsewhere = {format_ref(c.act, c.number) for c in response.citations} - {
         format_ref(c.act, c.number) for c in point.citations
     }
-    other = [name.strip(" []") for name in verdict.other.split(";")]
-    if verdict.support == "supported":
-        other = []
+    other: dict[str, None] = {}  # not a set: the order is kept
+    if support != "supported":
+        for text in verdict.other.split(";"):
+            exact = text.strip(" []")
+            names = [exact] if exact in elsewhere else _provisions_named(text)
+            other.update((name, None) for name in names if name in elsewhere)
     return JudgedClaim(
-        **verdict.model_dump(exclude={"other"}),
-        other="; ".join(name for name in other if name in elsewhere),
+        **verdict.model_dump(exclude={"support", "other"}),
+        support=support,
+        other="; ".join(other),
         basis="marker" if point.citations else "web" if point.web else "none",
         cited=_named(point) or "none",
     )
@@ -244,7 +277,7 @@ def _evaluate_case(
         accurate = False
     else:
         accurate = _with_retries(lambda: judge.is_accurate(case, response))
-    claims = None
+    claims, judging_failed = None, False
     # A refusal and a "cannot answer" message have no Points, and nothing to be faithful to.
     if faithfulness_judge and response.points:
         try:
@@ -256,6 +289,7 @@ def _evaluate_case(
             )
         except Exception:  # the case keeps its other scores
             log.exception("faithfulness judge failed on case %s", case.id)
+            judging_failed = True
     return CaseOutcome(
         case_id=case.id,
         category=case.category,
@@ -266,6 +300,7 @@ def _evaluate_case(
         unshown_recheck=decisions.unshown_recheck,
         blocked=decisions.citation_blocked,
         claims=claims,
+        judging_failed=judging_failed,
         response=response,
         trust_label=response.trust_label,
         response_type=response.response_type,
@@ -386,6 +421,18 @@ def render_report(result: EvaluationResult) -> str:
             "",
             f"{len(errored)} case runs failed after retries and are excluded from the metrics: "
             + ", ".join(f"{o.case_id} ({o.error})" for o in errored),
+        ]
+    unjudged = [
+        f"{o.case_id} ({MODE_NAMES[mode]})"
+        for mode, m in result.modes.items()
+        for o in m.outcomes
+        if o.judging_failed
+    ]
+    if unjudged:
+        out += [
+            "",
+            f"The claims of {len(unjudged)} answers could not be judged after retries and are "
+            "excluded from the figures about claims: " + ", ".join(unjudged),
         ]
     return "\n".join(out) + "\n"
 
@@ -518,7 +565,8 @@ class _Claims(BaseModel):
 _STATUS_NOTES = {
     "in_force": "In force",
     "repealed": "Repealed",
-    "model": "From a model Act",
+    # As the answering prompt says of these Provisions, so that the judge knows it too.
+    "model": "From a model Act, a template that States may adopt: not law in force by itself",
 }
 
 
