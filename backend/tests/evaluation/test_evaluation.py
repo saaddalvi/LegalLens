@@ -1,13 +1,32 @@
 from pathlib import Path
 
-from conftest import ART_21, IPC_302, FakeEmbedder, FakeLLM, generation
+import pytest
+from conftest import (
+    ART_21,
+    IPC_302,
+    FakeEmbedder,
+    FakeLLM,
+    GradingStub,
+    generation,
+)
 
 from legallens.core.language import detect_language
-from legallens.core.llm import ProvisionRef, ScopeDecision
-from legallens.core.models import FallbackSource
+from legallens.core.llm import DraftPoint, Generation, ProvisionRef, ScopeDecision
+from legallens.core.models import (
+    AskResponse,
+    Citation,
+    FallbackSource,
+    Point,
+    Provision,
+    ProvisionKey,
+)
 from legallens.evaluation.answer import (
+    RETRIES,
+    ClaimVerdict,
     GoldenCase,
+    faithfulness_prompt,
     load_golden_set,
+    provision_evidence,
     render_report,
     run_evaluation,
 )
@@ -183,95 +202,351 @@ def test_the_golden_set_expects_answers_for_remedy_queries_and_refusals_for_choi
     assert choice.category == "out_of_scope" and choice.expect_refusal
 
 
-# ── Faithfulness: does each claim follow from the Provision cited for it? ──────
+# ── Faithfulness: does each claim follow from the Provisions its Point names? ──
+
+
+def verdict(claim, point=1, support="supported", other="", evidence="e"):
+    return ClaimVerdict(
+        claim=claim, point=point, evidence=evidence, support=support, other=other
+    )
 
 
 class ClaimJudge:
-    """Marks a claim unsupported when the answer says 'invented'; supported otherwise."""
+    """Gives the same verdicts on every answer, and remembers which answers it was shown."""
 
-    def __init__(self):
+    def __init__(self, *verdicts):
+        self.verdicts = verdicts or (verdict("c1"),)
         self.seen = []
 
     def faithfulness(self, response):
-        from legallens.evaluation.answer import ClaimVerdict
-
         self.seen.append(response)
-        support = "unsupported" if "invented" in response.answer else "supported"
-        cited = f"{response.citations[0].act} {response.citations[0].number}"
-        return [
-            ClaimVerdict(claim="c1", cited=cited, evidence="e", support="supported"),
-            ClaimVerdict(claim="c2 | pipe", cited=cited, evidence="", support=support),
-        ]
+        return list(self.verdicts)
 
 
-def run_with_faithfulness(tmp_path, faithfulness_judge):
+ART = f"{ART_21.act} 21"
+IPC = f"{IPC_302.act} 302"
+
+
+class PointsLLM(GradingStub):
+    """Is given Provisions and a web source, and answers with four Points: one naming Article 21,
+    one naming nothing, one naming the web source, and one naming IPC 302 and the web source."""
+
+    score = 0.5  # ambiguous: CRAG adds the Fallback's sources to the Provisions
+
+    def generate(self, query, provisions, sources=(), language="en", history=()):
+        art_21 = ProvisionRef(act=ART_21.act, number="21")
+        ipc_302 = ProvisionRef(act=IPC_302.act, number="302")
+        return Generation(
+            points=[
+                DraftPoint(text="Liberty is protected.", citations=[art_21]),
+                DraftPoint(text="Bail is a right."),
+                DraftPoint(text="A site says so.", web_sources=[1]),
+                DraftPoint(text="Murder.", citations=[ipc_302], web_sources=[1]),
+            ]
+        )
+
+
+def run_with_faithfulness(tmp_path, faithfulness_judge, *, cases=CASES, llm=None):
     corpus = Corpus(tmp_path / "chroma", FakeEmbedder())
     corpus.add([ART_21, IPC_302])
     return run_evaluation(
-        CASES,
+        cases,
         corpus=corpus,
-        llm=EvalLLM(),
+        llm=llm or EvalLLM(),
         fallback=StubFallback(),
         judge=ReferenceJudge(),
         faithfulness_judge=faithfulness_judge,
     )
 
 
-def test_faithfulness_is_judged_only_for_answers_that_cite_provisions(tmp_path):
+def judged_points(tmp_path, *verdicts):
+    """The run in which the answer of four Points (PointsLLM) got these verdicts, in CRAG mode."""
+    return run_with_faithfulness(
+        tmp_path, ClaimJudge(*verdicts), cases=CASES[:1], llm=PointsLLM()
+    )
+
+
+def answer_of(points, *provisions):
+    return AskResponse(
+        answer="\n\n".join(p.text for p in points),
+        answer_language="en",
+        trust_label="corpus",
+        citations=[Citation(**p.model_dump()) for p in provisions],
+        fallback_sources=[WEB],
+        points=points,
+    )
+
+
+def key(provision):
+    return ProvisionKey(act=provision.act, number=provision.number)
+
+
+def test_the_judge_is_shown_which_provisions_each_point_names():
+    prompt = faithfulness_prompt(
+        answer_of(
+            [
+                Point(text="Liberty is protected.", citations=[key(ART_21)]),
+                Point(text="Bail is a right."),
+                Point(text="A site says so.", web=[WEB.url]),
+                Point(
+                    text="Both.", citations=[key(ART_21), key(IPC_302)], web=[WEB.url]
+                ),
+            ],
+            ART_21,
+            IPC_302,
+        )
+    )
+    assert f"Point 1 (rests on: {ART}): Liberty is protected." in prompt
+    assert "Point 2 (rests on: nothing): Bail is a right." in prompt
+    assert "Point 3 (rests on: web sources only): A site says so." in prompt
+    # The judge is not shown the web source, so it is not told of it here.
+    assert f"Point 4 (rests on: {ART}; {IPC}): Both." in prompt
+    for provision, name in ((ART_21, ART), (IPC_302, IPC)):
+        assert f"[{name}]\n" in prompt and provision.text in prompt
+
+
+def test_the_judge_is_told_the_repeal_date_of_the_old_codes_only():
+    ipc = IPC_302.model_copy(update={"superseded_by": "Bharatiya Nyaya Sanhita 103"})
+    bns = Provision(
+        act="Bharatiya Nyaya Sanhita",
+        chapter="VI",
+        number="103",
+        status="in_force",
+        text="Whoever commits murder shall be punished.",
+        supersedes="Indian Penal Code 302; Indian Penal Code 303",
+    )
+    article = Provision(
+        act="Constitution of India",
+        chapter="Part III",
+        number="31",
+        status="repealed",
+        text="Repealed.",
+    )
+    assert provision_evidence(ipc) == (
+        "Repealed on 1 July 2024; replaced by Bharatiya Nyaya Sanhita 103\n" + ipc.text
+    )
+    assert provision_evidence(bns) == (
+        "In force; replaces Indian Penal Code 302 (repealed on 1 July 2024), "
+        "Indian Penal Code 303 (repealed on 1 July 2024)\n" + bns.text
+    )
+    assert provision_evidence(article) == "Repealed\nRepealed."
+    model = article.model_copy(update={"act": "Model Tenancy Act", "status": "model"})
+    assert provision_evidence(model) == "From a model Act\nRepealed."
+
+    prompt = faithfulness_prompt(
+        answer_of([Point(text="Murder.", citations=[key(bns)])], ipc, bns, article)
+    )
+    for provision in (ipc, bns, article):
+        assert (
+            f"[{provision.act} {provision.number}]\n{provision_evidence(provision)}"
+            in prompt
+        )
+
+
+def test_an_answer_with_points_and_no_citations_is_judged(tmp_path):
+    judge = ClaimJudge(verdict("c", support="unsupported"))
+    crag = run_with_faithfulness(tmp_path, judge).modes["crag"]
+    outcome = next(o for o in crag.outcomes if o.case_id == "poor-obscure")
+    assert outcome.response.citations == []
+    assert [(c.basis, c.cited) for c in outcome.claims] == [("none", "none")]
+
+
+def test_refusals_and_blocked_answers_are_not_judged(tmp_path):
     judge = ClaimJudge()
-    result = run_with_faithfulness(tmp_path, judge)
-    crag = {o.case_id: o for o in result.modes["crag"].outcomes}
-    assert crag["en-liberty"].claims is not None
-    # Refused, blocked and web-only answers have no Citation to be faithful to.
-    for case_id in ("oos-sue", "en-miss", "poor-obscure"):
-        assert crag[case_id].claims is None
-    assert all(r.citations for r in judge.seen)
+    crag = run_with_faithfulness(tmp_path, judge).modes["crag"]
+    outcomes = {o.case_id: o for o in crag.outcomes}
+    assert outcomes["en-liberty"].claims is not None
+    assert outcomes["oos-sue"].claims is None and outcomes["en-miss"].claims is None
+    assert all(r.points for r in judge.seen)
 
 
-def test_faithfulness_metrics_pool_claims_and_count_answers_with_an_unsupported_one(
+def test_each_claim_is_given_what_its_point_rests_on(tmp_path):
+    crag = judged_points(tmp_path, *(verdict("c", point=n) for n in (1, 2, 3, 4)))
+    claims = crag.modes["crag"].outcomes[0].claims
+    assert [(c.basis, c.cited) for c in claims] == [
+        ("marker", ART),
+        ("none", "none"),
+        ("web", "none"),
+        ("marker", IPC),  # a Provision and a web source
+    ]
+
+
+def test_figures_for_a_mix_of_claims(tmp_path):
+    m = judged_points(
+        tmp_path,
+        verdict("a", point=1),
+        verdict("b", point=1, support="partial"),
+        verdict("c", point=1, support="unsupported", other=IPC),
+        verdict("d", point=2, support="unsupported"),
+        verdict("e", point=3, support="unsupported"),
+    ).modes["crag"]
+    assert m.marker_support_rate == 1 / 3 and m.wrong_marker_rate == 1 / 3
+    assert m.unsourced_claim_rate == 1 / 4 and m.web_only_claims == 1
+    assert m.answers_with_unsupported_claim_rate == 1.0
+
+
+def test_a_wrong_marker_alone_is_not_an_unsupported_claim(tmp_path):
+    m = judged_points(tmp_path, verdict("a", support="unsupported", other=IPC)).modes[
+        "crag"
+    ]
+    assert m.wrong_marker_rate == 1.0 and m.marker_support_rate == 0.0
+    assert m.answers_with_unsupported_claim_rate == 0.0
+
+
+def test_an_answer_resting_on_the_web_alone_has_no_part_in_the_marker_figures(tmp_path):
+    m = judged_points(tmp_path, verdict("a", point=3, support="unsupported")).modes[
+        "crag"
+    ]
+    assert m.web_only_claims == 1
+    assert m.marker_support_rate is None and m.unsourced_claim_rate is None
+    assert m.answers_with_unsupported_claim_rate is None
+
+
+@pytest.mark.parametrize(
+    "written, kept",
+    [
+        (f"[{IPC}]", IPC),
+        (f"{ART}; {IPC}", IPC),  # Article 21 is what the Point itself names
+        (ART, ""),
+        ("none", ""),
+        ("Bharatiya Nyaya Sanhita 103", ""),  # not cited with the answer
+    ],
+)
+def test_only_another_cited_provision_makes_a_marker_wrong(tmp_path, written, kept):
+    m = judged_points(
+        tmp_path, verdict("a", support="unsupported", other=written)
+    ).modes["crag"]
+    assert m.outcomes[0].claims[0].other == kept
+    assert m.wrong_marker_rate == (1.0 if kept else 0.0)
+    assert m.answers_with_unsupported_claim_rate == (0.0 if kept else 1.0)
+
+
+@pytest.mark.parametrize("point", [0, -1, 5])
+def test_a_verdict_on_a_point_that_does_not_exist_counts_as_a_failed_judgement(
+    tmp_path, monkeypatch, point
+):
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    judge = ClaimJudge(verdict("a"), verdict("b", point=point))
+    result = run_with_faithfulness(tmp_path, judge, cases=CASES[:1], llm=PointsLLM())
+    outcome = result.modes["crag"].outcomes[0]
+    assert len(judge.seen) == 2 * RETRIES  # in each mode
+    assert outcome.claims is None
+    assert outcome.error is None and outcome.retrieval_hit
+    assert result.modes["crag"].marker_support_rate is None
+
+
+def test_faithfulness_is_n_a_without_a_judge(tmp_path):
+    result = run(tmp_path)
+    crag = result.modes["crag"]
+    assert crag.marker_support_rate is None and crag.web_only_claims is None
+    assert "## Claims not fully supported" not in render_report(result)
+
+
+def test_the_report_gives_a_row_for_each_figure(tmp_path):
+    result = judged_points(
+        tmp_path,
+        verdict("a", point=1),
+        verdict("b", point=2, support="unsupported"),
+        verdict("c", point=3, support="unsupported"),
+    )
+    result.modes["plain"] = result.modes["crag"]
+    rows = render_report(result).splitlines()
+    for row in (
+        "| Claims fully supported by their Marker | 100% | 100% |",
+        "| Claims with the wrong Marker | 0% | 0% |",
+        "| Claims with no source | 50% | 50% |",
+        "| Answers with an unsupported claim | 100% | 100% |",
+        "| Claims resting on web sources only (not judged) | 1 | 1 |",
+        "| Answers rewritten for a source not shown | 0% | 0% |",
+        "| Answers blocked | 0% | 0% |",
+    ):
+        assert row in rows
+
+
+def test_the_report_lists_every_weak_wrong_or_unsourced_claim_and_what_is_wrong(
     tmp_path,
 ):
-    class Mixed(ClaimJudge):
-        def faithfulness(self, response):
-            from legallens.evaluation.answer import ClaimVerdict
-
-            return [
-                ClaimVerdict(claim="a", cited="x 1", evidence="e", support="supported"),
-                ClaimVerdict(claim="b", cited="x 1", evidence="e", support="partial"),
-                ClaimVerdict(claim="c", cited="none", evidence="", support="unsupported"),
-                ClaimVerdict(claim="d", cited="x 1", evidence="e", support="supported"),
-            ]
-
-    crag = run_with_faithfulness(tmp_path, Mixed()).modes["crag"]
-    assert crag.claim_support_rate == 0.5  # a partial claim is not fully supported
-    assert crag.answers_with_unsupported_claim_rate == 1.0
-
-
-def test_faithfulness_is_n_a_without_a_judge_and_the_report_lists_weak_claims(tmp_path):
-    plain_run = run(tmp_path)
-    assert plain_run.modes["crag"].claim_support_rate is None
-    assert "Claims not fully supported" not in render_report(plain_run)
-
-    report = render_report(run_with_faithfulness(tmp_path / "f", ClaimJudge()))
-    row = next(l for l in report.splitlines() if "Claims fully supported" in l)
-    assert "100%" in row  # the stub answers do not say 'invented'
+    result = judged_points(
+        tmp_path,
+        verdict("fine", point=1),
+        verdict("half | true", point=1, support="partial", evidence="some words"),
+        verdict("invented", point=1, support="unsupported", evidence=""),
+        verdict("misplaced", point=1, support="unsupported", other=IPC, evidence=""),
+        verdict("bare", point=2, support="unsupported", evidence=""),
+        verdict("bare but called supported", point=2, evidence=""),
+        verdict("bare, though", point=2, support="partial", other=IPC, evidence=""),
+        verdict("from a site", point=3, support="unsupported", evidence=""),
+    )
+    result.modes["plain"].outcomes = []
+    report = render_report(result)
+    table = report.split("## Claims not fully supported by their Marker")[1]
+    assert [l for l in table.splitlines() if l.startswith("| CRAG")] == [
+        f"| CRAG | en-liberty | half \\| true | {ART} | partial | some words |",
+        f"| CRAG | en-liberty | invented | {ART} | unsupported | - |",
+        f"| CRAG | en-liberty | misplaced | {ART} | unsupported; wrong Marker: {IPC} states it | - |",
+        "| CRAG | en-liberty | bare | none | no source | - |",
+        "| CRAG | en-liberty | bare but called supported | none | no source | - |",
+        f"| CRAG | en-liberty | bare, though | none | no source; {IPC} states it | - |",
+    ]
 
 
-def test_report_lists_unsupported_claims_with_pipes_escaped(tmp_path):
-    class Bad(ClaimJudge):
-        def faithfulness(self, response):
-            from legallens.evaluation.answer import ClaimVerdict
+def test_a_case_with_unsupported_claims_says_how_many(tmp_path):
+    result = judged_points(
+        tmp_path,
+        verdict("a", point=1, support="unsupported"),
+        verdict("b", point=1, support="unsupported", other=IPC),
+        verdict("c", point=2, support="unsupported"),
+        verdict("d", point=3, support="unsupported"),
+    )
+    assert _case_line(result, "en-liberty").count("2 unsupported") == 1
 
-            return [
-                ClaimVerdict(
-                    claim="a | b", cited="none", evidence="", support="unsupported"
-                )
-            ]
 
-    report = render_report(run_with_faithfulness(tmp_path, Bad()))
-    assert "## Claims not fully supported by their citation" in report
-    assert "a \\| b" in report
-    assert "1 unsupported" in report
+def _case_line(result, case_id):
+    result.modes["plain"].outcomes = [
+        o.model_copy(update={"claims": None, "blocked": False})
+        for o in result.modes["plain"].outcomes
+    ]
+    report = render_report(result).split("## Per case")[1]
+    return next(l for l in report.splitlines() if l.startswith(f"| {case_id} |"))
+
+
+def test_a_blocked_answer_is_counted_and_named_per_case(tmp_path):
+    result = run(tmp_path)
+    crag = result.modes["crag"]
+    assert [o.case_id for o in crag.outcomes if o.blocked] == ["en-miss"]
+    # Of the three generated answers: the refused case had none to block.
+    assert crag.blocked_rate == 1 / 3
+    assert _case_line(result, "en-miss").count("blocked") == 1
+    assert "blocked" not in _case_line(result, "en-liberty")
+
+
+def test_an_answer_rewritten_for_a_source_not_shown_is_counted_apart(tmp_path):
+    class UnshownSource(EvalLLM):
+        """Names a web source it was not shown in every answer about liberty."""
+
+        def generate(self, query, provisions, sources=(), language="en", history=()):
+            gen = super().generate(query, provisions, sources, language)
+            if query == CASES[0].query:
+                gen.points[0].web_sources = [9]
+            return gen
+
+    corpus = Corpus(tmp_path / "chroma", FakeEmbedder())
+    corpus.add([ART_21, IPC_302])
+    crag = run_evaluation(
+        CASES,
+        corpus=corpus,
+        llm=UnshownSource(),
+        fallback=StubFallback(),
+        judge=ReferenceJudge(),
+    ).modes["crag"]
+    assert {o.case_id: o.unshown_recheck for o in crag.outcomes} == {
+        "en-liberty": True,
+        "en-miss": False,
+        "oos-sue": None,
+        "poor-obscure": False,
+    }
+    assert crag.unshown_recheck_rate == 1 / 3
+    assert crag.hallucinated_before_block_rate == 0.5  # en-miss alone, as before
 
 
 def test_a_failing_faithfulness_judge_keeps_the_case_and_its_other_scores(
@@ -286,22 +561,4 @@ def test_a_failing_faithfulness_judge_keeps_the_case_and_its_other_scores(
     crag = run_with_faithfulness(tmp_path, Down()).modes["crag"]
     outcome = next(o for o in crag.outcomes if o.case_id == "en-liberty")
     assert outcome.error is None and outcome.accurate and outcome.claims is None
-    assert crag.claim_support_rate is None
-
-
-def test_faithfulness_prompt_shows_each_cited_provision_with_its_status(tmp_path):
-    from legallens.core.models import AskResponse, Citation
-    from legallens.evaluation.answer import faithfulness_prompt
-
-    cite = Citation(**IPC_302.model_dump())
-    prompt = faithfulness_prompt(
-        AskResponse(
-            answer="Murder is punishable.",
-            answer_language="en",
-            trust_label="corpus",
-            citations=[cite],
-            fallback_sources=[],
-        )
-    )
-    assert "Murder is punishable." in prompt
-    assert f"[{cite.act} {cite.number}]" in prompt and cite.text in prompt
+    assert crag.marker_support_rate is None

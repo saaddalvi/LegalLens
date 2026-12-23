@@ -15,12 +15,13 @@ from typing import Literal, Protocol
 
 from pydantic import BaseModel
 
-from ..ask.answering import Answerer
+from ..ask.answering import Answered, Answerer
 from ..ask.citation_check import check_citations
 from ..ask.fallback import WebFallback
 from ..core.llm import LLM, ProvisionRef
-from ..core.models import AskResponse
+from ..core.models import AskResponse, Citation, Point, repeal_date
 from ..law.corpus import Corpus
+from ..law.refs import format_ref, split_refs
 
 Category = Literal[
     "english", "hindi", "repealed_code", "remedies", "out_of_scope", "poor_retrieval"
@@ -53,14 +54,30 @@ class ClaimVerdict(BaseModel):
     """The faithfulness judge's verdict on one claim an answer makes about the law."""
 
     claim: str
-    cited: str  # the cited Provision the claim rests on ("Act number"), or "none"
-    evidence: str  # the words of that Provision that back the claim; empty when none do
-    support: Support  # written last, so the verdict follows from the evidence
+    point: int  # the Point that makes it, counted from 1
+    evidence: str  # the words of the Provisions that Point names that back it, or ""
+    # By the Provisions that Point names, and no others. Written after the evidence, so that the
+    # verdict follows from it.
+    support: Support
+    other: str  # another cited Provision that states the claim, or ""
+
+
+# What the Point making a claim names: a Provision (whatever else it names), nothing, or web
+# sources only.
+Basis = Literal["marker", "none", "web"]
+
+
+class JudgedClaim(ClaimVerdict):
+    """A verdict, with what the claim's Point rests on."""
+
+    basis: Basis
+    cited: str  # the Provisions its Point names, "; "-joined, or "none"
 
 
 class FaithfulnessJudge(Protocol):
     def faithfulness(self, response: AskResponse) -> list[ClaimVerdict]:
-        """Each legal claim the answer makes, judged against only the Provisions cited with it."""
+        """Each legal claim the answer makes, judged against only the Provisions its Point
+        names."""
         ...
 
 
@@ -73,11 +90,21 @@ class Metrics(BaseModel):
     # Share of generated answers whose first generation cited a Provision missing from the Corpus
     # (before the Answerer's block); None when no case reached a checked generation.
     hallucinated_before_block_rate: float | None
-    # Faithfulness, over answers that cite Provisions (None when none was judged): the share of
-    # all their claims the cited Provisions support in full (a partial one does not count), and
-    # the share of those answers with at least one claim no cited Provision supports.
-    claim_support_rate: float | None = None
+    # Faithfulness, over the claims of answers with Points (None when there is none to count).
+    # Of the claims whose Point names a Provision: the share those Provisions support in full (a
+    # partial one does not count), and the share that another cited Provision states instead.
+    marker_support_rate: float | None = None
+    wrong_marker_rate: float | None = None
+    # A claim resting on web sources only cannot be judged. It is counted, and left out of the
+    # rest: the share of claims whose Point names nothing, and the share of answers with a claim
+    # that no cited Provision supports.
+    unsourced_claim_rate: float | None = None
     answers_with_unsupported_claim_rate: float | None = None
+    web_only_claims: int | None = None  # None: no answer was judged
+    # Of the answers whose sources were checked: the share rewritten for a source the model was
+    # not shown, and the share blocked.
+    unshown_recheck_rate: float | None = None
+    blocked_rate: float | None = None
 
 
 class CaseOutcome(BaseModel):
@@ -90,7 +117,10 @@ class CaseOutcome(BaseModel):
     accurate: bool
     citations_valid: bool
     hallucinated_before_block: bool | None = None  # None: no checked generation
-    claims: list[ClaimVerdict] | None = None  # None: not judged for faithfulness
+    unshown_recheck: bool | None = None  # None: no checked generation
+    blocked: bool = False
+    claims: list[JudgedClaim] | None = None  # None: not judged for faithfulness
+    response: AskResponse | None = None  # None: the case has an error
     trust_label: str
     response_type: str
 
@@ -125,10 +155,17 @@ def _mean(values: list[float]) -> float | None:
     return sum(values) / len(values) if values else None
 
 
+def _is_unsupported(claim: JudgedClaim) -> bool:
+    """Whether no cited Provision supports the claim, though it had to rest on one."""
+    return claim.basis != "web" and claim.support == "unsupported" and not claim.other
+
+
 def _metrics(outcomes: list[CaseOutcome]) -> Metrics:
     outcomes = [o for o in outcomes if o.error is None]
-    judged = [o.claims for o in outcomes if o.claims]  # an answer with no claim says nothing
+    judged = [o.claims for o in outcomes if o.claims is not None]
     claims = [c for cs in judged for c in cs]
+    marked = [c for c in claims if c.basis == "marker"]
+    checked = [o for o in outcomes if o.unshown_recheck is not None]
     hits = [o.retrieval_hit for o in outcomes if o.retrieval_hit is not None]
     return Metrics(
         cases=len(outcomes),
@@ -142,22 +179,59 @@ def _metrics(outcomes: list[CaseOutcome]) -> Metrics:
                 if o.hallucinated_before_block is not None
             ]
         ),
-        claim_support_rate=_mean([c.support == "supported" for c in claims]),
-        answers_with_unsupported_claim_rate=_mean(
-            [any(c.support == "unsupported" for c in cs) for cs in judged]
+        marker_support_rate=_mean([c.support == "supported" for c in marked]),
+        wrong_marker_rate=_mean([bool(c.other) for c in marked]),
+        unsourced_claim_rate=_mean(
+            [c.basis == "none" for c in claims if c.basis != "web"]
         ),
+        answers_with_unsupported_claim_rate=_mean(
+            [
+                any(_is_unsupported(c) for c in cs)
+                for cs in judged
+                if any(c.basis != "web" for c in cs)
+            ]
+        ),
+        web_only_claims=sum(c.basis == "web" for c in claims) if judged else None,
+        unshown_recheck_rate=_mean([o.unshown_recheck for o in checked]),
+        blocked_rate=_mean([o.blocked for o in checked]),
+    )
+
+
+def _named(point: Point) -> str:
+    """The Provisions a Point names, "; "-joined; empty when it names none."""
+    return "; ".join(format_ref(c.act, c.number) for c in point.citations)
+
+
+def _judged_claim(verdict: ClaimVerdict, response: AskResponse) -> JudgedClaim:
+    """The verdict with what its Point rests on. Raises ValueError when there is no such Point."""
+    if not 1 <= verdict.point <= len(response.points):
+        raise ValueError(f"the judge named Point {verdict.point}, which does not exist")
+    point = response.points[verdict.point - 1]
+    # `other` decides two of the figures, so only a Provision that was cited, and that the Point
+    # does not itself name, is kept: not a word such as "none".
+    elsewhere = {format_ref(c.act, c.number) for c in response.citations} - {
+        format_ref(c.act, c.number) for c in point.citations
+    }
+    other = [name.strip(" []") for name in verdict.other.split(";")]
+    if verdict.support == "supported":
+        other = []
+    return JudgedClaim(
+        **verdict.model_dump(exclude={"other"}),
+        other="; ".join(name for name in other if name in elsewhere),
+        basis="marker" if point.citations else "web" if point.web else "none",
+        cited=_named(point) or "none",
     )
 
 
 def _evaluate_case(
     case: GoldenCase,
-    response: AskResponse,
+    answered: Answered,
     *,
     corpus: Corpus,
     judge: Judge,
-    hallucinated_before_block: bool | None = None,
     faithfulness_judge: FaithfulnessJudge | None = None,
 ) -> CaseOutcome:
+    response, decisions = answered.response, answered.decisions
     cited = [ProvisionRef(act=c.act, number=c.number) for c in response.citations]
     hit = None
     if case.expected_provisions:
@@ -171,10 +245,15 @@ def _evaluate_case(
     else:
         accurate = _with_retries(lambda: judge.is_accurate(case, response))
     claims = None
-    # Only an answer resting on Provisions has a citation to be faithful to.
-    if faithfulness_judge and response.response_type == "answer" and response.citations:
+    # A refusal and a "cannot answer" message have no Points, and nothing to be faithful to.
+    if faithfulness_judge and response.points:
         try:
-            claims = _with_retries(lambda: faithfulness_judge.faithfulness(response))
+            claims = _with_retries(
+                lambda: [
+                    _judged_claim(v, response)
+                    for v in faithfulness_judge.faithfulness(response)
+                ]
+            )
         except Exception:  # the case keeps its other scores
             log.exception("faithfulness judge failed on case %s", case.id)
     return CaseOutcome(
@@ -183,8 +262,11 @@ def _evaluate_case(
         retrieval_hit=hit,
         accurate=accurate,
         citations_valid=check_citations(cited, corpus=corpus).all_valid,
-        hallucinated_before_block=hallucinated_before_block,
+        hallucinated_before_block=decisions.citation_recheck,
+        unshown_recheck=decisions.unshown_recheck,
+        blocked=decisions.citation_blocked,
         claims=claims,
+        response=response,
         trust_label=response.trust_label,
         response_type=response.response_type,
     )
@@ -200,7 +282,8 @@ def run_evaluation(
     faithfulness_judge: FaithfulnessJudge | None = None,
 ) -> EvaluationResult:
     """Answer every case in both modes, with no answer cache, and score the responses. With a
-    faithfulness judge, also check each answer's claims against the Provisions it cites."""
+    faithfulness judge, also check each answer's claims against the Provisions its Points
+    name."""
     modes: dict[str, ModeResult] = {}
     for mode, crag in (("plain", False), ("crag", True)):
         answerer = Answerer(corpus=corpus, llm=llm, fallback=fallback, crag=crag)
@@ -213,10 +296,9 @@ def run_evaluation(
                 outcomes.append(
                     _evaluate_case(
                         case,
-                        answered.response,
+                        answered,
                         corpus=corpus,
                         judge=judge,
-                        hallucinated_before_block=answered.decisions.citation_recheck,
                         faithfulness_judge=faithfulness_judge,
                     )
                 )
@@ -249,6 +331,11 @@ def _pct(x: float | None) -> str:
     return "n/a" if x is None else f"{x:.0%}"
 
 
+def _figure(x: float | None) -> str:
+    """A rate as a percentage, a count as it is."""
+    return str(x) if isinstance(x, int) else _pct(x)
+
+
 def render_report(result: EvaluationResult) -> str:
     """Markdown report: plain RAG versus CRAG on every metric, overall and per category."""
     plain, crag = result.modes["plain"], result.modes["crag"]
@@ -260,11 +347,16 @@ def render_report(result: EvaluationResult) -> str:
             "Hallucinated citations before blocking",
             "hallucinated_before_block_rate",
         ),
-        ("Claims fully supported by their citation", "claim_support_rate"),
+        ("Claims fully supported by their Marker", "marker_support_rate"),
+        ("Claims with the wrong Marker", "wrong_marker_rate"),
+        ("Claims with no source", "unsourced_claim_rate"),
         (
             "Answers with an unsupported claim",
             "answers_with_unsupported_claim_rate",
         ),
+        ("Claims resting on web sources only (not judged)", "web_only_claims"),
+        ("Answers rewritten for a source not shown", "unshown_recheck_rate"),
+        ("Answers blocked", "blocked_rate"),
     )
 
     def table(title: str, a: Metrics, b: Metrics) -> list[str]:
@@ -276,7 +368,7 @@ def render_report(result: EvaluationResult) -> str:
         ]
         for label, attr in metrics:
             lines.append(
-                f"| {label} | {_pct(getattr(a, attr))} | {_pct(getattr(b, attr))} |"
+                f"| {label} | {_figure(getattr(a, attr))} | {_figure(getattr(b, attr))} |"
             )
         return lines + [""]
 
@@ -302,23 +394,32 @@ def _cell(text: str) -> str:
     return " ".join(text.split()).replace("|", "\\|")
 
 
+def _problem(c: JudgedClaim) -> str | None:
+    """What is wrong with a claim's Marker; None when nothing is, or it could not be judged."""
+    if c.basis == "web" or (c.basis == "marker" and c.support == "supported"):
+        return None
+    if c.basis == "none":
+        return "no source" + (f"; {c.other} states it" if c.other else "")
+    return c.support + (f"; wrong Marker: {c.other} states it" if c.other else "")
+
+
 def _claims_table(result: EvaluationResult) -> list[str]:
-    """Every claim the faithfulness judge did not find fully supported, for a human to check."""
+    """Every claim whose Marker is weak, wrong or missing, for a human to check."""
     rows = [
         f"| {MODE_NAMES[mode]} | {o.case_id} | {_cell(c.claim)} | {_cell(c.cited)} "
-        f"| {c.support} | {_cell(c.evidence) or '-'} |"
+        f"| {problem} | {_cell(c.evidence) or '-'} |"
         for mode, m in result.modes.items()
         for o in m.outcomes
         for c in o.claims or []
-        if c.support != "supported"
+        if (problem := _problem(c))
     ]
     if not rows:
         return []
     return [
         "",
-        "## Claims not fully supported by their citation",
+        "## Claims not fully supported by their Marker",
         "",
-        "| Mode | Case | Claim | Cited | Support | Evidence |",
+        "| Mode | Case | Claim | Cited | Problem | Evidence |",
         "|---|---|---|---|---|---|",
         *rows,
     ]
@@ -327,11 +428,15 @@ def _claims_table(result: EvaluationResult) -> list[str]:
 def _case_cell(o: CaseOutcome) -> str:
     if o.error:
         return f"error ({o.error})"
-    unsupported = sum(c.support == "unsupported" for c in o.claims or [])
+    unsupported = sum(_is_unsupported(c) for c in o.claims or [])
     flag = f", {unsupported} unsupported" if unsupported else ""
     hit = "" if o.retrieval_hit is None else f", {'hit' if o.retrieval_hit else 'miss'}"
     cite = "" if o.citations_valid else ", HALLUCINATED"
-    return f"{'correct' if o.accurate else 'wrong'}{hit}{cite}{flag} ({o.trust_label})"
+    blocked = ", blocked" if o.blocked else ""
+    return (
+        f"{'correct' if o.accurate else 'wrong'}{hit}{cite}{blocked}{flag} "
+        f"({o.trust_label})"
+    )
 
 
 class Verdict(BaseModel):
@@ -380,18 +485,29 @@ Response: {answer}"""
 
 
 _FAITHFULNESS_PROMPT = """You check whether an Indian-law assistant's answer is faithful to the
-Provisions cited with it. List each separate claim the answer makes about what the law says or
-provides. Skip greetings, advice to see a lawyer, and restatements of the question. For each claim:
-- cited: the cited Provision it rests on, written "Act number", or "none".
-- evidence: the words of that Provision that back the claim; empty if none do.
-- support: "supported" if the cited text states it or it follows directly from it (a Provision's
-  Status and replacement shown below count); "partial" if the text backs only part of the claim
-  or the claim goes beyond it; "unsupported" if no cited Provision states or implies it, even if
-  it is true in real law. Use only the cited text below, never what you know of the law.
+Provisions it names as its sources. The answer is given below as numbered Points. In brackets after
+each number is what that Point rests on: the Provisions it names, "nothing", or "web sources only".
+List each separate claim a Point makes about what the law says or provides. Skip greetings, advice
+to see a lawyer, and restatements of the question. For each claim:
+- claim: the claim, as the Point makes it.
+- point: the number of the Point that makes it.
+- evidence: the words, from the Provisions that Point names, that back the claim; empty if none do.
+- support: judge the claim against the Provisions that Point names, and no others. "supported" if
+  they state it or it follows directly from them; "partial" if they back only part of the claim or
+  the claim goes beyond them; "unsupported" if they neither state nor imply it, even if another
+  Provision below does or it is true in real law. A claim in a Point that rests on nothing, or on
+  web sources only, is always "unsupported".
+- other: empty if support is "supported". Otherwise, a Provision below that the Point does not name
+  and that states the claim in full, written exactly as in its square brackets; empty if there is
+  none.
+The line under each Provision's name gives its Status, what replaced it or what it replaces, and
+any repeal date. That line counts as part of the Provision. Use only what is written below, never
+what you know of the law.
 
-Answer: {answer}
+Answer:
+{points}
 
-Cited Provisions:
+Provisions:
 {provisions}"""
 
 
@@ -399,19 +515,53 @@ class _Claims(BaseModel):
     claims: list[ClaimVerdict]
 
 
-def _provision_block(c) -> str:
-    notes = f"Status: {c.status}"
+_STATUS_NOTES = {
+    "in_force": "In force",
+    "repealed": "Repealed",
+    "model": "From a model Act",
+}
+
+
+def provision_evidence(c: Citation) -> str:
+    """What the judge is told of a Provision, under its name: a line with its Status, what
+    replaced it or what it replaces, and the repeal date of an old criminal code; then its text.
+    A person who labels the same claims must be shown this too, or the two would differ for that
+    reason alone."""
+
+    def repealed_on(act: str) -> str:
+        date = repeal_date(act)
+        return f" on {date}" if date else ""
+
+    note = _STATUS_NOTES[c.status]
+    if c.status == "repealed":
+        note += repealed_on(c.act)
     if c.superseded_by:
-        notes += f"; replaced by {c.superseded_by}"
+        note += f"; replaced by {c.superseded_by}"
     if c.supersedes:
-        notes += f"; replaces {c.supersedes}"
-    return f"[{c.act} {c.number}] ({notes}) {c.text}"
+        replaced = (
+            format_ref(act, number)
+            + (f" (repealed{on})" if (on := repealed_on(act)) else "")
+            for act, number in split_refs(c.supersedes)
+        )
+        note += f"; replaces {', '.join(replaced)}"
+    return f"{note}\n{c.text}"
+
+
+def _point_line(number: int, point: Point) -> str:
+    rests_on = _named(point) or ("web sources only" if point.web else "nothing")
+    return f"Point {number} (rests on: {rests_on}): {point.text}"
 
 
 def faithfulness_prompt(response: AskResponse) -> str:
     return _FAITHFULNESS_PROMPT.format(
-        answer=response.answer,
-        provisions="\n\n".join(_provision_block(c) for c in response.citations),
+        points="\n\n".join(
+            _point_line(i, p) for i, p in enumerate(response.points, start=1)
+        ),
+        provisions="\n\n".join(
+            f"[{format_ref(c.act, c.number)}]\n{provision_evidence(c)}"
+            for c in response.citations
+        )
+        or "(none)",
     )
 
 
