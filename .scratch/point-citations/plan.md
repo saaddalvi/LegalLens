@@ -229,7 +229,7 @@ In `test_request_log.py`: `unshown_recheck` is logged as `True` only when it hap
 
 **Interfaces, consumed:** `check_points`, `generate_checked`, `Point` from Task 2.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```python
 def test_a_point_names_its_clause_and_its_provision_apart():
@@ -241,10 +241,10 @@ def test_a_silent_contract_starts_with_a_point_that_has_no_source():
     # "\n\n".join(p["text"] for p in points) == answer
 ```
 
-- [ ] **Step 2:** Run the file. Expected: the four FAIL, and nothing is skipped.
-- [ ] **Step 3: Implement.** `checked` calls `check_points`, then fills each Point's `clauses` itself. "failed" for any unshown Clause or hallucinated Citation, else as `check_points` says.
-- [ ] **Step 4:** Run the whole backend suite. Expected: PASS.
-- [ ] **Step 5:** Commit: "Tie each Point of a Contract answer to its Clauses".
+- [x] **Step 2:** Run the file. Expected: the four FAIL, and nothing is skipped.
+- [x] **Step 3: Implement.** `checked` calls `check_points`, then fills each Point's `clauses` itself. "failed" for any unshown Clause or hallucinated Citation, else as `check_points` says.
+- [x] **Step 4:** Run the whole backend suite. Expected: PASS.
+- [x] **Step 5:** Commit: "Tie each Point of a Contract answer to its Clauses".
 
 ---
 
