@@ -185,7 +185,7 @@ The loop's rules:
 
 `citation_recheck` is whether the first try **failed**, `unshown_recheck` whether it was **unshown**. With `against_statutes=False` (no Provision shown) the `citation_check` Stage is not named and `citation_recheck` stays None, so the Stages of a web-only answer and the evaluation's hallucination rate keep their meaning.
 
-- [ ] **Step 1: Write the failing tests.** In `test_citation_check.py`, with ART_21 shown, IPC_302 in the Corpus but not shown, and WEB as source 1:
+- [x] **Step 1: Write the failing tests.** In `test_citation_check.py`, with ART_21 shown, IPC_302 in the Corpus but not shown, and WEB as source 1:
 
 ```python
 def test_a_shown_provision_and_web_source_are_kept_on_their_own_point(): ...
@@ -216,10 +216,10 @@ def test_a_cannot_answer_message_and_a_refusal_have_no_points(): ...
 
 In `test_request_log.py`: `unshown_recheck` is logged as `True` only when it happened. In `test_law_conversations.py`: a stored payload without `points` reads back with `points == []`.
 
-- [ ] **Step 2:** Run those four files. Expected: FAIL.
-- [ ] **Step 3: Implement.** `_answer` in `pipeline.py` always passes a check, with `against_statutes=bool(provisions)`: "failed" if anything is hallucinated, else "unshown" if set, else "ok". It fills `points` from the check. `contracts/answering.py` returns "ok" or "failed" for its present boolean, for now.
-- [ ] **Step 4:** Run the whole backend suite. Expected: PASS.
-- [ ] **Step 5:** Commit: "Check that each Point's sources were shown to the model".
+- [x] **Step 2:** Run those four files. Expected: FAIL.
+- [x] **Step 3: Implement.** `_answer` in `pipeline.py` always passes a check, with `against_statutes=bool(provisions)`: "failed" if anything is hallucinated, else "unshown" if set, else "ok". It fills `points` from the check. `contracts/answering.py` returns "ok" or "failed" for its present boolean, for now.
+- [x] **Step 4:** Run the whole backend suite. Expected: PASS.
+- [x] **Step 5:** Commit: "Check that each Point's sources were shown to the model".
 
 ---
 
