@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Fragment } from "react";
 import type { Provision } from "@/lib/ask-types";
-import { lawHref, provisionName } from "@/lib/corpus";
+import { lawHref, provisionName, repealDate } from "@/lib/corpus";
 import { parseRefs } from "@/lib/refs";
 
 export const STATUS_TEXT: Record<Provision["status"], string> = {
@@ -27,12 +27,13 @@ export function RefLinks({ value }: { value: string }) {
 
 // The warnings a Provision carries wherever it is shown: a repealed one points to
 // the law that replaced it, and a model Act's is not law in force by itself.
-export function ProvisionNotes({ provision }: { provision: Pick<Provision, "status" | "superseded_by"> }) {
+export function ProvisionNotes({ provision }: { provision: Pick<Provision, "act" | "status" | "superseded_by"> }) {
+  const repealed = repealDate(provision.act);
   return (
     <>
       {provision.status === "repealed" && (
         <p role="note" className="measure text-redtape">
-          This Provision has been repealed
+          This Provision {repealed ? `was repealed on ${repealed}` : "has been repealed"}
           {provision.superseded_by ? (
             <>
               . The current law is <RefLinks value={provision.superseded_by} />.
@@ -54,11 +55,15 @@ export function ProvisionNotes({ provision }: { provision: Pick<Provision, "stat
   );
 }
 
-// Says which older Provision an in-force one replaced.
+// Says which older Provision an in-force one replaced, and when that one was repealed, if the
+// date is known.
 export function ReplacesNote({ supersedes }: { supersedes: string }) {
+  const dates = new Set(parseRefs(supersedes).map((r) => repealDate(r.act)));
+  const [date] = dates.size === 1 ? dates : [null];
   return (
     <p className="text-muted">
-      Replaces <RefLinks value={supersedes} />.
+      Replaces <RefLinks value={supersedes} />
+      {date && `, repealed on ${date}`}.
     </p>
   );
 }

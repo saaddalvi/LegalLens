@@ -7,13 +7,15 @@ import { BUTTON_CLASS } from "./ask-box";
 import CitationCard, { cardId } from "./citation-card";
 import { LinkedText } from "./clause-links";
 import { ClauseQuote } from "./clause-quote";
+import { Markers, SourceNumber, type MarkerSource } from "./marker";
 import Stamp from "./stamp";
 import { TRUST_EXPLANATION, TRUST_NEEDS_EXPLANATION } from "@/lib/trust-labels";
-import { answerAsText, CHECK_YOUR_COPY, DISCLAIMER } from "@/lib/answer-text";
-import { askHref, shortProvisionName } from "@/lib/corpus";
+import { answerAsText, CHECK_YOUR_COPY, clauseName, DISCLAIMER } from "@/lib/answer-text";
+import { askHref, provisionName, shortProvisionName } from "@/lib/corpus";
 import { detectedLang } from "@/lib/ask-stream";
 import type { AskResponse, Citation } from "@/lib/ask-types";
 import type { ClauseReference } from "@/lib/contract-types";
+import { citationKey, clauseKey, markerNumbers, numberedFirst, pointKeys, webKey } from "@/lib/markers";
 import { provisionKey, repealedProvisions, splitMentions } from "@/lib/mentions";
 import type { ProvisionKey, Repealed } from "@/lib/mentions";
 
@@ -86,6 +88,10 @@ function useReveal(text: string, shownAtOnce = false) {
     },
   };
 }
+
+// Focus moved by a press is outlined even when the press was a mouse's, to show where it went.
+// `focusVisible` is newer than TypeScript's own types; a browser without it ignores it.
+const SHOW_FOCUS: FocusOptions & { focusVisible: boolean } = { preventScroll: true, focusVisible: true };
 
 // Follows a mention to its Citation card.
 type OnMention = (c: ProvisionKey) => void;
@@ -210,6 +216,7 @@ function RevealedParagraphs({
   citations = [],
   language = "en",
   onMention,
+  markers = [],
 }: {
   text: string;
   animate: boolean;
@@ -219,6 +226,8 @@ function RevealedParagraphs({
   citations?: Citation[];
   language?: string;
   onMention?: OnMention;
+  // The Markers that end each paragraph, by its position, once the text has settled.
+  markers?: MarkerSource[][];
 }) {
   const written = useWordsWritten(animate, delay);
   const cited = new Set(citations.map(provisionKey));
@@ -277,6 +286,7 @@ function RevealedParagraphs({
                 );
               })
             : <LinkedText text={para} />}
+        {!animate && <Markers sources={markers[i] ?? []} />}
       </p>
     );
   });
@@ -333,7 +343,7 @@ function sourceCounts(clauses: number, citations: number, web: number): string {
 }
 
 // `instant` shows an answer already read (a saved one, or one returned to) with no reveal.
-// `scope` is a prefix for the element ids of this answer's Citation cards.
+// `scope` is a prefix for the element ids of this answer's sources.
 // `foldSources` keeps what the answer rests on behind one button until it is asked for.
 export function Answer({
   result,
@@ -362,18 +372,47 @@ export function Answer({
   // A repealed Provision is said so even while its card is folded away.
   const repealed = result.citations.filter((c) => c.status === "repealed").length;
   const scrolling: ScrollBehavior = instant ? "auto" : "smooth";
-  // The cards are already on the page once the text has settled, so a chip click opens its
-  // card, then scrolls to it and moves focus there. The card is opened first, so the scroll
-  // is measured against its full height, and its heading lands at the top of the screen.
-  const goToCitation: OnMention = (m) => {
+  // The sources are already on the page once the text has settled, so pressing a Marker or a
+  // Provision's name unfolds them and opens the Provision's card, then scrolls to the source
+  // and moves focus there. The card is opened first, so the scroll is measured against its
+  // full height, and its heading lands at the top of the screen.
+  const goToSource = (id: string, provision?: ProvisionKey) => {
     flushSync(() => {
       setUnfolded(true);
-      setOpened((o) => new Set(o).add(provisionKey(m)));
+      if (provision) setOpened((o) => new Set(o).add(provisionKey(provision)));
     });
-    const card = document.getElementById(cardId(m, scope));
-    card?.scrollIntoView?.({ behavior: scrolling, block: "start" });
-    card?.querySelector("button")?.focus({ preventScroll: true });
+    const source = document.getElementById(id);
+    source?.scrollIntoView?.({ behavior: scrolling, block: "start" });
+    const target = provision ? source?.querySelector("button") : source;
+    target?.focus(SHOW_FOCUS);
   };
+  const goToCitation: OnMention = (m) => goToSource(cardId(m, scope), m);
+
+  // Points and paragraphs are matched by position. If they do not line up, no source is
+  // numbered, rather than some Points wrongly.
+  const points = result.points?.length === paragraphsOf(result.answer).length ? result.points : [];
+  const numbers = markerNumbers(points);
+  const sourceId = (n: number) => `${scope}source-${n}`;
+  const marked = (key: string) => {
+    const n = numbers.get(key);
+    return n === undefined ? undefined : { n, id: sourceId(n) };
+  };
+  const clauses = numberedFirst(clauseReferences, (r) => clauseKey(r.number), numbers);
+  const citations = numberedFirst(result.citations, citationKey, numbers);
+  const webSources = numberedFirst(result.fallback_sources, (s) => webKey(s.url), numbers);
+  // Built from the sources on the page, so that no Marker leads nowhere.
+  const sources = new Map<string, MarkerSource>();
+  const addSource = (key: string, name: string, provision?: ProvisionKey) => {
+    const n = numbers.get(key);
+    if (n === undefined) return;
+    const id = provision ? cardId(provision, scope) : sourceId(n);
+    sources.set(key, { n, name, checked: !!provision, onPress: () => goToSource(id, provision) });
+  };
+  for (const r of clauses) addSource(clauseKey(r.number), `Your Contract, ${clauseName(r.number)}`);
+  for (const c of citations) addSource(citationKey(c), provisionName(c), c);
+  for (const s of webSources) addSource(webKey(s.url), s.title);
+  const markers = points.map((p) => pointKeys(p).flatMap((key) => sources.get(key) ?? []));
+
   const toggle = (key: string) =>
     setOpened((o) => {
       const next = new Set(o);
@@ -414,6 +453,7 @@ export function Answer({
           citations={result.citations}
           language={result.answer_language}
           onMention={goToCitation}
+          markers={markers}
         />
       </div>
 
@@ -459,8 +499,8 @@ export function Answer({
             <div className={`${fade} flex flex-col gap-5 border-t border-rule pt-6`}>
               <Heading className={`condensed ${size}`}>From your Contract</Heading>
               <p className="-mt-3 measure text-sm text-muted">{CHECK_YOUR_COPY}</p>
-              {clauseReferences.map((r) => (
-                <ClauseQuote key={r.number} reference={r} />
+              {clauses.map((r) => (
+                <ClauseQuote key={r.number} reference={r} marked={marked(clauseKey(r.number))} />
               ))}
             </div>
           )}
@@ -468,7 +508,7 @@ export function Answer({
           {result.citations.length > 0 && (
             <div className={`${fade} flex flex-col gap-5 border-t border-rule pt-6`}>
               <Heading className={`condensed ${size}`}>Citations</Heading>
-              {result.citations.map((c) => (
+              {citations.map((c) => (
                 <CitationCard
                   key={`${c.act}-${c.number}`}
                   c={c}
@@ -476,6 +516,7 @@ export function Answer({
                   onToggle={() => toggle(provisionKey(c))}
                   scope={scope}
                   heading={cardHeading}
+                  n={numbers.get(citationKey(c))}
                 />
               ))}
             </div>
@@ -485,15 +526,25 @@ export function Answer({
             <div className={`${fade} flex flex-col gap-3 border-t border-rule pt-6`}>
               <Heading className={`condensed ${size}`}>Web sources</Heading>
               <ul className="flex flex-col break-words">
-                {result.fallback_sources.map((s) => (
-                  <li key={s.url} className="flex flex-col items-start border-b border-rule pb-2 last:border-b-0">
-                    <a href={s.url} className="measure inline-flex min-h-11 items-center underline decoration-rule underline-offset-4 hover:decoration-ink">
-                      {s.title}
-                    </a>
-                    {/* The site, so a reader can judge it before opening it. */}
-                    <span className="text-sm text-muted">{siteOf(s.url)}</span>
-                  </li>
-                ))}
+                {webSources.map((s) => {
+                  const mark = marked(webKey(s.url));
+                  return (
+                    <li key={s.url} className="flex items-baseline border-b border-rule pb-2 last:border-b-0">
+                      {mark && <SourceNumber n={mark.n} />}
+                      <div className="flex min-w-0 flex-col items-start">
+                        <a
+                          id={mark?.id}
+                          href={s.url}
+                          className="measure inline-flex min-h-11 scroll-mt-4 items-center underline decoration-rule underline-offset-4 hover:decoration-ink"
+                        >
+                          {s.title}
+                        </a>
+                        {/* The site, so a reader can judge it before opening it. */}
+                        <span className="text-sm text-muted">{siteOf(s.url)}</span>
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           )}

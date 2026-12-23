@@ -1015,14 +1015,14 @@ describe("Citation links to the law", () => {
       },
     });
     const user = await answeredWithSources();
-    const note = (await screen.findAllByRole("note")).find((n) => /has been repealed/.test(n.textContent ?? ""))!;
-    expect(note).toHaveTextContent("The current law is Bharatiya Nyaya Sanhita, Section 103.");
+    const note = (await screen.findAllByRole("note")).find((n) => /was repealed/.test(n.textContent ?? ""))!;
+    expect(note).toHaveTextContent("This Provision was repealed on 1 July 2024. The current law is Bharatiya Nyaya Sanhita, Section 103.");
     expect(within(note).getByRole("link", { name: "Bharatiya Nyaya Sanhita, Section 103" })).toHaveAttribute(
       "href",
       "/law/Bharatiya%20Nyaya%20Sanhita/103",
     );
     await user.click(screen.getByRole("button", { name: /Bharatiya Nyaya Sanhita, Section 103/ }));
-    expect(screen.getByText(/^Replaces/)).toHaveTextContent("Replaces Indian Penal Code, Section 302.");
+    expect(screen.getByText(/^Replaces/)).toHaveTextContent("Replaces Indian Penal Code, Section 302, repealed on 1 July 2024.");
     expect(screen.getByRole("link", { name: "Indian Penal Code, Section 302" })).toHaveAttribute(
       "href",
       "/law/Indian%20Penal%20Code/302",
@@ -1095,5 +1095,180 @@ describe("repealed mentions", () => {
   it("leaves an in-force mention as it was", async () => {
     const { text } = await answered("BNS 318 covers cheating.", [current]);
     expect(text.querySelector("p s")).toBeNull();
+  });
+});
+
+describe("Markers", () => {
+  const bns103 = {
+    ...base.citations[0],
+    act: "Bharatiya Nyaya Sanhita",
+    chapter: "Chapter VI",
+    number: "103",
+    text: "Whoever commits murder shall be punished with death or imprisonment for life.",
+  };
+  const article14 = base.citations[0];
+  const web = { title: "Bail in India", url: "https://example.org/bail", snippet: "" };
+  const point = (text: string, over: object = {}) => ({ text, citations: [], clauses: [], web: [], ...over });
+  const names = (c: { act: string; number: string }) => ({ citations: [{ act: c.act, number: c.number }] });
+  // A response made of these Points, its answer their texts joined as the backend joins them.
+  const pointed = (points: ReturnType<typeof point>[], over: object = {}) => ({
+    ...base,
+    answer: points.map((p) => p.text).join("\n\n"),
+    citations: [article14, bns103],
+    points,
+    ...over,
+  });
+  const answered = async (body: object) => {
+    mockFetch({ ok: true, status: 200, body });
+    const user = await ask();
+    await screen.findByRole("button", { name: "Copy answer" });
+    return user;
+  };
+  const markers = () => screen.queryAllByRole("button", { name: /^Source \d/ });
+  const labels = (els: HTMLElement[]) => els.map((e) => e.getAttribute("aria-label"));
+  const paragraph = (text: string) => screen.getByText((_, el) => el?.tagName === "P" && !!el.textContent?.startsWith(text));
+  const card = (name: RegExp) => screen.getByRole("button", { name });
+
+  it("ends each Point with a Marker that opens its source", async () => {
+    const user = await answered(
+      pointed([point("Murder is punished with death.", names(bns103)), point("All are equal.", names(article14))]),
+    );
+    expect(labels(markers())).toEqual([
+      "Source 1: Bharatiya Nyaya Sanhita, Section 103",
+      "Source 2: Constitution of India, Article 14",
+    ]);
+    const marker = within(paragraph("Murder is")).getByRole("button", {
+      name: "Source 1: Bharatiya Nyaya Sanhita, Section 103",
+    });
+    expect(marker).toHaveTextContent(/^1$/);
+    expect(marker).toHaveAttribute("lang", "en");
+    expect(screen.queryByRole("button", { name: /^Bharatiya Nyaya/ })).not.toBeInTheDocument(); // folded
+    await user.click(marker);
+    const opened = card(/^Bharatiya Nyaya Sanhita, Section 103/);
+    expect(opened).toHaveAttribute("aria-expanded", "true");
+    expect(opened).toHaveFocus();
+    expect(screen.getByText(/Whoever commits murder/)).toBeVisible();
+    await user.click(marker);
+    expect(opened).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("gives a source named by two Points one number, and a Point all of its sources", async () => {
+    await answered(
+      pointed([point("One.", names(bns103)), point("Two.", { citations: [names(article14), names(bns103)].flatMap((n) => n.citations) })]),
+    );
+    expect(within(paragraph("Two.")).getAllByRole("button").map((m) => m.textContent)).toEqual(["2", "1"]);
+  });
+
+  it("shows no Marker on a Point with no source", async () => {
+    await answered(pointed([point("Murder is grave.", names(bns103)), point("Speak to a lawyer.")]));
+    expect(markers()).toHaveLength(1);
+    expect(within(paragraph("Speak to")).queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("shows no Marker until the text has settled", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
+    mockFetch({ ok: true, status: 200, body: pointed([point("Murder is punished with death.", names(bns103))]) });
+    await ask();
+    await screen.findByText("From statute text");
+    expect(markers()).toHaveLength(0);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(markers()).toHaveLength(1);
+  });
+
+  it.each([
+    ["without points", undefined],
+    ["with an empty list of them", []],
+    ["whose points do not match its paragraphs", [point("One", names(bns103)), point("Two", names(bns103))]],
+  ])("shows an answer %s as before", async (_, points) => {
+    await answered({ ...base, points });
+    await unfold();
+    expect(markers()).toHaveLength(0);
+    // No number beside the source either.
+    expect(card(/^Constitution of India/).textContent).toMatch(/^Constitution of India/);
+  });
+
+  it("shows no Marker for a source that is not on the page", async () => {
+    await answered(
+      pointed([
+        point("One.", { citations: [{ act: "Indian Contract Act", number: "74" }], web: ["https://gone.example"], clauses: ["9"] }),
+        point("Two.", names(bns103)),
+      ]),
+    );
+    // Its number is not given to another, so the page and the copied text agree.
+    expect(labels(markers())).toEqual(["Source 4: Bharatiya Nyaya Sanhita, Section 103"]);
+  });
+
+  it("opens the card when the Point's number differs in case", async () => {
+    const user = await answered(
+      pointed([point("See it.", names({ ...bns103, number: "103a" }))], { citations: [{ ...bns103, number: "103A" }] }),
+    );
+    await user.click(markers()[0]);
+    expect(card(/^Bharatiya Nyaya Sanhita, Section 103A/)).toHaveFocus();
+  });
+
+  it("keeps Provision names in the text as links beside the Markers", async () => {
+    const user = await answered(pointed([point("Murder is punished under BNS 103.", names(bns103))]));
+    expect(markers()).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: "BNS 103" }));
+    expect(card(/^Bharatiya Nyaya Sanhita, Section 103/)).toHaveFocus();
+  });
+
+  it("opens the second answer's own source when both answers have a [1]", async () => {
+    const first = pointed([point("First.", names(bns103))]);
+    const second = pointed([point("Second.", names(bns103))]);
+    stubFetch(
+      vi.fn().mockResolvedValue(json([{ query: "One?", response: first }, { query: "Two?", response: second }])),
+    );
+    open("/ask/abc");
+    const answers = await screen.findAllByRole("region", { name: "Answer" });
+    await userEvent.click(within(answers[1]).getByRole("button", { name: /^Source 1/ }));
+    expect(within(answers[1]).getByRole("button", { name: /^Bharatiya Nyaya Sanhita, Section 103/ })).toHaveFocus();
+    expect(within(answers[0]).getByRole("button", { name: /^Sources:/ })).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("shows Markers in a Hindi answer", async () => {
+    await answered(pointed([point("हत्या की सज़ा BNS 103 में है।", names(bns103))], { answer_language: "hi" }));
+    expect(markers()).toHaveLength(1);
+    expect(markers()[0]).toHaveTextContent(/^1$/);
+    expect(markers()[0]).toHaveAttribute("lang", "en");
+  });
+
+  it("moves to a web source's entry in the list without leaving the page", async () => {
+    const user = await answered(
+      pointed([point("Bail is common.", { web: [web.url] })], { trust_label: "fallback", citations: [], fallback_sources: [web] }),
+    );
+    const before = window.location.href;
+    await user.click(screen.getByRole("button", { name: "Source 1: Bail in India" }));
+    expect(screen.getByRole("link", { name: "Bail in India" })).toHaveFocus();
+    expect(window.location.href).toBe(before);
+  });
+
+  it("lists a source no Point names last, without a number", async () => {
+    const unused = { title: "Not used", url: "https://example.org/other", snippet: "" };
+    await answered(
+      pointed([point("Murder is grave.", { ...names(bns103), web: [web.url] })], { fallback_sources: [unused, web] }),
+    );
+    await unfold();
+    const cards = screen.getAllByRole("button", { name: /^(Constitution|Bharatiya)/ });
+    expect(cards[0]).toHaveTextContent(/^1Bharatiya/);
+    expect(cards[1]).toHaveTextContent(/^Constitution/);
+    const entries = screen.getAllByRole("link", { name: /^(Bail in India|Not used)$/ }).map((l) => l.closest("li")!);
+    expect(entries[0]).toHaveTextContent(/^2Bail in India/);
+    expect(entries[1]).toHaveTextContent(/^Not used/);
+  });
+
+  it("dates the repeal of an old code but not of an Article of the Constitution", async () => {
+    const repealed = { ...article14, status: "repealed" };
+    await answered({
+      ...base,
+      citations: [
+        { ...repealed, act: "Indian Penal Code", number: "302" },
+        { ...repealed, number: "31" },
+      ],
+    });
+    await unfold();
+    const notes = screen.getAllByRole("note").map((n) => n.textContent);
+    expect(notes).toContain("This Provision was repealed on 1 July 2024.");
+    expect(notes).toContain("This Provision has been repealed.");
   });
 });

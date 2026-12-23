@@ -622,3 +622,34 @@ it("says a Citation is repealed while the sources are still folded", async () =>
   renderConversation({ conversationId: "saved" });
   expect(await screen.findByRole("button", { name: /^Sources: 1 Clause, 1 Citation\s*\(1 repealed\)$/ })).toBeVisible();
 });
+
+it("moves from a Clause's Marker to its quote in the same answer", async () => {
+  const user = userEvent.setup();
+  Element.prototype.scrollIntoView = vi.fn();
+  const pointed = (text: string) =>
+    answer({
+      answer: text,
+      points: [{ text, citations: [{ act: "Model Tenancy Act", number: "11" }], clauses: ["3"], web: [] }],
+    });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValueOnce(
+      json([
+        { query: "What is the deposit?", response: pointed("Rs. 1,00,000.") },
+        { query: "Is that too much?", response: pointed("It may be.") },
+      ]),
+    ),
+  );
+  renderConversation({ conversationId: "saved" });
+  const [first, second] = await screen.findAllByRole("region", { name: "Answer" });
+  expect(within(second).getAllByRole("button", { name: /^Source \d/ }).map((m) => m.getAttribute("aria-label"))).toEqual([
+    "Source 1: Your Contract, Clause 3",
+    "Source 2: Model Tenancy Act, Section 11",
+  ]);
+  await user.click(within(second).getByRole("button", { name: "Source 1: Your Contract, Clause 3" }));
+  const quote = within(second).getByRole("figure");
+  expect(quote).toHaveFocus();
+  expect(quote).toBeVisible();
+  expect(quote).toHaveTextContent("The Tenant pays Rs. 1,00,000.");
+  expect(within(first).getByRole("button", { name: /^Sources:/ })).toHaveAttribute("aria-expanded", "false");
+});

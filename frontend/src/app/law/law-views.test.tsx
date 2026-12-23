@@ -28,8 +28,8 @@ const bns103: Provision = {
 describe("ProvisionView", () => {
   it("shows a repealed Provision's warning with a link to the law that replaced it", () => {
     render(<ProvisionView provision={ipc302} />);
-    const note = screen.getAllByRole("note").find((n) => /has been repealed/.test(n.textContent ?? ""))!;
-    expect(note).toHaveTextContent("This Provision has been repealed. The current law is Bharatiya Nyaya Sanhita, Section 103.");
+    const note = screen.getAllByRole("note").find((n) => /was repealed/.test(n.textContent ?? ""))!;
+    expect(note).toHaveTextContent("This Provision was repealed on 1 July 2024. The current law is Bharatiya Nyaya Sanhita, Section 103.");
     expect(within(note).getByRole("link", { name: "Bharatiya Nyaya Sanhita, Section 103" })).toHaveAttribute(
       "href",
       "/law/Bharatiya%20Nyaya%20Sanhita/103",
@@ -42,7 +42,18 @@ describe("ProvisionView", () => {
       "href",
       "/law/Indian%20Penal%20Code/302",
     );
-    expect(screen.queryByText(/has been repealed/)).not.toBeInTheDocument();
+    expect(screen.getByText(/^Replaces/)).toHaveTextContent(
+      "Replaces Indian Penal Code, Section 302, repealed on 1 July 2024.",
+    );
+    expect(screen.queryByText(/This Provision (was|has been) repealed/)).not.toBeInTheDocument();
+  });
+
+  it("gives no date for the repeal of anything but the old criminal codes", () => {
+    const article = { ...ipc302, act: "Constitution of India", number: "31", superseded_by: null };
+    const { rerender } = render(<ProvisionView provision={article} />);
+    expect(screen.getByText(/has been repealed/)).toHaveTextContent(/^This Provision has been repealed\.$/);
+    rerender(<ProvisionView provision={{ ...bns103, supersedes: "Constitution of India 31" }} />);
+    expect(screen.getByText(/^Replaces/)).toHaveTextContent(/^Replaces Constitution of India, Article 31\.$/);
   });
 
   it("flags a model Act Provision as not in force by itself", () => {

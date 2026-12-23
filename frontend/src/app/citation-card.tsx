@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SourceNumber } from "./marker";
 import { ProvisionNotes, ReplacesNote, STATUS_TEXT } from "./provision-notes";
 import type { Citation } from "@/lib/ask-types";
 import { lawHref, provisionName } from "@/lib/corpus";
@@ -26,19 +27,22 @@ export function CitationName({ c }: { c: Citation }) {
   );
 }
 
-// One Citation: its Provision's name and warnings, and its text once asked for.
+// One Citation: its Provision's name and warnings, and its text once asked for. `n` is its number
+// in an answer whose Points name it.
 export default function CitationCard({
   c,
   open,
   onToggle,
   scope,
   heading: Heading,
+  n,
 }: {
   c: Citation;
   open: boolean;
   onToggle: () => void;
   scope: string;
   heading: "h3" | "h4";
+  n?: number;
 }) {
   const panelId = `${cardId(c, scope)}-text`;
   return (
@@ -52,6 +56,7 @@ export default function CitationCard({
           className="group flex min-h-11 w-full items-baseline justify-between gap-4 pt-1.5 text-left"
         >
           <span className="min-w-0 break-words">
+            {n !== undefined && <SourceNumber n={n} checked />}
             <CitationName c={c} />
           </span>
           <span aria-hidden="true" className="shrink-0 text-sm text-muted underline underline-offset-4 group-hover:text-ink">

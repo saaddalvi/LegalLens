@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import { ClauseLink, LinkedText } from "./clause-links";
+import { SourceNumber } from "./marker";
 import type { ClauseReference } from "@/lib/contract-types";
 
 // A 44px target around a short piece of text; only the text is underlined.
@@ -33,10 +34,18 @@ export function WhereLabel({ clauses }: { clauses: string[] }) {
   );
 }
 
-export function ClauseQuote({ reference }: { reference: ClauseReference }) {
+// `marked` is for a Clause that a Point's Marker leads to: its number, and the id to go to.
+export function ClauseQuote({
+  reference,
+  marked,
+}: {
+  reference: ClauseReference;
+  marked?: { n: number; id: string };
+}) {
   return (
-    <figure className="flex flex-col gap-2 border-l-2 border-ink pl-4">
+    <figure id={marked?.id} tabIndex={marked && -1} className="flex scroll-mt-4 flex-col gap-2 border-l-2 border-ink pl-4">
       <figcaption>
+        {marked && <SourceNumber n={marked.n} />}
         <WhereLabel clauses={[reference.number]} />
       </figcaption>
       <blockquote lang="en" className="measure whitespace-pre-line break-words font-serif text-lg leading-relaxed">
