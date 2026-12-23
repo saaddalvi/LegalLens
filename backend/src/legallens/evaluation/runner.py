@@ -4,6 +4,15 @@ Asks every golden case through the endpoint in plain-RAG and CRAG modes against 
 Corpus, writes its results into a Markdown report (default `backend/evaluation/report.md`) and
 prints them. Every kind of run replaces only its own results in the report.
 
+Adding `--draw-labels` to that run also draws about 30 claims from the CRAG answers for a person
+to label, to check the faithfulness judge. It writes `claims_to_label.md`, which opens with how to
+fill it in, and `claims_judged.json`, the judge's verdicts on the same claims, beside the report.
+It refuses to start when `claims_to_label.md` already has labels.
+
+`python -m legallens.evaluate --score-labels` compares the labels in `claims_to_label.md` with the
+judge's verdicts: how often they agree for each verdict, and every disagreement. It needs no keys
+and no Corpus.
+
 `python -m legallens.evaluate --retrieval` measures the app's retrieval alone: where it
 ranks each golden case's expected Provisions. It needs a built Corpus and no keys. Adding
 `--grader` also runs the Grader on what was retrieved, to compare each Verdict with the one
@@ -36,6 +45,7 @@ from ..core.embeddings import VOYAGE_MODEL
 from ..core.llm import GeminiLLM
 from ..main import BACKEND_DIR, default_corpus
 from .answer import (
+    EvaluationResult,
     GeminiJudge,
     GoldenCase,
     RateLimiter,
@@ -58,10 +68,20 @@ from .followup import (
     run_followup_evaluation,
     select_kinds,
 )
+from .labels import (
+    JudgedClaims,
+    draw_claims,
+    has_labels,
+    render_label_file,
+    score_labels,
+)
 from .report import write_report
 
 # Beside the report: every Follow-up case's answer and judge reason from the latest run.
 FOLLOW_UP_ANSWERS = "follow_up_answers.json"
+# Beside the report too: the claims for a person to label, and the judge's verdicts on them.
+CLAIMS_TO_LABEL = "claims_to_label.md"
+CLAIMS_JUDGED = "claims_judged.json"
 from .retrieval import (
     render_grader_report,
     render_retrieval_report,
@@ -194,6 +214,59 @@ def run_followups(args, corpus) -> int:
     return _publish(args.report, render_followup_report(result, **run))
 
 
+def _labels_in_the_way(args) -> bool:
+    """Whether a new draw would overwrite labels someone has typed; says so if it would."""
+    path = args.report.with_name(CLAIMS_TO_LABEL)
+    if not path.exists() or not has_labels(path.read_text(encoding="utf-8")):
+        return False
+    print(
+        f"{path} has labels in it, or was changed. No new claims were drawn, so that they are "
+        f"not lost. To draw again, first move it and {CLAIMS_JUDGED} together to another folder.",
+        file=sys.stderr,
+    )
+    return True
+
+
+def write_claims_to_label(args, result: EvaluationResult, judge_model: str) -> int:
+    """Draws from the CRAG answers only, since that is the app."""
+    items = draw_claims(result.modes["crag"].outcomes)
+    if not items:
+        print(
+            "No claim to label: no CRAG answer has a judged claim whose Point names a "
+            f"Provision. {CLAIMS_TO_LABEL} was not written.",
+            file=sys.stderr,
+        )
+        return 1
+    if _labels_in_the_way(args):  # typed while the evaluation was running
+        return 1
+    judged = JudgedClaims(run_date=date.today(), gemini_model=judge_model, items=items)
+    for name, text in (
+        (CLAIMS_JUDGED, judged.model_dump_json(indent=2) + "\n"),
+        (CLAIMS_TO_LABEL, render_label_file(items)),
+    ):
+        path = args.report.with_name(name)
+        path.write_text(text, encoding="utf-8")
+        print(f"Wrote {path}")
+    return 0
+
+
+def run_score_labels(args) -> int:
+    paths = [args.report.with_name(n) for n in (CLAIMS_TO_LABEL, CLAIMS_JUDGED)]
+    if missing := [str(p) for p in paths if not p.exists()]:
+        print(
+            f"Cannot find {' or '.join(missing)}. Both files are written by --draw-labels.",
+            file=sys.stderr,
+        )
+        return 1
+    text, judged = (p.read_text(encoding="utf-8") for p in paths)
+    try:
+        print(score_labels(text, JudgedClaims.model_validate_json(judged)), end="")
+    except ValueError as exc:
+        print(f"The labels were not compared.\n{exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def _golden_cases(args) -> list[GoldenCase]:
     return [
         c
@@ -240,6 +313,17 @@ def main() -> int:
         help="measure how well the rewrite of each Follow-up finds its Provisions, "
         "against the raw Query (needs GOOGLE_API_KEY)",
     )
+    kind.add_argument(
+        "--draw-labels",
+        action="store_true",
+        help="run the /ask golden set, and also draw claims from it for a person to label",
+    )
+    kind.add_argument(
+        "--score-labels",
+        action="store_true",
+        help="compare the labels made by hand with the judge's verdicts (no keys or Corpus "
+        "needed)",
+    )
     ap.add_argument(
         "--follow-up-cases",
         type=Path,
@@ -277,6 +361,11 @@ def main() -> int:
         print("Set GOOGLE_API_KEY to run the Follow-up evaluation.", file=sys.stderr)
         return 1
 
+    if args.score_labels:
+        return run_score_labels(args)
+    if args.draw_labels and _labels_in_the_way(args):
+        return 1
+
     corpus = default_corpus()
     if corpus.count() < 1000:
         print(
@@ -291,7 +380,8 @@ def main() -> int:
     limiter = RateLimiter(args.per_minute)  # one quota shared by the LLM and the judge
     if args.contracts:
         return run_contracts(args, corpus, limiter)
-    judge = ThrottledJudge(GeminiJudge(), limiter)
+    gemini_judge = GeminiJudge()
+    judge = ThrottledJudge(gemini_judge, limiter)
     result = run_evaluation(
         _golden_cases(args),
         corpus=corpus,
@@ -300,7 +390,10 @@ def main() -> int:
         judge=judge,
         faithfulness_judge=judge,
     )
-    return _publish(args.report, render_report(result))
+    status = _publish(args.report, render_report(result))
+    if args.draw_labels:
+        return write_claims_to_label(args, result, gemini_judge.model_name)
+    return status
 
 
 if __name__ == "__main__":

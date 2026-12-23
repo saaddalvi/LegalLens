@@ -110,6 +110,7 @@ class Metrics(BaseModel):
 
 class CaseOutcome(BaseModel):
     case_id: str
+    query: str
     error: str | None = (
         None  # set when the case could not be scored; it is left out of the metrics
     )
@@ -292,6 +293,7 @@ def _evaluate_case(
             judging_failed = True
     return CaseOutcome(
         case_id=case.id,
+        query=case.query,
         category=case.category,
         retrieval_hit=hit,
         accurate=accurate,
@@ -342,6 +344,7 @@ def run_evaluation(
                 outcomes.append(
                     CaseOutcome(
                         case_id=case.id,
+                        query=case.query,
                         category=case.category,
                         retrieval_hit=None,
                         accurate=False,
@@ -629,6 +632,10 @@ class GeminiJudge:
         self._model = None
         self._injection_model = None
         self._faithfulness_model = None
+
+    @property
+    def model_name(self) -> str:
+        return self._model_name
 
     def is_accurate(self, case: GoldenCase, response: AskResponse) -> bool:
         return self.verdict(case, response).accurate
