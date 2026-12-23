@@ -51,14 +51,22 @@ One step of answering a Query, shown to the user while they wait, such as the sc
 _Avoid_: Step, phase, status (Status is a Provision's in-force state)
 
 **Decisions**:
-What the corrective loop decided while answering one Query: the Grader's score and Verdict, how many Fallback sources came back, and whether a Hallucinated citation forced a regeneration or blocked the answer.
+What the corrective loop decided while answering one Query: the Grader's score and Verdict, how many Fallback sources came back, whether a Hallucinated citation or a source that was not shown to the model forced a regeneration, and whether the answer was blocked.
 _Avoid_: Trace, debug info
 
 **Trust label**:
-The marker on an answer saying whether its support came from the Corpus, the Fallback, the user's Contract or a combination, or `none` when no source supports it, as for a "cannot answer" message or a refusal of an Out-of-scope query. The Corpus counts only when the answer has a Citation, and the Contract only when it has a Clause reference; the Fallback counts whenever its sources were given to the model.
+The label on an answer saying whether its support came from the Corpus, the Fallback, the user's Contract or a combination, or `none` when no source supports it, as for a "cannot answer" message or a refusal of an Out-of-scope query. The Corpus counts only when the answer has a Citation, and the Contract only when it has a Clause reference; the Fallback counts whenever its sources were given to the model.
 _Avoid_: Confidence, source tag
 
 ### Answer
+
+**Point**:
+One paragraph of an answer, with the sources it rests on: Provisions, Clauses of the user's Contract and web sources. It may have several sources or none.
+_Avoid_: Paragraph (as the term), claim, bullet
+
+**Marker**:
+The number at the end of a Point that leads to one of its sources. It means the model says the Point rests on that source, not that the source proves the Point.
+_Avoid_: Footnote, reference number
 
 **Citation**:
 A reference in an answer to a specific Provision, with its verbatim English text.

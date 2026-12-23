@@ -1,6 +1,6 @@
 # LegalLens: data and data flow
 
-What data LegalLens uses, where it comes from, where it lives, and how it moves: from the source documents to an answer on screen, and from an uploaded Contract to its Contract brief and Contract conversations. Terms such as **Provision**, **Chunk**, **Corpus**, **Contract**, **Clause**, **Citation**, **Clause reference**, **Verdict**, **Stage** and **Trust label** are defined in `GLOSSARY.md`.
+What data LegalLens uses, where it comes from, where it lives, and how it moves: from the source documents to an answer on screen, and from an uploaded Contract to its Contract brief and Contract conversations. Terms such as **Provision**, **Chunk**, **Corpus**, **Contract**, **Clause**, **Citation**, **Clause reference**, **Verdict**, **Stage**, **Point**, **Marker** and **Trust label** are defined in `GLOSSARY.md`.
 
 There are three flows:
 
@@ -163,13 +163,13 @@ flowchart TD
     W -->|incorrect, no sources| N[Cannot answer, label none]
     H1 --> V
     H2 --> V
-    H3 --> OUT
-    V{Citation check<br/>against Corpus}
-    V -->|all valid| OUT[Answer + Trust label<br/>+ Citations]
-    V -->|hallucinated| RG[Regenerate once]
+    H3 --> V
+    V{Check the sources<br/>each Point names}
+    V -->|all were shown| OUT[Answer + Points<br/>+ Citations + Trust label]
+    V -->|not shown, or<br/>not in the Corpus| RG[Regenerate once]
     RG --> V2{Check again}
-    V2 -->|valid| OUT
-    V2 -->|still hallucinated| N2[Blocked: cannot answer reliably]
+    V2 -->|usable, any source<br/>not shown dropped| OUT
+    V2 -->|not in the Corpus,<br/>both times| N2[Blocked: cannot answer reliably]
 ```
 
 ### Step by step
@@ -183,11 +183,11 @@ flowchart TD
 | 3 | `retrieval` | Three things combine: (a) Provisions the Query names outright ("IPC 302", "BNS 103") are fetched directly; (b) the Query is embedded and the 10 nearest Provisions are found, each ranked by its best piece; (c) any repealed Provision found brings its superseding Provision along, and matches that have a superseding Provision rank behind those that do not. | Query to whole Provisions (Chunks) |
 | 4 | `grading` | Gemini scores 0.0 to 1.0 how well those Provisions answer the Query. The score becomes a **Verdict**: ≥ 0.7 correct, ≤ 0.3 incorrect, otherwise ambiguous (ADR 0004). | Query + Provisions to score and Verdict |
 | 5 | `fallback` (if not correct) | Gemini rewrites the Query as an English search query. Tavily searches official domains first (`gov.in`, `nic.in`, `prsindia.org`, `indiankanoon.org`), and the open web only if those return nothing. Up to 5 results, snippets cut to 1,000 characters. Any failure yields no sources. | Rewritten query to title, URL and snippet per source |
-| 6 | `generation` | Gemini writes the answer in the Query's language, told to use only the supplied Provisions and web sources. Web snippets are fenced as untrusted data with angle brackets escaped. Repealed and `model` Provisions are marked. | Provisions + sources + Query to answer text + list of cited (Act, number) pairs |
-| 7 | `citation_check` | Every cited (Act, number) is looked up in the Corpus. Valid ones become **Citations** carrying the **verbatim English text from the Corpus**, not Gemini's version. If any is missing (a **Hallucinated citation**), the `citation_recheck` Stage regenerates once. A second failure blocks the answer. | Cited pairs to valid Citations |
+| 6 | `generation` | Gemini writes the answer in the Query's language, told to use only the supplied Provisions and web sources. Web snippets are fenced as untrusted data with angle brackets escaped. Repealed and `model` Provisions are marked. The answer comes back as **Points**, each naming the listed sources that state it. | Provisions + sources + Query to Points, each with (Act, number) pairs and web source ids |
+| 7 | `citation_check` | Each source a Point names must be one the model was shown. Provisions that were become **Citations** carrying the **verbatim English text from the Corpus**, not Gemini's version. If a Provision is not in the Corpus (a **Hallucinated citation**), the `citation_recheck` Stage regenerates once, and a second failure blocks the answer. A Provision or web source that was not shown also causes one rewrite, but is then only dropped as a source. If that rewrite fails, the first answer is kept without it. | Points to checked Points and Citations |
 | 8 | Finish | For each cited repealed Provision, its superseding Provision is added to the Citations. The response is cached (except an answer labelled `none`; refusals are cached), and one log line is written. | Final `AskResponse` |
 
-The Citation check is skipped for answers built from web sources alone, because there are no Provisions to cite. Those answers carry no Citations and list the web sources instead.
+Answers built from web sources alone are checked too: each web source a Point names must be one of those found. No Provision was shown, so any the model names is dropped, the `citation_check` Stage is not named, and the answer carries no Citations and lists the web sources instead.
 
 ### The Trust label on `/ask`
 
@@ -209,8 +209,9 @@ An `AskResponse` JSON object, streamed as Server-Sent Events: `stage` events as 
 - `trust_label`
 - `citations`: Act, chapter, number, Status, verbatim text, `superseded_by`, `supersedes`
 - `fallback_sources`: title, URL, snippet
+- `points`: each Point's text and the sources the model names for it (Provisions by Act and number, Clause numbers, web URLs). Empty for a refusal, a "cannot answer" and an answer saved before Points were recorded
 
-The frontend renders the answer, links Provision mentions to the Citations, and shows the Trust label. `/ask/stream` has saved the Query and answer to a Law conversation before sending them, and the browser reads them back from `GET /ask/conversations/{cid}`. The `/law` pages are different: the Next.js server reads `GET /acts`, `/acts/{act}` and `/provision/{act}/{number}` and caches the results. Those routes read the Corpus with no sign-in, Gemini calls or rate limit. See [FRONTEND.md](FRONTEND.md).
+The frontend renders the answer, ends each Point with a **Marker** for each of its sources, links Provision mentions to the Citations, and shows the Trust label. `/ask/stream` has saved the Query and answer to a Law conversation before sending them, and the browser reads them back from `GET /ask/conversations/{cid}`. The `/law` pages are different: the Next.js server reads `GET /acts`, `/acts/{act}` and `/provision/{act}/{number}` and caches the results. Those routes read the Corpus with no sign-in, Gemini calls or rate limit. See [FRONTEND.md](FRONTEND.md).
 
 ### Plain-RAG baseline and the evaluation
 
@@ -296,7 +297,7 @@ flowchart TD
 - A **Follow-up** is first rewritten by Gemini, from the Query and the history, into a standalone Query in the Query's language (Stage `follow_up`). That rewrite drives the Clause search (a named "Clause 7" included), the Clause Grader, Corpus retrieval and the Corpus Grader. What is saved, shown and given to generation is the user's own wording, with the history. If the rewrite fails, the Query is searched as asked. A conversation's first Query is not rewritten.
 - The Clause search takes any Clause the Query names, then the nearest by vector, up to 5 whole Clauses. If the Clause Grader's score is "incorrect", none are shown to the model and the answer opens by saying the Contract does not address the question.
 - The web Fallback never sees the rewrite: its search is made from the user's own Queries in the conversation (the current one and the last 10 before it).
-- Generation may only reference Clauses it was shown. Clause references quote the stored text. Citations are checked against the Corpus as on `/ask`: one regeneration, then the answer is blocked.
+- Generation may only reference Clauses it was shown. Clause references quote the stored text. Each Point names its Clauses as well as its Provisions and web sources. A Clause that was not shown, or a Provision that is not in the Corpus, causes one regeneration, then the answer is blocked. A Provision or web source that was not shown is treated as on `/ask`: one regeneration, then it is dropped.
 - There is no answer cache for Contract answers.
 
 ### What reaches the browser
@@ -334,7 +335,7 @@ A "contract" label requires at least one Clause reference in the answer, and a "
 | `outcome` | `answer`, `error`, `client_gone`, or `refused` (uploads) |
 | `language`, `query_chars` | The Query's language and **length**, never its text. An upload logs `en` and 0 |
 | `cache_hit`, `total_ms`, `stages_ms` | Timings per Stage |
-| `clause_grader_score`, `grader_score`, `verdict`, `fallback_sources`, `citation_recheck`, `citation_blocked` | Decisions, when reached |
+| `clause_grader_score`, `grader_score`, `verdict`, `fallback_sources`, `citation_recheck`, `unshown_recheck`, `citation_blocked` | Decisions, when reached; the last three only when true. `unshown_recheck` is a rewrite for a Provision or web source that was not shown, counted apart from `citation_recheck` (a Hallucinated citation, or a Clause that was not shown) |
 | `response_type`, `trust_label` | For an answered Query |
 | `error_stage` | The Stage running when it failed |
 
@@ -380,7 +381,7 @@ The line holds no user id, Contract id or text. Other log messages sit beside it
 | Upload in | Size, type, page and length limits; checked to be an English Contract; daily cap |
 | Web content in | Fenced as untrusted data and HTML-escaped before it reaches Gemini |
 | Contract text and history in | Prompts call them untrusted data. In conversation prompts they are fenced and escaped. The Contract check and brief prompts fence the text without escaping it, and the PDF transcription prompt carries no such warning |
-| Gemini output out | Citations verified against the Corpus and Clause references against the Contract. Citation and Clause text always comes from storage, never from the model's answer |
+| Gemini output out | In an answer, each source a Point names is checked to be one the model was shown. In the brief, Citations are checked against the Corpus and Clause numbers against the Contract. Citation and Clause text always comes from storage, never from the model's answer |
 
 ---
 
@@ -392,11 +393,10 @@ The line holds no user id, Contract id or text. Other log messages sit beside it
 - The Gazette-print Acts are as enacted, so they carry no later amendments.
 - Only Chapter V (leases) of the Transfer of Property Act is included.
 - The Model Tenancy Act is a template; the prompts tell the model to say so when citing it.
-- The prompts describe every `repealed` Provision as no longer law since 1 July 2024. That date belongs to the old criminal codes, not to omitted Constitution Articles.
 
 **What the checks do not prove**
 
-- The Citation check proves a cited Provision exists in the Corpus, not that it was among those retrieved or that it supports the claim. Provision or Clause numbers mentioned only in the answer's prose are not checked.
+- The Citation check proves a cited Provision exists in the Corpus and, in an answer, that the model was shown it. It does not prove that it supports the claim, and nor does a Marker. For the Contract brief it proves only that the Provision exists. Provision or Clause numbers mentioned only in the answer's prose are not checked.
 - The Contract brief's free text (parties, purpose, term values, obligations, how a Flagged clause differs) is model writing. Only its Clause numbers and Citations are verified.
 - For a PDF, the "verbatim" Clause text is Gemini's transcription, which is not compared with the file.
 - Only the main body of a DOCX is read, and only its typed text. Numbers that Word generates automatically are not in that text, so Clause numbers may differ from the printed page.

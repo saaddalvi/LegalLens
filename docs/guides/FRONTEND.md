@@ -1,6 +1,6 @@
 # LegalLens: the frontend
 
-How the web app in `frontend/` works: its routes and components, how it calls the backend and reads streamed answers, how sign-in works in the browser, what it keeps on the client, and how it is tested. Terms such as Query, Provision, Citation, Clause, Clause reference, Contract conversation, Follow-up, Stage and Trust label are defined in [GLOSSARY.md](../../GLOSSARY.md).
+How the web app in `frontend/` works: its routes and components, how it calls the backend and reads streamed answers, how sign-in works in the browser, what it keeps on the client, and how it is tested. Terms such as Query, Provision, Citation, Point, Marker, Clause, Clause reference, Contract conversation, Follow-up, Stage and Trust label are defined in [GLOSSARY.md](../../GLOSSARY.md).
 
 This file does not repeat the visual design or the product rules: see [DESIGN.md](../../DESIGN.md) and [PRODUCT.md](../../PRODUCT.md). For the backend routes see [API_ROUTES.md](API_ROUTES.md), for the answering loop [pipeline.md](pipeline.md), for the Contract feature on the server [CONTRACTS.md](CONTRACTS.md), and for token checks, the database and limits [AUTH_AND_DATABASE.md](AUTH_AND_DATABASE.md).
 
@@ -148,8 +148,9 @@ Shared pieces in `app/`:
 | `answer-view.tsx` | `Answer`, `Refusal` | `/ask`, Contract conversations |
 | `stage-list.tsx` | `StageList`: Stages done, running and failed | `/ask`, upload, Contract conversations |
 | `stamp.tsx` | `Stamp`: a Trust label | Answers, landing page |
+| `marker.tsx` | `Markers`: the numbers that end a Point. `SourceNumber`: the same number beside a source | Answers; `SourceNumber` in Citation cards and Clause quotes too |
 | `citation-card.tsx` | `CitationCard`: one Citation with its Provision's text | Answers, Contract brief |
-| `provision-notes.tsx` | Repealed and model Act warnings, links to replacements | Citation cards, `/law` |
+| `provision-notes.tsx` | Repealed (with the date, if known) and model Act warnings, links to replacements | Citation cards, `/law` |
 | `clause-links.tsx` | `ClauseJumps`, `ClauseLink`, `LinkedText`, `ClauseItem` | Contract page (plain text elsewhere) |
 | `clause-quote.tsx` | `ClauseQuote`, `WhereLabel` | Clause references in answers and the brief |
 | `return-bar.tsx` | `ReturnBar`: the "Back to …" bar | After following a Clause link |
@@ -275,19 +276,32 @@ A new Query aborts one still being answered, and so does leaving; the backend th
 ### Order on screen
 
 1. Trust label (`Stamp`), the number of Citations checked against the statute text, and an explanation for the weaker labels (`TRUST_NEEDS_EXPLANATION`). The wording lives in `lib/trust-labels.ts`.
-2. The answer text, split into paragraphs on blank lines, with `lang` set from `answer_language`.
+2. The answer text, split into paragraphs on blank lines, with `lang` set from `answer_language`. Each paragraph is a Point, and ends with its Markers.
 3. The disclaimer and "Copy answer".
-4. "From your Contract" (Clause references), Citations, then web sources (title and site name).
+4. "From your Contract" (Clause references), Citations, then web sources (title and site name). In each group the numbered sources come first, in order, then those no Point names.
 
-In both chats, `foldSources` hides item 4 behind a "Sources: 1 Clause, 2 Citations" button, which also says how many are repealed. Pressing a Provision mention opens it.
+In both chats, `foldSources` hides item 4 behind a "Sources: 1 Clause, 2 Citations" button, which also says how many are repealed. Pressing a Marker or a Provision mention opens it.
 
 ### The reveal
 
-A fresh answer fades in word by word (`useReveal`), timed to finish in about 800 ms however long it is. Words split only on whitespace, so Hindi graphemes stay whole, and the full text is in the DOM from the start. The sources and the links appear once it has "settled". Clicking the text (unless selecting it) or pressing Escape skips the reveal. It is off for answers already read (`instant`) and under `prefers-reduced-motion`.
+A fresh answer fades in word by word (`useReveal`), timed to finish in about 800 ms however long it is. Words split only on whitespace, so Hindi graphemes stay whole, and the full text is in the DOM from the start. The sources, the Markers and the links appear once it has "settled". Clicking the text (unless selecting it) or pressing Escape skips the reveal. It is off for answers already read (`instant`) and under `prefers-reduced-motion`.
+
+### Markers
+
+A Marker is the small outlined number at the end of a Point that leads to one of its sources. It means the model says the Point rests on that source, not that the source proves it. `lib/markers.ts` gives out the numbers and `app/marker.tsx` draws them.
+
+- **One series.** `markerNumbers` counts from 1 in order of first appearance, across Clauses, Provisions and web sources. A source keeps its number throughout the answer. Hindi answers use the same digits.
+- **Order within a Point.** `pointKeys` lists its Clauses, then its Provisions, then its web sources. A Point that names an earlier source again can therefore end with 2 before 1.
+- **Colour.** Violet means checked against the Corpus, so only a Provision's Marker is violet. A Clause's or a web source's is in ink.
+- **Pressing one** (`goToSource`) unfolds the sources, scrolls to the source and moves focus there. A Provision's card is opened first. A web source's Marker leads to its link in the list, not to the site.
+- **Wrapping.** A word joiner holds the first Marker to the Point's last word. The rest may wrap, so a long run fits a phone.
+- **Screen readers** hear "Source 2:" and the source's name. The number beside the source itself is hidden from them.
+
+A source no Point names has no number: a Superseding provision LegalLens added, or a web source that was found but not used. Refusals and "cannot answer" messages have no `points`, and nor do answers saved before Points were recorded, so they show no Markers. Points and paragraphs are matched by position; if their counts differ, nothing is numbered rather than some Points wrongly.
 
 ### Linking Provision mentions to Citation cards
 
-The backend returns plain text plus a structured `citations` list. The frontend finds the mentions itself (`lib/mentions.ts`):
+Markers come from the Points. The links on Provision names inside the text do not: the frontend finds those mentions itself (`lib/mentions.ts`):
 
 1. `splitMentions` runs three regular expressions: Act then number ("IPC 302", "BNS section 103", "Indian Contract Act, Section 74"), number then Act ("section 103 of the BNS", "धारा 103 BNS"), and Articles ("Article 21", "अनुच्छेद 21", always the Constitution).
 2. **Only Provisions in this answer's own Citation list match** (plus the repealed ones those Citations point back to), so every chip has somewhere to go and nothing unverified is turned into a link. The number is compared without regard to letter case, and the card's own spelling is used.
@@ -300,15 +314,17 @@ Each match is drawn as:
 - **An in-force or model Provision:** a violet chip (a `span` with `role="button"`, because a real button cannot wrap across lines).
 - **A repealed Provision:** struck through in red. The first time it is named, a note in the answer's language follows with the replacement ("repealed, now BNS 103"). `repealedProvisions` builds this from `superseded_by` on repealed Citations and `supersedes` on in-force ones. A repealed Provision that is not itself cited is struck through but not clickable.
 
-Pressing a chip (`goToCitation`) opens that card, scrolls it to the top and focuses it. `flushSync` makes the card open before the scroll is measured. Card ids come from `cardId(citation, scope)`; the `scope` prefix (`turn-3-`, `brief-`) keeps two cards for one Provision apart on the same page.
+Pressing a chip (`goToCitation`, which calls `goToSource`) opens that card, scrolls it to the top and focuses it. `flushSync` makes the card open before the scroll is measured. Card ids come from `cardId(citation, scope)`; the `scope` prefix (`turn-3-`, `brief-`) keeps two cards for one Provision apart on the same page.
 
-`CitationCard` shows the Provision's name, chapter and Status, its warnings, a link to `/law`, and the verbatim text on demand. `provisionText` (`lib/provision-text.ts`) joins the line breaks that only came from the printed page and keeps those that start a sub-section, proviso, Explanation or Illustration. It changes no words.
+`CitationCard` shows its number if a Point names it, the Provision's name, chapter and Status, its warnings, a link to `/law`, and the verbatim text on demand. `provisionText` (`lib/provision-text.ts`) joins the line breaks that only came from the printed page and keeps those that start a sub-section, proviso, Explanation or Illustration. It changes no words.
+
+The notices in `provision-notes.tsx` give the repeal date, on cards and on `/law` pages: "This Provision was repealed on 1 July 2024", and "Replaces …, repealed on 1 July 2024" on the Provision that took its place. `repealDate` (`lib/corpus.ts`) knows it for the Indian Penal Code, the Code of Criminal Procedure and the Indian Evidence Act only. Any other repealed Provision, such as an omitted Article of the Constitution, "has been repealed", with no date.
 
 ### Linking Clause references
 
 Clause links exist only inside `<ClauseJumps>`, which only the Contract page renders. It is given the Contract's real Clause numbers.
 
-- Every Clause reference (`ClauseQuote`) is labelled "Your Contract, Clause 4.1", so it is never mistaken for a Citation. Its number is a `ClauseLink`.
+- Every Clause reference (`ClauseQuote`) is labelled "Your Contract, Clause 4.1", after its number if a Point names it, so it is never mistaken for a Citation. Its number is a `ClauseLink`.
 - `LinkedText` also links mentions in running text ("Clause 4.1", "Clauses 2, 3 and 4", "खंड 7(a)") in answers, refusals, the brief and the Clauses themselves. It skips numbers the Contract does not have, a Clause's link to itself, and "clause 3 of the … Act", which is a clause of an Act. "Section" and "Article" are never treated as Clause mentions.
 - Clause `0` is shown as "Recitals and parties".
 
@@ -316,7 +332,7 @@ Following a link switches to the Contract tab, marks the Clause and shows "Back 
 
 ### Copy answer
 
-`answerAsText` (`lib/answer-text.ts`) builds plain text: the question, Trust label, answer, quoted Clauses, each Citation in full with a link to this site's `/law` page, web sources and the disclaimer. A repealed or model Act Citation is flagged. The outcome is announced as "Copied" or "Could not copy".
+`answerAsText` (`lib/answer-text.ts`) builds plain text: the question, Trust label, answer, quoted Clauses, each Citation in full with a link to this site's `/law` page, web sources and the disclaimer. Each Point ends with its numbers, as `[1]`, and the lists carry the same numbers; a source no Point names has a dash. A repealed Citation is flagged with the date, if known, and what replaced it, and a model Act one as not in force by itself. The outcome is announced as "Copied" or "Could not copy".
 
 ### Refusals
 
@@ -501,7 +517,7 @@ npm run typecheck   # tsc --noEmit
 
 | Test file | Covers |
 |---|---|
-| `app/ask/ask-view.test.tsx` | Law conversations and their addresses, `?q=` links, streaming and Stages, errors, cancellation, user changes, reveal, mentions, copy, repealed notes |
+| `app/ask/ask-view.test.tsx` | Law conversations and their addresses, `?q=` links, streaming and Stages, errors, cancellation, user changes, reveal, Markers, mentions, copy, repealed notes |
 | `app/contracts/contracts-screen.test.tsx` | List, upload, file checks, cancel, daily cap, expired session, delete and focus |
 | `app/contracts/[id]/contract-view.test.tsx` | Page parts, brief, Clauses, Clause links, tab title, delete |
 | `app/contracts/[id]/contract-conversation.test.tsx` | Loading, asking, errors, limits, Hindi, keyboard, scroll and focus, starter questions |
@@ -510,7 +526,7 @@ npm run typecheck   # tsc --noEmit
 | `app/law/law-views.test.tsx` | The three view components |
 | `app/landing-page.test.tsx`, `app/account-nav.test.tsx` | Landing page, sign-in states |
 | `proxy.test.ts`, `lib/protected-routes.test.ts` | Which paths need sign-in |
-| `lib/answer-text.test.ts`, `mentions.test.ts`, `provision-text.test.ts`, `refs.test.ts` | Pure functions |
+| `lib/answer-text.test.ts`, `markers.test.ts`, `mentions.test.ts`, `provision-text.test.ts`, `refs.test.ts` | Pure functions |
 
 Two helpers support the chat tests: `contracts/[id]/fake-address.ts` (a `usePathname` and `useSearchParams` that follow `history` writes) and `fake-backend.ts` (an in-memory `/contracts` API with hand-driven SSE streams).
 
@@ -574,7 +590,8 @@ frontend/
    │  ├─ contract-types.ts        Contract response shapes
    │  ├─ conversation-types.ts    saved conversation shapes
    │  ├─ law-api.ts               cached server reads of the law
-   │  ├─ corpus.ts                Act names, example Queries, address helpers
+   │  ├─ corpus.ts                Act names, repeal date, example Queries, address helpers
+   │  ├─ markers.ts               the number of each source
    │  ├─ mentions.ts              Provision mentions in answer text
    │  ├─ refs.ts                  parse "<Act> <number>" references
    │  ├─ provision-text.ts        tidy a Provision's line breaks
@@ -587,7 +604,7 @@ frontend/
       ├─ page.tsx · landing-page.tsx
       ├─ site-header.tsx · account-nav.tsx · theme-toggle.tsx
       ├─ ask-box.tsx · stage-list.tsx · stamp.tsx · return-bar.tsx
-      ├─ answer-view.tsx · citation-card.tsx · provision-notes.tsx
+      ├─ answer-view.tsx · marker.tsx · citation-card.tsx · provision-notes.tsx
       ├─ clause-links.tsx · clause-quote.tsx
       ├─ ask/
       │  ├─ layout.tsx · page.tsx · [id]/page.tsx

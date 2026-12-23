@@ -22,11 +22,14 @@ flowchart LR
     W --> GEN
     GEN --> CC{Citation check<br/>against the Corpus}
     CC -->|valid| A[Answer + Trust label<br/>+ verified Citations]
-    CC -->|hallucinated| GEN
+    CC -->|hallucinated or not shown| GEN
 ```
 
-The Citation check regenerates once when an answer cites a Provision that is not in the Corpus,
-then blocks the answer. Answers reach the browser only after that check. See `docs/adr/` for why.
+An answer is a list of Points, each naming the sources it rests on. The Citation check regenerates once
+when a Point names a Provision that is not in the Corpus, then blocks the answer. A Provision or web source
+that was not shown to the model also causes one rewrite, then is dropped as a source and the answer is kept.
+Answers reach the browser only after that check. On screen each Point ends with Markers, small numbers that
+lead to its sources. A Marker means the model says the Point rests on that source. See `docs/adr/` for why.
 
 ## Backend setup
 
@@ -149,8 +152,8 @@ time and Gemini quota go:
  "response_type": "answer", "trust_label": "corpus"}
 ```
 
-It also records the Fallback's source count, `citation_recheck` and `citation_blocked` when they happen, and
-`error_stage` when a request fails. The Grader's score and Verdict are there to tune the 0.7 and 0.3
+It also records the Fallback's source count, `citation_recheck`, `unshown_recheck` and `citation_blocked` when they
+happen, and `error_stage` when a request fails. The Grader's score and Verdict are there to tune the 0.7 and 0.3
 thresholds against real questions. A line never holds the Query or the answer, only the Query's length and
 language, because Queries can describe people's personal situations.
 
@@ -237,8 +240,11 @@ for the Gemini free tier, so a full run takes about 20 minutes and uses roughly 
 
 - **Retrieval hit-rate**: the response cites at least one of the case's expected Provisions (cases with expected Provisions only).
 - **Answer accuracy**: a Gemini judge compares the answer with the case's reference points. Out-of-scope cases are correct only when refused, and Hindi cases only when answered in Hindi.
-- **Citation validity (guard: 100% by construction)**: no Citation in the response fails the Hallucinated-citation check against the Corpus. This is a guard, not a measurement: the Answerer blocks any answer with an unverified Citation.
+- **Citation validity (guard: 100% by construction)**: no Citation in the response fails the Hallucinated-citation check against the Corpus. This is a guard, not a measurement: the Answerer drops or blocks a Citation it cannot verify.
 - **Hallucinated citations before blocking**: the share of generated answers whose first generation cited a Provision missing from the Corpus. It counts only generations that had Provisions to cite, so CRAG answers from web sources alone are not in it.
+- **Faithfulness**: a Gemini judge checks each claim against the Provisions its own Point names. The judge has not been checked against human labels.
+
+[docs/guides/evaluation.md](docs/guides/evaluation.md) defines every figure and says how to label claims by hand to check the judge.
 
 The report shows case counts per mode, because a mode that hit Gemini errors on different cases is scored on different cases.
 

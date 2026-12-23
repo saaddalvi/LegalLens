@@ -26,7 +26,7 @@ This file is a hand-maintained snapshot. [`backend/evaluation/report.md`](../../
 |---|---|---|---|---|
 | Answer accuracy, CRAG against plain RAG, `gemini-3.1-flash-lite`, Voyage (latest) | **85% against 78%** | 41 | 2026-12-18 | [4.8](#48-latest-two-mode-run-2026-12-18) |
 | Answer accuracy, CRAG against plain RAG, `gemini-3.5-flash-lite`, Voyage | **68% against 70%** | 41 / 40 | 2026-12-14 | [4.7](#47-two-mode-run-2026-12-14) |
-| Claims fully supported by their citation, CRAG against plain RAG | **93% against 94%** | answers with Citations | 2026-12-18 | [4.8](#48-latest-two-mode-run-2026-12-18) |
+| Claims fully supported by their citation, CRAG against plain RAG (the old measure, see [4.1](#41-method)) | **93% against 94%** | answers with Citations | 2026-12-18 | [4.8](#48-latest-two-mode-run-2026-12-18) |
 | Answer accuracy, CRAG against plain RAG, `gemini-3.1-flash-lite`, Voyage | **95% against 83%** | 41 | 2026-12-02 | [4.5](#45-two-mode-runs-on-all-41-queries-with-voyage-2026-12-02) |
 | Answer accuracy, CRAG against plain RAG, `gemini-3.5-flash-lite`, Voyage | **73% against 73%** | 41 | 2026-12-02 | [4.5](#45-two-mode-runs-on-all-41-queries-with-voyage-2026-12-02) |
 | Answer accuracy, CRAG against plain RAG, Qwen3 | **94% against 86%** | 36 | 2026-11-18 | [4.3](#43-latest-two-mode-run-2026-11-18) |
@@ -48,17 +48,20 @@ What the figures support:
 - **Answer accuracy depends heavily on the Gemini model.** Compare a run only with another on the same model: for CRAG, 3.5 has scored about 70% and 3.1 85% to 95% (sections 4.7 and 4.8).
 - **Retrieval is strong in English and weaker in Hindi and on "What can I do?" Queries.**
 - **Flag finding in the Contract brief is weak.**
+- **No faithfulness figure here is by the current method.** Claims are now judged against the Provisions their own Point names, so do not compare a new figure with these (section 4.1).
 - **Every set is small and almost every figure rests on a single run.** One case can move a category figure by 20 points or more.
 
 The runs use different golden-set sizes, models and dates. Do not combine figures from different rows. The retrieval, Grader and Contract figures are from after the embedding switch (ADR 0007: Voyage for the Corpus, Gemini for Contract Clauses); the answer-accuracy rows dated before 2026-12-02 are from the Qwen3 and e5 era.
 
 ## 2. The evaluations and how to run them
 
-All commands run from `backend/` and need a built Corpus (`python -m legallens.build_corpus`). The command exits if the Corpus holds fewer than 1,000 entries.
+All commands run from `backend/` and, except `--score-labels`, need a built Corpus (`python -m legallens.build_corpus`). The command exits if the Corpus holds fewer than 1,000 entries.
 
 | Evaluation | Command | Needs besides the Corpus | Gemini cost |
 |---|---|---|---|
 | `/ask`, plain RAG and CRAG | `python -m legallens.evaluate` | `GOOGLE_API_KEY`, `WEB_SEARCH_API_KEY` | about 300 requests, about 20 minutes (README estimate) |
+| `/ask`, and draw claims to label | `python -m legallens.evaluate --draw-labels` | the same | the same |
+| Score the labels | `python -m legallens.evaluate --score-labels` | nothing, not even the Corpus | none |
 | Retrieval | `python -m legallens.evaluate --retrieval` | `VOYAGE_API_KEY` (each Query is embedded by Voyage) | none (Voyage tokens only) |
 | Retrieval and Grader | `python -m legallens.evaluate --retrieval --grader` | `GOOGLE_API_KEY`, `VOYAGE_API_KEY` | one call per graded case (35 today) |
 | Contracts | `python -m legallens.evaluate --contracts --database-url <url>` | `GOOGLE_API_KEY`, a migrated Postgres with pgvector it may write to, Tavily if configured | not recorded |
@@ -73,13 +76,13 @@ All commands run from `backend/` and need a built Corpus (`python -m legallens.b
 | `--category NAME` (repeatable) | all | Runs only those golden-set categories. Ignored by `--contracts`. |
 | `--per-minute N` | 15 | Spaces Gemini calls, for the free-tier quota. |
 | `--golden PATH` | `evaluation/golden_set.json` | Golden set. |
-| `--report PATH` | `evaluation/report.md` | Report to update. |
+| `--report PATH` | `evaluation/report.md` | Report to update. The label files are written and read beside it. |
 | `--contract-cases PATH` | `fixtures/contracts/cases.json` | Sample Contracts and their cases. |
 | `--follow-up-cases PATH` | `evaluation/follow_up_cases.json` | Follow-up cases, for `--follow-ups`. |
 | `--kind KIND` (repeatable) | all | With `--follow-ups`, runs only those case kinds (section 11.2 lists them). |
 | `--database-url URL` | `EVAL_DATABASE_URL` | For `--contracts` only. `DATABASE_URL` is never read, so a run cannot hit production by accident. |
 
-`--contracts`, `--retrieval` and `--follow-ups` exclude each other, `--grader` requires `--retrieval` and `--kind` requires `--follow-ups`.
+`--contracts`, `--retrieval`, `--follow-ups`, `--draw-labels` and `--score-labels` exclude each other, `--grader` requires `--retrieval` and `--kind` requires `--follow-ups`.
 
 ### Shared behaviour
 
@@ -243,12 +246,44 @@ Each golden Query is answered twice by an `Answerer` (the object behind `/ask`),
 |---|---|
 | Retrieval hit-rate | The response **cites** at least one expected Provision. Cases with expected Provisions only. It depends on the scope check, Verdict, generation and Citation check as well as retrieval. |
 | Answer accuracy | A case that expects a refusal is correct only if refused. Otherwise a refusal is wrong, a Hindi case not answered in Hindi is wrong, and the judge decides the rest. |
-| Citation validity | No Citation in the response fails the Hallucinated-citation check. A guard that is 100% by construction, because the app blocks such answers. |
+| Citation validity | No Citation in the response fails the Hallucinated-citation check. A guard that is 100% by construction, because the app drops or blocks such Citations. |
 | Hallucinated citations before blocking | Share of generated answers whose **first** generation cited a Provision missing from the Corpus. Only generations that had Provisions to cite count, so CRAG answers from web sources alone are left out. |
-| Claims fully supported by their citation | **Faithfulness.** A second Gemini call (`GeminiJudge.faithfulness`, temperature 0) lists each claim an answer makes about the law and marks it supported, partial or unsupported, using only the text of the Provisions cited with the answer (with their Status and replacement). The figure is supported claims over all claims, pooled; a partial claim does not count. Answers with no Citations (refusals, blocked answers, web-only answers) are not judged. |
-| Answers with an unsupported claim | Share of judged answers with at least one claim no cited Provision supports, even if the claim is true in real law. The report lists every partial and unsupported claim with the judge's quote, for a human to read. |
+| Claims fully supported by their Marker (`marker_support_rate`) | Of the claims whose Point names a Provision, the share those Provisions support in full. A partial claim does not count. |
+| Claims with the wrong Marker | Of the same claims, the share that the Point's own Provisions do not support in full but another Provision cited with the answer states. |
+| Claims with no source | Of all claims except those resting on web sources only, the share whose Point names no source. |
+| Answers with an unsupported claim | Of the judged answers with at least one claim that does not rest on web sources only, the share with a claim that no cited Provision supports, even if it is true in real law. A claim in a Point with no source counts, unless a cited Provision states it. A partial claim, or one with only the wrong Marker, does not. |
+| Claims resting on web sources only (not judged) | A count, not a share. They are left out of the four rows above. |
+| Answers rewritten for a source not shown | Of the answers whose sources were checked (every generated answer, web-only ones included), the share whose first generation named a Provision or web source the model was not shown, and no Hallucinated citation. |
+| Answers blocked | Of the same answers, the share that were blocked. |
 
-Faithfulness was first measured in R10 (section 4.7). It tests whether a claim follows from the cited text, which the Citation check does not: that check only proves the Provision exists. The judge is the same model family as the generator and has not been checked against human labels, so label about 30 claims by hand and compare before trusting the number.
+#### Faithfulness
+
+The rows about claims measure **faithfulness**: whether a claim follows from the text of its sources. The Citation check does not test this. It only proves that a Provision exists and was shown to the model.
+
+A second Gemini call (`GeminiJudge.faithfulness`, temperature 0) lists each claim an answer makes about the law and marks it supported, partial or unsupported. It judges every answer with Points, even one with no Citations. Refusals and "cannot answer" messages have none. The judge sees:
+
+- the Points, numbered, each with what it rests on: the Provisions it names, "nothing", or "web sources only";
+- every Provision cited with the answer: its Status, what replaced it or what it replaces, and its text. For the three old criminal codes, and the Provisions that replaced them, it is also told the repeal date, 1 July 2024. For a model Act it is told that this is a template, not law in force by itself.
+
+It judges a claim against only the Provisions its own Point names, and says when another cited Provision states the claim instead. It does not see the text of web sources. **A Point that names both a Provision and a web source is judged on the Provision only,** so a claim that came from the web may count as unsupported.
+
+The report lists every claim whose Marker is weak, wrong or missing, with the judge's quote, for a human to read. An answer whose claims could not be judged after retries keeps its other scores and is named in the report.
+
+The judge is the same model family as the generator and has not been checked against human labels, so label about 30 claims by hand and compare before trusting the number.
+
+**These figures cannot be compared with earlier runs.** R10 and R11 (sections 4.7 and 4.8) used an older measure, "Claims fully supported by their citation": each claim was judged against all the cited Provisions together, and answers with no Citations were not judged. "Answers with an unsupported claim" has kept its name, but it now also counts claims with no source. The judge is now also told the repeal date and that a model Act is a template. The answers state both, so this alone is expected to raise the score.
+
+#### Labelling claims by hand
+
+This checks the judge. The labels must be a person's own, so **do not open `report.md` or `claims_judged.json`, or read what the run printed, before you have finished.** They show what the judge decided.
+
+1. **Draw the claims**, from `backend/`: `.venv/bin/python -m legallens.evaluate --draw-labels`. This is the ordinary `/ask` run, at the same cost. It also writes two files beside the report:
+   - `claims_to_label.md`: about 30 claims from the CRAG answers, each with its question, its Point and the Provisions the Point names, as the judge saw them. Only claims whose Point names a Provision are drawn. Claims the judge did not call supported fill up to half, and the rest are a random draw of the others; if either kind is short, more of the other are drawn. The order is shuffled.
+   - `claims_judged.json`: the judge's verdicts on the same claims. Do not change it, and keep the two files together.
+2. **Label them.** In `claims_to_label.md`, type `supported`, `partial` or `unsupported` after each `Label:`. The file says what each means, in the judge's own terms. Use only the law shown, not what you know. Change nothing but the labels. A claim left empty is not counted.
+3. **Score them:** `.venv/bin/python -m legallens.evaluate --score-labels`. It needs no keys and no Corpus. It prints how often you and the judge agree, separately for each verdict the judge gave, and each disagreement. There is no overall agreement figure: doubtful claims were drawn on purpose, so one would mislead.
+
+If the run used `--report`, give the same `--report` when scoring; the file shows the exact command. If a label cannot be read or a claim was changed, the command says what to put right and compares nothing. `--draw-labels` does not start when `claims_to_label.md` already has labels: move both files to another folder first.
 
 ### 4.2 Run history
 
@@ -1009,13 +1044,14 @@ Qwen3 fixed all three but lost Hindi tenancy deposit (`hi-mta-deposit`: rank 2 t
 - **Small sets.** 41 golden Queries and 3 sample Contracts.
 - **Single runs.** No figure has a repeated-run variance, apart from retrieval, which gave the same figures twice.
 - **Models change between runs**, partly because of free-tier quotas.
-- **The judge is the same model family as the generator** and has not been compared with human labels. Its reasons are saved only for the Follow-up evaluation.
+- **The judge is the same model family as the generator** and has not been compared with human labels (section 4.1 says how to). Its reasons are saved only for the Follow-up evaluation.
 - **Cases were not held out.** The golden set was used to choose the embedding model, chunking and retrieval depth, and some expectations were corrected after seeing results, so figures on it are likely optimistic.
 - **Reference points and expected Provisions are hand-written** and not independently reviewed in any recorded step.
 
 ### Not measured
 
-- Faithfulness of Follow-up and Contract answers. It is measured for `/ask` only (section 4.7).
+- Faithfulness of Follow-up and Contract answers. It is measured for `/ask` only (section 4.1).
+- Whether a web source supports the Points that name it. Such claims are only counted.
 - Verdict threshold tuning.
 - The Grader and retrieval for Contract Clauses.
 - PDF and DOCX reading, and the accuracy of the brief's parties, purpose, key terms and obligations.
@@ -1037,17 +1073,19 @@ The harness has its own tests. They use fake models and embedders, so they check
 | Test file | Covers |
 |---|---|
 | `tests/evaluation/test_evaluation.py` | `/ask` scoring and report |
+| `tests/evaluation/test_labels.py` | Drawing claims, reading labels, comparing them with the judge |
 | `tests/evaluation/test_retrieval_evaluation.py` | Retrieval and Grader metrics, report sections, the drift test |
 | `tests/evaluation/test_contract_evaluation.py` | Contract scoring and report |
 | `tests/evaluation/test_evaluation_report.py` | Replacing report sections |
 | `tests/evaluation/test_followup_evaluation.py` | Follow-up scoring, language check, per-kind figures, kind filter, report section, drift test, case file |
 
-On 2026-12-01 these four files gave **74 passed, 16 skipped**. The skipped ones are in `test_contract_evaluation.py` and need a test Postgres, which was not running.
+On 2026-12-01 the four that existed then gave **74 passed, 16 skipped**. The skipped ones are in `test_contract_evaluation.py` and need a test Postgres, which was not running.
 
 | File (under `backend/`) | Role |
 |---|---|
 | `src/legallens/evaluate.py` | Command line |
 | `src/legallens/evaluation/answer.py` | `/ask` scoring, judge, retries, throttling |
+| `src/legallens/evaluation/labels.py` | Claims to label by hand, and the comparison with the judge |
 | `src/legallens/evaluation/retrieval.py` | Retrieval and Grader evaluation |
 | `src/legallens/evaluation/contract.py` | Contract evaluation |
 | `src/legallens/evaluation/followup.py` | Follow-up evaluation |
@@ -1055,6 +1093,7 @@ On 2026-12-01 these four files gave **74 passed, 16 skipped**. The skipped ones 
 | `evaluation/golden_set.json` | Golden set |
 | `evaluation/follow_up_cases.json` | Follow-up cases |
 | `evaluation/report.md` | Latest saved results |
+| `evaluation/claims_to_label.md`, `evaluation/claims_judged.json` | Written by `--draw-labels`: the claims to label, and the judge's verdicts on them |
 | `fixtures/contracts/` | Sample Contracts and cases |
 | `scripts/compare_embeddings.py` | Embedding comparison |
 | `scripts/smoke_retrieval.py` | Retrieval smoke check |

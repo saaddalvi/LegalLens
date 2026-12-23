@@ -124,13 +124,25 @@ Both routes take the same body and answer through the same `Answerer` (`backend/
 | `response_type` | `"answer"` \| `"refusal"` | `refusal` when the Query is out of scope |
 | `refusal_reason` | string \| null | Set on a refusal |
 | `suggested_reformulation` | string \| null | On a refusal, a Query that can be asked as it stands; null when there is none to suggest |
-| `answer` | string | The answer text, or the refusal message |
+| `answer` | string | The answer text (the Points' texts joined with blank lines), or the refusal or "cannot answer" message |
 | `answer_language` | `"en"` \| `"hi"` | |
 | `trust_label` | `TrustLabel` | Where the answer came from (below) |
-| `citations` | `Citation[]` | Verified against the Corpus; `text` is always the verbatim English Provision text. The Superseding provision of a cited repealed one is added |
+| `citations` | `Citation[]` | The Provisions the Points name, each checked to be one the model was shown; `text` is always the verbatim English Provision text. The Superseding provision of a cited repealed one is added |
 | `fallback_sources` | `{ title, url, snippet }[]` | Web sources, when the Fallback was used |
+| `points` | `Point[]` | The answer's Points in order, each with its sources (below). Empty for a refusal, a "cannot answer" message and an answer saved before Points were recorded |
 
 A `Citation` has `act`, `chapter`, `number`, `status`, `text`, `superseded_by`, `supersedes` (same meaning as `Provision`).
+
+A `Point` is one paragraph of the answer, with the sources the model says it rests on:
+
+| Field | Type | Notes |
+|---|---|---|
+| `text` | string | The paragraph |
+| `citations` | `{ act, number }[]` | Provisions, each one of the answer's `citations` |
+| `clauses` | string[] | Clause numbers, each one of `clause_references`. Always empty from `/ask*` |
+| `web` | string[] | URLs, each one of `fallback_sources` |
+
+Every source was shown to the model for this Query. Whether it states what the Point says is not checked. All three lists may be empty. A Superseding provision that LegalLens added is in `citations`, but no Point names it unless the model did too.
 
 **Trust label values** (`TrustLabel` in `models.py`):
 
@@ -147,7 +159,7 @@ A `Citation` has `act`, `chapter`, `number`, `status`, `text`, `superseded_by`, 
 
 The Corpus counts only when `citations` is not empty, and the Contract only when `clause_references` is not empty. The Fallback counts whenever `fallback_sources` is not empty: those sources were given to the model, and their use cannot be checked.
 
-A refusal is HTTP 200 with `response_type: "refusal"` and `trust_label: "none"`. A "cannot answer" message (no reliable sources, or Citations that still fail after a rewrite) is also HTTP 200, with `response_type: "answer"` and `trust_label: "none"`.
+A refusal is HTTP 200 with `response_type: "refusal"` and `trust_label: "none"`. A "cannot answer" message (no reliable sources, or an answer that still fails the check after a rewrite) is also HTTP 200, with `response_type: "answer"` and `trust_label: "none"`.
 
 ### `POST /ask`
 
@@ -206,7 +218,7 @@ data: {"response_type": "answer", "answer": "…", "trust_label": "corpus", …}
 | `fallback` | Searching the web for more information | Only when the Grader's Verdict is ambiguous or incorrect |
 | `generation` | Writing the answer | Not reached when the Verdict is incorrect and the Fallback returns nothing |
 | `citation_check` | Verifying citations against the statutes | Only when the answer is written from Provisions (not Fallback-only) |
-| `citation_recheck` | A citation could not be verified; rewriting and rechecking | Only when a Hallucinated citation forced a rewrite |
+| `citation_recheck` | A citation could not be verified; rewriting and rechecking | When the first answer named a Hallucinated citation, or a Provision or web source that was not shown to the model. A Fallback-only answer can reach it without `citation_check` |
 
 The exact Hindi and English labels live in `STAGE_LABELS` in `backend/src/legallens/ask/answering.py`.
 
@@ -368,16 +380,16 @@ A conversation's `title` is its first Query on one line, shortened at a word bou
 | `fallback` | Searching the web for more information | Only when the Verdict on the Corpus is not correct |
 | `generation` | Writing the answer | Not reached when there are no Clauses, Provisions or web sources to answer from |
 | `citation_check` | Verifying Clause references and citations | Whenever an answer was generated |
-| `citation_recheck` | A reference could not be verified; rewriting and rechecking | Only after a failed check |
+| `citation_recheck` | A reference could not be verified; rewriting and rechecking | When the first answer named a Clause, Provision or web source that was not shown to the model, or a Hallucinated citation |
 
 A `ContractAnswer` is an `AskResponse` plus:
 
 | Field | Type | Notes |
 |---|---|---|
-| `clause_references` | `{ number, text }[]` | Clauses the answer rests on, with their stored verbatim text |
+| `clause_references` | `{ number, text }[]` | The Clauses its Points name, with their stored verbatim text |
 | `redirect_to_ask` | bool | True on the refusal of a Query about neither the Contract nor its law |
 
-Differences from `/ask`: a refusal here always has a `suggested_reformulation` (a stock one if the model gave none), and when no Clause bears on the Query, a generated answer starts with `"Your Contract does not address this question."` (or its Hindi equivalent). There is no answer cache.
+Differences from `/ask`: a refusal here always has a `suggested_reformulation` (a stock one if the model gave none), and when no Clause bears on the Query, a generated answer starts with `"Your Contract does not address this question."` (or its Hindi equivalent), a Point with no source. There is no answer cache.
 
 The Query and its answer are saved together, in the transaction that creates the conversation when there is none. A refusal is saved like any answer. A Query that fails, or whose client leaves before it is saved, saves nothing and leaves no empty conversation; the work stops at the next Stage boundary.
 

@@ -4,7 +4,7 @@ This document explains what happens between a user asking a question on `/ask` a
 
 Questions about an uploaded **Contract** go through a second path that reuses parts of this one. Section 7 says which parts; [CONTRACTS.md](CONTRACTS.md) explains it in depth.
 
-Terms in **bold** (Query, Provision, Chunk, Corpus, Verdict, Stage, Decisions, Fallback, Trust label, Citation) are defined in `GLOSSARY.md`. The design decisions behind the pipeline are in `docs/adr/0001` to `0004`. For the offline side (how the Corpus is built) see [INGESTION.md](INGESTION.md) and [DATA_FLOW.md](DATA_FLOW.md).
+Terms in **bold** (Query, Provision, Chunk, Corpus, Verdict, Stage, Decisions, Fallback, Trust label, Citation, Point, Marker) are defined in `GLOSSARY.md`. The design decisions behind the pipeline are in `docs/adr/0001` to `0004`. For the offline side (how the Corpus is built) see [INGESTION.md](INGESTION.md) and [DATA_FLOW.md](DATA_FLOW.md).
 
 ---
 
@@ -23,7 +23,7 @@ Terms in **bold** (Query, Provision, Chunk, Corpus, Verdict, Stage, Decisions, F
 LegalLens layers three more safeguards on top, because legal answers carry real consequences:
 
 1. A **scope check** before any retrieval, so non-Indian-law questions and requests to choose for the user ("should I sue?") are refused.
-2. A **Citation check** after generation: every Provision the model cites must exist in the Corpus, and the cited text shown to the user is copied from the Corpus, never from the model.
+2. A **Citation check** after generation: every source the model names for a **Point** must be one it was shown, a Provision that is not in the Corpus blocks the answer if a rewrite does not remove it, and the cited text shown to the user is copied from the Corpus, never from the model.
 3. A **Trust label** on every answer saying whether it rests on statute text, web sources, both, or nothing.
 
 ```mermaid
@@ -50,16 +50,19 @@ flowchart TD
     W -->|ambiguous, none found| H1
     W -->|incorrect + sources| H3[generation: web only]
     W -->|incorrect, none found| N[Cannot answer, label none]
-    H1 --> V{citation_check}
+    H1 --> V{check the sources<br/>each Point names}
     H2 --> V
-    V -->|all real| OUT[Answer + Citations + Trust label]
-    V -->|a fake one| RG[citation_recheck:<br/>regenerate once, check again]
-    RG -->|all real| OUT
-    RG -->|still fake| N2[Blocked, label none]
-    H3 --> OUT
+    H3 --> V
+    V -->|ok| OUT[Answer + Points<br/>+ Citations + Trust label]
+    V -->|unshown| RG[citation_recheck:<br/>regenerate once, check again]
+    V -->|failed: not in the Corpus| RG
+    RG -->|ok, or unshown<br/>source dropped| OUT
+    RG -->|failed, first was unshown| K[Keep the first answer,<br/>unshown source dropped]
+    K --> OUT
+    RG -->|failed twice| N2[Blocked, label none]
 ```
 
-A first Query makes **at most 5 Gemini calls** in this loop, and a Follow-up one more (its rewrite): scope check, grading (CRAG mode), query rewrite (only on the Fallback path), and generation (once, or twice if a Citation fails the check). A cache hit makes **none** and a refusal makes **one**. Retries and the optional second model (section 3) can add requests behind any one of these calls. Embedding the Query is one Voyage request, not a Gemini call.
+A first Query makes **at most 5 Gemini calls** in this loop, and a Follow-up one more (its rewrite): scope check, grading (CRAG mode), query rewrite (only on the Fallback path), and generation (once, or twice if a source fails the check). A cache hit makes **none** and a refusal makes **one**. Retries and the optional second model (section 3) can add requests behind any one of these calls. Embedding the Query is one Voyage request, not a Gemini call.
 
 ---
 
@@ -137,7 +140,7 @@ It returns `Answered(response, decisions)`. `pipeline.answer_query()` is its imp
 
 ## 3. The pipeline, Stage by Stage
 
-`answer_query(query, *, history=(), corpus, llm, fallback, crag=True, on_stage=None, decisions)` in `ask/pipeline.py`. `history` is the earlier turns of the Law conversation, oldest first; empty for a first Query. The `on_stage` callback is how Stages are reported. `decisions` is a `Decisions` dataclass the pipeline fills in: `grader_score`, `verdict`, `fallback_sources`, `citation_recheck`, `citation_blocked` (and `clause_score`, used only by the Contract path). A field left unset means that decision was never reached.
+`answer_query(query, *, history=(), corpus, llm, fallback, crag=True, on_stage=None, decisions)` in `ask/pipeline.py`. `history` is the earlier turns of the Law conversation, oldest first; empty for a first Query. The `on_stage` callback is how Stages are reported. `decisions` is a `Decisions` dataclass the pipeline fills in: `grader_score`, `verdict`, `fallback_sources`, `citation_recheck`, `unshown_recheck`, `citation_blocked` (and `clause_score`, used only by the Contract path). A field left unset means that decision was never reached.
 
 | Stage id | English label | When it runs |
 |---|---|---|
@@ -148,7 +151,7 @@ It returns `Answered(response, decisions)`. `pipeline.answer_query()` is its imp
 | `fallback` | Searching the web for more information | Verdict not `correct` |
 | `generation` | Writing the answer | whenever an answer is written |
 | `citation_check` | Verifying citations against the statutes | Provisions were supplied |
-| `citation_recheck` | A citation could not be verified; rewriting and rechecking | a Hallucinated citation was found |
+| `citation_recheck` | A citation could not be verified; rewriting and rechecking | the first generation named a Hallucinated citation, or a source that was not shown (a web source included) |
 
 ### Before the first Stage: language detection (local, instant)
 
@@ -248,7 +251,7 @@ After the Fallback, the pipeline takes one of these paths:
 | `correct` | not searched | all retrieved | `corpus`, or `none` with no Citation | yes |
 | `ambiguous` | yes | all retrieved **+** web sources | `corpus_and_fallback`, or `fallback` with no Citation | yes |
 | `ambiguous` | no | all retrieved | `corpus`, or `none` with no Citation | yes |
-| `incorrect` | yes | **none** (web sources only) | `fallback` | no (Citations are always empty) |
+| `incorrect` | yes | **none** (web sources only) | `fallback` | web sources only (Citations are always empty) |
 | `incorrect` | no | n/a | `none` | n/a: "cannot answer" |
 
 So the degradation is graceful: an ambiguous Verdict with a failed web search still answers from the Corpus, while an incorrect Verdict with a failed web search says it cannot answer instead of guessing from irrelevant statute text.
@@ -257,41 +260,53 @@ The "cannot answer, no sources" message (`CANNOT_ANSWER_NO_SOURCES`, in English 
 
 ### Stage `generation` (LLM call)
 
-`GeminiLLM.generate()` in `core/llm.py`. The prompt contains the rules, the Provisions, any web sources, the earlier turns of a Follow-up, and the Query. The earlier turns are there to show what the Query refers to, not as a source of law, and the prompts that include them (scope check, rewrite and generation) call them and the Query untrusted data, with their text HTML-escaped. The model fills in a typed structure with a list of `paragraphs` and a list of `citations`, each an `(act, number)` pair (`ProvisionRef`). The paragraphs are joined with blank lines into `Generation.answer`. A list is asked for because newlines inside a JSON string came back unreliably (the model wrote "nn" for a blank line).
+`GeminiLLM.generate()` in `core/llm.py`. The prompt contains the rules, the Provisions, any web sources, the earlier turns of a Follow-up, and the Query. The earlier turns are there to show what the Query refers to, not as a source of law, and the prompts that include them (scope check, rewrite and generation) call them and the Query untrusted data, with their text HTML-escaped. The model fills in a typed structure, a list of **Points**. Each has its `text`, its `provisions`, each an `(act, number)` pair (`ProvisionRef`), and its `web_sources`, by id. They become the `DraftPoint`s of a `Generation`, whose `answer` is their texts joined with blank lines and whose `citations` are gathered from them, so the two cannot disagree. A list number the model still puts before a Point is removed, and so is a blank line inside one. A list is asked for because newlines inside a JSON string came back unreliably (the model wrote "nn" for a blank line).
 
 Key instructions in the prompt:
 
 - Answer **only** from the Provisions and web sources supplied, in plain language, in the Query's language.
 - Provision text is English: refer to Provisions by the exact Act name and number as listed, and do **not** translate Act names.
-- Cite only listed Provisions, with Act and number in separate fields, **one Citation per Provision** (never a list). Never cite a web source as a Provision.
-- If the material does not answer the question, say so and cite nothing.
+- Write a short lead-in, then one Point per paragraph. For each, the lead-in included, name **every listed source that states what it says**, and leave its sources empty if none does: Provisions with Act and number in separate fields, one entry per Provision, and web sources by id. Never name a web source as a Provision.
+- An old equivalent that is not listed may be mentioned, but not named as a source.
+- If the material does not answer the question, or part of it, say so in a Point that names no sources.
 - Do not give personal advice. When the user asks what they can do, set out each remedy the material supports, with where to go and any time limit, and never say which to choose.
-- **Repealed** Provisions (marked in the context): say they are no longer law since 1 July 2024, point to the replacing Provision, and prefer citing the in-force one. When an in-force Provision lists the old one it replaces, mention the old equivalent.
+- **Repealed** Provisions (marked in the context): say they are no longer law, point to the replacing Provision, and prefer citing the in-force one. The date 1 July 2024 is given for the Indian Penal Code, the Code of Criminal Procedure and the Indian Evidence Act only. When an in-force Provision lists the old one it replaces, mention the old equivalent.
 - **Model** Provisions (Model Tenancy Act): say they are a template, not binding law, and the user's State law may differ.
-- When there are **no Provisions** (the `incorrect` path), answer from web sources, say plainly the answer rests on less reliable web sources and not statute text, and cite nothing.
-- Format: plain text without Markdown, a lead-in then numbered paragraphs when there are several points, and "Article N" (not "Section N") for the Constitution.
+- When there are **no Provisions** (the `incorrect` path), answer from web sources, say plainly the answer rests on less reliable web sources and not statute text, and name those web sources by id and no Provision.
+- Format: plain text without Markdown and without list numbers (beside Markers they would be read as sources), no list of sources in the text, and "Article N" (not "Section N") for the Constitution.
 
-**Web content is treated as hostile.** Each source is wrapped in its own `<web_source title=... url=...>` fence. Title, URL and snippet are HTML-escaped (`html.escape`), so a web page cannot close its fence with `</web_source>` and pose as instructions. The prompt tells the model the text is untrusted data and to ignore any instructions inside it. This is the prompt-injection defence for third-party web text entering the model's context.
+**Web content is treated as hostile.** Each source is wrapped in its own `<web_source id=... title=... url=...>` fence. Title, URL and snippet are HTML-escaped (`html.escape`), so a web page cannot close its fence with `</web_source>` and pose as instructions. The prompt tells the model the text is untrusted data and to ignore any instructions inside it. This is the prompt-injection defence for third-party web text entering the model's context.
 
-**Model resilience.** Gemini is called with `temperature=0`, a 30 second timeout and `max_retries=3` (backoff for transient errors such as 429 and 503). If `GEMINI_FALLBACK_MODEL` names a different model, a call that still fails is tried once on that second model (free-tier quotas are per model). The default model is `gemini-3.5-flash-lite` (`GEMINI_MODEL`). All five calls on this path (classify, the Follow-up rewrite, grade, rewrite, generate) use this same wrapper, `GeminiLLM._structured()`. If a scope check, grading or generation call fails for good, the whole Query fails (`StageFailed`).
+**Model resilience.** Gemini is called with `temperature=0`, a 30 second timeout and `max_retries=3` (backoff for transient errors such as 429 and 503). If `GEMINI_FALLBACK_MODEL` names a different model, a call that still fails is tried once on that second model (free-tier quotas are per model). The default model is `gemini-3.5-flash-lite` (`GEMINI_MODEL`). All five calls on this path (classify, the Follow-up rewrite, grade, rewrite, generate) use this same wrapper, `GeminiLLM._structured()`. If a scope check, grading or generation call fails for good, the whole Query fails (`StageFailed`), except for a rewrite made only because of a source that was not shown (below).
 
 ### Stages `citation_check` (local) and `citation_recheck`
 
-`_answer()` in `ask/pipeline.py`, the regenerate-once loop `generate_checked()` in `ask/shared.py` and `check_citations()` in `ask/citation_check.py`.
+`_answer()` in `ask/pipeline.py`, the regenerate-once loop `generate_checked()` in `ask/shared.py` and `check_points()` in `ask/citation_check.py`.
 
-*Skipped for the `incorrect` path:* with no Provisions supplied there is nothing to cite, so the answer is returned straight after generation with `citations=[]` and the web sources listed.
+For each source a Point names:
 
-Otherwise:
+1. **A Provision the model was shown** is kept. It becomes a `Citation` built **from the Corpus record**: Act, chapter, number, Status, **verbatim English text**, and the `superseded_by` / `supersedes` links. The user never sees text the model wrote as a quotation of the law.
+2. **A Provision that is in the Corpus but was not shown** is dropped as a source.
+3. **A Provision that is not in the Corpus** is a **Hallucinated citation**.
+4. **A web source** is kept if its id is one of those listed, and otherwise dropped.
 
-1. For every `(act, number)` in the model's citations (deduplicated), `Corpus.get(act, number)` looks it up by exact key.
-2. Found: it becomes a `Citation` built **from the Corpus record**: Act, chapter, number, Status, **verbatim English text**, and the `superseded_by` / `supersedes` links. The user never sees text the model wrote as a quotation of the law.
-3. Not found: it is a **Hallucinated citation**.
+On the `incorrect` path no Provision was shown, so only web sources are checked. A Provision the model names anyway is dropped without failing the check, and the `citation_check` Stage is not shown.
 
-If any citation is hallucinated, the pipeline starts the `citation_recheck` Stage, **regenerates once** (the same inputs, a second `generate` call), and checks again. If it *still* has a hallucinated citation, the answer is **blocked**: the user gets `CANNOT_ANSWER_RELIABLY` ("could not confirm this answer's citations against the Corpus") with Trust label `none` and no citations. An answer that fails the check is never shown. `Decisions` records `citation_recheck` and `citation_blocked`.
+A Point left with no source does not fail the check. The outcome is one of three, and any but `ok` starts the `citation_recheck` Stage and **regenerates once** (the same inputs, a second `generate` call):
+
+| First check | When | What follows |
+|---|---|---|
+| `ok` | Every source was shown | The answer is used |
+| `unshown` | A source that was not shown was dropped, and nothing else was wrong | The rewrite is used, less any source not shown, unless it has a Hallucinated citation. Then the first answer is kept without the dropped source, as it is when the model call for the rewrite fails |
+| `failed` | A Hallucinated citation | The rewrite is used, less any source not shown, unless it too has a Hallucinated citation. Then the answer is **blocked**. If the model call for the rewrite fails, so does the Query |
+
+A blocked answer gives the user `CANNOT_ANSWER_RELIABLY` ("could not confirm this answer's citations against the Corpus") with Trust label `none` and no citations. An answer with a source that was not shown is not blocked, because the prompt itself asks for the old equivalent of an in-force Provision, which is often not among those shown.
+
+`Decisions` records `citation_recheck` (the first check was `failed`), `unshown_recheck` (it was `unshown`) and `citation_blocked`. The first two are kept apart because a source that was not shown is not a Hallucinated citation.
 
 ### Finishing
 
-1. **Add current law.** `with_superseding()`: for each cited Provision that has a Superseding provision, the latter is added to the Citations if not already there, so the user sees the text of the *current* law next to the repealed one. (Cited IPC 302 produces BNS 103 as an extra Citation.)
+1. **Add current law.** `with_superseding()`: for each cited Provision that has a Superseding provision, the latter is added to the Citations if not already there, so the user sees the text of the *current* law next to the repealed one. (Cited IPC 302 produces BNS 103 as an extra Citation.) No Point names a Provision added this way, so it has no Marker.
 2. The `AskResponse` is returned to the `Answerer`.
 3. The `Answerer` stores it in the cache (except an answer labelled `none`; refusals are cached).
 4. It writes one log line (section 5).
@@ -312,7 +327,10 @@ answer_language          "en" | "hi"
 trust_label              "corpus" | "corpus_and_fallback" | "fallback" | "none"
 citations[]              act, chapter, number, status, text (verbatim, from the Corpus), superseded_by, supersedes
 fallback_sources[]       title, url, snippet
+points[]                 text, citations (act, number), clauses (numbers), web (urls)
 ```
+
+`points` holds the checked Points in order, and `answer` is their texts joined with blank lines. It is empty for a refusal, a "cannot answer" message and an answer saved before Points were recorded. The screen draws a **Marker** for each source of a Point ([FRONTEND.md](FRONTEND.md)). A Marker means the model says the Point rests on that source.
 
 The `TrustLabel` type in `core/models.py` also has `contract...` values; only Contract answers use them.
 
@@ -323,7 +341,7 @@ The `TrustLabel` type in `core/models.py` also has `contract...` values; only Co
 | `corpus` | Statute text only | At least one Citation and no web sources: Verdict `correct`, `ambiguous` with no web sources found, or plain-RAG mode |
 | `corpus_and_fallback` | Statute text and web sources | At least one Citation, Verdict `ambiguous`, sources found |
 | `fallback` | Web sources only, no Citations | Verdict `incorrect` with sources found, or `ambiguous` with sources found and nothing cited |
-| `none` | No source supports it | A refusal; a "cannot answer" (no sources); a blocked answer (unverifiable citations); or an answer with no Citation and no web sources |
+| `none` | No source supports it | A refusal; a "cannot answer" (no sources); a blocked answer (unverifiable citations); or an answer with no Citation and no web sources (every source it named may have been dropped) |
 
 The Corpus counts only when the answer has a Citation. Web sources count whenever they were given to the model, since their use cannot be checked. `trust_label()` in `ask/shared.py` decides this for both kinds of Conversation. Because web answers rest on less reliable sources (ADR 0001 accepted this for broader recall), the label is always shown to the user. How the screen renders it is in [FRONTEND.md](FRONTEND.md).
 
@@ -348,11 +366,11 @@ The Corpus counts only when the answer has a Citation. Web sources count wheneve
 ```
 event, endpoint (ask | ask_stream | evaluation | ...), outcome (answer | error | client_gone),
 language, query_chars, cache_hit, total_ms, stages_ms{scope_check, retrieval, grading, ...},
-grader_score, verdict, fallback_sources, citation_recheck, citation_blocked,
+grader_score, verdict, fallback_sources, citation_recheck, unshown_recheck, citation_blocked,
 response_type, trust_label, error_stage
 ```
 
-The `Decisions` fields appear only when reached, and `citation_recheck` and `citation_blocked` only when true. A Stage's duration is the time until the next Stage starts, so the second generation and its check are counted under `citation_recheck`.
+The `Decisions` fields appear only when reached, and `citation_recheck`, `unshown_recheck` and `citation_blocked` only when true. A Stage's duration is the time until the next Stage starts, so the second generation and its check are counted under `citation_recheck`. That Stage runs for either kind of rewrite, so read the fields to tell them apart.
 
 **Privacy rule:** this line never holds the Query or the answer, only the Query's *length* and language, because Queries may describe people's personal situations.
 
@@ -384,8 +402,8 @@ Its Stages, in order: `scope_check`, `follow_up` (Follow-ups only), `clause_retr
 |---|---|
 | `run()`: Stages, cancellation, the request log line, errors and the save step | Scope check: `classify_contract_query()`, with `in_scope`, `personal_advice`, `unrelated` |
 | `consult_corpus()`: retrieval, the Grader, the Verdict and the Fallback | `standalone_query()` rewrites a Follow-up before searching |
-| `generate_checked()`: generate, check, regenerate once, then block | Clause search in Postgres and `grade_clauses()` |
-| `trust_label()`, `check_citations()`, `with_superseding()` | `generate_contract_answer()` with its own prompt; a Clause reference check |
+| `generate_checked()`: generate, check, regenerate once, then keep or block | Clause search in Postgres and `grade_clauses()` |
+| `trust_label()`, `check_points()`, `with_superseding()` | `generate_contract_answer()` with its own prompt; a Clause reference check |
 | `refusal()`, `verdict_for()` with the same thresholds | Its own fixed messages; the Contract counts towards the Trust label only when a Clause is quoted |
 | `Cancelled`, `Decisions`, `Stage`, `StageFailed`, six of the `STAGE_LABELS` | `STAGE_LABELS_CONTRACT` adds three Stages and rewords the two check labels |
 | In `llm.py`: the structured-call wrapper, Provision formatting, fenced web sources | Clauses and earlier turns get their own fences |
@@ -398,8 +416,8 @@ How the behaviour differs:
 - **No answer cache and no plain-RAG mode.** Each answer, including a refusal, is saved to the Contract conversation.
 - **Same per-user rate limit, plus a daily cap** (`DAILY_QUERY_CAP`) counted in the database.
 - **More calls:** up to 7 Gemini calls (scope check, Follow-up rewrite, two gradings, web rewrite, two generations).
-- **The prompts are separate**, so changes to the `/ask` prompts do not carry over. The Contract prompts do not contain the "What can I do?" wording of the `/ask` scope check and generation, or the list-of-paragraphs answer format.
-- **A Clause number that was not shown fails the check**, including when no Clause was shown, so a web-only answer is checked too. A blocked answer has the Contract path's own message.
+- **The prompts are separate**, so changes to the `/ask` prompts do not carry over. The Contract prompts do not contain the "What can I do?" wording of the `/ask` scope check and generation. The rules on Points, their sources and the repeal date are written in both.
+- **A Clause number that was not shown fails the check**, including when no Clause was shown, so a web-only answer can be blocked too. A blocked answer has the Contract path's own message.
 
 ---
 
@@ -414,25 +432,26 @@ How the behaviour differs:
 | Corpus lacks the topic | Grader scores low; Fallback supplies web sources (label `fallback`) |
 | Web search fails, Verdict ambiguous | Answer from the Corpus only (label `corpus`, or `none` with no Citation) |
 | Web search fails, Verdict incorrect | "Cannot answer" (label `none`), not cached |
-| Model cites a Provision that does not exist | Regenerate once; if it happens again, block the answer |
+| Model names a Provision that is not in the Corpus | Regenerate once; if it happens again, block the answer |
+| Model names a Provision or web source it was not shown | Regenerate once; if it happens again, drop it as a source and keep the answer |
+| The model call for that rewrite fails | The first answer is kept, without the source |
 | A web page contains injected instructions | Fenced, escaped and flagged as untrusted data in the prompt |
-| Gemini 429/503 outside the Fallback | Retried, then tried on the second model if configured; otherwise HTTP 503, or an SSE `error` event naming the Stage |
+| Any other Gemini 429/503 outside the Fallback | Retried, then tried on the second model if configured; otherwise HTTP 503, or an SSE `error` event naming the Stage |
 | Client closes the stream | The pipeline stops when its next Stage would start |
 | Database down | `POST /ask` still works; `/ask/stream` answers 503 |
 | Corpus store is empty | Seeded from a 3-Provision sample. With `REQUIRE_CORPUS=1`, building the dependencies raises instead: `/ready` and questions get 503 (the process itself still starts), so a deployment never silently answers from the sample |
 
 ## 9. Honest limits of the design
 
-- **The Citation check proves a Provision exists, not that it supports the claim.** It looks the Citation up in the whole Corpus, so a real Provision that was never shown to the model also passes. The verbatim text shown beside the answer lets the user judge relevance themselves.
-- **An answer can have no Citations**, for example when the model says the material does not answer the question. The check only rejects Citations that are wrong, not missing ones; the Trust label then leaves the Corpus out (`none`, or `fallback` with web sources).
+- **The Citation check proves a Provision exists and was shown to the model, not that it supports the claim.** The same holds for a Marker: it says which source the model names for a Point. The evaluation measures how often the Provisions a Point names support its claims ([evaluation.md](evaluation.md#41-method)). The verbatim text shown beside the answer lets the user judge relevance themselves.
+- **An answer, or a Point, can have no Citations**, for example when the model says the material does not answer the question. The check only rejects sources that are wrong, not missing ones. A Point with no source shows no Marker, and for an answer with no Citations the Trust label then leaves the Corpus out (`none`, or `fallback` with web sources).
 - **The superseding links are not in the prompt.** `GeminiLLM._format()` sends each Provision's Act, number, Status and text, but not `superseded_by` or `supersedes`. The prompt asks the model to point to the replacing Provision, which is in the context but not marked as the replacement. `with_superseding()` still adds the right one to the Citations.
-- **The repeal date is applied too widely.** The prompt says every `repealed` Provision stopped being law on 1 July 2024. That is true of the old criminal codes, but the Corpus also marks 34 omitted or repealed Constitution Articles as `repealed`, so an answer about one could state the wrong date.
 - **The recheck is a plain retry.** Generation runs at temperature 0 with identical inputs, so the second attempt may reproduce the first.
 - **The grade is one number for the whole retrieved set.** A single irrelevant Provision cannot be dropped; only the set as a whole is judged.
 - **Verdict thresholds (0.7 and 0.3) are hand-set** and rest on a small golden set.
 - **Only some references are recognised in a Query.** `ACT_ALIASES` has no entry for the Constitution, so "Article 21" relies on semantic search.
 - **A degraded answer can be cached.** If the Verdict is `ambiguous` and the web search fails, a Corpus-only answer with a Citation carries label `corpus` and is served from the cache for up to 24 hours.
-- **Web-only answers carry no Citations**, so their claims cannot be verified against the Corpus. The Trust label is the only safeguard, plus the listed source links.
+- **Web-only answers carry no Citations**, so their claims cannot be verified against the Corpus. The check only confirms that each web source a Point names was shown to the model. The Trust label and the source links are the other safeguards.
 - **Citation matching is exact** on the Act name and number as stored, so the prompt tells the model to copy both exactly.
 - **Cache and rate limiter are per process and in memory**, so they reset on restart and are not shared across instances.
 - Source-text caveats (unofficial prints for some Acts, no later amendments for Gazette-print Acts) are listed in [DATA_FLOW.md](DATA_FLOW.md).
@@ -470,7 +489,7 @@ Scope: in scope. Retrieval: `find_references` fetches IPC 302 directly; semantic
 Scope: `personal_advice`. Refusal with a reformulation such as "My landlord has not returned my deposit. What does Indian law say, and what can be done?", label `none`. One Gemini call, nothing retrieved. By contrast, "My landlord has not returned my deposit. What can I do?" is in scope and gets the law and the remedies.
 
 **C. A question the Corpus does not cover** (for example, an RTI application fee)
-Scope: in scope. Retrieval returns loosely related Provisions. Grader: low score, Verdict `incorrect`. The Query is rewritten to an English search string; Tavily searches official domains first. Generation uses the web sources only and says so. No Citation check. Label: `fallback`, with source links shown. Four Gemini calls.
+Scope: in scope. Retrieval returns loosely related Provisions. Grader: low score, Verdict `incorrect`. The Query is rewritten to an English search string; Tavily searches official domains first. Generation uses the web sources only and says so, and each web source a Point names is checked to be one of those found. Label: `fallback`, with source links shown. Four Gemini calls.
 
 **D. A Hindi question about wages**
 Language: `hi`. The embedder matches the Hindi Query to English Provisions of the Code on Wages. The answer is written in Hindi, the Act names stay in English, and the Citations show the verbatim English Provision text from the Corpus.

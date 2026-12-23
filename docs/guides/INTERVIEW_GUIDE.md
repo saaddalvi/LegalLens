@@ -12,7 +12,7 @@ Deeper reading, one topic each: [pipeline.md](pipeline.md) (the `/ask` loop), [C
 
 > "LegalLens is a web app that helps a layperson with Indian law. You can ask a question in English or Hindi and get a plain-language answer **grounded in real statute text**, with **Citations you can check**. You can also upload your own **Contract**, such as a rent agreement or job offer, get a structured **Contract brief** that flags Clauses differing from the law, and ask about it in a chat. It uses **Corrective RAG**: it retrieves legal text, has an LLM grade whether that text actually answers the question, and if not, searches the web and labels the answer as less trustworthy. Every Citation and Clause reference it shows is checked in code against stored text."
 
-Be precise about the last sentence. The check proves that a cited Provision or Clause **exists** and that the quoted text is the stored text. It does not prove the explanation is legally right.
+Be precise about the last sentence. The check proves that a cited Provision or Clause **exists** and that the quoted text is the stored text. It does not prove the explanation is legally right. The small number after each paragraph (a **Marker**) says which source the model names for it, not that the source proves it.
 
 ## 2. The problem it solves
 
@@ -34,7 +34,8 @@ Be precise about the last sentence. The check proves that a cited Provision or C
 | **Gemini for all LLM work**, **Voyage embeddings for the Corpus, Gemini embeddings for Contract Clauses** | A local embedding model was too big for 512 MB hosts. Voyage scored best on the retrieval cases (95% Recall@10 against 84% for the local model); Gemini already sees Contract text, so it adds no new party for Clauses. | [ADR 0007](../../docs/adr/0007-voyage-for-the-corpus-and-gemini-for-contract-clauses.md), earlier [ADR 0003](../../docs/adr/0003-gemini-only-with-local-multilingual-embeddings.md) |
 | **LLM-scored Verdict** with thresholds (≥0.7 correct, ≤0.3 incorrect, between = ambiguous) | Simple and tunable; the score is logged for later tuning. | [ADR 0004](../../docs/adr/0004-llm-scored-verdict-and-tavily-fallback.md) |
 | **Tavily web Fallback, official domains first** (gov.in, nic.in, prsindia.org, indiankanoon.org), open web only if those return nothing | Keeps broad recall but prefers government sources. | ADR 0004 amendment |
-| **Citation check blocks Hallucinated citations** | Every structured Citation is looked up in the Corpus; one regeneration, then the answer is blocked. | `citation_check.py` |
+| **Citation check blocks Hallucinated citations** | Every source the model names must be one it was shown. A Provision that is not in the Corpus gets one regeneration, then the answer is blocked. | `citation_check.py` |
+| **The model names sources per paragraph (Point)**, shown as numbered Markers | A reader can get from any Point to the text behind it in one press, and a Point with no source is visibly without one. An AI judge on every live answer was put off: slower, one more call, and the judge is not validated. | `llm.py`, `citation_check.py`, `marker.tsx` |
 | **Contract Clauses in Postgres (pgvector) on Neon; the Corpus stays in Chroma** | Private per-user data needs durable storage, isolation and one-transaction deletion. The shared Corpus is read-only and rebuildable, and `/ask` needs no database. | [ADR 0005](../../docs/adr/0005-contract-clauses-in-pgvector-corpus-in-chroma.md) |
 | **A Follow-up's rewrite never reaches the web** | The rewrite is built from earlier answers, which can quote the Contract. The web search is built only from the user's own Queries. | [ADR 0006](../../docs/adr/0006-follow-up-rewrite-never-reaches-the-web.md) |
 | **Sign-in with Clerk**; the backend verifies the token itself | Contracts are private to a user, and limits protecting the Gemini quota are per user. No passwords to store. | `auth.py` |
@@ -92,9 +93,9 @@ All three POSTs stream **Stages** to the browser as server-sent events.
    - **Incorrect** → web sources only, no Citations (`fallback`).
    - Incorrect and no web sources → honest "cannot answer" (`none`).
    - The label names the Corpus only if the answer has a Citation; an uncited answer is `none`, or `fallback` if it had web sources.
-5. **Generation:** Gemini writes a plain-language answer in the user's language.
-6. **Citation check:** every cited Act and number must exist in the Corpus. If not, regenerate once; if it still fails, block and say it cannot answer reliably.
-7. The user sees **Citations quoting the stored English text**, plus a Trust label.
+5. **Generation:** Gemini writes a plain-language answer in the user's language, as **Points** that each name their sources.
+6. **Citation check:** every source a Point names must be one the model was shown. If not, regenerate once. If a Provision is still not in the Corpus, block and say it cannot answer reliably; a Provision or web source that was merely not shown is dropped and the answer kept. Web-only answers are checked too.
+7. The user sees a **Marker** at the end of each Point for each source, **Citations quoting the stored English text**, and a Trust label.
 
 Stage detail: [pipeline.md](pipeline.md).
 
@@ -117,7 +118,7 @@ Takes a PDF, a DOCX or pasted text, up to 20 MB and about 30 pages.
 3. **Clauses:** any Clause named in the Query, then the nearest pieces by vector search; at most 5 whole Clauses. A separate Grader call scores them; if incorrect, the model sees none and the answer opens with "Your Contract does not address this question."
 4. **Corpus:** the same retrieve → grade → Fallback loop as `/ask`.
 5. **Generate** with up to 10 earlier turns of **this** conversation only.
-6. **Check** Clause references (only Clauses the model was shown count) and Citations; one regeneration, then block.
+6. **Check** each Point's Clause references (only Clauses the model was shown count), Citations and web sources; one regeneration, then block, or only drop a Provision or web source that was not shown.
 7. **Save** the Query and answer together. The first one creates the conversation.
 
 The Trust label can now combine three sources: `contract`, `contract_and_corpus`, `contract_and_fallback`, `contract_corpus_and_fallback`.
@@ -294,6 +295,7 @@ Limits to state:
 - **Fallback** — web search when the Verdict says the Corpus did not answer.
 - **Stage** — one step of answering, shown to the user while they wait.
 - **Trust label** — where the support came from: Corpus, Fallback, Contract, a combination, or `none`.
+- **Point** — one paragraph of an answer, with the sources it rests on. **Marker** — the number at the end of a Point that leads to one of its sources.
 - **Citation** — a reference to a Provision with its verbatim English text. **Hallucinated citation** — names a Provision not in the Corpus.
 - **Out-of-scope query** — not about Indian law, or asking for personal advice.
 
@@ -312,10 +314,10 @@ Limits to state:
 RAG retrieves relevant documents and gives them to an LLM so it answers from them. Plain RAG trusts retrieval blindly; if the text is irrelevant the model answers wrongly or invents. CRAG adds a Grader that judges retrieval and triggers a correction, here a web search, when it is poor.
 
 **Q: How do you prevent hallucinated citations?**
-The model returns structured Citations (Act and number). Each is looked up in the Corpus. If any is missing, I regenerate once, then block the answer. Because one Chunk is one Provision, it is an exact lookup. The user sees the stored statute text, not the model's paraphrase.
+The model returns the answer as Points, each with structured Citations (Act and number). Each must be a Provision it was shown. If one is not in the Corpus, I regenerate once, then block the answer. If it is real but was not shown, I regenerate once, then drop it as a source. Because one Chunk is one Provision, it is an exact lookup. The user sees the stored statute text, not the model's paraphrase.
 
 **Q: What does that check *not* guarantee?**
-That the Provision supports the claim, or even that it was one of those retrieved; and a section number written only in the answer's prose is not checked. It rules out one class of error. Accuracy is measured separately by the evaluation. A next step is a support check per claim.
+That the Provision supports the claim; and a section number written only in the answer's prose is not checked. It rules out one class of error. Accuracy is measured separately by the evaluation, and so is support: a Gemini judge checks each claim against the Provisions its own Point names. That judge has not been validated against human labels yet, so I would not lean on its figures.
 
 **Q: Why one Chunk per Provision?**
 So Citations map exactly to retrievable units. The cost is a parser per Act and very long Provisions. I handled long ones by embedding ~800-character pieces and scoring a Provision by its best piece, while still returning whole Provisions.
@@ -347,7 +349,7 @@ They hold different kinds of data. The Corpus is shared, read-only and rebuildab
 A 30-page Contract is about 20k tokens per call. I retrieve at most 5 Clauses, which is cheaper and gives a small set that references can be checked against. Only the brief reads the whole text, because it must cover every Clause. The risk is that retrieval can miss a relevant Clause.
 
 **Q: How do you stop invented Clause references?**
-The model returns only Clause *numbers*. I accept only numbers it was actually shown and fill in the text from the database, so the quoted text cannot be made up. One regeneration, then block. In the brief, unverifiable items are dropped.
+The model returns only Clause *numbers*. For each Point, I accept only numbers it was actually shown and fill in the text from the database, so the quoted text cannot be made up. One regeneration, then block. In the brief, unverifiable items are dropped.
 
 **Q: How do Follow-ups work, and what is ADR 0006?**
 With history, a Gemini call rewrites the Follow-up into a standalone Query, used for searching and grading. That rewrite can contain names or amounts quoted in earlier answers, so it never goes to Tavily. The web search is built from the user's own Queries only. The cost: a Follow-up that depends on an earlier *answer* gets a vaguer web search. I rejected "strip private details with a model" because one miss is a leak you cannot undo. One gap I know of: a suggested starter question can include a Clause heading, and once sent it counts as the user's own Query.
@@ -392,11 +394,10 @@ Not yet. The deployment scripts and Docker image exist and were checked locally;
 - **Flag finding is weak** (50% recall, 100% precision, one small run of three Contracts).
 - LLM-as-judge evaluation, using the same model family, on small sample sets; each `/ask` figure is a single run, and the two models run on 2026-12-02 differed by 9 CRAG cases.
 - The Grader is an LLM score: not calibrated, thresholds untuned, and measured in one run on a small set (7e).
-- Checks prove references exist, not that the reasoning is right; the brief's parties, purpose and wording are unverified.
+- Checks prove references exist and, in answers, that the model was shown them, not that the reasoning is right or that a Marker's source supports its Point; the brief's parties, purpose and wording are unverified.
 - Web Fallback answers are less reliable (hence the Trust label) and have no Citations when the Corpus is set aside.
 - The Contract path always runs the Corpus loop too, so a question purely about the Contract can still trigger a web search and get a "web sources" Trust label (visible in the evaluation report).
 - The scope check is not perfectly consistent (the work-from-home case).
-- The answer prompts date every repeal to 1 July 2024, which is wrong for the repealed Constitution Articles.
 - English Contracts only, about 30 pages; no state laws or case law in the Corpus.
 - Contract privacy depends on Gemini's terms.
 - In-memory cache and rate limit are per process and reset on restart.
@@ -443,7 +444,7 @@ Backend paths are under `backend/src/legallens/`.
 | Sign-in / rate limit and daily caps | `auth.py`, `rate_limit.py` |
 | Cache / request log | `answer_cache.py`, `request_log.py` |
 | Ingestion per Act | `law/ingestion/`, `law/build_corpus.py` |
-| Evaluation harnesses | `evaluation/runner.py`, `evaluation/answer.py`, `evaluation/retrieval.py`, `evaluation/contract.py`, `evaluation/report.py` (`evaluate.py` is a shim) |
+| Evaluation harnesses | `evaluation/runner.py`, `evaluation/answer.py`, `evaluation/retrieval.py`, `evaluation/contract.py`, `evaluation/labels.py`, `evaluation/report.py` (`evaluate.py` is a shim) |
 | Golden set, report, sample Contracts | `backend/evaluation/`, `backend/fixtures/contracts/` |
 | Frontend screens | `frontend/src/app/` (`ask/`, `contracts/`, `law/`) |
 | Frontend streaming, route protection | `frontend/src/lib/sse.ts`, `frontend/src/proxy.ts` |

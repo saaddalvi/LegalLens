@@ -2,7 +2,7 @@
 
 This document explains the backend of the Contract feature: what happens between a user uploading a **Contract** and reading its **Contract brief**, and between asking a **Query** about it and getting a checked answer. It follows the code in `backend/src/legallens/`, mainly `contracts/intake.py` (upload), `contracts/clauses.py` (splitting), `contracts/brief.py` (the brief and its checks), `contracts/answering.py` (Queries), `core/llm.py` (every Gemini call), `contracts/database.py` (storage) and `contracts/router.py` (the HTTP layer).
 
-Terms in **bold** (Contract, Clause, Clause reference, Contract brief, Flagged clause, Contract conversation, Follow-up, Stage, Verdict, Trust label, Citation, Provision, Corpus, Fallback) are defined in `GLOSSARY.md`. The design decisions behind the feature are in `docs/adr/0005` and `0006` and in the specs under `.scratch/contract-explainer/` and `.scratch/contract-conversations/`. Where a spec and the code differ, this document follows the code.
+Terms in **bold** (Contract, Clause, Clause reference, Contract brief, Flagged clause, Contract conversation, Follow-up, Stage, Verdict, Trust label, Citation, Provision, Corpus, Fallback, Point, Marker) are defined in `GLOSSARY.md`. The design decisions behind the feature are in `docs/adr/0005` and `0006` and in the specs under `.scratch/contract-explainer/` and `.scratch/contract-conversations/`. Where a spec and the code differ, this document follows the code.
 
 Related documents: [AUTH_AND_DATABASE.md](AUTH_AND_DATABASE.md) (sign-in, schema, migrations, deletion, caps), [API_ROUTES.md](API_ROUTES.md) (HTTP details), [FRONTEND.md](FRONTEND.md) (screens), [pipeline.md](pipeline.md) (the Corrective RAG loop the Contract path reuses), [DATA_FLOW.md](DATA_FLOW.md) (where data lives).
 
@@ -60,9 +60,11 @@ flowchart TD
     M -->|some| G[generation<br/>LLM]
     G --> V{citation_check}
     V -->|ok| SV[(Save Query and answer)]
-    V -->|fails| RC[citation_recheck<br/>regenerate once]
-    RC -->|ok| SV
-    RC -->|still fails| BL[Blocked message, saved]
+    V -->|unshown or failed| RC[citation_recheck<br/>regenerate once]
+    RC -->|usable| SV
+    RC -->|failed, first was unshown| K[Keep the first answer]
+    K --> SV
+    RC -->|failed twice| BL[Blocked message, saved]
     BL --> SV
 ```
 
@@ -373,32 +375,38 @@ The rule protects text only as far as "the user's own Queries" holds. Three gaps
 
 If there are no Clauses, no Provisions and no sources, nothing is generated: the reply is "Your Contract does not address this question, and LegalLens could not find reliable law or sources on it either...", Trust label `none`.
 
-Otherwise `generate_contract_answer` gets the user's Query, the shown Clauses, the Provisions, the web sources, the history and the language. It returns `answer`, `citations` and `clause_numbers` (every Clause it quotes or relies on). The prompt requires Clauses to be quoted verbatim in English, forbids advice on signing, handles repealed and model Provisions, and fences Clauses, history and web text as untrusted. With no Clauses, a `_SILENT` instruction tells it not to say what the Contract contains.
-
-The answer is a single string. `/ask` moved to a list of paragraphs because newlines inside JSON strings came back unreliably; the Contract path has not.
+Otherwise `generate_contract_answer` gets the user's Query, the shown Clauses, the Provisions, the web sources, the history and the language. It returns a `Generation`, as `/ask` does: a list of **Points**, each a paragraph with the sources that state what it says (`citations`, `clause_numbers` and `web_sources`). What the whole answer cites is gathered from its Points. The prompt tells the model to name only listed sources, to leave a Point's sources empty when none states it, and to name the Clause whenever a Point quotes one. It also requires Clauses to be quoted verbatim in English, forbids advice on signing and list numbers, handles repealed and model Provisions (1 July 2024 is given as the repeal date of the three old criminal codes only), and fences Clauses, history and web text as untrusted. With no Clauses, a `_SILENT` instruction tells it not to say what the Contract contains.
 
 ### 5.8 `citation_check` and `citation_recheck`
 
-Run on every generated answer, a web-only one included.
+Run on every generated answer, a web-only one included. Every source a Point names must be one the model was shown.
 
-**Clause references.** Each returned number is normalised with `clause_number` and deduplicated. **Every** number must be one of the Clauses shown. A made-up number fails, and so does a real Clause that was not retrieved or that the Grader set aside. When no Clause was shown, any number fails. The returned `clause_references` are the shown objects, so their text is the stored text.
+**Clause references.** Each number a Point names is normalised with `clause_number` and deduplicated. **Every** number must be one of the Clauses shown. A made-up number fails, and so does a real Clause that was not retrieved or that the Grader set aside. When no Clause was shown, any number fails. The returned `clause_references` are the shown objects, so their text is the stored text.
 
-**Citations.** When Provisions were shown, every cited Provision must exist in the Corpus (`check_citations`; again, existence, not membership of what was shown). When none were shown, the model's Citations are discarded, and do not fail the check.
+**Citations and web sources.** `check_points`, as on `/ask`. A Provision that is not in the Corpus fails the check. One that is in the Corpus but was not shown is dropped as a source, and so is a web source that was not shown. When no Provisions were shown, any the model names are discarded, and do not count against the answer.
+
+A Point with no source does not fail the check.
+
+`ok` means every source was shown. `unshown` means only a Provision or web source that was not shown was dropped. `failed` means a Clause that was not shown or a Provision that is not in the Corpus.
 
 | First check | Second check | Outcome |
 |---|---|---|
-| passes | not run | the answer |
-| fails | passes | the regenerated answer |
-| fails | fails | **blocked**: "LegalLens cannot answer reliably: a reference to the Contract or the law could not be verified...", Trust label `none`, saved |
+| `ok` | not run | the answer |
+| `unshown` or `failed` | `ok` or `unshown` | the regenerated answer, without any dropped source |
+| `unshown` | `failed`, or the model call fails | the first answer, without the dropped source |
+| `failed` | the model call fails | an `error` event (5.12) |
+| `failed` | `failed` | **blocked**: "LegalLens cannot answer reliably: a reference to the Contract or the law could not be verified...", Trust label `none`, saved |
 
 The regeneration repeats the same call. The blocked message is in the Query's language. It is the Contract's own: a blocked answer on `/ask` speaks of citations against the Corpus.
 
-An answer is blocked here, whereas the brief drops the bad item: an answer is one piece of prose that depends on its references.
+A failed answer is blocked here, whereas the brief drops the bad item: an answer is one piece of prose that depends on its references.
 
 ### 5.9 Finishing the answer
 
-- Citations of repealed Provisions get their Superseding provision added (`with_superseding`).
-- If no Clause was shown, "Your Contract does not address this question." is prefixed in the Query's language.
+- `clause_references` and `citations` are gathered from the checked Points, in order of first appearance.
+- Citations of repealed Provisions get their Superseding provision added (`with_superseding`). No Point names one added this way.
+- If no Clause was shown, "Your Contract does not address this question." is added in the Query's language as a first Point with no source.
+- `answer` is the Points' texts joined with blank lines.
 - The Trust label is computed (`trust_label` in `ask/shared.py`):
 
 | Counts as support | When |
@@ -409,7 +417,7 @@ An answer is blocked here, whereas the brief drops the bad item: an answer is on
 
 The combinations give `contract`, `contract_and_corpus`, `contract_and_fallback`, `contract_corpus_and_fallback`, `corpus`, `fallback`, `corpus_and_fallback`. With no support of any kind the label is `none`, which can happen to an answer that quotes no Clause, cites nothing and had no web sources.
 
-The response is a `ContractAnswer`: an `AskResponse` plus `clause_references` and `redirect_to_ask`. There is **no answer cache**.
+The response is a `ContractAnswer`: an `AskResponse` plus `clause_references` and `redirect_to_ask`. Its `points` say which sources each Point rests on, by the model's account. There is **no answer cache**.
 
 ### 5.10 LLM calls per Query
 
@@ -420,7 +428,7 @@ The response is a `ContractAnswer`: an `AskResponse` plus `clause_references` an
 | Follow-up with Fallback and a regeneration | 7: the 4, plus rewrite, web rewrite, second generation |
 | Nothing to answer from | no generation call |
 
-A failed first check adds one generation call on any path that generates.
+A first check that is not `ok` adds one generation call on any path that generates.
 
 Embeddings are local.
 
@@ -435,8 +443,8 @@ On the rent agreement, in a new conversation. Model outputs and scores are illus
 3. `clause_retrieval`: say `4.1`, `4.2`, `4`, ...
 4. `clause_grading`: 0.9, so the Clauses are shown.
 5. `retrieval`, `grading`: Model Tenancy Act 11 among the Provisions; say 0.8, `correct`, no web search.
-6. `generation`: answer with `clause_numbers: ["4.1"]` and a Citation of Model Tenancy Act 11.
-7. `citation_check`: `4.1` was shown, the Provision exists.
+6. `generation`: a Point that names Clause `4.1` and Model Tenancy Act 11.
+7. `citation_check`: both were shown.
 8. Saved. A conversation is created, titled with the Query. Trust label `contract_and_corpus`.
 
 **Query 2:** "And when do I get it back?"
@@ -452,7 +460,7 @@ On the rent agreement, in a new conversation. Model outputs and scores are illus
 - The Query and answer are written **after** the answer is complete, in one transaction (`add_turn`). The stream then sends `conversation` and `answer`. If saving fails, the user gets `error` and no answer.
 - A new conversation is created in that same transaction, so a failed or abandoned first Query leaves no empty conversation.
 - When the client leaves, `cancel` is set. The next Stage boundary raises `Cancelled`, and there is one more check before saving. A call already in flight finishes first. If the client leaves after the save, the turn stays.
-- Any other failure becomes `StageFailed(stage)` and an `error` event; nothing is saved. The history is loaded before the stream starts, so failing to load it is a 503, not an `error` event, and is not counted against the daily cap.
+- Any other failure, except a failed rewrite that leaves the first answer usable (5.8), becomes `StageFailed(stage)` and an `error` event; nothing is saved. The history is loaded before the stream starts, so failing to load it is a 503, not an `error` event, and is not counted against the daily cap.
 - A conversation or Contract deleted while its Query is being answered ends in `error`; `add_turn` does not recreate it. For an existing conversation it locks the row against deletion until commit.
 
 ---
@@ -494,8 +502,8 @@ Deleting a Contract cascades to its Clauses, vectors, conversations and messages
 | Guaranteed | Not guaranteed |
 |---|---|
 | A returned Clause reference names a stored Clause and carries its stored text | That the answer's prose quotes it correctly, or mentions no other Clause: the prose is never scanned |
-| In answers, a Clause reference was one the model was actually shown | That the Clause supports the claim |
-| A Citation names a Provision in the Corpus and carries its Corpus text | That it was one the model was shown, or that it is relevant |
+| In answers, every source a Point names (Clause, Provision or web source) was one the model was actually shown | That it supports the Point. A Marker says only that the model names it |
+| A Citation names a Provision in the Corpus and carries its Corpus text | That it is relevant or, in the brief, that it was one the model was shown |
 | Every Flagged clause has a Clause reference and at least one real Citation | That `how_it_differs` is right, or that all differing Clauses were flagged |
 | Every Clause number in a brief exists | That a key term's value or an obligation's wording matches the Clause |
 
@@ -558,7 +566,7 @@ All in `backend/tests/contracts/` except `test_contract_evaluation.py`, which is
 | `test_clauses.py` | splitting and counting |
 | `test_contracts.py` | upload Stages, refusals, privacy of logs, storage, isolation, the brief's guarantees |
 | `test_llm_documents.py` | the PDF reading and Contract check calls |
-| `test_contract_conversation.py` | every answering path, reference checks, conversations, Follow-ups, the web privacy rule, cancellation, access |
+| `test_contract_conversation.py` | every answering path, Points and their sources, conversations, Follow-ups, the web privacy rule, cancellation, access |
 | `test_contract_prompt.py` | fencing, escaping, prompt rules, score clamping |
 | `test_delete_and_caps.py` | deletion, the webhook, daily caps |
 | `test_conversation_migration.py` | migration `0005` on rows saved the old way |
@@ -633,7 +641,7 @@ All under `backend/src/legallens/` unless shown otherwise. Contract code lives i
 | `db.py` | `Database`: composes `ContractQueries`, the Law conversation queries and the core queries |
 | `ask/shared.py` | shared with `/ask`: the run, the Corpus part, the check loop and the Trust label |
 | `ask/answering.py` | reused: six Stage labels |
-| `ask/citation_check.py` | reused: `check_citations` |
+| `ask/citation_check.py` | reused: `check_points` for answers, `check_citations` for the brief |
 | `core/rate_limit.py` | `RateLimiter`, `DailyCaps` |
 | `ask/request_log.py` | one log line per upload (`contracts_stream`) and Query (`contract_ask_stream`) |
 | `law/corpus.py`, `core/embeddings.py`, `ask/fallback.py`, `core/language.py` | Corpus search, embeddings over HTTP (Voyage for the Corpus, Gemini for Clauses), web search, language detection |
