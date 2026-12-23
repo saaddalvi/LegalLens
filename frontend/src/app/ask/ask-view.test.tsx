@@ -722,8 +722,36 @@ describe("answer reveal", () => {
     });
   }
 
+  const advance = (ms: number) =>
+    act(async () => {
+      await vi.advanceTimersByTimeAsync(ms);
+    });
+
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it("writes out a shorter answer at a steady pace, so it takes less time", async () => {
+    await startAnswering({ ...base, answer: longAnswer.split(" ").slice(0, 60).join(" ") });
+    await advance(1500);
+    expect(screen.queryByText(/Constitution of India/)).not.toBeInTheDocument();
+    await advance(700);
+    expect(screen.getByText(/Constitution of India/)).toBeInTheDocument();
+  });
+
+  it("writes the words out one after another, with all of them there for screen readers", async () => {
+    await startAnswering({ ...base, answer: longAnswer });
+    const section = screen.getByRole("region", { name: "Answer" });
+    const written = () => section.querySelectorAll(".reveal-word").length;
+    const early = written();
+    await advance(1500);
+    const middle = written();
+    await advance(1500);
+    expect(early).toBeLessThan(5);
+    expect(middle).toBeGreaterThan(early + 30);
+    expect(written()).toBeGreaterThan(middle + 30);
+    expect(written()).toBeLessThan(200);
+    expect(section).toHaveTextContent(longAnswer);
   });
 
   it("shows the Trust label at once, then the Citations when the reveal ends", async () => {
@@ -733,14 +761,10 @@ describe("answer reveal", () => {
     expect(screen.getByText("From statute text")).toBeInTheDocument();
     expect(screen.queryByText(/Constitution of India/)).not.toBeInTheDocument();
 
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(500);
-    });
+    await advance(5000);
     expect(screen.queryByText(/Constitution of India/)).not.toBeInTheDocument();
-
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(400);
-    });
+    // However long the answer, the reader is not kept from its Citations for more than 6 seconds.
+    await advance(1000);
     expect(screen.getByText(/Constitution of India/)).toBeInTheDocument();
   });
 

@@ -33,11 +33,12 @@ function siteOf(url: string): string {
   }
 }
 
-// Reveal timing: the whole reveal finishes within REVEAL_MS however long the
-// text is. Short texts use a gentler per-word delay.
-const REVEAL_MS = 800;
+// Reveal timing: words are written out at a steady pace, one every WORD_DELAY_MS, much as a
+// chat model's reply arrives. A long text goes faster, so that the whole reveal finishes within
+// MAX_REVEAL_MS. FADE_MS is how long `.reveal-word` takes in globals.css.
+const WORD_DELAY_MS = 30;
+const MAX_REVEAL_MS = 6000;
 const FADE_MS = 200;
-const MAX_WORD_DELAY_MS = 50;
 
 export function prefersReducedMotion(): boolean {
   return typeof window.matchMedia !== "function"
@@ -62,7 +63,7 @@ function useReveal(text: string, shownAtOnce = false) {
   const [finished, setFinished] = useState(false);
   const [skipped, setSkipped] = useState(false);
   const count = paragraphsOf(text).reduce((n, p) => n + wordsOf(p).length, 0);
-  const delay = Math.min(MAX_WORD_DELAY_MS, (REVEAL_MS - FADE_MS) / Math.max(count - 1, 1));
+  const delay = Math.min(WORD_DELAY_MS, (MAX_REVEAL_MS - FADE_MS) / Math.max(count - 1, 1));
   const total = Math.max(count - 1, 0) * delay + FADE_MS;
   useEffect(() => {
     if (reduced) return;
@@ -186,7 +187,21 @@ function RepealedMention({
   );
 }
 
-// Plain-text paragraphs; while revealing, each word fades in after the last.
+// How many words have been written out so far, one every `delay` ms. Counted from the clock, so
+// that a tab left in the background is not behind when it is returned to.
+function useWordsWritten(animate: boolean, delay: number): number {
+  const [written, setWritten] = useState(1);
+  useEffect(() => {
+    if (!animate) return;
+    const start = performance.now();
+    const t = setInterval(() => setWritten(1 + Math.floor((performance.now() - start) / delay)), delay);
+    return () => clearInterval(t);
+  }, [animate, delay]);
+  return written;
+}
+
+// Plain-text paragraphs; while revealing, each word fades in after the last. A word takes up
+// no room until its turn, so the text grows down the page as it is written.
 // All the text is in the page from the start, so screen readers get it whole.
 function RevealedParagraphs({
   text,
@@ -205,6 +220,7 @@ function RevealedParagraphs({
   language?: string;
   onMention?: OnMention;
 }) {
+  const written = useWordsWritten(animate, delay);
   const cited = new Set(citations.map(provisionKey));
   const repealed = repealedProvisions(citations);
   const named = [...citations, ...repealed.values()];
@@ -217,19 +233,20 @@ function RevealedParagraphs({
   for (const seg of paragraphs.flatMap((p) => p.segments)) {
     if ("act" in seg && !firstNamed.has(provisionKey(seg))) firstNamed.set(provisionKey(seg), seg);
   }
-  let offset = 0; // words in the paragraphs before this one
+  const counts = paragraphs.map(({ para }) => wordsOf(para).length);
   return paragraphs.map(({ para, segments }, i) => {
     const words = wordsOf(para);
-    const start = offset;
-    offset += words.length;
+    const start = counts.slice(0, i).reduce((n, c) => n + c, 0); // words in the paragraphs before
     return (
-      <p key={i} className="whitespace-pre-line">
+      <p
+        key={i}
+        className={animate && start >= written ? "sr-only" : "whitespace-pre-line"}
+      >
         {animate
           ? words.map((w, j) => (
               <span
                 key={j}
-                className="reveal-word"
-                style={{ "--reveal-delay": `${(start + j) * delay}ms` } as React.CSSProperties}
+                className={start + j < written ? "reveal-word" : "sr-only"}
               >
                 {w}
               </span>

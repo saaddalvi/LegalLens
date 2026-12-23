@@ -206,7 +206,7 @@ body {
   border-width: 1px;
 }
 
-/* Answer reveal: words fade in one after another, then the rest fades in. */
+/* Answer reveal: each word fades in as it is written out, then the rest fades in. */
 @keyframes reveal-fade {
   from {
     opacity: 0;
@@ -217,9 +217,7 @@ body {
 }
 
 .reveal-word {
-  opacity: 0;
-  animation: reveal-fade 300ms ease-out forwards;
-  animation-delay: var(--reveal-delay, 0ms);
+  animation: reveal-fade 200ms ease-out both;
 }
 
 .reveal-in {
@@ -257,10 +255,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .reveal-word {
-    opacity: 1;
-    animation: none;
-  }
+  .reveal-word,
   .reveal-in,
   .stamp-in,
   .stage-pulse {
