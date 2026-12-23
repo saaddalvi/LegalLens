@@ -21,6 +21,28 @@ TrustLabel = Literal[
 ]
 
 
+# When the old criminal codes gave way to the BNS, the BNSS and the BSA. Other repealed
+# Provisions have other dates, so none is given for them.
+REPEAL_DATE = "1 July 2024"
+_REPEALED_CODES = {
+    "Indian Penal Code",
+    "Code of Criminal Procedure",
+    "Indian Evidence Act",
+}
+
+
+def repeal_date(act: str) -> str | None:
+    """The day `act` was repealed, for the three old criminal codes only."""
+    return REPEAL_DATE if act in _REPEALED_CODES else None
+
+
+class ProvisionKey(BaseModel):
+    """Which Provision: enough to find it, without its text."""
+
+    act: str
+    number: str
+
+
 class Provision(BaseModel):
     """One Chunk: a Provision as stored for retrieval (ADR 0002)."""
 

@@ -4,13 +4,15 @@ import pytest
 from langchain_core.runnables import RunnableLambda
 
 from legallens.core.llm import (
+    _CONTRACT_PROMPT,
     _PROMPT,
     GeminiLLM,
     RelevanceScore,
     RewrittenQuery,
     ScopeDecision,
+    _LawOut,
 )
-from legallens.core.models import AskResponse, LawTurn, Provision
+from legallens.core.models import AskResponse, LawTurn, Provision, repeal_date
 
 
 def provision(status):
@@ -174,7 +176,7 @@ def test_the_generation_prompt_carries_the_fenced_sources():
         def with_structured_output(self, schema):
             def run(prompt):
                 prompts.append(prompt)
-                return schema(paragraphs=["ok"], citations=[])
+                return schema(points=[])
 
             return RunnableLambda(run)
 
@@ -191,7 +193,7 @@ def test_no_web_section_is_added_when_there_are_no_sources():
         def with_structured_output(self, schema):
             def run(prompt):
                 prompts.append(prompt)
-                return schema(paragraphs=["ok"], citations=[])
+                return schema(points=[])
 
             return RunnableLambda(run)
 
@@ -201,27 +203,111 @@ def test_no_web_section_is_added_when_there_are_no_sources():
     assert "web_source" not in prompts[0]
 
 
-def test_a_list_of_paragraphs_becomes_an_answer_with_blank_lines_between_them():
-    class ListChat:
-        def with_structured_output(self, schema):
-            return RunnableLambda(
-                lambda prompt: schema(
-                    paragraphs=[
-                        "You have rights:",
-                        " 1. Be told why. ",
-                        "",
-                        "2. Call a lawyer.",
-                    ],
-                    citations=[],
-                )
-            )
+# ── An answer comes back as Points, each with its own sources ─────────────
 
-    generation = GeminiLLM("primary", chat_factory=lambda name: ListChat()).generate(
-        "q", [provision("in_force")], []
+
+class PointsChat:
+    """A chat model stand-in that records the prompt and answers with `points`."""
+
+    def __init__(self, points):
+        self.points, self.prompts = points, []
+
+    def with_structured_output(self, schema):
+        def run(prompt):
+            self.prompts.append(prompt)
+            return _LawOut(points=self.points)
+
+        return RunnableLambda(run)
+
+
+def out_point(text, provisions=(), web_sources=()):
+    return {
+        "text": text,
+        "provisions": [{"act": act, "number": number} for act, number in provisions],
+        "web_sources": list(web_sources),
+    }
+
+
+def generated(*points, sources=()):
+    """What `generate` makes of the model's `points`, and the prompt it sent."""
+    chat = PointsChat(list(points))
+    llm = GeminiLLM("primary", chat_factory=lambda name: chat)
+    gen = llm.generate("q", [provision("in_force")], list(sources))
+    return gen, chat.prompts[0]
+
+
+BNS = "Bharatiya Nyaya Sanhita"
+
+
+def test_a_point_keeps_its_own_sources_and_the_answer_joins_the_texts():
+    gen, _ = generated(
+        out_point("A.", [(BNS, "318")]),
+        out_point("B.", [(BNS, "318")], [1]),
+        out_point("", [(BNS, "1")]),
     )
-    assert (
-        generation.answer == "You have rights:\n\n1. Be told why.\n\n2. Call a lawyer."
+    assert gen.answer == "A.\n\nB."
+    assert [p.web_sources for p in gen.points] == [[], [1]]
+    assert [[c.number for c in p.citations] for p in gen.points] == [["318"], ["318"]]
+    assert [c.number for c in gen.citations] == ["318"]
+
+
+def test_a_source_named_again_keeps_its_first_place():
+    gen, _ = generated(
+        out_point("A.", [(BNS, "318"), (BNS, "316")]), out_point("B.", [(BNS, "318")])
     )
+    assert [c.number for c in gen.citations] == ["318", "316"]
+
+
+def test_a_blank_line_inside_a_point_does_not_split_it():
+    gen, _ = generated(out_point("A.\n\n  \nB."))
+    assert gen.points[0].text == "A.\nB."
+
+
+@pytest.mark.parametrize(
+    ("raw", "text"),
+    [
+        ("1. Report it.", "Report it."),
+        ("2) Report it.", "Report it."),
+        ("7.2 Notice is due.", "7.2 Notice is due."),
+        ("2019 was the year.", "2019 was the year."),
+    ],
+)
+def test_a_list_number_is_taken_off_a_point(raw, text):
+    gen, _ = generated(out_point(raw))
+    assert gen.points[0].text == text
+
+
+def test_web_sources_are_listed_with_ids_from_1():
+    _, prompt = generated(sources=[source(), source(title="Other")])
+    assert '<web_source id="1" title=' in prompt
+    assert '<web_source id="2" title=' in prompt
+
+
+def test_the_repeal_date_is_given_for_the_three_old_codes_only():
+    assert repeal_date("Indian Penal Code") == "1 July 2024"
+    assert repeal_date("Code of Criminal Procedure") == "1 July 2024"
+    assert repeal_date("Indian Evidence Act") == "1 July 2024"
+    assert repeal_date("Constitution of India") is None
+    for prompt in (_PROMPT, _CONTRACT_PROMPT):
+        assert 'marked "repealed" are no longer law since' not in prompt
+        assert "Do not give that date for any other repealed Provision" in " ".join(
+            prompt.split()
+        )
+
+
+def test_the_model_must_fill_in_the_sources_of_every_point():
+    # A field that may be left out is one the model can forget without saying so.
+    point = _LawOut.model_json_schema()["$defs"]["_LawPoint"]
+    assert point["required"] == ["text", "provisions", "web_sources"]
+
+
+@pytest.mark.parametrize("prompt", [_PROMPT, _CONTRACT_PROMPT], ids=["law", "contract"])
+def test_both_prompts_ask_for_the_sources_of_each_point(prompt):
+    prompt = " ".join(prompt.split())
+    assert "For each point, name every source that states what the point says" in prompt
+    assert "If no listed source states it, leave its sources empty" in prompt
+    # "Cite nothing" once meant Provisions; it would now also leave web sources unnamed.
+    assert "cite nothing" not in prompt
 
 
 # ── Asking what can be done is not asking for a choice ─────────────────────
@@ -239,7 +325,7 @@ def sent_to_the_llm(call):
                     return ScopeDecision(category="in_scope")
                 if schema is RewrittenQuery:
                     return RewrittenQuery(query="ok")
-                return schema(paragraphs=["ok"], citations=[])
+                return schema(points=[])
 
             return RunnableLambda(run)
 

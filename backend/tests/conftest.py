@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 
 from legallens.ask.answering import Answerer
 from legallens.core.auth import InvalidToken
-from legallens.core.llm import Generation, ProvisionRef, ScopeDecision
+from legallens.core.llm import DraftPoint, Generation, ProvisionRef, ScopeDecision
 from legallens.core.models import ConversationRef, FallbackSource, Provision
 from legallens.law.corpus import Corpus
 from legallens.migrate import upgrade
@@ -80,6 +80,17 @@ class FakeEmbedder:
         return out
 
 
+def generation(answer, citations=(), clause_numbers=(), web_sources=()) -> Generation:
+    """A model's answer of one Point, resting on the given sources."""
+    point = DraftPoint(
+        text=answer,
+        citations=list(citations),
+        clause_numbers=list(clause_numbers),
+        web_sources=list(web_sources),
+    )
+    return Generation(points=[point])
+
+
 class GradingStub:
     """Grader and rewriter defaults: retrieval is judged fully relevant."""
 
@@ -107,9 +118,9 @@ class FakeLLM(GradingStub):
         self.seen = provisions
         self.sources_seen = sources
         if not provisions:
-            return Generation(answer="Web-based summary.", citations=[])
+            return generation(answer="Web-based summary.", citations=[])
         top = provisions[0]
-        return Generation(
+        return generation(
             answer=f"Plain-language summary of {top.act} {top.number}.",
             citations=[ProvisionRef(act=top.act, number=top.number)],
         )
@@ -147,12 +158,12 @@ class HallucinatingThenValidLLM(GradingStub):
     def generate(self, query, provisions, sources=(), language="en", history=()):
         self.calls += 1
         if self.calls == 1:
-            return Generation(
+            return generation(
                 answer="Ghost citation answer.",
                 citations=[ProvisionRef(act="Indian Penal Code", number="420")],
             )
         top = provisions[0]
-        return Generation(
+        return generation(
             answer=f"Plain-language summary of {top.act} {top.number}.",
             citations=[ProvisionRef(act=top.act, number=top.number)],
         )
@@ -166,7 +177,7 @@ class AlwaysHallucinatingLLM(GradingStub):
 
     def generate(self, query, provisions, sources=(), language="en", history=()):
         self.calls += 1
-        return Generation(
+        return generation(
             answer="Ghost citation answer.",
             citations=[ProvisionRef(act="Indian Penal Code", number="420")],
         )

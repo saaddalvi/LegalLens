@@ -39,7 +39,7 @@ from ..ask.shared import (
 )
 from ..core.embeddings import Embedder
 from ..core.language import Language, detect_language
-from ..core.llm import LLM, ContractGeneration, ConversationLLM
+from ..core.llm import LLM, ConversationLLM, Generation
 from ..core.models import (
     AskResponse,
     Citation,
@@ -316,13 +316,13 @@ class ContractAnswerer:
         """Generate, verifying Clause references against the Contract and Citations against the
         Corpus."""
 
-        def generate() -> ContractGeneration:
+        def generate() -> Generation:
             return self._llm.generate_contract_answer(
                 query, clauses, provisions, sources, history, language
             )
 
         def checked(
-            gen: ContractGeneration,
+            gen: Generation,
         ) -> tuple[bool, tuple[list[ClauseReference], list[Citation]]]:
             numbers = list(dict.fromkeys(clause_number(n) for n in gen.clause_numbers))
             # Only a Clause the model was shown can be quoted: a made-up number, a real Clause

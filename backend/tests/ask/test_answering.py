@@ -22,12 +22,13 @@ from conftest import (
     RecordingFallback,
     RewritingLLM,
     ScopeFailsLLM,
+    generation,
 )
 
 from legallens.ask.answer_cache import AnswerCache
 from legallens.ask.answering import Answered, Cancelled, StageFailed
 from legallens.ask.pipeline import TOP_K
-from legallens.core.llm import Generation, ProvisionRef, ScopeDecision
+from legallens.core.llm import ProvisionRef, ScopeDecision
 from legallens.core.models import AskResponse, LawTurn, Provision
 
 HINDI_LIBERTY = "क्या मुझे व्यक्तिगत स्वतंत्रता से वंचित किया जा सकता है?"
@@ -127,7 +128,7 @@ def test_a_fallback_only_answer_never_returns_citations_even_if_the_model_cites(
 ):
     class CitingLLM(FakeLLM):
         def generate(self, query, provisions, sources=(), language="en", history=()):
-            return Generation(
+            return generation(
                 answer="x", citations=[ProvisionRef(act=ART_21.act, number="21")]
             )
 
@@ -156,7 +157,7 @@ def test_plain_rag_never_grades_or_falls_back(make_answerer):
 
 class CitesNothingLLM(FakeLLM):
     def generate(self, query, provisions, sources=(), language="en", history=()):
-        return Generation(answer="Vaguely.", citations=[])
+        return generation(answer="Vaguely.", citations=[])
 
 
 @pytest.mark.parametrize(
@@ -380,7 +381,7 @@ class LanguageAwareLLM(FakeLLM):
         answer = (
             HINDI_ANSWER if language == "hi" else f"Summary of {top.act} {top.number}."
         )
-        return Generation(
+        return generation(
             answer=answer, citations=[ProvisionRef(act=top.act, number=top.number)]
         )
 

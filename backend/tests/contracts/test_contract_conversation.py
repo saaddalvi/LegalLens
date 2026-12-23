@@ -19,6 +19,7 @@ from conftest import (
     RecordingFallback,
     auth_for,
     connect,
+    generation,
     parse_sse,
     post_then_leave,
 )
@@ -26,7 +27,7 @@ from fastapi.testclient import TestClient
 from test_contracts import RENT, ContractLLM, Embedder1024
 
 from legallens.ask.answer_cache import AnswerCache
-from legallens.core.llm import ContractGeneration, ContractScope, ProvisionRef
+from legallens.core.llm import ContractScope, ProvisionRef
 from legallens.core.models import FallbackSource
 from legallens.law.corpus import Corpus
 from legallens.main import Database, create_app
@@ -122,7 +123,7 @@ class ConversationLLM(ContractLLM):
         self.languages.append(language)
         if self.answers:
             return self.answers[min(self.generations, len(self.answers)) - 1]
-        return ContractGeneration(
+        return generation(
             answer=f"Plain answer to: {query}",
             citations=(
                 [ProvisionRef(act=provisions[0].act, number=provisions[0].number)]
@@ -333,15 +334,11 @@ def test_the_refusal_of_a_hindi_query_is_in_hindi(make_client):
 
 
 def made_up_clause():
-    return ContractGeneration(
-        answer="Per Clause 99.", citations=[], clause_numbers=["99"]
-    )
+    return generation(answer="Per Clause 99.", citations=[], clause_numbers=["99"])
 
 
 def test_a_made_up_clause_number_forces_one_rewrite(make_client):
-    good = ContractGeneration(
-        answer="Per Clause 3.", citations=[], clause_numbers=["3"]
-    )
+    good = generation(answer="Per Clause 3.", citations=[], clause_numbers=["3"])
     llm = ConversationLLM(score=0.0, answers=[made_up_clause(), good])
     c = make_client(llm=llm)
     events = ask(c, upload(c))
@@ -361,12 +358,12 @@ def test_a_made_up_clause_number_twice_blocks_the_answer(make_client):
 
 
 def test_a_made_up_citation_forces_one_rewrite(make_client):
-    ghost = ContractGeneration(
+    ghost = generation(
         answer="x",
         citations=[ProvisionRef(act="Indian Penal Code", number="420")],
         clause_numbers=["3"],
     )
-    good = ContractGeneration(
+    good = generation(
         answer="y",
         citations=[ProvisionRef(act=ART_21.act, number=ART_21.number)],
         clause_numbers=["3"],
@@ -632,7 +629,7 @@ def test_the_web_query_of_a_follow_up_is_built_from_the_users_queries_alone(
         def generate_contract_answer(self, query, clauses, *a):
             gen = super().generate_contract_answer(query, clauses, *a)
             quoted = clauses[0].text
-            return gen.model_copy(update={"answer": f"It says: {quoted}"})
+            return generation(f"It says: {quoted}", gen.citations, gen.clause_numbers)
 
     fb = RecordingFallback(results=[WEB])
     llm = QuotingFollowUps(score=0.0)
@@ -886,9 +883,7 @@ def test_the_request_log_has_neither_the_query_nor_the_contract(make_client, cap
 
 # Clause 1 exists in the Contract, but below, the Grader sets every Clause aside, so none is shown.
 def unshown_clause():
-    return ContractGeneration(
-        answer="Per Clause 1.", citations=[], clause_numbers=["1"]
-    )
+    return generation(answer="Per Clause 1.", citations=[], clause_numbers=["1"])
 
 
 def test_a_clause_the_model_was_not_shown_cannot_be_quoted(make_client):
@@ -908,7 +903,7 @@ def test_a_clause_the_model_was_not_shown_cannot_be_quoted(make_client):
 
 
 def test_a_rewrite_that_names_no_unshown_clause_is_shown(make_client):
-    clean = ContractGeneration(
+    clean = generation(
         answer="The web says so.",
         # No Provision is shown either: this Citation is discarded, not held against it.
         citations=[ProvisionRef(act="Indian Penal Code", number="420")],
@@ -933,7 +928,7 @@ def test_a_blocked_answer_to_a_hindi_query_says_why_in_hindi(make_client):
 
 
 def test_the_trust_label_counts_a_clause_only_if_it_is_quoted(make_client):
-    gen = ContractGeneration(answer="Vaguely.", citations=[], clause_numbers=[])
+    gen = generation(answer="Vaguely.", citations=[], clause_numbers=[])
     c = make_client(llm=ConversationLLM(score=0.0, answers=[gen]))
     answer = final(ask(c, upload(c)))
     assert answer["clause_references"] == []
@@ -948,7 +943,7 @@ def test_the_trust_label_counts_a_clause_only_if_it_is_quoted(make_client):
 def test_the_trust_label_counts_the_corpus_only_if_it_is_cited(
     make_client, score, label
 ):
-    gen = ContractGeneration(answer="Per Clause 3.", citations=[], clause_numbers=["3"])
+    gen = generation(answer="Per Clause 3.", citations=[], clause_numbers=["3"])
     llm = ConversationLLM(score=score, answers=[gen])
     c = make_client(llm=llm, fallback=RecordingFallback(results=[WEB]))
     answer = final(ask(c, upload(c)))

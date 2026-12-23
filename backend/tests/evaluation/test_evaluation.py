@@ -1,9 +1,9 @@
 from pathlib import Path
 
-from conftest import ART_21, IPC_302, FakeEmbedder, FakeLLM
+from conftest import ART_21, IPC_302, FakeEmbedder, FakeLLM, generation
 
 from legallens.core.language import detect_language
-from legallens.core.llm import Generation, ProvisionRef, ScopeDecision
+from legallens.core.llm import ProvisionRef, ScopeDecision
 from legallens.core.models import FallbackSource
 from legallens.evaluation.answer import (
     GoldenCase,
@@ -38,12 +38,12 @@ class EvalLLM(FakeLLM):
 
     def generate(self, query, provisions, sources=(), language="en", history=()):
         if "ghost" in query:
-            return Generation(
+            return generation(
                 answer="ghost",
                 citations=[ProvisionRef(act="Indian Penal Code", number="420")],
             )
         if sources and not provisions:
-            return Generation(answer="web-answer", citations=[])
+            return generation(answer="web-answer", citations=[])
         return super().generate(query, provisions, sources, language)
 
 
