@@ -360,7 +360,7 @@ class CaseOutcome: claims: list[JudgedClaim] | None; response: AskResponse | Non
 
 `marker_support_rate` replaces `claim_support_rate`.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```python
 def test_the_judge_is_shown_which_provisions_each_point_names():
@@ -381,10 +381,10 @@ def test_a_verdict_on_a_point_that_does_not_exist_counts_as_a_failed_judgement()
 def test_the_report_lists_every_weak_wrong_or_unsourced_claim_and_what_is_wrong(): ...
 ```
 
-- [ ] **Step 2:** Run the file. Expected: FAIL.
-- [ ] **Step 3: Implement.** Judge an outcome when `response.points` is not empty. The judge's prompt keeps its present rules on what is a claim and on using only the cited text. It writes `support` after `evidence`, and is told to leave `other` empty when the Point's own Provisions support the claim. Update the older faithfulness tests to the new fields; the test that only cited answers are judged is replaced.
-- [ ] **Step 4:** Run the whole backend suite. Expected: PASS.
-- [ ] **Step 5:** Commit: "Judge each claim against the Provisions its own Point names".
+- [x] **Step 2:** Run the file. Expected: FAIL.
+- [x] **Step 3: Implement.** Judge an outcome when `response.points` is not empty. The judge's prompt keeps its present rules on what is a claim and on using only the cited text. It writes `support` after `evidence`, and is told to leave `other` empty when the Point's own Provisions support the claim. Update the older faithfulness tests to the new fields; the test that only cited answers are judged is replaced.
+- [x] **Step 4:** Run the whole backend suite. Expected: PASS.
+- [x] **Step 5:** Commit: "Judge each claim against the Provisions its own Point names".
 
 ---
 
