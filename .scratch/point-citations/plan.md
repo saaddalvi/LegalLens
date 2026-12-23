@@ -52,10 +52,12 @@
 
 Makes about 400 Gemini calls and takes 30 minutes or more. **Ask the user before running it.**
 
-- [ ] **Step 1:** Run `cp evaluation/report.md /tmp/pc-before.md && .venv/bin/python -m legallens.evaluate --report /tmp/pc-before.md` with `backend/.env` loaded into the environment. Expected: "Wrote /tmp/pc-before.md", few or no errored cases. Do not commit it. 
-- [ ] **Step 2:** The Contract and Follow-up prompts change too. Their baseline is the latest results in `evaluation/report.md`; note their run dates.
+- [x] **Step 1:** Run `cp evaluation/report.md /tmp/pc-before.md && .venv/bin/python -m legallens.evaluate --report /tmp/pc-before.md` with `backend/.env` loaded into the environment. Expected: "Wrote /tmp/pc-before.md", few or no errored cases. Do not commit it. 
+- [x] **Step 2:** The Contract and Follow-up prompts change too. Their baseline is the latest results in `evaluation/report.md`; note their run dates.
 
 If the user declines Step 1, Task 8 compares with the 2026-12-18 run instead and says so.
+
+**Result (2026-12-23, `gemini-3.5-flash-lite` with `gemini-3.1-flash-lite` as fallback):** all 41 cases scored in both modes. CRAG accuracy 78% (32 of 41), plain RAG 71%; 0% hallucinated Citations before blocking, nothing blocked. For Step 2: Follow-ups were last run on 2026-12-18 (`gemini-3.5-flash-lite`), Contracts on 2026-12-19 (`gemini-3.1-flash-lite`, no fallback). Task 8 uses the same model as each baseline.
 
 ---
 
