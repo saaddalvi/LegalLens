@@ -33,6 +33,7 @@ from legallens.ask.answering import Answered, Cancelled, StageFailed
 from legallens.ask.pipeline import TOP_K
 from legallens.core.llm import (
     GeminiLLM,
+    Generation,
     ProvisionRef,
     RelevanceScore,
     ScopeDecision,
@@ -586,6 +587,58 @@ def test_a_rewrite_that_hallucinates_leaves_the_first_answer(ask_wages):
     assert [c.number for c in r.points[0].citations] == [SHOWN.number]
     assert [c.number for c in r.citations] == [SHOWN.number]
     assert rechecks(answered) == (False, True, False)
+
+
+@pytest.mark.parametrize(
+    "rewrite",
+    [Generation(points=[]), generation("Second.")],
+    ids=["no_points", "no_sources"],
+)
+def test_a_rewrite_without_sources_leaves_a_sourced_first_answer(ask_wages, rewrite):
+    llm = InTurnLLM(generation("First.", [SHOWN, NOT_SHOWN]), rewrite)
+    _, answered = ask_wages(llm)
+    r = answered.response
+    assert llm.calls == 2
+    assert r.answer == "First."
+    assert [p.text for p in r.points] == ["First."]
+    assert [c.number for c in r.points[0].citations] == [SHOWN.number]
+    assert [c.number for c in r.citations] == [SHOWN.number]
+    assert r.trust_label == "corpus"
+    assert rechecks(answered) == (False, True, False)
+
+
+def test_a_rewrite_with_no_points_leaves_even_a_first_answer_without_sources(ask_wages):
+    llm = InTurnLLM(generation("First.", [NOT_SHOWN]), Generation(points=[]))
+    _, answered = ask_wages(llm)
+    assert answered.response.answer == "First."
+    assert answered.response.trust_label == "none"
+    assert rechecks(answered) == (False, True, False)
+
+
+def test_a_rewrite_without_sources_replaces_a_first_answer_without_any(ask_wages):
+    llm = InTurnLLM(generation("First.", [NOT_SHOWN]), generation("Second."))
+    _, answered = ask_wages(llm)
+    assert answered.response.answer == "Second."
+    assert rechecks(answered) == (False, True, False)
+
+
+def test_a_web_source_is_kept_over_a_rewrite_that_names_none(make_answerer):
+    llm = InTurnLLM(
+        generation("First.", web_sources=[1, 2]), generation("Second."), score=0.1
+    )
+    answered = ask(make_answerer(llm, RecordingFallback()))
+    r = answered.response
+    assert llm.calls == 2
+    assert r.answer == "First."
+    assert r.points[0].web == [WEB.url]
+    assert rechecks(answered) == (None, True, False)
+
+
+def test_a_hallucination_rewritten_without_sources_keeps_the_rewrite(ask_wages):
+    llm = InTurnLLM(generation("First.", [SHOWN, GHOST]), generation("Second."))
+    _, answered = ask_wages(llm)
+    assert answered.response.answer == "Second."
+    assert rechecks(answered) == (True, False, False)
 
 
 class ScriptedChat:

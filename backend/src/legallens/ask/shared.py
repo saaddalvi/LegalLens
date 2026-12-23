@@ -25,6 +25,7 @@ from ..core.models import (
 )
 from ..law.corpus import Corpus
 from ..law.refs import find_references, split_refs
+from .citation_check import CheckedPoints
 from .fallback import WebFallback
 from .request_log import RequestLog
 
@@ -298,7 +299,7 @@ def consult_corpus(
 # --- the check loop and the Trust label ------------------------------------------------------
 
 
-def generate_checked[Generated, Checked](
+def generate_checked[Generated, Checked: CheckedPoints](
     generate: Callable[[], Generated],
     check: Callable[[Generated], tuple[CheckOutcome, Checked]],
     *,
@@ -310,8 +311,9 @@ def generate_checked[Generated, Checked](
     to use with what `check` made of it, or None when the answer is blocked.
 
     An "unshown" generation can be used, since `check` has dropped the source that was not
-    shown: it stands when its rewrite fails, or when the model call for the rewrite does. A
-    "failed" one cannot, so when its rewrite fails too the answer is blocked.
+    shown: it stands when its rewrite fails, when the model call for the rewrite does, or when
+    the rewrite is worse supported (`_worse_supported`). A "failed" one cannot, so when its
+    rewrite fails too the answer is blocked.
 
     `against_statutes` is False when no Provision was shown: the `citation_check` Stage is then
     not named and `citation_recheck` stays None, as no Citation was checked.
@@ -336,13 +338,24 @@ def generate_checked[Generated, Checked](
         log.warning("rewrite failed, first answer kept: %s", _error_name(exc))
         return gen, checked
     rewrite_outcome, rewrite_checked = check(rewrite)
+    if outcome == "unshown" and (
+        rewrite_outcome == "failed" or _worse_supported(rewrite_checked, checked)
+    ):
+        return gen, checked
     if rewrite_outcome != "failed":
         return rewrite, rewrite_checked
-    if outcome == "unshown":
-        return gen, checked
     decisions.citation_blocked = True
     log.warning("answer blocked: a reference could not be verified after a rewrite")
     return None
+
+
+def _worse_supported(rewrite: CheckedPoints, first: CheckedPoints) -> bool:
+    """Whether the rewrite has no Points, or no source on any Point where the first has one."""
+    if not rewrite.points:
+        return True
+    return any(p.has_source for p in first.points) and not any(
+        p.has_source for p in rewrite.points
+    )
 
 
 def trust_label(

@@ -81,6 +81,10 @@ class Point(BaseModel):
     clauses: list[str] = []  # numbers of the user's Contract's Clauses
     web: list[str] = []  # urls, each one of the answer's fallback_sources
 
+    @property
+    def has_source(self) -> bool:
+        return bool(self.citations or self.clauses or self.web)
+
 
 class AskResponse(BaseModel):
     response_type: ResponseType = "answer"

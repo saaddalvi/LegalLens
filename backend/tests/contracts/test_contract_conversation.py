@@ -407,6 +407,7 @@ DEPOSIT_LAW = [
     for n in range(1, 13)
 ]
 NOT_SHOWN = ProvisionRef(act=IPC_302.act, number=IPC_302.number)
+LAW_REF = ProvisionRef(act=DEPOSIT_LAW[0].act, number=DEPOSIT_LAW[0].number)
 
 
 def test_a_point_names_its_clause_and_its_provision_apart(make_client):
@@ -459,6 +460,68 @@ def test_an_unshown_provision_is_dropped_but_an_unshown_clause_twice_blocks(
     assert llm.generations == 2
     assert "cannot answer reliably" in answer["answer"]
     assert answer["points"] == [] and answer["clause_references"] == []
+
+
+def ask_deposit(make_client, *answers):
+    """The final answer to ASK, given the model's answers in turn, with IPC 302 in the Corpus
+    but not shown."""
+    llm = ConversationLLM(answers=list(answers))
+    c = make_client(llm=llm, provisions=[*DEPOSIT_LAW, IPC_302])
+    answer = final(ask(c, upload(c)))
+    shown = [(p.act, p.number) for p in llm.provisions_seen]
+    assert (NOT_SHOWN.act, NOT_SHOWN.number) not in shown
+    assert (LAW_REF.act, LAW_REF.number) in shown
+    assert llm.generations == 2
+    return answer
+
+
+@pytest.mark.parametrize(
+    "rewrite",
+    [Generation(points=[]), generation("Second.")],
+    ids=["no_points", "no_sources"],
+)
+def test_a_quoted_clause_is_kept_over_a_rewrite_without_sources(make_client, rewrite):
+    first = generation("Per Clause 3.", [NOT_SHOWN], clause_numbers=["3"])
+    answer = ask_deposit(make_client, first, rewrite)
+    assert answer["answer"] == "Per Clause 3."
+    assert [(p["text"], p["clauses"]) for p in answer["points"]] == [
+        ("Per Clause 3.", ["3"])
+    ]
+    assert answer["clause_references"] == [{"number": "3", "text": DEPOSIT_CLAUSE}]
+    assert answer["trust_label"] == "contract"
+
+
+def test_a_rewrite_without_sources_replaces_a_first_answer_without_any(make_client):
+    first = generation("First.", [NOT_SHOWN])
+    answer = ask_deposit(make_client, first, generation("Second."))
+    assert answer["answer"] == "Second."
+    assert answer["trust_label"] == "none"
+
+
+def test_a_rewrite_whose_only_source_is_a_clause_is_used(make_client):
+    first = generation("First.", [LAW_REF, NOT_SHOWN])
+    second = generation("Per Clause 3.", clause_numbers=["3"])
+    answer = ask_deposit(make_client, first, second)
+    assert answer["answer"] == "Per Clause 3."
+    assert answer["points"][0]["clauses"] == ["3"]
+
+
+def test_a_rewrite_that_names_an_unshown_clause_leaves_the_first_answer(make_client):
+    first = generation("First.", [NOT_SHOWN])
+    second = generation("Per Clause 99.", clause_numbers=["99"])
+    answer = ask_deposit(make_client, first, second)
+    assert answer["answer"] == "First."
+    assert [p["text"] for p in answer["points"]] == ["First."]
+    assert answer["clause_references"] == []
+
+
+def test_a_point_names_its_web_source_by_url(make_client):
+    gen = generation("The web says so.", web_sources=[1])
+    llm = ConversationLLM(score=0.0, answers=[gen])
+    c = make_client(llm=llm, fallback=RecordingFallback(results=[WEB]))
+    answer = final(ask(c, upload(c)))
+    assert answer["points"][0]["web"] == [WEB.url]
+    assert [s["url"] for s in answer["fallback_sources"]] == [WEB.url]
 
 
 def test_a_silent_contract_starts_with_a_point_that_has_no_source(make_client):
