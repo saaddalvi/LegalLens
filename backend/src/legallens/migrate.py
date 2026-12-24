@@ -16,12 +16,16 @@ from alembic.config import Config
 from .core.database import driver_url
 
 
-def upgrade(url: str, revision: str = "head") -> None:
+def config(url: str) -> Config:
     cfg = Config()
     cfg.set_main_option("script_location", str(Path(__file__).parent / "migrations"))
     # env.py reads the URL from here; "%" must be doubled for ConfigParser interpolation.
     cfg.set_main_option("sqlalchemy.url", driver_url(url).replace("%", "%%"))
-    command.upgrade(cfg, revision)
+    return cfg
+
+
+def upgrade(url: str, revision: str = "head") -> None:
+    command.upgrade(config(url), revision)
 
 
 if __name__ == "__main__":
