@@ -9,14 +9,14 @@ import SignInAgain, { sessionMessage } from "./sign-in-again";
 
 type Failure = "session" | "unavailable" | "unreachable";
 
-// Delete with a confirmation step. A deletion is for good, so nothing is sent until the user
-// confirms. Focus follows the step: to Cancel when the question appears, back to Delete when it
-// is dismissed. Where focus goes after a delete is the caller's job, in `onDeleted`.
+// Deletes a conversation, with a confirmation step. A deletion is for good, so nothing is sent
+// until the user confirms. Focus follows the step: to Cancel when the question appears, back to
+// Delete when it is dismissed. Where focus goes after a delete is the caller's job, in
+// `onDeleted`.
 export default function ConfirmDelete({
   path,
   label,
   question,
-  thing,
   returnTo,
   onDeleted,
   icon,
@@ -24,17 +24,14 @@ export default function ConfirmDelete({
 }: {
   // What to send DELETE to, under the API's address.
   path: string;
-  // The accessible name of the button, which on screen reads only "Delete".
+  // The accessible name of the button, which on screen is only an icon.
   label: string;
   question: string;
-  // What is deleted, for the messages when that fails.
-  thing: "Contract" | "conversation";
   // Where signing in again comes back to.
-  returnTo?: string;
+  returnTo: string;
   onDeleted: () => void;
-  // In place of the word "Delete" on the button, with the classes that then dress it.
-  icon?: React.ReactNode;
-  triggerClassName?: string;
+  icon: React.ReactNode;
+  triggerClassName: string;
 }) {
   const { getToken, isSignedIn } = useAuth();
   const [confirming, setConfirming] = useState(false);
@@ -87,10 +84,10 @@ export default function ConfirmDelete({
         type="button"
         aria-label={label}
         onClick={ask}
-        title={icon ? "Delete" : undefined}
-        className={triggerClassName ?? "inline-flex min-h-11 min-w-11 items-center self-start text-sm text-muted underline underline-offset-4 hover:text-ink"}
+        title="Delete"
+        className={triggerClassName}
       >
-        {icon ?? "Delete"}
+        {icon}
       </button>
     );
   return (
@@ -100,7 +97,7 @@ export default function ConfirmDelete({
         e.preventDefault();
         dismiss();
       }}
-      className={`flex w-full flex-col items-start gap-2 ${icon ? "px-3 py-2" : ""}`}
+      className="flex w-full flex-col items-start gap-2 px-3 py-2"
     >
       <p id={questionId} className="text-sm">
         {question}
@@ -129,10 +126,10 @@ export default function ConfirmDelete({
         <div role="alert" className="flex flex-col items-start gap-2">
           <p className="text-redtape">
             {failure === "session"
-              ? sessionMessage(isSignedIn, `delete this ${thing}`)
+              ? sessionMessage(isSignedIn, "delete this conversation")
               : failure === "unreachable"
-                ? `We could not delete that ${thing}. Check your connection and try again.`
-                : `We could not delete that ${thing}. Please try again.`}
+                ? "We could not delete that conversation. Check your connection and try again."
+                : "We could not delete that conversation. Please try again."}
           </p>
           {failure === "session" && isSignedIn === false && <SignInAgain returnTo={returnTo} />}
         </div>

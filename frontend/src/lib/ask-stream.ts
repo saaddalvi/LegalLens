@@ -1,5 +1,5 @@
-// What /ask and a Contract conversation share when they stream an answer.
-import { waitText } from "./daily-cap";
+// What asking needs besides the stream itself: the Query's language and the error messages.
+import { waitText } from "./retry-after";
 
 // The language the backend will detect for a Query, so Stage labels can be marked up with it.
 export function detectedLang(q: string): string {

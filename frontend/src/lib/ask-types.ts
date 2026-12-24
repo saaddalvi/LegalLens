@@ -13,12 +13,10 @@ export type Citation = {
 
 export type FallbackSource = { title: string; url: string; snippet: string };
 
-// One paragraph of an answer, with the sources it rests on: Provisions, numbers of the user's
-// Contract's Clauses, and urls of web sources.
+// One paragraph of an answer, with the sources it rests on: Provisions and urls of web sources.
 export type Point = {
   text: string;
   citations: { act: string; number: string }[];
-  clauses: string[];
   web: string[];
 };
 

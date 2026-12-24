@@ -60,19 +60,17 @@ export function MenuButton({ menu, count }: { menu: Menu; count: number }) {
   );
 }
 
-// What the page puts here, under an optional way back to a list. As a drawer it also carries the
-// site's links, which the header has no room for on a phone.
+// What the page puts here. As a drawer it also carries the site's links, which the header has no
+// room for on a phone.
 export default function Sidebar({
   menu,
   label,
-  back,
   omit,
   children,
 }: {
   menu: Menu;
   // The accessible name of the sidebar.
   label: string;
-  back?: { href: string; label: string };
   // A section the drawer's links leave out, as the page already offers the way there.
   omit?: Section;
   children: React.ReactNode;
@@ -94,14 +92,8 @@ export default function Sidebar({
         }}
         className={`${open ? "fixed inset-y-0 left-0 z-30 flex w-[min(20rem,85vw)]" : "hidden"} flex-col gap-3 border-r border-rule bg-ledger py-3 lg:static lg:z-auto lg:flex lg:w-72`}
       >
-        {/* With no way back, the row is only there for the drawer's close button. */}
-        <div className={`${back || open ? "flex" : "hidden"} shrink-0 items-center justify-between gap-2 px-6`}>
-          {back && (
-            <Link href={back.href} className="inline-flex min-h-11 items-center text-sm text-muted underline underline-offset-4 hover:text-ink">
-              {back.label}
-            </Link>
-          )}
-          {open && (
+        {open && (
+          <div className="flex shrink-0 items-center px-6">
             <button
               type="button"
               aria-label="Hide conversations"
@@ -113,8 +105,8 @@ export default function Sidebar({
                 <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" strokeLinecap="round" />
               </svg>
             </button>
-          )}
-        </div>
+          </div>
+        )}
         {children}
         {open && (
           <nav aria-label="Elsewhere" className="mt-auto flex shrink-0 flex-col border-t border-rule px-6 pt-2 sm:hidden">

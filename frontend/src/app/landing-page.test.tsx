@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import LandingPage from "./landing-page";
 import { CORPUS_ACTS, askHref, EXAMPLE_QUERIES, lawHref, REPEAL_NOTE, SPECIMEN } from "@/lib/corpus";
-import { TRUST_EXPLANATION, TRUST_TEXT } from "@/lib/trust-labels";
+import { TRUST_EXPLANATION, TRUST_TEXT, type TrustLabel } from "@/lib/trust-labels";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
@@ -65,15 +65,7 @@ describe("LandingPage", () => {
   it("explains each Trust label with the wording used on answers", () => {
     render(<LandingPage />);
     const section = screen.getByRole("region", { name: /trust labels/i });
-    for (const text of Object.values(TRUST_TEXT)) {
-      expect(within(section).getByText(text)).toBeInTheDocument();
-    }
-  });
-
-  it("explains the Contract-backed Trust labels too", () => {
-    render(<LandingPage />);
-    const section = screen.getByRole("region", { name: /trust labels/i });
-    for (const label of ["contract", "contract_and_corpus", "contract_and_fallback", "contract_corpus_and_fallback"] as const) {
+    for (const label of Object.keys(TRUST_TEXT) as TrustLabel[]) {
       expect(within(section).getByText(TRUST_TEXT[label])).toBeInTheDocument();
       expect(within(section).getByText(TRUST_EXPLANATION[label])).toBeInTheDocument();
     }
@@ -84,19 +76,6 @@ describe("LandingPage", () => {
     const links = screen.getAllByRole("link", { name: "Ask a question" });
     expect(links).toHaveLength(2); // the header and the footer
     for (const link of links) expect(link).toHaveAttribute("href", "/ask");
-  });
-
-  it("offers a Contract upload path beside the ask box, saying only English Contracts are accepted", () => {
-    render(<LandingPage />);
-    expect(screen.getByRole("link", { name: "Upload a Contract" })).toHaveAttribute("href", "/contracts");
-    expect(screen.getAllByText(/only english contracts are accepted/i).length).toBeGreaterThan(0);
-  });
-
-  it("adds a Contract lane to How it works", () => {
-    render(<LandingPage />);
-    const section = screen.getByRole("region", { name: /how it works/i });
-    expect(within(section).getByText("Or upload a Contract")).toBeInTheDocument();
-    expect(within(section).getByText(/Flagged clause/)).toBeInTheDocument();
   });
 
   it("sets the Hindi line in Hindi", () => {
@@ -114,16 +93,6 @@ describe("LandingPage", () => {
     expect(box).toBeInvalid();
     await user.type(box, "x");
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
-  });
-
-  it("shows three Trust labels and tucks the five Contract and mixed ones behind a disclosure", () => {
-    render(<LandingPage />);
-    const section = screen.getByRole("region", { name: /trust labels/i });
-    const summary = within(section).getByText(/labels for contracts and mixed sources \(5\)/i).closest("details");
-    expect(summary).not.toHaveAttribute("open");
-    expect(summary).toContainElement(within(section).getByText(TRUST_TEXT.contract));
-    expect(summary).not.toContainElement(within(section).getByText(TRUST_TEXT.corpus));
-    expect(summary).not.toContainElement(within(section).getByText(TRUST_TEXT.none));
   });
 
   it("shows six Acts and puts the rest, repealed last, behind See all 15", () => {

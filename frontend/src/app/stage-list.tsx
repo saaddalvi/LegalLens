@@ -1,7 +1,7 @@
 export type Stage = { id: string; label: string };
 
 // The Stages of a request as they happen: done, the one in progress, and the one that
-// failed. Shared by the asking screen and the Contract upload.
+// failed.
 export default function StageList({
   stages,
   loading,

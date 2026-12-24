@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHECK_YOUR_COPY, DISCLAIMER, answerAsText } from "./answer-text";
+import { DISCLAIMER, answerAsText } from "./answer-text";
 import type { AskResponse, Citation } from "./ask-types";
 import { TRUST_EXPLANATION } from "./trust-labels";
 
@@ -39,22 +39,6 @@ describe("answerAsText", () => {
           "  https://legallens.test/law/Constitution%20of%20India/14",
         DISCLAIMER,
       ].join("\n\n"),
-    );
-  });
-
-  it("quotes the Contract's Clauses, with the reminder to check them", () => {
-    const text = asText({
-      ...answer,
-      trust_label: "contract",
-      citations: [],
-      clause_references: [
-        { number: "0", text: "RENT AGREEMENT" },
-        { number: "7.2", text: "7.2 Notice\nNotice is two months." },
-      ],
-    });
-    expect(text).toContain(
-      `From your Contract:\n${CHECK_YOUR_COPY}\n- Recitals and parties\n  RENT AGREEMENT\n` +
-        "- Clause 7.2\n  7.2 Notice\n  Notice is two months.",
     );
   });
 
@@ -122,32 +106,25 @@ describe("answerAsText", () => {
     const bns: Citation = { ...citation, act: "Bharatiya Nyaya Sanhita", number: "318" };
     const text = asText({
       ...answer,
-      trust_label: "contract_corpus_and_fallback",
-      answer: "It is a crime.\n\nYour Contract says so too.\n\nAsk the landlord.",
+      trust_label: "corpus_and_fallback",
+      answer: "It is a crime.\n\nA guide says so too.\n\nAsk the landlord.",
       points: [
-        { text: "It is a crime.", citations: [bns], clauses: [], web: [] },
-        { text: "Your Contract says so too.", citations: [bns], clauses: ["7"], web: ["https://u.test"] },
-        { text: "Ask the landlord.", citations: [], clauses: [], web: [] },
+        { text: "It is a crime.", citations: [bns], web: [] },
+        { text: "A guide says so too.", citations: [bns], web: ["https://u.test"] },
+        { text: "Ask the landlord.", citations: [], web: [] },
       ],
       // Each list starts with a source no Point names, which goes last.
-      clause_references: [
-        { number: "2", text: "Rent is due monthly." },
-        { number: "7", text: "No subletting." },
-      ],
       citations: [citation, bns],
       fallback_sources: [
         { title: "Unused", url: "https://unused.test", snippet: "..." },
         { title: "Used", url: "https://u.test", snippet: "..." },
       ],
     });
-    // Sources are numbered as they first appear, a Point's Clauses before its Provisions.
-    expect(text).toContain(
-      "\n\nIt is a crime. [1]\n\nYour Contract says so too. [2] [1] [3]\n\nAsk the landlord.\n\n",
-    );
-    expect(text).toContain("[2] Clause 7\n  No subletting.\n- Clause 2\n  Rent is due monthly.");
+    // Sources are numbered as they first appear, a Point's Provisions before its web sources.
+    expect(text).toContain("\n\nIt is a crime. [1]\n\nA guide says so too. [1] [2]\n\nAsk the landlord.\n\n");
     expect(text).toContain("Citations:\n[1] Bharatiya Nyaya Sanhita, Section 318\n");
     expect(text.indexOf("[1] Bharatiya")).toBeLessThan(text.indexOf("- Constitution of India"));
-    expect(text).toContain("Web sources:\n[3] Used (https://u.test)\n- Unused (https://unused.test)");
+    expect(text).toContain("Web sources:\n[2] Used (https://u.test)\n- Unused (https://unused.test)");
   });
 
   it("gives the answer as it is when it has an empty list of Points", () => {

@@ -2,7 +2,6 @@
 // lists them.
 import { vi } from "vitest";
 import type { ConversationRef } from "@/lib/conversation-types";
-import { controlled, frame } from "../contracts/[id]/fake-backend";
 
 // `turns` are pairs of a Query and its answer's text.
 export type LawConversation = { id: string; turns: string[][] };
@@ -17,6 +16,20 @@ const response = (answer: string) => ({
   citations: [],
   fallback_sources: [],
 });
+
+const enc = new TextEncoder();
+const frame = (name: string, data: unknown) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
+
+// An SSE response whose frames the test pushes by hand.
+function controlled() {
+  let ctrl!: ReadableStreamDefaultController<Uint8Array>;
+  const body = new ReadableStream<Uint8Array>({ start: (c) => void (ctrl = c) });
+  return {
+    res: new Response(body),
+    push: (name: string, data: unknown) => ctrl.enqueue(enc.encode(frame(name, data))),
+    close: () => ctrl.close(),
+  };
+}
 
 const json = (body: unknown) => new Response(JSON.stringify(body));
 const notFound = () => new Response(null, { status: 404 });

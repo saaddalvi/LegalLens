@@ -1,21 +1,17 @@
 "use client";
 
-import Link from "next/link";
 import { Fragment, useEffect, useId, useState } from "react";
 import { flushSync } from "react-dom";
 import { BUTTON_CLASS } from "./ask-box";
 import CitationCard, { cardId } from "./citation-card";
-import { LinkedText } from "./clause-links";
-import { ClauseQuote } from "./clause-quote";
 import { Markers, SourceNumber, type MarkerSource } from "./marker";
 import Stamp from "./stamp";
 import { TRUST_EXPLANATION, TRUST_NEEDS_EXPLANATION } from "@/lib/trust-labels";
-import { answerAsText, CHECK_YOUR_COPY, clauseName, DISCLAIMER } from "@/lib/answer-text";
-import { askHref, provisionName, shortProvisionName } from "@/lib/corpus";
+import { answerAsText, DISCLAIMER } from "@/lib/answer-text";
+import { provisionName, shortProvisionName } from "@/lib/corpus";
 import { detectedLang } from "@/lib/ask-stream";
 import type { AskResponse, Citation } from "@/lib/ask-types";
-import type { ClauseReference } from "@/lib/contract-types";
-import { citationKey, clauseKey, markerNumbers, numberedFirst, pointKeys, webKey } from "@/lib/markers";
+import { citationKey, markerNumbers, numberedFirst, pointKeys, webKey } from "@/lib/markers";
 import { provisionKey, repealedProvisions, splitMentions } from "@/lib/mentions";
 import type { ProvisionKey, Repealed } from "@/lib/mentions";
 
@@ -262,7 +258,7 @@ function RevealedParagraphs({
             ))
           : onMention
             ? segments.map((seg, j) => {
-                if (!("act" in seg)) return <LinkedText key={j} text={seg.text} />;
+                if (!("act" in seg)) return seg.text;
                 const struck = repealed.get(provisionKey(seg));
                 return struck ? (
                   <RepealedMention
@@ -285,7 +281,7 @@ function RevealedParagraphs({
                   </Mention>
                 );
               })
-            : <LinkedText text={para} />}
+            : para}
         {!animate && <Markers sources={markers[i] ?? []} />}
       </p>
     );
@@ -331,10 +327,9 @@ function CopyAnswer({ result, query }: { result: AskResponse; query: string }) {
 
 const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 
-// What an answer rests on, counted: "1 Clause, 2 Citations".
-function sourceCounts(clauses: number, citations: number, web: number): string {
+// What an answer rests on, counted: "2 Citations, 1 web source".
+function sourceCounts(citations: number, web: number): string {
   return [
-    clauses > 0 && plural(clauses, "Clause"),
     citations > 0 && plural(citations, "Citation"),
     web > 0 && plural(web, "web source"),
   ]
@@ -353,7 +348,7 @@ export function Answer({
   level = 2,
   foldSources = false,
 }: {
-  result: AskResponse & { clause_references?: ClauseReference[] };
+  result: AskResponse;
   // The Query this answers, which is copied with it.
   query: string;
   instant?: boolean;
@@ -363,12 +358,11 @@ export function Answer({
 }) {
   const { tag: Heading, card: cardHeading, size } = HEADING[level];
   const { delay, instant, settled, skip } = useReveal(result.answer, shownAtOnce);
-  const clauseReferences = result.clause_references ?? [];
   const fade = instant ? "" : "reveal-in";
   const [opened, setOpened] = useState<Set<string>>(new Set());
   const [unfolded, setUnfolded] = useState(false);
   const sourcesId = useId();
-  const counts = sourceCounts(clauseReferences.length, result.citations.length, result.fallback_sources.length);
+  const counts = sourceCounts(result.citations.length, result.fallback_sources.length);
   // A repealed Provision is said so even while its card is folded away.
   const repealed = result.citations.filter((c) => c.status === "repealed").length;
   const scrolling: ScrollBehavior = instant ? "auto" : "smooth";
@@ -397,7 +391,6 @@ export function Answer({
     const n = numbers.get(key);
     return n === undefined ? undefined : { n, id: sourceId(n) };
   };
-  const clauses = numberedFirst(clauseReferences, (r) => clauseKey(r.number), numbers);
   const citations = numberedFirst(result.citations, citationKey, numbers);
   const webSources = numberedFirst(result.fallback_sources, (s) => webKey(s.url), numbers);
   // Built from the sources on the page, so that no Marker leads nowhere.
@@ -408,7 +401,6 @@ export function Answer({
     const id = provision ? cardId(provision, scope) : sourceId(n);
     sources.set(key, { n, name, checked: !!provision, onPress: () => goToSource(id, provision) });
   };
-  for (const r of clauses) addSource(clauseKey(r.number), `Your Contract, ${clauseName(r.number)}`);
   for (const c of citations) addSource(citationKey(c), provisionName(c), c);
   for (const s of webSources) addSource(webKey(s.url), s.title);
   const markers = points.map((p) => pointKeys(p).flatMap((key) => sources.get(key) ?? []));
@@ -495,16 +487,6 @@ export function Answer({
 
       {settled && (
         <div id={sourcesId} hidden={foldSources && !unfolded} className={foldSources && !unfolded ? "" : "contents"}>
-          {clauseReferences.length > 0 && (
-            <div className={`${fade} flex flex-col gap-5 border-t border-rule pt-6`}>
-              <Heading className={`condensed ${size}`}>From your Contract</Heading>
-              <p className="-mt-3 measure text-sm text-muted">{CHECK_YOUR_COPY}</p>
-              {clauses.map((r) => (
-                <ClauseQuote key={r.number} reference={r} marked={marked(clauseKey(r.number))} />
-              ))}
-            </div>
-          )}
-
           {result.citations.length > 0 && (
             <div className={`${fade} flex flex-col gap-5 border-t border-rule pt-6`}>
               <Heading className={`condensed ${size}`}>Citations</Heading>
@@ -554,24 +536,16 @@ export function Answer({
   );
 }
 
-// `instant` shows a refusal already read, with no reveal. `asksSuggestion` says `onSuggestion`
-// asks the suggested question straight away; without it, pressing the question puts it in an
-// ask box to be sent. `redirect_to_ask` (a Contract
-// conversation's refusal of a Query about neither the Contract nor its law) adds a link that
-// asks that Query on the asking screen.
+// `instant` shows a refusal already read, with no reveal. `onSuggestion` asks the suggested
+// question straight away.
 export function Refusal({
   result,
-  query,
   onSuggestion,
-  asksSuggestion = false,
   instant: shownAtOnce = false,
   level = 2,
 }: {
-  result: AskResponse & { redirect_to_ask?: boolean };
-  // The Query that was refused.
-  query: string;
+  result: AskResponse;
   onSuggestion: (q: string) => void;
-  asksSuggestion?: boolean;
   instant?: boolean;
   level?: Level;
 }) {
@@ -596,8 +570,7 @@ export function Refusal({
         <RevealedParagraphs text={reason} animate={!settled} delay={delay} />
       </div>
       {settled &&
-        suggestion &&
-        (asksSuggestion ? (
+        suggestion && (
           <div className={`flex flex-col items-start gap-2 border-t border-rule pt-3 ${fadeIn}`}>
             <p className="font-medium">Suggested question</p>
             <p
@@ -616,26 +589,7 @@ export function Refusal({
               Ask this instead
             </button>
           </div>
-        ) : (
-          <p className={`measure ${fadeIn}`}>
-            <span className="font-medium">Try asking instead: </span>
-            <button
-              type="button"
-              lang={detectedLang(suggestion)}
-              onClick={() => onSuggestion(suggestion)}
-              className="min-h-11 text-left underline underline-offset-4"
-            >
-              {suggestion}
-            </button>
-          </p>
-        ))}
-      {settled && result.redirect_to_ask && (
-        <p className={fadeIn}>
-          <Link href={askHref(query)} className="inline-flex min-h-11 items-center underline underline-offset-4">
-            Ask this on the Ask a question page
-          </Link>
-        </p>
-      )}
+        )}
     </section>
   );
 }

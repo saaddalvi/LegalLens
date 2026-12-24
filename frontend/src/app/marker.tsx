@@ -1,6 +1,6 @@
 // The numbers that tie a Point to its sources: a Marker at the end of the Point, and the same
 // number beside the source. Violet means checked against the Corpus, so only a Provision's is
-// violet; a Clause's or a web source's is in ink.
+// violet; a web source's is in ink.
 
 function NumberBox({ n, checked }: { n: number; checked: boolean }) {
   return (

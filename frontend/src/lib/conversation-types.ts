@@ -6,7 +6,4 @@ export type ConversationRef = { id: string; title: string };
 export type ConversationSummary = ConversationRef & { created_at: string; updated_at: string };
 
 // One saved Query and its answer.
-export type ConversationTurn<Response extends AskResponse = AskResponse> = {
-  query: string;
-  response: Response;
-};
+export type ConversationTurn = { query: string; response: AskResponse };

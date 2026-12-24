@@ -29,20 +29,8 @@ const STEPS = [
   },
 ];
 
-const CONTRACT_LANE = {
-  title: "Or upload a Contract",
-  body: "LegalLens writes a Contract brief: the parties, key terms and obligations, with each Flagged clause shown beside the Clause it comes from and how it differs from Indian law. Then ask follow-up Queries about it. Only English Contracts are accepted.",
-};
-
-// Three labels cover most answers; the five Contract and mixed variants sit behind a disclosure.
-const TRUST_MAIN: TrustLabel[] = ["corpus", "fallback", "none"];
-const TRUST_MORE: TrustLabel[] = [
-  "corpus_and_fallback",
-  "contract",
-  "contract_and_corpus",
-  "contract_and_fallback",
-  "contract_corpus_and_fallback",
-];
+// From the strongest support to none.
+const TRUST_LABELS: TrustLabel[] = ["corpus", "corpus_and_fallback", "fallback", "none"];
 
 type Act = (typeof CORPUS_ACTS)[number];
 // Six Acts up front; the rest, with the repealed ones last, behind "See all 15".
@@ -88,10 +76,10 @@ function ActList({ acts }: { acts: Act[] }) {
   );
 }
 
-function TrustList({ labels }: { labels: TrustLabel[] }) {
+function TrustList() {
   return (
     <dl className="flex flex-col">
-      {labels.map((t) => (
+      {TRUST_LABELS.map((t) => (
         <div
           key={t}
           className="grid gap-3 border-b border-rule py-4 lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-center lg:gap-6"
@@ -187,24 +175,7 @@ export default function LandingPage() {
             >
               हिंदी में भी पूछिए। हर उत्तर कानून के मूल पाठ से जाँचा जाता है।
             </p>
-            <div className="grid gap-8 sm:grid-cols-[minmax(0,1fr)_13rem] sm:gap-0">
-              <div className="sm:pr-8">
-                <AskBox />
-              </div>
-              <div className="flex flex-col items-start gap-3 border-t border-rule pt-6 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-6">
-                <h2 className="font-medium">Have a Contract?</h2>
-                <p className="text-sm text-muted">
-                  Get a Contract brief with its Flagged clauses. Only English
-                  Contracts are accepted.
-                </p>
-                <Link
-                  href="/contracts"
-                  className="text-base font-semibold underline underline-offset-4"
-                >
-                  Upload a Contract
-                </Link>
-              </div>
-            </div>
+            <AskBox />
           </div>
           <div className="lg:pt-3">
             <Specimen />
@@ -260,14 +231,6 @@ export default function LandingPage() {
                   </li>
                 ))}
               </ol>
-              <div className="mt-8 max-w-3xl border-t border-rule pt-6 sm:mt-10">
-                <h3 className="font-semibold leading-snug">
-                  {CONTRACT_LANE.title}
-                </h3>
-                <p className="mt-2 measure text-muted">
-                  {CONTRACT_LANE.body}
-                </p>
-              </div>
             </div>
           </section>
 
@@ -300,18 +263,7 @@ export default function LandingPage() {
               <p>
                 Every answer carries a label saying where its support came from.
               </p>
-              <TrustList labels={TRUST_MAIN} />
-              <details className={DISCLOSURE}>
-                <summary className={SUMMARY}>
-                  <span className="group-open:hidden">
-                    Labels for Contracts and mixed sources ({TRUST_MORE.length})
-                  </span>
-                  <span className="hidden group-open:inline">
-                    Hide Contract and mixed labels
-                  </span>
-                </summary>
-                <TrustList labels={TRUST_MORE} />
-              </details>
+              <TrustList />
             </div>
           </section>
         </div>

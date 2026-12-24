@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { isModifiedClick } from "../clause-links";
-import ConfirmDelete from "../contracts/confirm-delete";
+import ConfirmDelete from "./confirm-delete";
 import { detectedLang } from "@/lib/ask-stream";
 import type { ConversationRef } from "@/lib/conversation-types";
+import { isModifiedClick } from "@/lib/modified-click";
 
 // Conversations, the latest asked in first, under the way to start another.
 export default function ConversationList({
@@ -100,7 +100,6 @@ export default function ConversationList({
                 path={apiPathOf(c.id)}
                 label={`Delete conversation: ${c.title}`}
                 question="Delete this conversation? Its questions and answers are deleted. This cannot be undone."
-                thing="conversation"
                 returnTo={hrefOf(c.id)}
                 onDeleted={() => deleted(c)}
                 // On a pointer it waits for the row to be pointed at or focused.

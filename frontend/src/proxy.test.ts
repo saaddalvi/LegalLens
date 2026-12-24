@@ -18,10 +18,15 @@ beforeEach(async () => {
 const visit = (pathname: string) => handler({ protect }, { nextUrl: { pathname } });
 
 describe("proxy", () => {
-  it("makes a signed-out visitor to /ask or /contracts sign in", async () => {
+  it("makes a signed-out visitor to /ask sign in", async () => {
     await visit("/ask");
-    await visit("/contracts/7");
+    await visit("/ask/7");
     expect(protect).toHaveBeenCalledTimes(2);
+  });
+
+  it("answers an old Contract link without asking the visitor to sign in", async () => {
+    await visit("/contracts/7");
+    expect(protect).not.toHaveBeenCalled();
   });
 
   it("lets the landing page and /law render signed out", async () => {

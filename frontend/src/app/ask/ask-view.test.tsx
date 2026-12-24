@@ -2,11 +2,11 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Activity } from "react";
-import { visit } from "../contracts/[id]/fake-address";
+import { visit } from "../chat/fake-address";
 import AskView from "./ask-view";
 
 vi.mock("next/navigation", async () => {
-  const { usePathname, useSearchParams } = await import("../contracts/[id]/fake-address");
+  const { usePathname, useSearchParams } = await import("../chat/fake-address");
   return { usePathname, useSearchParams, useRouter: () => ({ push: vi.fn() }) };
 });
 
@@ -318,6 +318,140 @@ describe("a Law conversation", () => {
     await send(userEvent.setup(), "And for a minor?");
     const alert = await screen.findByRole("alert");
     expect(within(alert).getByTestId("sign-in")).toHaveAttribute("data-return", "/ask/abc");
+  });
+});
+
+describe("the question box and the page around it", () => {
+  const notice = () => screen.getByRole("status", { name: "Answer notice" });
+  const question = () => screen.getByText("You asked:").parentElement;
+
+  it("sends on Enter and adds a new line on Shift+Enter", async () => {
+    const user = userEvent.setup();
+    const fn = mockFetch({ ok: true, status: 200, body: base });
+    open();
+    await user.type(box(), "What is bail?{Shift>}{Enter}{/Shift}And parole?");
+    expect(box()).toHaveValue("What is bail?\nAnd parole?");
+    expect(fn).not.toHaveBeenCalled();
+    await user.keyboard("{Enter}");
+    await screen.findByText(base.answer);
+    expect(sent(fn).query).toBe("What is bail?\nAnd parole?");
+    expect(box()).toHaveValue("");
+  });
+
+  it("leaves Enter to an input method that is composing text", async () => {
+    const fn = mockFetch({ ok: true, status: 200, body: base });
+    open();
+    await userEvent.type(box(), "जमानत");
+    // fireEvent returns false when the key's own action was cancelled.
+    expect(fireEvent.keyDown(box(), { key: "Enter", isComposing: true })).toBe(true);
+    // Safari reports the Enter that ends a composition only by this key code.
+    expect(fireEvent.keyDown(box(), { key: "Enter", keyCode: 229 })).toBe(true);
+    expect(fn).not.toHaveBeenCalled();
+    expect(box()).toHaveValue("जमानत");
+  });
+
+  it("sends nothing, and adds no line, for Enter in an empty box", async () => {
+    const fn = mockFetch({ ok: true, status: 200, body: base });
+    open();
+    await userEvent.type(box(), "   {Enter}");
+    expect(box()).toHaveValue("   ");
+    expect(fn).not.toHaveBeenCalled();
+  });
+
+  it("scrolls each new question to the top of view", async () => {
+    const user = userEvent.setup();
+    // What was scrolled to, and what it held at that moment.
+    const scrolled: { text: string; block?: ScrollLogicalPosition }[] = [];
+    Element.prototype.scrollIntoView = function (this: Element, options?: boolean | ScrollIntoViewOptions) {
+      scrolled.push({ text: this.textContent!, block: (options as ScrollIntoViewOptions).block });
+    };
+    stubFetch(
+      vi
+        .fn()
+        .mockResolvedValueOnce(json([saved(Q, "Equality.")]))
+        .mockResolvedValueOnce(sseResponse([frame("error", { stage: "generation", message: "x" })]))
+        .mockResolvedValueOnce(sseResponse([done({ ...base, answer: "Only citizens." })])),
+    );
+    open("/ask/c1");
+    await screen.findByText("Equality.");
+    expect(scrolled).toEqual([]); // a conversation that is only loaded stays where it is
+    await send(user, "And Article 15?");
+    expect(scrolled).toEqual([{ text: "You asked: And Article 15?", block: "start" }]);
+    // Asked again, it is scrolled to again.
+    await user.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(scrolled).toHaveLength(2);
+    expect(await screen.findByText("Only citizens.")).toBeInTheDocument();
+    expect(scrolled).toHaveLength(2); // the answer arriving does not move the reader
+  });
+
+  it("moves focus to the question just asked, and on to the box when it is answered", async () => {
+    const user = userEvent.setup();
+    const stream = controlledResponse();
+    stubFetch(
+      vi
+        .fn()
+        .mockResolvedValueOnce(sseResponse([frame("error", { stage: "generation", message: "x" })]))
+        .mockResolvedValueOnce(stream.res),
+    );
+    open();
+    await send(user, Q);
+    // The button pressed goes away with the error, so focus is put on the question asked again.
+    await user.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(question()).toHaveFocus();
+    expect(notice()).toBeEmptyDOMElement();
+    stream.push(done());
+    expect(await screen.findByText(base.answer)).toBeInTheDocument();
+    expect(box()).toHaveFocus();
+    expect(notice()).toHaveTextContent("Your answer is ready.");
+  });
+
+  it("leaves focus where the reader has moved it while the answer was written", async () => {
+    const user = userEvent.setup();
+    const stream = controlledResponse();
+    stubFetch(vi.fn().mockResolvedValueOnce(json([saved(Q, "Equality.")])).mockResolvedValueOnce(stream.res));
+    open("/ask/c1");
+    await screen.findByText("Equality.");
+    await send(user, "And Article 15?");
+    const elsewhere = screen.getByRole("button", { name: /^Sources:/ });
+    elsewhere.focus();
+    stream.push(done({ ...base, answer: "Only citizens.", citations: [] }));
+    expect(await screen.findByText("Only citizens.")).toBeInTheDocument();
+    expect(elsewhere).toHaveFocus();
+  });
+
+  it("loads a conversation again on Try again", async () => {
+    stubFetch(
+      vi.fn().mockResolvedValueOnce({ ok: false, status: 503 }).mockResolvedValueOnce(json([saved(Q, "Equality.")])),
+    );
+    open("/ask/c1");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/unavailable/i);
+    await userEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Equality.")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("shows an answer saved when Points could still name Clauses", async () => {
+    const points = [{ text: "Equality.", citations: [{ act: "Constitution of India", number: "14" }], clauses: [], web: [] }];
+    stubFetch(vi.fn().mockResolvedValueOnce(json([{ query: Q, response: { ...base, answer: "Equality.", points } }])));
+    open("/ask/c1");
+    expect(await screen.findByRole("button", { name: "Source 1: Constitution of India, Article 14" })).toBeInTheDocument();
+  });
+
+  it("puts an answer's headings under the conversation's", async () => {
+    mockFetch({ ok: true, status: 200, body: base });
+    await answeredWithSources();
+    const level = (name: string | RegExp) => screen.getByRole("heading", { name }).tagName;
+    expect(level("Your conversation")).toBe("H2");
+    expect(level("Answer")).toBe("H3");
+    expect(level("Citations")).toBe("H3");
+    expect(level(/Constitution of India, Article 14/)).toBe("H4");
+  });
+
+  it("says a Citation is repealed while the sources are still folded", async () => {
+    mockFetch({ ok: true, status: 200, body: { ...base, citations: [{ ...base.citations[0], status: "repealed" }] } });
+    await ask();
+    expect(await screen.findByRole("button", { name: /^Sources: 1 Citation\s*\(1 repealed\)$/ })).toBeVisible();
   });
 });
 
@@ -1108,7 +1242,7 @@ describe("Markers", () => {
   };
   const article14 = base.citations[0];
   const web = { title: "Bail in India", url: "https://example.org/bail", snippet: "" };
-  const point = (text: string, over: object = {}) => ({ text, citations: [], clauses: [], web: [], ...over });
+  const point = (text: string, over: object = {}) => ({ text, citations: [], web: [], ...over });
   const names = (c: { act: string; number: string }) => ({ citations: [{ act: c.act, number: c.number }] });
   // A response made of these Points, its answer their texts joined as the backend joins them.
   const pointed = (points: ReturnType<typeof point>[], over: object = {}) => ({
@@ -1190,12 +1324,12 @@ describe("Markers", () => {
   it("shows no Marker for a source that is not on the page", async () => {
     await answered(
       pointed([
-        point("One.", { citations: [{ act: "Indian Contract Act", number: "74" }], web: ["https://gone.example"], clauses: ["9"] }),
+        point("One.", { citations: [{ act: "Indian Contract Act", number: "74" }], web: ["https://gone.example"] }),
         point("Two.", names(bns103)),
       ]),
     );
     // Its number is not given to another, so the page and the copied text agree.
-    expect(labels(markers())).toEqual(["Source 4: Bharatiya Nyaya Sanhita, Section 103"]);
+    expect(labels(markers())).toEqual(["Source 3: Bharatiya Nyaya Sanhita, Section 103"]);
   });
 
   it("opens the card when the Point's number differs in case", async () => {

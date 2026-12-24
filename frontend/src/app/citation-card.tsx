@@ -5,8 +5,8 @@ import type { Citation } from "@/lib/ask-types";
 import { lawHref, provisionName } from "@/lib/corpus";
 import { provisionText } from "@/lib/provision-text";
 
-// `scope` keeps the ids of two cards for one Provision apart (the Contract brief and each
-// answer in a Contract conversation can cite it).
+// `scope` keeps the ids of two cards for one Provision apart (two answers in a conversation can
+// cite it).
 export const cardId = (c: { act: string; number: string }, scope = "") =>
   `${scope}citation-${c.act}-${c.number}`.replace(/\W+/g, "-");
 

@@ -5,7 +5,6 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "re
 import { flushSync } from "react-dom";
 import { Answer, prefersReducedMotion, Refusal } from "../answer-view";
 import { BUTTON_CLASS } from "../ask-box";
-import SignInAgain, { sessionMessage } from "../contracts/sign-in-again";
 import type { Stage } from "../stage-list";
 import StageList from "../stage-list";
 import { API_URL } from "@/lib/api-url";
@@ -14,6 +13,7 @@ import { detectedLang, errorMessage } from "@/lib/ask-stream";
 import type { ConversationRef, ConversationTurn } from "@/lib/conversation-types";
 import { readEvents } from "@/lib/sse";
 import QuestionBox from "./question-box";
+import SignInAgain, { sessionMessage } from "./sign-in-again";
 
 const MISSING = "We could not find that conversation. It may have been deleted.";
 
@@ -30,7 +30,7 @@ type Pending = {
   // The Stage that was running when answering failed, when there was one.
   failedStage: string | null;
   // The service refused the session token: where signing in again comes back to.
-  unauthorized?: { returnTo?: string };
+  unauthorized?: { returnTo: string };
 };
 
 const waiting = (key: string, q: string): Pending => ({ key, q, stages: [], error: null, failedStage: null });
@@ -53,7 +53,6 @@ function Turn({
 }) {
   return (
     <li
-      data-place="the answer"
       className={`flex flex-col gap-5 ${latest && live ? "min-h-[calc(100cqh-1.5rem)]" : ""}`}
     >
       <p
@@ -79,15 +78,6 @@ function Messages({ scroller, children }: { scroller?: React.Ref<HTMLDivElement>
   );
 }
 
-// What an empty conversation can do: ask a Query itself, or send the reader to the box.
-type Actions = { ask: (q: string) => void; focusBox: () => void };
-
-// Draws a page's empty state. A component of its own, so that the actions reach it as props:
-// they use refs, which may not be handed to a function called while rendering.
-function Empty({ render, ...actions }: Actions & { render: (actions: Actions) => React.ReactNode }) {
-  return render(actions);
-}
-
 // The saved Queries and answers of one conversation, and the box for the next Query. Without a
 // conversationId the first Query to be answered starts one. Each Query streams its Stages; a new
 // Query cancels one still being answered, and so does leaving.
@@ -95,7 +85,6 @@ export default function Conversation({
   conversationId,
   initialQuery,
   focusBoxOnArrival = false,
-  asksSuggestion = false,
   maxLength,
   noSourceNotice,
   signInReturnTo,
@@ -114,14 +103,12 @@ export default function Conversation({
   // A Query to ask on arrival, once Clerk can say who is asking. Read once.
   initialQuery?: string;
   focusBoxOnArrival?: boolean;
-  // Whether pressing the question a refusal suggests asks it; otherwise it is put in the box.
-  asksSuggestion?: boolean;
   // The longest Query the box takes.
-  maxLength?: number;
-  // What a screen reader is told of a reply that found no source, if not that it is ready.
-  noSourceNotice?: string;
-  // Offers signing in again once the session has ended, and says where that comes back to.
-  signInReturnTo?: (conversationId: string | undefined, query: string | undefined) => string;
+  maxLength: number;
+  // What a screen reader is told of a reply that found no source.
+  noSourceNotice: string;
+  // Where signing in again, once the session has ended, comes back to.
+  signInReturnTo: (conversationId: string | undefined, query: string | undefined) => string;
   // Where a Query is sent, under the API's address.
   askPath: string;
   // Where a saved conversation's turns are read from, under the API's address.
@@ -129,7 +116,7 @@ export default function Conversation({
   // The accessible name of the question box.
   questionLabel: string;
   // What is shown while the conversation is empty.
-  empty: (actions: Actions) => React.ReactNode;
+  empty: React.ReactNode;
   // What to say when the service turns a Query down.
   refusedMessage: (res: Response) => string;
   // A Query was answered and saved to this conversation.
@@ -250,8 +237,7 @@ export default function Conversation({
         signal: controller.signal,
       });
       if (res.status === 404 && conversationIdRef.current) {
-        // Deleted elsewhere, perhaps with what it was about: the next try starts a new one, and
-        // is told if that has gone too.
+        // Deleted elsewhere: the next try starts a new one.
         onGone(conversationIdRef.current);
         conversationIdRef.current = undefined;
         setTurns([]);
@@ -260,7 +246,7 @@ export default function Conversation({
       if (!res.ok)
         return fail(
           refusedMessage(res),
-          res.status === 401 ? { returnTo: signInReturnTo?.(conversationIdRef.current, q) } : undefined,
+          res.status === 401 ? { returnTo: signInReturnTo(conversationIdRef.current, q) } : undefined,
         );
       if (!res.body) return fail(errorMessage(null));
       let finished = false;
@@ -294,7 +280,7 @@ export default function Conversation({
       setNotice(
         turn.response.response_type === "refusal"
           ? "LegalLens could not answer that question."
-          : noSourceNotice && turn.response.trust_label === "none"
+          : turn.response.trust_label === "none"
             ? noSourceNotice
             : "Your answer is ready.",
       );
@@ -305,16 +291,11 @@ export default function Conversation({
       box.current?.focus({ preventScroll: true });
   }
 
-  // A question offered by a refusal is asked at once, or put in the box ready to be sent.
-  function reformulate(q: string) {
-    if (asksSuggestion) {
-      void ask(q);
-      // The button pressed stays with the refusal, so focus moves on to the new question.
-      latestQuestion.current?.focus({ preventScroll: true });
-      return;
-    }
-    setQuery(q);
-    box.current?.focus({ preventScroll: true });
+  // A question offered by a refusal is asked at once.
+  function askSuggestion(q: string) {
+    void ask(q);
+    // The button pressed stays with the refusal, so focus moves on to the new question.
+    latestQuestion.current?.focus({ preventScroll: true });
   }
 
   function send() {
@@ -339,7 +320,7 @@ export default function Conversation({
 
   const loading = pending !== null && pending.error === null;
   // The session has ended, so only signing in again can help.
-  const signedOut = signInReturnTo !== undefined && isSignedIn === false;
+  const signedOut = isSignedIn === false;
   if (loadError) {
     const gone = loadError.status === 404;
     function retry() {
@@ -352,7 +333,7 @@ export default function Conversation({
           <p className="text-redtape">
             {gone
               ? MISSING
-              : loadError.status === 401 && signInReturnTo
+              : loadError.status === 401
                 ? sessionMessage(isSignedIn, "read this conversation")
                 : errorMessage(loadError.status)}
           </p>
@@ -376,9 +357,7 @@ export default function Conversation({
   return (
     <>
       <Messages scroller={scroller}>
-      {turns.length === 0 && !pending && (
-        <Empty render={empty} ask={(q) => void ask(q)} focusBox={() => box.current?.focus()} />
-      )}
+      {turns.length === 0 && !pending && empty}
 
       {(turns.length > 0 || pending) && (
         <ol className="flex flex-col gap-10">
@@ -389,9 +368,7 @@ export default function Conversation({
                 {t.response.response_type === "refusal" ? (
                   <Refusal
                     result={t.response}
-                    query={t.query}
-                    onSuggestion={reformulate}
-                    asksSuggestion={asksSuggestion}
+                    onSuggestion={askSuggestion}
                     instant={!t.fresh || t.seen}
                     level={3}
                   />
@@ -414,7 +391,7 @@ export default function Conversation({
                   <div role="alert" className="flex flex-col items-start gap-3 border-l-2 border-redtape pl-4">
                     <p className="text-redtape">
                       {/* A refused token ends a session, or is a passing fault while still signed in. */}
-                      {pending.unauthorized && signInReturnTo
+                      {pending.unauthorized
                         ? sessionMessage(isSignedIn, "ask your question")
                         : pending.error}
                     </p>

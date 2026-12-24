@@ -1,20 +1,24 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { visit } from "../contracts/[id]/fake-address";
+import { visit } from "../chat/fake-address";
 import AskView from "./ask-view";
 import { fakeBackend } from "./fake-backend";
 
 vi.mock("next/navigation", async () => {
-  const { usePathname, useSearchParams } = await import("../contracts/[id]/fake-address");
+  const { usePathname, useSearchParams } = await import("../chat/fake-address");
   return { usePathname, useSearchParams, useRouter: () => ({ push: vi.fn() }) };
 });
 
-const session = { userId: "user_1" };
+const session = { userId: "user_1", isSignedIn: true };
 const getToken = async () => "session-token";
 vi.mock("@clerk/nextjs", () => ({
-  useAuth: () => ({ getToken, isLoaded: true, isSignedIn: true, ...session }),
-  SignInButton: ({ children }: { children: React.ReactNode }) => children,
+  useAuth: () => ({ getToken, isLoaded: true, ...session }),
+  SignInButton: ({ children, forceRedirectUrl }: { children: React.ReactNode; forceRedirectUrl: string }) => (
+    <div data-testid="sign-in" data-return={forceRedirectUrl}>
+      {children}
+    </div>
+  ),
   UserButton: () => null,
 }));
 
@@ -44,6 +48,7 @@ async function remove(user: ReturnType<typeof userEvent.setup>, title: string) {
 beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn();
   session.userId = "user_1";
+  session.isSignedIn = true;
 });
 
 afterEach(() => {
@@ -209,6 +214,61 @@ describe("the sidebar of Law conversations", () => {
   });
 });
 
+describe("confirming a deletion", () => {
+  const trash = () => list().getByRole("button", { name: "Delete conversation: What is bail?" });
+
+  // Presses Delete, with `respond` answering the request that follows a confirmation.
+  async function pressDelete(respond?: () => Promise<Response>) {
+    fakeBackend([BAIL]);
+    const usual = fetch;
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
+      init?.method === "DELETE" && respond ? respond() : usual(url, init),
+    );
+    const user = userEvent.setup();
+    open();
+    await listed("What is bail?");
+    await user.click(trash());
+    return user;
+  }
+
+  it("moves focus to Cancel, which reads out the question", async () => {
+    await pressDelete();
+    const cancel = list().getByRole("button", { name: "Cancel" });
+    expect(cancel).toHaveFocus();
+    expect(cancel).toHaveAccessibleDescription(/delete this conversation\?/i);
+  });
+
+  it.each(["click", "escape"])("gives focus back to Delete after %s", async (how) => {
+    const user = await pressDelete();
+    if (how === "click") await user.click(list().getByRole("button", { name: "Cancel" }));
+    else await user.keyboard("{Escape}");
+    expect(trash()).toHaveFocus();
+  });
+
+  it("keeps focus on the button while deleting", async () => {
+    const user = await pressDelete(() => new Promise(() => {}));
+    await user.click(list().getByRole("button", { name: "Yes, delete" }));
+    const busy = list().getByRole("button", { name: "Deleting…" });
+    expect(busy).toHaveFocus();
+    expect(busy).toBeEnabled();
+  });
+
+  it("keeps the conversation and says so when the deletion fails", async () => {
+    const user = await pressDelete(async () => new Response(null, { status: 503 }));
+    await user.click(list().getByRole("button", { name: "Yes, delete" }));
+    expect(await list().findByRole("alert")).toHaveTextContent("We could not delete that conversation.");
+    expect(titles()).toEqual(["What is bail?"]);
+  });
+
+  it("offers signing in again, back to the conversation, once the session has ended", async () => {
+    const user = await pressDelete(async () => new Response(null, { status: 401 }));
+    session.isSignedIn = false;
+    await user.click(list().getByRole("button", { name: "Yes, delete" }));
+    expect(await list().findByRole("alert")).toHaveTextContent(/session has expired.*delete this conversation/i);
+    expect(list().getByTestId("sign-in")).toHaveAttribute("data-return", "/ask/bail");
+  });
+});
+
 describe("the drawer on a phone", () => {
   const menu = () => screen.getByRole("button", { name: /^Show conversations/ });
 
@@ -245,5 +305,17 @@ describe("the drawer on a phone", () => {
     await user.keyboard("{Escape}");
     expect(menu()).toHaveAttribute("aria-expanded", "false");
     expect(menu()).toHaveFocus();
+  });
+
+  it("stays open when Escape dismisses a delete confirmation", async () => {
+    fakeBackend([BAIL]);
+    const user = userEvent.setup();
+    open();
+    await listed("What is bail?");
+    await user.click(menu());
+    await user.click(list().getByRole("button", { name: "Delete conversation: What is bail?" }));
+    await user.keyboard("{Escape}");
+    expect(screen.queryByText(/delete this conversation\?/i)).not.toBeInTheDocument();
+    expect(menu()).toHaveAttribute("aria-expanded", "true");
   });
 });

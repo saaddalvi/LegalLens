@@ -1,16 +1,15 @@
 // The numbers that tie each Point of an answer to its sources: one series, from 1, across
-// Clauses, Provisions and web sources.
+// Provisions and web sources.
 
 import type { Point } from "./ask-types";
 import { provisionKey, type ProvisionKey } from "./mentions";
 
-export const clauseKey = (number: string) => `clause|${number}`;
 export const citationKey = (c: ProvisionKey) => `provision|${provisionKey(c)}`;
 export const webKey = (url: string) => `web|${url}`;
 
 // The sources a Point names, in the order their numbers are given out and shown.
 export function pointKeys(p: Point): string[] {
-  return [...p.clauses.map(clauseKey), ...p.citations.map(citationKey), ...p.web.map(webKey)];
+  return [...p.citations.map(citationKey), ...p.web.map(webKey)];
 }
 
 // Each source's number, by key: given at its first appearance, and kept after that.

@@ -10,7 +10,7 @@ import SiteHeader from "../site-header";
 import { DISCLAIMER } from "@/lib/answer-text";
 import { errorMessage } from "@/lib/ask-stream";
 import { askHref } from "@/lib/corpus";
-import { retryAfterSeconds } from "@/lib/daily-cap";
+import { retryAfterSeconds } from "@/lib/retry-after";
 import { conversationHref, NEW_HREF, useOpenConversation } from "./address";
 import { useLawConversations } from "./law-conversations";
 
@@ -91,7 +91,6 @@ export default function AskView() {
             conversationId={open.id ?? undefined}
             initialQuery={open.q}
             focusBoxOnArrival={open.asked}
-            asksSuggestion
             maxLength={MAX_QUERY}
             noSourceNotice="LegalLens found no supporting source for that question."
             signInReturnTo={signInReturnTo}
@@ -109,7 +108,7 @@ export default function AskView() {
               open.changeId(null);
             }}
             onStartNew={startNew}
-            empty={() => (
+            empty={
               <div className="my-auto flex flex-col gap-3">
                 <p className="condensed text-balance text-3xl">Ask a question about Indian law</p>
                 <p lang="hi" className="-mt-1 text-muted">
@@ -119,7 +118,7 @@ export default function AskView() {
                   {DISCLAIMER}
                 </p>
               </div>
-            )}
+            }
           />
         </main>
       </div>

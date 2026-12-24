@@ -10,8 +10,8 @@ export function sessionMessage(isSignedIn: boolean | undefined, toDo: string): s
     : "We could not confirm your sign-in. Please try again.";
 }
 
-// Signs in over the page, so a chosen file or pasted text is not left behind.
-export default function SignInAgain({ returnTo = "/contracts" }: { returnTo?: string }) {
+// Signs in over the page, then goes to `returnTo`.
+export default function SignInAgain({ returnTo }: { returnTo: string }) {
   return (
     <SignInButton mode="modal" forceRedirectUrl={returnTo} signUpForceRedirectUrl={returnTo}>
       <button type="button" className={BUTTON_CLASS}>

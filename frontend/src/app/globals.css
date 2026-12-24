@@ -82,17 +82,6 @@
   --font-serif: var(--font-tiro), Georgia, serif;
 }
 
-/* Nothing focused or scrolled to is left under the bar that leads back from a Clause. */
-[data-panel]:has([data-return-bar]) {
-  padding-bottom: 5rem;
-  scroll-padding-bottom: 5rem;
-}
-
-/* On a page that scrolls as a whole, the same for the bar that leads back to the answer. */
-html:has([data-return-bar]) {
-  scroll-padding-bottom: 5rem;
-}
-
 body {
   background: var(--paper);
   color: var(--ink);

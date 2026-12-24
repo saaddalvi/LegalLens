@@ -1,7 +1,6 @@
 import type { AskResponse, Citation } from "./ask-types";
-import type { ClauseReference } from "./contract-types";
 import { lawHref, provisionName, repealDate } from "./corpus";
-import { citationKey, clauseKey, markerNumbers, numberedFirst, pointKeys, webKey } from "./markers";
+import { citationKey, markerNumbers, numberedFirst, pointKeys, webKey } from "./markers";
 import { provisionText } from "./provision-text";
 import { parseRefs } from "./refs";
 import { TRUST_EXPLANATION, TRUST_NEEDS_EXPLANATION, TRUST_TEXT } from "./trust-labels";
@@ -10,13 +9,6 @@ import { TRUST_EXPLANATION, TRUST_NEEDS_EXPLANATION, TRUST_TEXT } from "./trust-
 // with the text.
 export const DISCLAIMER =
   "For information only, not legal advice. Consult a qualified lawyer about your situation.";
-
-// Shown wherever Clauses are quoted back: a scanned or converted upload can be misread.
-export const CHECK_YOUR_COPY =
-  "Clauses are quoted from the text LegalLens read from your upload. Check them against your own copy.";
-
-export const clauseName = (number: string) =>
-  number === "0" ? "Recitals and parties" : `Clause ${number}`;
 
 // A value that is not a reference is shown as it is, as on screen.
 const refs = (value: string) => parseRefs(value).map(provisionName).join(" and ") || value;
@@ -54,11 +46,11 @@ function citationBlock(c: Citation, mark: string, origin: string): string {
 }
 
 // An answer as plain text for pasting into a message or an email: the question, the Trust
-// label, the answer, the Clauses and Citations it rests on in their own words, web sources,
-// and the disclaimer. Each Point ends with the numbers of its sources, which the lists repeat.
+// label, the answer, the Citations it rests on in their own words, web sources, and the
+// disclaimer. Each Point ends with the numbers of its sources, which the lists repeat.
 // `origin` is this site's address, for the links to the Provisions.
 export function answerAsText(
-  result: AskResponse & { clause_references?: ClauseReference[] },
+  result: AskResponse,
   { query, origin }: { query: string; origin: string },
 ): string {
   const label = TRUST_TEXT[result.trust_label];
@@ -78,15 +70,6 @@ export function answerAsText(
       : label,
     body,
   ];
-  const clauses = numberedFirst(result.clause_references ?? [], (r) => clauseKey(r.number), numbers);
-  if (clauses.length > 0)
-    parts.push(
-      [
-        "From your Contract:",
-        CHECK_YOUR_COPY,
-        ...clauses.map((r) => `${mark(clauseKey(r.number))} ${clauseName(r.number)}\n${indent(r.text)}`),
-      ].join("\n"),
-    );
   const citations = numberedFirst(result.citations, citationKey, numbers);
   if (citations.length > 0)
     parts.push(
