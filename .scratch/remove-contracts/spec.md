@@ -4,7 +4,7 @@
 
 ## Problem Statement
 
-LegalLens does two things: it answers Queries about Indian law, and it explains uploaded Contracts. The user wants it to do only the first. Contracts are over a quarter of the code (about 10,000 of 35,000 lines, tests included), found 2 of 4 expected Flagged clauses in the last evaluation, and are the only feature that sends a user's private document to Gemini and Voyage.
+LegalLens does two things: it answers Queries about Indian law, and it explains uploaded Contracts. The user wants it to do only the first. Contracts are over a quarter of the code (about 10,000 of 35,000 lines, tests included), found 1 of 4 expected Flagged clauses in the latest evaluation (1 or 2 of 4 in every run), and are the only feature that sends a user's private document to Gemini and Voyage.
 
 ## Solution
 

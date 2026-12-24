@@ -447,7 +447,7 @@ def test_the_command_saves_each_cases_answer_and_judge_reason_beside_the_report(
     assert one["answer"]  # the answer text as the app gave it
 
 
-@pytest.mark.parametrize("other", ["--contracts", "--retrieval"])
+@pytest.mark.parametrize("other", ["--retrieval", "--draw-labels"])
 def test_the_option_excludes_the_other_modes(monkeypatch, capsys, other):
     monkeypatch.setattr("sys.argv", ["evaluate", "--follow-ups", other])
     with pytest.raises(SystemExit):

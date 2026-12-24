@@ -5,11 +5,9 @@ import pytest
 from legallens.evaluation.report import write_report
 
 ASK = "# LegalLens evaluation\n\n## Overall\n\n{} ask results\n"
-CONTRACT = (
-    "## Contract evaluation\n\n{} contract results\n<!-- end contract evaluation -->\n"
-)
 RETRIEVAL = "## Retrieval evaluation\n\n{} retrieval results\n<!-- end retrieval evaluation -->\n"
-SECTIONS = {"ask": ASK, "contract": CONTRACT, "retrieval": RETRIEVAL}
+GRADER = "## Grader evaluation\n\n{} grader results\n<!-- end grader evaluation -->\n"
+SECTIONS = {"ask": ASK, "retrieval": RETRIEVAL, "grader": GRADER}
 
 
 def full_report(order) -> str:
@@ -31,9 +29,9 @@ def test_a_run_replaces_its_own_section_and_keeps_the_others(tmp_path, rerun):
 @pytest.mark.parametrize(
     "order",
     [
-        ("ask", "contract", "retrieval"),
-        ("retrieval", "contract", "ask"),
-        ("contract", "retrieval", "ask"),
+        ("ask", "retrieval", "grader"),
+        ("grader", "retrieval", "ask"),
+        ("retrieval", "grader", "ask"),
     ],
 )
 def test_the_report_reads_the_same_whatever_order_the_runs_came_in(tmp_path, order):
@@ -46,12 +44,12 @@ def test_the_report_reads_the_same_whatever_order_the_runs_came_in(tmp_path, ord
 def test_a_report_written_before_there_were_retrieval_results_still_updates(tmp_path):
     # The /ask results carry no end marker: they are whatever no other section claims.
     path = tmp_path / "report.md"
-    path.write_text(full_report(["ask", "contract"]))
+    path.write_text(full_report(["ask", "grader"]))
     write_report(path, RETRIEVAL.format("new"))
     assert path.read_text() == "\n".join(
-        [ASK.format("old"), CONTRACT.format("old"), RETRIEVAL.format("new")]
+        [ASK.format("old"), RETRIEVAL.format("new"), GRADER.format("old")]
     )
     write_report(path, ASK.format("new"))
     assert path.read_text() == "\n".join(
-        [ASK.format("new"), CONTRACT.format("old"), RETRIEVAL.format("new")]
+        [ASK.format("new"), RETRIEVAL.format("new"), GRADER.format("old")]
     )

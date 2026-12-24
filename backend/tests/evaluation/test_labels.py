@@ -617,7 +617,7 @@ def test_scoring_names_a_missing_file(command, capsys, missing):
 
 
 @pytest.mark.parametrize("flag", ["--draw-labels", "--score-labels"])
-@pytest.mark.parametrize("other", ["--contracts", "--retrieval", "--follow-ups"])
+@pytest.mark.parametrize("other", ["--retrieval", "--follow-ups"])
 def test_the_label_options_exclude_the_other_modes(command, capsys, flag, other):
     with pytest.raises(SystemExit):
         command(flag, other)

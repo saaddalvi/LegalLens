@@ -24,12 +24,6 @@ Provisions, against searching the raw Query, whether the rewrite is in English,
 and whether the Follow-up is refused or answered correctly. `--kind` (repeatable) runs only
 those case kinds. It needs GOOGLE_API_KEY and a built Corpus, and costs about five Gemini calls
 per answered case.
-
-`python -m legallens.evaluate --contracts` runs the Contract evaluation instead: the sample
-Contracts in `backend/fixtures/contracts/` are uploaded and asked about through the Contract
-endpoints. It needs a Postgres with pgvector, migrated, that it may write to
-(`--database-url`, or EVAL_DATABASE_URL; it does not fall back to DATABASE_URL, which is
-usually production). Each sample Contract is deleted when it has been scored.
 """
 
 import argparse
@@ -41,7 +35,6 @@ from pathlib import Path
 
 from ..ask.answering import Answerer
 from ..ask.fallback import default_fallback
-from ..core.auth import InvalidToken
 from ..core.embeddings import VOYAGE_MODEL
 from ..core.llm import GeminiLLM
 from ..main import BACKEND_DIR, default_corpus
@@ -55,11 +48,6 @@ from .answer import (
     load_golden_set,
     render_report,
     run_evaluation,
-)
-from .contract import (
-    load_samples,
-    render_contracts_report,
-    run_contract_evaluation,
 )
 from .followup import (
     KIND_NAMES,
@@ -84,69 +72,12 @@ from .retrieval import (
     run_retrieval_evaluation,
 )
 
-EVAL_USER = "legallens-evaluation"
 DEFAULT_REPORT = BACKEND_DIR / "evaluation" / "report.md"
 # Beside the report: every Follow-up case's answer and judge reason from the latest run.
 FOLLOW_UP_ANSWERS = "follow_up_answers.json"
 # Beside the report too: the claims for a person to label, and the judge's verdicts on them.
 CLAIMS_TO_LABEL = "claims_to_label.md"
 CLAIMS_JUDGED = "claims_judged.json"
-
-
-class _EvalVerifier:
-    """Signs the harness in as one throwaway user; there is no Clerk behind the harness."""
-
-    def verify(self, token: str) -> str:
-        if token != EVAL_USER:
-            raise InvalidToken("not the evaluation token")
-        return EVAL_USER
-
-
-class _ThrottledAll:
-    """Wraps an LLM so every call, whatever its name, goes through a shared RateLimiter."""
-
-    def __init__(self, llm, limiter: RateLimiter):
-        self._llm, self._limiter = llm, limiter
-
-    def __getattr__(self, name):
-        attr = getattr(self._llm, name)
-        if not callable(attr):
-            return attr
-
-        def throttled(*args, **kwargs):
-            self._limiter.wait()
-            return attr(*args, **kwargs)
-
-        return throttled
-
-
-def run_contracts(args, corpus, limiter: RateLimiter) -> int:
-    url = (args.database_url or os.environ.get("EVAL_DATABASE_URL", "")).strip()
-    if not url:
-        print(
-            "Set --database-url or EVAL_DATABASE_URL to a migrated Postgres the evaluation may "
-            "write to (it does not use DATABASE_URL).",
-            file=sys.stderr,
-        )
-        return 1
-    from fastapi.testclient import TestClient
-
-    from ..main import Database, create_app
-
-    app = create_app(
-        corpus=corpus,
-        llm=_ThrottledAll(GeminiLLM(), limiter),
-        fallback=default_fallback(),
-        verifier=_EvalVerifier(),
-        database=Database(url, pooled=False),
-    )
-    with TestClient(app, headers={"Authorization": f"Bearer {EVAL_USER}"}) as client:
-        result = run_contract_evaluation(
-            load_samples(args.contract_cases),
-            client=client,
-            judge=ThrottledJudge(GeminiJudge(), limiter),
-        )
-    return _publish(args.report, render_contracts_report(result))
 
 
 def run_retrieval(args, corpus) -> int:
@@ -337,11 +268,6 @@ def main() -> int:
     )
     kind = ap.add_mutually_exclusive_group()
     kind.add_argument(
-        "--contracts",
-        action="store_true",
-        help="run the Contract evaluation instead of the /ask golden set",
-    )
-    kind.add_argument(
         "--retrieval",
         action="store_true",
         help="measure retrieval alone on the golden set (no keys needed)",
@@ -380,14 +306,6 @@ def main() -> int:
         help="with --retrieval, also run the Grader on what was retrieved (needs "
         "GOOGLE_API_KEY; one call per graded case)",
     )
-    ap.add_argument(
-        "--contract-cases",
-        type=Path,
-        default=BACKEND_DIR / "fixtures" / "contracts" / "cases.json",
-    )
-    ap.add_argument(
-        "--database-url", help="Postgres for --contracts (default: EVAL_DATABASE_URL)"
-    )
     args = ap.parse_args()
     if args.grader and not args.retrieval:
         ap.error("--grader needs --retrieval")
@@ -417,8 +335,6 @@ def main() -> int:
     if args.follow_ups:
         return run_followups(args, corpus)
     limiter = RateLimiter(args.per_minute)  # one quota shared by the LLM and the judge
-    if args.contracts:
-        return run_contracts(args, corpus, limiter)
     gemini_judge = GeminiJudge()
     judge = ThrottledJudge(gemini_judge, limiter)
     result = run_evaluation(

@@ -11,12 +11,11 @@ class Section(NamedTuple):
     end: str  # the marker it ends with, on a line of its own
 
 
-CONTRACT = Section("## Contract evaluation", "<!-- end contract evaluation -->")
 RETRIEVAL = Section("## Retrieval evaluation", "<!-- end retrieval evaluation -->")
 GRADER = Section("## Grader evaluation", "<!-- end grader evaluation -->")
 FOLLOW_UP = Section("## Follow-up evaluation", "<!-- end follow-up evaluation -->")
 # In the order they follow the `/ask` results.
-_DELIMITED = (CONTRACT, RETRIEVAL, GRADER, FOLLOW_UP)
+_DELIMITED = (RETRIEVAL, GRADER, FOLLOW_UP)
 
 
 def _split(report: str) -> tuple[str, dict[Section, str]]:

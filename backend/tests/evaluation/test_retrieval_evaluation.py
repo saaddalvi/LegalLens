@@ -249,19 +249,16 @@ def test_a_retrieval_run_replaces_only_its_own_section(tmp_path, make_corpus):
     corpus = make_corpus(TWELVE)
     path = tmp_path / "report.md"
     ask = "# LegalLens evaluation\n\nask results\n"
-    contract = "## Contract evaluation\n\nkept\n<!-- end contract evaluation -->\n"
     write_report(path, ask)
-    write_report(path, contract)
     write_report(path, report_of(corpus, [case("first-run", 1)]))
     write_report(path, report_of(corpus, [case("second-run", 1)]))
     text = path.read_text()
-    assert text.startswith(f"{ask}\n{contract}\n## Retrieval evaluation\n")
+    assert text.startswith(f"{ask}\n## Retrieval evaluation\n")
     assert "second-run" in text and "first-run" not in text
     assert text.count("## Retrieval evaluation") == 1
-    # And the later /ask and Contract runs leave it as it is.
+    # And a later /ask run leaves it as it is.
     section = text[text.index("## Retrieval evaluation") :]
     write_report(path, ask.replace("ask", "newer ask"))
-    write_report(path, contract.replace("kept", "newer"))
     assert path.read_text().endswith(section)
 
 
@@ -546,7 +543,6 @@ def test_each_retrieval_section_is_replaced_only_by_a_newer_one(tmp_path, make_c
     corpus = make_corpus(TWELVE)
     path = tmp_path / "report.md"
     ask = "# LegalLens evaluation\n\nask results\n"
-    contract = "## Contract evaluation\n\nkept\n<!-- end contract evaluation -->\n"
 
     def both(case_id):
         result = run_retrieval_evaluation(
@@ -558,12 +554,11 @@ def test_each_retrieval_section_is_replaced_only_by_a_newer_one(tmp_path, make_c
         return retrieval, grader_report_of(result)
 
     write_report(path, ask)
-    write_report(path, contract)
     write_report(path, "\n".join(both("first-run")))
     # A run without the Grader leaves the earlier Grader section in place.
     write_report(path, both("free-run")[0])
     text = path.read_text()
-    assert text.startswith(f"{ask}\n{contract}\n## Retrieval evaluation\n")
+    assert text.startswith(f"{ask}\n## Retrieval evaluation\n")
     assert text.index("## Retrieval evaluation") < text.index("## Grader evaluation")
     assert "| free-run |" in text and "| first-run | answerable |" in text
     assert text.count("## Retrieval evaluation") == 1
@@ -574,10 +569,9 @@ def test_each_retrieval_section_is_replaced_only_by_a_newer_one(tmp_path, make_c
     assert text.startswith(retrieval)
     assert "| grader-only |" in text and "first-run" not in text
     assert text.count("## Grader evaluation") == 1
-    # And later /ask and Contract runs leave both as they are.
+    # And a later /ask run leaves both as they are.
     sections = text[text.index("## Retrieval evaluation") :]
     write_report(path, ask.replace("ask", "newer ask"))
-    write_report(path, contract.replace("kept", "newer"))
     assert path.read_text().endswith(sections)
 
 
@@ -670,7 +664,7 @@ def test_the_command_keeps_the_earlier_grader_section_when_no_case_is_graded(
     assert "poor: the Grader call failed after retries (RuntimeError)" in err
 
 
-@pytest.mark.parametrize("flags", [["--grader"], ["--grader", "--contracts"]])
+@pytest.mark.parametrize("flags", [["--grader"], ["--grader", "--follow-ups"]])
 def test_the_grader_option_needs_the_retrieval_option(monkeypatch, capsys, flags):
     monkeypatch.setattr("sys.argv", ["evaluate", *flags])
     with pytest.raises(SystemExit) as exit_:
