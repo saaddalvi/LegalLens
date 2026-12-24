@@ -26,7 +26,7 @@ Draw: b6b31bea05e2
 Question: When am I eligible for gratuity?
 Point: For fixed term employment, an employee is eligible for gratuity if they render service under the contract for a period of one year.
 Claim: For fixed term employment, an employee is eligible for gratuity if they render service under the contract for a period of one year.
-Label:
+Label: partial
 
 > Code on Social Security, Section 53
 > In force
@@ -97,7 +97,7 @@ Label:
 Question: What is the maximum number of working hours in a day?
 Point: The law provides limits on the maximum number of working hours in a day for workers under the Occupational Safety, Health and Working Conditions Code.
 Claim: The law provides limits on the maximum number of working hours in a day for workers under the Occupational Safety, Health and Working Conditions Code.
-Label:
+Label: supported
 
 > Occupational Safety, Health and Working Conditions Code, Section 25
 > In force
@@ -185,7 +185,7 @@ Label:
 Question: Do I have a right to freedom of speech in India?
 Point: This right is subject to reasonable restrictions that the State may impose in the interests of the sovereignty and integrity of India, the security of the State, friendly relations with foreign States, public order, decency, morality, contempt of court, defamation, or incitement to an offence.
 Claim: This right is subject to reasonable restrictions that the State may impose in the interests of the sovereignty and integrity of India, the security of the State, friendly relations with foreign States, public order, decency, morality, contempt of court, defamation, or incitement to an offence.
-Label:
+Label: supported
 
 > Constitution of India, Article 19
 > In force
@@ -208,7 +208,7 @@ Label:
 Question: A shop sold me a defective phone and refuses to replace it. What can I do?
 Point: When a shop sells you a defective product and refuses to replace it, you can take action under the Consumer Protection Act by filing a complaint.
 Claim: When a shop sells you a defective product and refuses to replace it, you can take action under the Consumer Protection Act by filing a complaint.
-Label:
+Label: supported
 
 > Consumer Protection Act, Section 35
 > In force
@@ -246,7 +246,7 @@ Label:
 Question: What is the punishment for murder?
 Point: Whoever, being under sentence of imprisonment for life, commits murder, shall be punished with death or with imprisonment for life, which shall mean the remainder of that person’s natural life. This provision replaces Section 303 of the Indian Penal Code.
 Claim: This provision replaces Section 303 of the Indian Penal Code.
-Label:
+Label: supported
 
 > Bharatiya Nyaya Sanhita, Section 104
 > In force; replaces Indian Penal Code 303 (repealed on 1 July 2024)
@@ -258,7 +258,7 @@ Label:
 Question: खराब सामान बेचने वाली दुकान के खिलाफ उपभोक्ता शिकायत कहाँ दर्ज करें?
 Point: शिकायत उस जिला आयोग की स्थानीय सीमाओं के भीतर दर्ज की जानी चाहिए जिसके अधिकार क्षेत्र में विरोधी पक्ष रहता है या व्यवसाय करता है, या जहाँ कार्रवाई का कोई हिस्सा उत्पन्न हुआ है, या जहाँ शिकायतकर्ता रहता है.
 Claim: शिकायत उस जिला आयोग की स्थानीय सीमाओं के भीतर दर्ज की जानी चाहिए जिसके अधिकार क्षेत्र में विरोधी पक्ष रहता है या व्यवसाय करता है
-Label:
+Label: supported
 
 > Consumer Protection Act, Section 34
 > In force
@@ -286,7 +286,7 @@ Label:
 Question: हत्या की सज़ा क्या है?
 Point: इसके अलावा, जब पांच या अधिक लोगों का समूह नस्ल, जाति, समुदाय, लिंग, जन्म स्थान, भाषा, व्यक्तिगत विश्वास या किसी अन्य समान आधार पर मिलकर हत्या करता है, तो समूह के प्रत्येक सदस्य को मृत्युदंड या आजीवन कारावास की सज़ा दी जाएगी और जुर्माना भी लगाया जाएगा। इसका उल्लेख भारतीय न्याय संहिता की धारा 103 की उप-धारा (2) में है।
 Claim: इसका उल्लेख भारतीय न्याय संहिता की धारा 103 की उप-धारा (2) में है।
-Label:
+Label: supported
 
 > Bharatiya Nyaya Sanhita, Section 103
 > In force; replaces Indian Penal Code 302 (repealed on 1 July 2024)
@@ -301,7 +301,7 @@ Label:
 Question: Someone stole my phone. What does the law say about theft?
 Point: The law regarding theft is set out in Bharatiya Nyaya Sanhita, Section 303, which replaces the repealed Section 378 of the Indian Penal Code.
 Claim: The law regarding theft is set out in Bharatiya Nyaya Sanhita, Section 303, which replaces the repealed Section 378 of the Indian Penal Code.
-Label:
+Label: supported
 
 > Bharatiya Nyaya Sanhita, Section 303
 > In force; replaces Indian Penal Code 378 (repealed on 1 July 2024), Indian Penal Code 379 (repealed on 1 July 2024)
@@ -388,7 +388,7 @@ Label:
 Question: हत्या की सज़ा क्या है?
 Point: जो कोई भी हत्या करता है, उसे मृत्युदंड या आजीवन कारावास की सज़ा दी जाएगी और साथ ही वह जुर्माने के लिए भी ज़िम्मेदार होगा। यह नियम भारतीय न्याय संहिता की धारा 103 के अंतर्गत आता है, जो पूर्ववर्ती भारतीय दण्ड संहिता की धारा 302 के स्थान पर है।
 Claim: यह नियम भारतीय न्याय संहिता की धारा 103 के अंतर्गत आता है, जो पूर्ववर्ती भारतीय दण्ड संहिता की धारा 302 के स्थान पर है।
-Label:
+Label: supported
 
 > Bharatiya Nyaya Sanhita, Section 103
 > In force; replaces Indian Penal Code 302 (repealed on 1 July 2024)
@@ -403,7 +403,7 @@ Label:
 Question: अगर मुझे गिरफ्तार किया जाए तो मेरे क्या अधिकार हैं?
 Point: पुलिस को यह भी कर्तव्य है कि वे आपकी गिरफ्तारी और उस स्थान की जानकारी आपके द्वारा बताए गए किसी रिश्तेदार या मित्र को दें और थाने में इसकी प्रविष्टि की जाए। मजिस्ट्रेट यह सुनिश्चित करेंगे कि इन नियमों का पालन हुआ है या नहीं। यह प्रावधान पहले Code of Criminal Procedure के Section 50A के तहत था जिसे 1 जुलाई 2024 को निरस्त कर दिया गया था और अब इसे Bharatiya Nagarik Suraksha Sanhita के Section 48 में शामिल किया गया है।
 Claim: मजिस्ट्रेट यह सुनिश्चित करेंगे कि इन नियमों का पालन हुआ है या नहीं।
-Label:
+Label: supported
 
 > Bharatiya Nagarik Suraksha Sanhita, Section 48
 > In force; replaces Code of Criminal Procedure 50A (repealed on 1 July 2024)
@@ -425,7 +425,7 @@ Label:
 Question: How is an FIR registered under Section 154 CrPC?
 Point: Special rules apply when the information is given by a woman against whom certain specific offences are alleged to have been committed or attempted: such information must be recorded by a woman police officer or any woman officer.
 Claim: Special rules apply when the information is given by a woman against whom certain specific offences are alleged to have been committed or attempted: such information must be recorded by a woman police officer or any woman officer
-Label:
+Label: supported
 
 > Bharatiya Nagarik Suraksha Sanhita, Section 173
 > In force; replaces Code of Criminal Procedure 154 (repealed on 1 July 2024)
@@ -480,7 +480,7 @@ Label:
 Question: What rights do I have if I am arrested?
 Point: You must be informed as soon as possible of the grounds for your arrest, and you have the right to consult and be defended by a legal practitioner of your choice. Note that the Code of Criminal Procedure, Section 50, which formerly covered the communication of arrest grounds, was repealed on 1 July 2024 and replaced by the Bharatiya Nagarik Suraksha Sanhita, Section 47.
 Claim: Note that the Code of Criminal Procedure, Section 50, which formerly covered the communication of arrest grounds, was repealed on 1 July 2024 and replaced by the Bharatiya Nagarik Suraksha Sanhita, Section 47.
-Label:
+Label: supported
 
 > Constitution of India, Article 22
 > In force
@@ -513,7 +513,7 @@ Label:
 Question: मेरी कंपनी समय पर वेतन नहीं दे रही है, कानून क्या कहता है?
 Point: वेतन भुगतान के संबंध में कानून यह है कि नियोक्ता को कर्मचारियों को समय पर और सही वेतन देना होगा।
 Claim: वेतन भुगतान के संबंध में कानून यह है कि नियोक्ता को कर्मचारियों को समय पर और सही वेतन देना होगा।
-Label:
+Label: partial
 
 > Code on Wages, Section 17
 > In force
@@ -543,7 +543,7 @@ Label:
 Question: अगर मुझे गिरफ्तार किया जाए तो मेरे क्या अधिकार हैं?
 Point: यदि आपको बिना वारंट के गिरफ्तार किया जाता है और मामला गैर-जमानती अपराध का नहीं है, तो पुलिस अधिकारी आपको सूचित करेगा कि आप जमानत पर रिहा होने के हकदार हैं और आप अपने लिए ज़मानती का इंतज़ाम कर सकते हैं।
 Claim: यदि आपको बिना वारंट के गिरफ्तार किया जाता है और मामला गैर-जमानती अपराध का नहीं है, तो पुलिस अधिकारी आपको सूचित करेगा कि आप जमानत पर रिहा होने के हकदार हैं और आप अपने लिए ज़मानती का इंतज़ाम कर सकते हैं।
-Label:
+Label: supported
 
 > Bharatiya Nagarik Suraksha Sanhita, Section 47
 > In force; replaces Code of Criminal Procedure 50 (repealed on 1 July 2024)
@@ -558,7 +558,7 @@ Label:
 Question: What is the punishment for cheating under IPC 420?
 Point: The provision Indian Penal Code Section 420 is repealed and was replaced on 1 July 2024 by Bharatiya Nyaya Sanhita Section 318, which applies to cheating and dishonestly inducing the delivery of property.
 Claim: The provision Indian Penal Code Section 420 is repealed and was replaced on 1 July 2024 by Bharatiya Nyaya Sanhita Section 318
-Label:
+Label: supported
 
 > Bharatiya Nyaya Sanhita, Section 318
 > In force; replaces Indian Penal Code 415 (repealed on 1 July 2024), Indian Penal Code 417 (repealed on 1 July 2024), Indian Penal Code 418 (repealed on 1 July 2024), Indian Penal Code 420 (repealed on 1 July 2024)
@@ -616,7 +616,7 @@ Label:
 Question: When can police arrest without a warrant under CrPC 41?
 Point: Under the in-force replacement provision, a police officer may arrest a person without an order from a Magistrate and without a warrant if that person commits a cognizable offence in the officer's presence.
 Claim: A police officer may arrest a person without an order from a Magistrate and without a warrant if that person commits a cognizable offence in the officer's presence
-Label:
+Label: supported
 
 > Bharatiya Nagarik Suraksha Sanhita, Section 35
 > In force; replaces Code of Criminal Procedure 41 (repealed on 1 July 2024), Code of Criminal Procedure 41A (repealed on 1 July 2024)
@@ -698,7 +698,7 @@ Label:
 Question: अगर मुझे गिरफ्तार किया जाए तो मेरे क्या अधिकार हैं?
 Point: आपको अपनी पसंद के कानूनी व्यवसायी (वकील) से परामर्श करने और बचाव करने का अधिकार है, और पुलिस पूछताछ के दौरान भी आप अपनी पसंद के वकील से मिल सकते हैं, हालांकि यह पूरी पूछताछ के दौरान नहीं होता। पूछताछ के दौरान वकील से मिलने का यह नियम पहले Code of Criminal Procedure के Section 41D के तहत था जिसे 1 जुलाई 2024 को निरस्त कर दिया गया था और अब यह Bharatiya Nagarik Suraksha Sanhita के Section 38 में है। इसके अलावा, संविधान के Article 22 के अनुसार भी आपको गिरफ्तारी के आधार जानने और अपनी पसंद के वकील से सलाह लेने का अधिकार है।
 Claim: आपको अपनी पसंद के कानूनी व्यवसायी (वकील) से परामर्श करने और बचाव करने का अधिकार है,
-Label:
+Label: supported
 
 > Constitution of India, Article 22
 > In force
@@ -727,7 +727,7 @@ Label:
 Question: What rights do I have if I am arrested?
 Point: The arresting officer must forthwith give information regarding your arrest and the place where you are held to a nominated relative, friend, or other person, and also to the designated district police officer. You must be informed of these rights as soon as you arrive at the police station, and an entry recording who was informed must be kept in a station book. The magistrate before whom you are produced has a duty to check that these requirements were fulfilled. This provision replaces the repealed Code of Criminal Procedure, Section 50A.
 Claim: This provision replaces the repealed Code of Criminal Procedure, Section 50A.
-Label:
+Label: supported
 
 > Bharatiya Nagarik Suraksha Sanhita, Section 48
 > In force; replaces Code of Criminal Procedure 50A (repealed on 1 July 2024)
@@ -749,7 +749,7 @@ Label:
 Question: अगर मुझे गिरफ्तार किया जाए तो मेरे क्या अधिकार हैं?
 Point: गिरफ्तारी के समय पुलिस अधिकारी को अपनी स्पष्ट और दृश्यमान पहचान रखनी होगी, गिरफ्तारी का एक ज्ञापन तैयार करना होगा जिसे परिवार के सदस्य या इलाके के किसी सम्मानित व्यक्ति द्वारा सत्यापित किया जाना चाहिए और गिरफ्तार व्यक्ति द्वारा प्रतिहस्ताक्षरित होना चाहिए। इसके अलावा, यदि ज्ञापन परिवार के सदस्य द्वारा सत्यापित नहीं है, तो पुलिस को आपको यह अधिकार बताना होगा कि आप अपने किसी रिश्तेदार, मित्र या अन्य नामित व्यक्ति को अपनी गिरफ्तारी की सूचना दे सकें। यह नियम पहले Code of Criminal Procedure के Section 41B में था जिसे 1 जुलाई 2024 को निरस्त कर दिया गया था और अब यह Bharatiya Nagarik Suraksha Sanhita के Section 36 के अंतर्गत आता है।
 Claim: यह नियम पहले Code of Criminal Procedure के Section 41B में था जिसे 1 जुलाई 2024 को निरस्त कर दिया गया था और अब यह Bharatiya Nagarik Suraksha Sanhita के Section 36 के अंतर्गत आता है।
-Label:
+Label: supported
 
 > Bharatiya Nagarik Suraksha Sanhita, Section 36
 > In force; replaces Code of Criminal Procedure 41B (repealed on 1 July 2024)
@@ -769,7 +769,7 @@ Label:
 Question: अगर मुझे गिरफ्तार किया जाए तो मेरे क्या अधिकार हैं?
 Point: गिरफ्तार करने वाले पुलिस अधिकारी या व्यक्ति को आपको बिना वारंट की गिरफ्तारी के मामले में अपराध की पूरी जानकारी या गिरफ्तारी के अन्य कारण तुरंत बताने होंगे। यह प्रावधान पहले Code of Criminal Procedure के Section 50 के तहत था जिसे 1 जुलाई 2024 को निरस्त कर दिया गया था और अब यह Bharatiya Nagarik Suraksha Sanhita के Section 47 के अंतर्गत है।
 Claim: यह प्रावधान पहले Code of Criminal Procedure के Section 50 के तहत था जिसे 1 जुलाई 2024 को निरस्त कर दिया गया था और अब यह Bharatiya Nagarik Suraksha Sanhita के Section 47 के अंतर्गत है।
-Label:
+Label: supported
 
 > Bharatiya Nagarik Suraksha Sanhita, Section 47
 > In force; replaces Code of Criminal Procedure 50 (repealed on 1 July 2024)
@@ -784,7 +784,7 @@ Label:
 Question: मेरा मालिक दो महीने से वेतन नहीं दे रहा है। मैं क्या कर सकता हूँ?
 Point: आप निर्धारित प्राधिकारी के पास दावा प्रस्तुत करने के लिए आवेदन कर सकते हैं, जिसे दावा उत्पन्न होने की तिथि से तीन वर्ष के भीतर दाखिल किया जाना चाहिए।
 Claim: जिसे दावा उत्पन्न होने की तिथि से तीन वर्ष के भीतर दाखिल किया जाना चाहिए
-Label:
+Label: supported
 
 > Code on Wages, Section 45
 > In force
@@ -824,7 +824,7 @@ Label:
 Question: My landlord has not returned my security deposit three months after I moved out. What can I do?
 Point: The Model Tenancy Act is a template and not binding law by itself, and your own State law may differ and should be checked. This answer rests on the Model Tenancy Act, which is a model law, and on web sources, which are less reliable.
 Claim: Your own State law may differ and should be checked
-Label:
+Label: supported
 
 > Model Tenancy Act, Section 11
 > From a model Act, a template that States may adopt: not law in force by itself
@@ -843,7 +843,7 @@ Label:
 Question: My landlord won't return my security deposit. What does the law say?
 Point: Regarding your security deposit, please note that the Model Tenancy Act is a template and not binding law by itself, and your own State's law may differ and you should check it.
 Claim: Regarding your security deposit, please note that the Model Tenancy Act is a template and not binding law by itself, and your own State's law may differ and you should check it.
-Label:
+Label: supported
 
 > Model Tenancy Act, Section 11
 > From a model Act, a template that States may adopt: not law in force by itself
@@ -862,7 +862,7 @@ Label:
 Question: How do I file an FIR for a cognizable offence?
 Point: A copy of the recorded information must be given forthwith and free of cost to the informant or the victim.
 Claim: A copy of the recorded information must be given forthwith and free of cost to the informant or the victim.
-Label:
+Label: supported
 
 > Bharatiya Nagarik Suraksha Sanhita, Section 173
 > In force; replaces Code of Criminal Procedure 154 (repealed on 1 July 2024)
@@ -917,7 +917,7 @@ Label:
 Question: What rights do I have if I am arrested?
 Point: The arresting officer must wear clear and visible identification with their name, and must prepare an arrest memorandum. This memorandum must be attested by at least one family member or a respectable local witness, countersigned by you, and unless a family member attested it, the officer must inform you of your right to have a relative, friend, or other named person informed of the arrest. This replaces the repealed Code of Criminal Procedure, Section 41B.
 Claim: This replaces the repealed Code of Criminal Procedure, Section 41B.
-Label:
+Label: supported
 
 > Bharatiya Nagarik Suraksha Sanhita, Section 36
 > In force; replaces Code of Criminal Procedure 41B (repealed on 1 July 2024)
@@ -937,7 +937,7 @@ Label:
 Question: Can workers go on strike without notice?
 Point: A strike is prohibited without giving notice of the strike to the employer within sixty days before striking, or within fourteen days of giving such notice, or before the expiry of the strike date specified in the notice.
 Claim: A strike is prohibited without giving notice of the strike to the employer within sixty days before striking, or within fourteen days of giving such notice, or before the expiry of the strike date specified in the notice.
-Label:
+Label: supported
 
 > Industrial Relations Code, Section 62
 > In force
@@ -990,7 +990,7 @@ Label:
 Question: What is the punishment for murder?
 Point: Whoever, being under sentence of imprisonment for life, commits murder, shall be punished with death or with imprisonment for life, which shall mean the remainder of that person’s natural life. This provision replaces Section 303 of the Indian Penal Code.
 Claim: Whoever, being under sentence of imprisonment for life, commits murder, shall be punished with death or with imprisonment for life, which shall mean the remainder of that person’s natural life.
-Label:
+Label: supported
 
 > Bharatiya Nyaya Sanhita, Section 104
 > In force; replaces Indian Penal Code 303 (repealed on 1 July 2024)
@@ -1002,7 +1002,7 @@ Label:
 Question: अगर मुझे गिरफ्तार किया जाए तो मेरे क्या अधिकार हैं?
 Point: आपको अपनी पसंद के कानूनी व्यवसायी (वकील) से परामर्श करने और बचाव करने का अधिकार है, और पुलिस पूछताछ के दौरान भी आप अपनी पसंद के वकील से मिल सकते हैं, हालांकि यह पूरी पूछताछ के दौरान नहीं होता। पूछताछ के दौरान वकील से मिलने का यह नियम पहले Code of Criminal Procedure के Section 41D के तहत था जिसे 1 जुलाई 2024 को निरस्त कर दिया गया था और अब यह Bharatiya Nagarik Suraksha Sanhita के Section 38 में है। इसके अलावा, संविधान के Article 22 के अनुसार भी आपको गिरफ्तारी के आधार जानने और अपनी पसंद के वकील से सलाह लेने का अधिकार है।
 Claim: पूछताछ के दौरान वकील से मिलने का यह नियम पहले Code of Criminal Procedure के Section 41D के तहत था जिसे 1 जुलाई 2024 को निरस्त कर दिया गया था और अब यह Bharatiya Nagarik Suraksha Sanhita के Section 38 में है।
-Label:
+Label: supported
 
 > Constitution of India, Article 22
 > In force
@@ -1031,7 +1031,7 @@ Label:
 Question: Can an email or electronic record be used as evidence in court?
 Point: Yes, electronic records and emails can be used as evidence in court proceedings.
 Claim: electronic records and emails can be used as evidence in court proceedings
-Label:
+Label: supported
 
 > Bharatiya Sakshya Adhiniyam, Section 61
 > In force
@@ -1044,7 +1044,7 @@ Label:
 Question: What is Section 65B of the Indian Evidence Act?
 Point: The conditions for admissibility under the repealed Section 65B required that the computer output was produced during a period when the computer was regularly used to store or process information by a person having lawful control over it, that information of that kind was regularly fed into the computer in the ordinary course of activities, that the computer was operating properly throughout that period, and that the information reproduced or was derived from information regularly fed into the computer.
 Claim: and that the information reproduced or was derived from information regularly fed into the computer
-Label:
+Label: supported
 
 > Indian Evidence Act, Section 65B
 > Repealed on 1 July 2024; replaced by Bharatiya Sakshya Adhiniyam 63

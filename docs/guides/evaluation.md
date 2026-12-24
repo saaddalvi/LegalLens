@@ -50,7 +50,7 @@ What the figures support:
 - **Answer accuracy moves a lot from run to run, on the same model too.** On the 41 Queries, CRAG has scored 68% to 93% on 3.5 and 85% to 95% on 3.1 (sections 4.5 and 4.7 to 4.9). Compare a run only with another on the same model, and do not read much into one difference.
 - **Retrieval is strong in English and weaker in Hindi and on "What can I do?" Queries.**
 - **Flag finding in the Contract brief is weak.**
-- **No faithfulness figure here is by the current method.** Claims are now judged against the Provisions their own Point names. The first such figures are from the run of 2026-12-24 and are left out until its claims have been labelled by hand (section 4.9). Do not compare them with the older ones (section 4.1).
+- **The faithfulness figures are not reliable yet.** The run of 2026-12-24 has the first by the current method, which judges claims against the Provisions their own Point names. The judge is not validated against human labels, and a check by another AI found it too harsh on claims about repeals (section 4.9). Do not compare them with the older figures (section 4.1).
 - **Every set is small and almost every figure rests on a single run.** One case can move a category figure by 20 points or more.
 
 The runs use different golden-set sizes, models and dates. Do not combine figures from different rows. The retrieval, Grader and Contract figures are from after the embedding switch (ADR 0007: Voyage for the Corpus, Gemini for Contract Clauses); the answer-accuracy rows dated before 2026-12-02 are from the Qwen3 and e5 era.
@@ -634,7 +634,27 @@ Reading:
 - **The change did not make answers worse.** For CRAG seven cases became right and one, `poor-gst`, became wrong. No answer was blocked and no Trust label changed.
 - **It does not show that the change made answers better.** Each is a single run, and CRAG on this model and set has scored 73%, 68%, 78% and 93% in four runs.
 - **The rewrite for a source that was not shown was never needed,** so only the tests cover it.
-- **The faithfulness figures of R13 are left out here on purpose** until the claims drawn from it have been labelled by hand (section 4.1), so that they do not sway the labels. The judge is not validated.
+- **The faithfulness figures below are probably too harsh.** See the check under them.
+
+Faithfulness in R13, by the method of section 4.1:
+
+| Figure | Plain RAG | CRAG |
+|---|---|---|
+| Claims fully supported by their Marker | 87% | 85% |
+| Claims with the wrong Marker | 0% | 0% |
+| Claims with no source | 3% | 6% |
+| Answers with an unsupported claim | 35% | 56% |
+| Claims resting on web sources only (not judged) | 0 | 14 |
+
+**A check of the judge, by another AI and not by a person (2026-12-24).** At the user's request Claude labelled the 30 claims drawn from R13, without seeing the verdicts. This is one model checking another, so **the judge is still not validated against human labels.** `claims_to_label.md` holds Claude's labels.
+
+| Judge's verdict | Claude gave the same label |
+|---|---|
+| supported | 15 of 15 |
+| partial | 0 of 2 |
+| unsupported | 0 of 13 |
+
+Claude called 13 of the 15 claims they differed on supported, and the other two partial. Nine of the 15 say that a Provision was repealed or replaced another, and two that the Model Tenancy Act is only a template. The line under the Provision's name states that, and the judge's prompt says the line counts, but the judge did not go by it. So the table before this one probably overstates how many claims lack support. How far cannot be said from a sample that favours doubtful claims.
 
 ## 5. Retrieval
 
