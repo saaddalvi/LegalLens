@@ -1,5 +1,7 @@
 # Voyage embeds the Corpus and Gemini embeds Contract Clauses, both over HTTP
 
+> **Partly superseded by [ADR 0009](0009-contracts-removed-ask-only.md).** Voyage still embeds the Corpus, for the reasons below. Contracts were removed, and Gemini embeddings and `reembed_contracts` with them.
+
 The Corpus is embedded with Voyage (`voyage-4-large`) and Contract Clauses with Gemini (`gemini-embedding-2`), each asked for 1024 dimensions. No embedding model runs inside the backend any more. This replaces the local Qwen3-Embedding-0.6B of ADR 0003 and the "one model for both" sentence of ADR 0005.
 
 **Why.** The local model made the backend too big for the hosts it should run on. Its 1.1 GB of weights plus torch were killed at startup under Render's 512 MB limit (deploy ticket 07). With both embedders calling an API, the backend with a Corpus open and no model measured about 220 MB resident on a development laptop (macOS). The new image (1.14 GB on disk) started under `docker run --memory 512m` with swap off, reported `/ready` with all 3,693 Provisions, answered a real Corpus search, and peaked at 422 MiB with a second Python process doing that search beside the server. A Contract upload (reading a 30-page PDF) was not run in it.

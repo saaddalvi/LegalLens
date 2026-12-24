@@ -43,10 +43,9 @@ pip install -e ".[dev]"
 pytest
 ```
 
-No embedding model is downloaded or run locally (ADR 0007): the Corpus is embedded by Voyage and Contract Clauses by Gemini,
-both over HTTP. A Corpus built with another embedding model must be rebuilt (`python -m legallens.build_corpus`, which needs
-`VOYAGE_API_KEY`), and stored Contracts re-embedded (`python -m legallens.reembed_contracts`); vectors from different models
-do not mix.
+No embedding model is downloaded or run locally (ADR 0007): the Corpus is embedded by Voyage, over HTTP. A Corpus built with
+another embedding model must be rebuilt (`python -m legallens.build_corpus`, which needs `VOYAGE_API_KEY`); vectors from
+different models do not mix.
 
 ## Build the Corpus
 
@@ -85,7 +84,7 @@ These are environment variables for the backend (`backend/.env.example` has them
 
 | Variable | Default | What it does |
 |---|---|---|
-| `GOOGLE_API_KEY`, `VOYAGE_API_KEY`, `WEB_SEARCH_API_KEY` | none | Gemini (generation and Contract Clause embeddings), Voyage (Corpus embeddings and every search of it), and Tavily for the web Fallback. Secrets. Without a payment method Voyage allows 3 requests a minute, and `VOYAGE_BATCH_CHARS` (default 12,000) can be raised once it has one. |
+| `GOOGLE_API_KEY`, `VOYAGE_API_KEY`, `WEB_SEARCH_API_KEY` | none | Gemini (generation), Voyage (Corpus embeddings and every search of it), and Tavily for the web Fallback. Secrets. Without a payment method Voyage allows 3 requests a minute, and `VOYAGE_BATCH_CHARS` (default 12,000) can be raised once it has one. |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | The Gemini model. Free-tier quotas are per model. |
 | `GEMINI_FALLBACK_MODEL` | none | A second model tried once when the first still fails after 3 retries (503, spent quota). |
 | `CORS_ORIGINS` | `http://localhost:3000` | Comma-separated frontend addresses allowed to call the backend. |
@@ -94,7 +93,7 @@ These are environment variables for the backend (`backend/.env.example` has them
 | `CLERK_AUTHORIZED_PARTIES` | `http://localhost:3000` | Comma-separated frontend origins whose tokens are accepted (the token's `azp` claim). |
 | `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_PER_DAY` | 5 and 50 | Per signed-in user, on `/ask` and `/ask/stream`; over the limit gets HTTP 429 with `Retry-After`. Set both to 0 to turn it off, for example for local work. |
 | `ANSWER_CACHE_SIZE`, `ANSWER_CACHE_TTL_SECONDS` | 500 and 86400 | Answers to repeated Queries are remembered in memory. Size 0 turns it off. An answer labelled `none` (such as a "cannot answer") is never remembered; a refusal is. |
-| `DATABASE_URL` | none | Postgres (Neon) for users, Law conversations and Contracts. A secret. The web app needs it: without it `/ask/stream` and the Contract routes answer 503 (`/ask` still works). Run `python -m legallens.migrate` against it first, and again after pulling a new migration. |
+| `DATABASE_URL` | none | Postgres (Neon) for users and Law conversations. A secret. The web app needs it: without it `/ask/stream` answers 503 (`/ask` still works). Run `python -m legallens.migrate` against it first, and again after pulling a new migration. |
 | `CLERK_WEBHOOK_SECRET` | none | Clerk's Svix signing secret (`whsec_...`) for `POST /webhooks/clerk`. A `user.deleted` event deletes that user's row and, by cascade, their data. A secret. |
 | `REQUIRE_CORPUS` | off | Set to `1` to fail, instead of seeding the 3-Provision sample Corpus, when the store is empty. |
 | `WARM_START` | off | Set to `1` to load the Corpus and make one embedding request at startup instead of on the first question. |
@@ -114,8 +113,8 @@ and whether it is only the sample (`"fixture": true`). Use `/ready` as a deploym
 
 ### Database and tests
 
-Users live in Postgres with the pgvector extension. Create a Neon project, copy its connection string into
-`DATABASE_URL`, then create the tables (and enable `vector`):
+Users and Law conversations live in Postgres. The pgvector extension must be available: nothing uses it now, but the
+older migrations do. Create a Neon project, copy its connection string into `DATABASE_URL`, then create the tables:
 
 ```bash
 cd backend && .venv/bin/python -m legallens.migrate   # needs DATABASE_URL in the environment
@@ -132,13 +131,9 @@ cd backend && .venv/bin/python -m pytest   # default TEST_DATABASE_URL points at
 
 Without a reachable test database, those tests are skipped.
 
-Contracts: `POST /contracts/stream` takes a PDF, a DOCX or pasted text and streams the Stages (`reading`,
-`contract_check`, `splitting`, `indexing`), ending in `answer` (the new Contract), `refusal` (not a Contract, not
-English, over about 30 pages, unreadable) or `error`. Only the extracted text and its Clauses (with 1024-dimension
-vectors) are stored; the file never is. `GET /contracts` and `GET /contracts/{id}` return the signed-in user's own
-Contracts, and 404 for anyone else's. Scanned PDFs are read by Gemini, so they need `GOOGLE_API_KEY`.
-An upload that is refused or ends in `error` does not count towards the daily Contract cap; one the
-client disconnects from does.
+LegalLens used to explain uploaded Contracts too. That was removed (ADR 0009), and migration `0007` drops those tables
+**with everything in them**. If your database holds Contracts you want to keep, copy them out before migrating. The git
+tag `with-contracts` marks the last version with the feature.
 
 ### Logs
 
@@ -183,7 +178,7 @@ What it does, if you would rather do it by hand:
 
 1. **Build the Corpus** locally (`python -m legallens.build_corpus`).
 2. **Run the migrations** (`DATABASE_URL=... python -m legallens.migrate`, from your machine), and again before
-   any release that adds one.
+   any release that adds one. Migration `0007` permanently deletes every Contract stored by an earlier version (ADR 0009).
 3. **Build and push the image**, with a new tag each time:
 
    ```bash
@@ -434,49 +429,3 @@ Limits:
 - Only 5 cases are uncovered, so one moves the false pass rate by 20 points. One answerable case moves the false Fallback rate by about 4.
 - A single run. A call the primary Gemini model cannot serve goes to the fallback model, so one run can mix the two, and the report doesn't say which served a call.
 - The 0.7 and 0.3 thresholds are untuned, and this run cannot tune them: every score was 0.00, 0.50 or 1.00, so none came near either one.
-
-### Contract evaluation
-
-Three sample Contracts written for testing (no real personal data) in `backend/fixtures/contracts/`: a
-rent agreement with a deposit over the Model Tenancy Act's limit, a job offer with a post-employment
-non-compete, and an NDA with a penalty clause and a restriction on other work. Each lists its expected
-Flagged clauses (Clause number and the Provision cited) and five cases: Clause-supported,
-Contract-silent, a law question, a "should I sign?" refusal and a Hindi Query, each asked in a
-conversation of its own. Each also has a `follow_up` case: a Follow-up asked after an earlier Query in the
-same conversation. The harness uploads each Contract and asks them through `POST /contracts/stream` and
-`POST /contracts/{id}/ask/stream`, then deletes it. A `follow_up` case's Clause references are counted and
-checked across all its answers; it is scored on the last one.
-
-```bash
-cd backend && python -m legallens.evaluate --contracts --database-url <migrated Postgres it may write to>
-```
-
-It needs the same keys as the `/ask` evaluation and a migrated Postgres with pgvector. It does not read
-`DATABASE_URL`, so it cannot be pointed at production by accident. It replaces the "Contract evaluation"
-section of `backend/evaluation/report.md` only. Likewise, an `/ask`, retrieval or Grader run replaces only
-its own results.
-
-- **Flag recall / precision**: an expected flag is found when the brief flags that Clause (or a sub-Clause or parent of it) and cites one of the expected Provisions. Precision is the share of flags the brief returned that were expected, so a legitimate extra flag counts against it.
-- **Hallucinated clause references (expected 0)**: Clause numbers or quoted Clause text in the brief or an answer that do not match the stored Clauses. Like citation validity this is a guard, since the app blocks them.
-- **Follow-up accuracy**: a refusal for "should I sign?"; for Clause-supported and Hindi Queries, a quoted expected Clause (and Hindi text for Hindi) plus a Gemini judge; for law questions, an expected Provision cited plus the judge; for Contract-silent Queries, the judge; for `follow_up` cases, whichever expected Clause or Provision the case names, plus the judge.
-
-Latest run (2026-11-25, `gemini-3.5-flash-lite`, fallback `gemini-3.1-flash-lite`, Tavily Fallback, full Corpus embedded with `Qwen/Qwen3-Embedding-0.6B`):
-
-| Metric | Result |
-|---|---|
-| Flag recall | 25% (1 of 4 expected flags found) |
-| Flag precision | 33% (1 of 3 returned flags expected) |
-| Hallucinated clause references (expected 0) | 0 of 68 checked |
-| Follow-up accuracy | 83% (15 of 18 scored) |
-
-By kind: Clause-supported 100%, "should I sign?" refusal 100%, Hindi 100%, Contract-silent 67%, law 67%, `follow_up` 67%.
-The three misses are all in the job offer. Its non-compete law case and the `follow_up` case that asks the
-same thing were answered from the web Fallback without citing Indian Contract Act 27. Its "Can I work from
-home?" case was refused as personal advice: the scope check is not consistent on that Query (3 of 6 repeat
-calls refused it, with the reason written in Hindi although the Query is English).
-
-The first-Query cases did not get worse than in the first run (before the Follow-up rewrite): the 12 scored
-then are 10 correct in both runs, and the three that failed on rate limits then are now scored and
-correct. One miss moved: the job offer's Hindi case is now correct and its work-from-home case is now wrong.
-
-What it shows: the guards hold (no hallucinated clause references) and the conversation behaves, but **flag finding is weak**. Only the rent agreement's deposit flag (Clause 4.1, Model Tenancy Act 11) was found, along with one extra flag on 4.2. The job offer's non-compete (Clause 8.1, Indian Contract Act 27) was missed and the brief flagged a different Clause against an unrelated Labour Code Provision; the NDA's brief returned no flags at all, so both its expected flags were missed. With three Contracts, one flag moves recall by 25 points, and this is a single run. The next step is to look at why the candidate-flag retrieval does not surface Indian Contract Act 27 and 74.

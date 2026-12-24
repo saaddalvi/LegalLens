@@ -1,14 +1,13 @@
 # LegalLens: data and data flow
 
-What data LegalLens uses, where it comes from, where it lives, and how it moves: from the source documents to an answer on screen, and from an uploaded Contract to its Contract brief and Contract conversations. Terms such as **Provision**, **Chunk**, **Corpus**, **Contract**, **Clause**, **Citation**, **Clause reference**, **Verdict**, **Stage**, **Point**, **Marker** and **Trust label** are defined in `GLOSSARY.md`.
+What data LegalLens uses, where it comes from, where it lives, and how it moves: from the source documents to an answer on screen. Terms such as **Provision**, **Chunk**, **Corpus**, **Citation**, **Verdict**, **Stage**, **Point**, **Marker** and **Trust label** are defined in `GLOSSARY.md`.
 
-There are three flows:
+There are two flows:
 
 1. **Build time (offline):** official legal texts become a searchable Corpus.
 2. **A Query on `/ask`:** answered from that Corpus, and sometimes from the web. The web app's Queries and their answers are saved to the user's Law conversations in Postgres; `POST /ask`, the non-streaming route, saves nothing.
-3. **Contracts:** a user uploads a Contract and gets a Contract brief, then asks Queries about it in Contract conversations. All of this is stored in Postgres until the user deletes it.
 
-Sections 1 and 7 to 8 cover all three. Section 2 is the build, section 3 is `/ask`, sections 4 and 5 are Contracts, and section 6 is logging. Deeper detail lives in [INGESTION.md](INGESTION.md), [pipeline.md](pipeline.md), [CONTRACTS.md](CONTRACTS.md), [AUTH_AND_DATABASE.md](AUTH_AND_DATABASE.md), [API_ROUTES.md](API_ROUTES.md) and [FRONTEND.md](FRONTEND.md).
+Sections 1, 6 and 7 cover both. Section 2 is the build, section 3 is `/ask`, section 4 is what the database stores, and section 5 is logging. Deeper detail lives in [INGESTION.md](INGESTION.md), [pipeline.md](pipeline.md), [AUTH_AND_DATABASE.md](AUTH_AND_DATABASE.md), [API_ROUTES.md](API_ROUTES.md) and [FRONTEND.md](FRONTEND.md).
 
 ```mermaid
 flowchart LR
@@ -21,20 +20,12 @@ flowchart LR
     subgraph Run["Request time: signed-in user"]
         Q[Query on /ask] --> PIPE[Corrective RAG pipeline]
         PIPE --> ANS[Answer + Trust label<br/>+ verified Citations]
-        UP[Contract upload] --> INTAKE[Read, check, split,<br/>embed, write brief]
-        INTAKE --> PG[(Postgres + pgvector<br/>Contracts, Clauses,<br/>conversations)]
-        CQ[Query about a Contract] --> CA[Contract answerer]
-        PG <--> CA
-        CA --> CANS[Answer + Clause references<br/>+ Citations, saved]
+        ANS --> PG[(Postgres<br/>Law conversations)]
+        PG -->|earlier turns| PIPE
     end
     DB --> PIPE
-    DB --> INTAKE
-    DB --> CA
     PIPE <--> GEM[Gemini API]
-    INTAKE <--> GEM
-    CA <--> GEM
     PIPE <--> TAV[Tavily web search]
-    CA <--> TAV
 ```
 
 ---
@@ -75,9 +66,8 @@ Where the files live:
 | Patches | `sources/constitution_patches.json`, `sources/ipc_patches.json` | Corrections to source text |
 | Sample Corpus | `backend/fixtures/sample_provisions.json` | A 3-Provision stand-in so the app starts with no built Corpus. It is written into the empty store; `REQUIRE_CORPUS=1` forbids it |
 | Golden set | `backend/evaluation/golden_set.json` | 41 test Queries for the `/ask` evaluation |
-| Sample Contracts | `backend/fixtures/contracts/` (a rent agreement, a job offer, an NDA, and `cases.json`) | The Contract evaluation. Written for testing, with no real personal data |
-| Evaluation report | `backend/evaluation/report.md` | The saved results of both evaluations (section 3 and section 5) |
-| Embedding models | None run locally. `voyage-4-large` (Voyage) for the Corpus and `gemini-embedding-2` (Gemini) for Contract Clauses, both asked for 1,024 dimensions | Turning Provisions, Clauses and Queries into vectors over HTTP ([ADR 0007](../adr/0007-voyage-for-the-corpus-and-gemini-for-contract-clauses.md)) |
+| Evaluation report | `backend/evaluation/report.md` | The saved results of the evaluation (section 3) |
+| Embedding models | None run locally. `voyage-4-large` (Voyage), asked for 1,024 dimensions | Turning Provisions and Queries into vectors over HTTP ([ADR 0007](../adr/0007-voyage-for-the-corpus-and-gemini-for-contract-clauses.md)) |
 
 ### 1.3 User data: where it lives and for how long
 
@@ -87,32 +77,26 @@ Where the files live:
 | An `/ask` **Query** (up to 2,000 characters) | Backend memory while the request runs, as the answer cache's key, and in `law_messages` (through `/ask/stream`). A link that carries one has it in the page address (`/ask?q=...`) until it is answered | See the rows below |
 | An `/ask` answer | In-memory answer cache (500 entries, 24 hours by default), shared by all users and keyed on the Query with case and spacing ignored. An answer labelled `none` is never cached; a refusal is | Cleared on restart |
 | Law conversations | `law_conversations` (title: the first Query, shortened) and `law_messages` (each Query and its whole answer, with Citation text and web snippets) | Until the user deletes the conversation, or is deleted |
-| Uploaded Contract file | Backend memory only (`MultiPartParser.spool_max_size` is raised so it is never spooled to disk) | The upload request |
-| Contract text, Clauses, vectors, Contract brief, Contract conversations | Postgres (section 4.2). The browser holds what it shows in page memory, not in web storage | Until the user deletes it. There is no expiry |
 | Per-minute and per-day rate-limit windows | In memory, per signed-in user | Cleared on restart |
-| Daily cap counters | `usage` table, per user and UTC day | Kept until the user is deleted |
 | Theme choice | `localStorage` key `theme` | Until cleared |
 | Sign-in session | Managed by Clerk's frontend library | Clerk's settings (outside this repository) |
 
-Two separate limits apply (`rate_limit.py`):
-
-- `RateLimiter`: 5 per minute and 50 per 24 hours per user, one shared window across `/ask`, `/ask/stream` and Contract Queries.
-- `DailyCaps`: 5 new Contracts and 50 Contract Queries per user per UTC day. A refused or failed upload is given back. A Contract Query stays counted even if answering fails.
+`RateLimiter` (`rate_limit.py`) allows 5 Queries per minute and 50 per 24 hours per user, counted together for `/ask` and `/ask/stream`.
 
 ### 1.4 External services and secrets
 
 | Service | Receives | Setting |
 |---|---|---|
-| Google Gemini (default `gemini-3.5-flash-lite`, optional `GEMINI_FALLBACK_MODEL`) | `/ask`: the Query, retrieved Provision text, web snippets. Contracts: the uploaded PDF, Contract text, Clauses, Queries and earlier turns (section 7.1) | `GOOGLE_API_KEY` |
+| Google Gemini (default `gemini-3.5-flash-lite`, optional `GEMINI_FALLBACK_MODEL`) | The Query, a Follow-up's earlier turns, retrieved Provision text, web snippets (section 6.1) | `GOOGLE_API_KEY` |
 | Tavily (web search) | An LLM-rewritten search query made from the user's Queries, only on the Fallback path | `WEB_SEARCH_API_KEY` (unset means no Fallback sources) |
 | Clerk (sign-in) | The user's sign-in details, directly from the browser. The backend reads the user id from the token, fetches Clerk's signing keys, and receives its webhook | `CLERK_ISSUER`, `CLERK_AUTHORIZED_PARTIES`, `CLERK_WEBHOOK_SECRET` (secret); frontend: `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` (secret) |
-| Voyage AI | Provision pieces when the Corpus is built; every Query that searches the Corpus; for a Contract, up to 40 Clause excerpts of 600 characters each at upload and the standalone Query in each Contract conversation. Voyage's terms allow training on it unless the organisation opts out, which needs a payment method and has not been done | `VOYAGE_API_KEY` (secret) |
-| Postgres with pgvector (Neon) | Everything in section 4.2 | `DATABASE_URL` (secret). Unset means `/ask/stream` and the `/contracts` routes answer 503; `POST /ask` still works |
+| Voyage AI | Provision pieces when the Corpus is built; every Query that searches the Corpus. Voyage's terms allow training on it unless the organisation opts out, which needs a payment method and has not been done | `VOYAGE_API_KEY` (secret) |
+| Postgres (Neon) | Everything in section 4 | `DATABASE_URL` (secret). Unset means `/ask/stream` and `/ask/conversations` answer 503; `POST /ask` still works |
 | Render, GitHub's registry | Nothing from the app's code. Render may host the backend; `ghcr.io` holds its image (code and Corpus, no secrets) | none |
 
 The deployment scripts target Render (running a Docker image) for the backend and Vercel for the frontend (`backend/scripts/deploy_image.py`, `scripts/deploy-wizard.sh`). A host sees whatever passes through it. What each outside service retains is set by its own terms, not by this code.
 
-Embedding, vector search over the Corpus, Clause splitting, reference checking, caching and rate limiting run in the backend process. Clause vector search runs inside Postgres.
+Vector search over the Corpus, reference checking, caching and rate limiting run in the backend process.
 
 ---
 
@@ -137,7 +121,7 @@ The built store is gitignored. To deploy, `scripts/deploy_image.py` builds the b
 
 ## 3. A Query on `/ask`
 
-Entry point: `POST /ask/stream` (Server-Sent Events) or `POST /ask` (plain JSON). The browser calls the FastAPI backend **directly** (`NEXT_PUBLIC_API_URL`) with the user's Clerk session token. Both routes call one `Answerer` (`backend/src/legallens/ask/answering.py`), which owns the answer cache, the Stage labels, cancellation and the request log line, and runs the corrective loop in `backend/src/legallens/ask/pipeline.py`. The parts it has in common with Contract answering are in `backend/src/legallens/ask/shared.py`. It returns an `Answered`: the `AskResponse` plus the **Decisions** the loop made. Stage by Stage detail: [pipeline.md](pipeline.md).
+Entry point: `POST /ask/stream` (Server-Sent Events) or `POST /ask` (plain JSON). The browser calls the FastAPI backend **directly** (`NEXT_PUBLIC_API_URL`) with the user's Clerk session token. Both routes call one `Answerer` (`backend/src/legallens/ask/answering.py`), which owns the answer cache, the Stage labels, cancellation and the request log line, and runs the corrective loop in `backend/src/legallens/ask/pipeline.py`. The steps that loop is built from are in `backend/src/legallens/ask/shared.py`. It returns an `Answered`: the `AskResponse` plus the **Decisions** the loop made. Stage by Stage detail: [pipeline.md](pipeline.md).
 
 ```mermaid
 flowchart TD
@@ -198,7 +182,7 @@ Answers built from web sources alone are checked too: each web source a Point na
 | `fallback` | Web sources only, no Citations | Web sources found and nothing cited |
 | `none` | No source supports it | A refusal of an Out-of-scope query, a "cannot answer" (no web sources, or a reference that could not be verified), or an answer with no Citation and no web sources |
 
-The Corpus counts only when the answer has a Citation; web sources count whenever they were given to the model. Section 5 lists the extra labels for Contracts.
+The Corpus counts only when the answer has a Citation; web sources count whenever they were given to the model.
 
 ### What reaches the browser
 
@@ -209,7 +193,7 @@ An `AskResponse` JSON object, streamed as Server-Sent Events: `stage` events as 
 - `trust_label`
 - `citations`: Act, chapter, number, Status, verbatim text, `superseded_by`, `supersedes`
 - `fallback_sources`: title, URL, snippet
-- `points`: each Point's text and the sources the model names for it (Provisions by Act and number, Clause numbers, web URLs). Empty for a refusal, a "cannot answer" and an answer saved before Points were recorded
+- `points`: each Point's text and the sources the model names for it (Provisions by Act and number, web URLs). Empty for a refusal, a "cannot answer" and an answer saved before Points were recorded
 
 The frontend renders the answer, ends each Point with a **Marker** for each of its sources, links Provision mentions to the Citations, and shows the Trust label. `/ask/stream` has saved the Query and answer to a Law conversation before sending them, and the browser reads them back from `GET /ask/conversations/{cid}`. The `/law` pages are different: the Next.js server reads `GET /acts`, `/acts/{act}` and `/provision/{act}/{number}` and caches the results. Those routes read the Corpus with no sign-in, Gemini calls or rate limit. See [FRONTEND.md](FRONTEND.md).
 
@@ -219,137 +203,44 @@ With `crag=False` the pipeline skips grading and the Fallback: scope check, retr
 
 ---
 
-## 4. Contract upload: file to Contract brief
-
-Entry point: `POST /contracts/stream`, with a PDF file, a DOCX file or pasted text. `ContractIntake.process` (`contracts/intake.py`) does the work. Full detail: [CONTRACTS.md](CONTRACTS.md).
-
-```mermaid
-flowchart TD
-    A[PDF, DOCX or pasted text] --> G{Signed in, database,<br/>size, daily cap}
-    G -->|fails| X[HTTP 401 / 503 / 422 / 413 / 429]
-    G --> P{Type, page and<br/>length limits<br/>checked locally}
-    P -->|fails| REF[refusal event,<br/>nothing stored]
-    P --> R[reading: Gemini transcribes a PDF;<br/>DOCX and text are read locally]
-    R --> C{contract_check: Gemini reads<br/>the first 6,000 characters}
-    C -->|not a Contract<br/>or not English| REF
-    C --> S[splitting: Clauses, by code]
-    S --> I[indexing: Clause vectors,<br/>embedded locally]
-    I --> B[brief: nearby Provisions from the Corpus,<br/>whole text to Gemini]
-    B --> V[citation_check: verify Clause numbers<br/>and Citations, regenerate once]
-    V --> DB[(One transaction:<br/>contract + clauses + brief)]
-    DB --> OUT[answer event]
-```
-
-### 4.1 How the data is changed on the way
-
-| Step | Data transformation |
-|---|---|
-| Accept | A file is identified by its first bytes (`%PDF` or `PK`), not its name. Files are limited to 20 MB; PDFs to 30 pages; DOCX and pasted text to 105,000 characters (30 pages of 3,500) |
-| `reading` | A PDF is sent whole to Gemini, scanned or not, and comes back as plain text. DOCX text is taken from `word/document.xml` in the backend. Line endings and blank lines are tidied. The file is then discarded |
-| `contract_check` | Gemini says whether it is a Contract, whether it is English, and suggests a title (kept to 120 characters) |
-| `splitting` | `split_clauses` follows the Contract's own numbering. Text before the first numbered Clause is Clause "0". Without numbering, paragraphs are numbered in order. Clauses over 800 characters are stored in pieces that rejoin exactly |
-| `indexing` | Each piece becomes a 1024-dimension vector |
-| `brief` | `candidate_provisions` searches the Corpus locally (first 600 characters of up to 40 Clauses, at most 20 Provisions). Gemini drafts the **Contract brief** from the whole text, the Clause numbers and those Provisions. There is no Grader or Fallback here |
-| `citation_check`, `citation_recheck` | Unknown Clause numbers and unverifiable Citations cause one regeneration. What still fails is dropped, as is a Flagged clause with no verified Citation. Flagged Clause text is copied from the split Clauses, and Citation text from the Corpus |
-
-Events sent to the browser: `stage`, then one of `answer` (`id`, `title`, `clause_count`, `brief`), `refusal` (`reason`, `message`) or `error`. A refusal or a service failure stores nothing and returns the daily count. A client that leaves cancels the work and stays counted. Storing is the last step, so a connection lost just after it can still leave a saved Contract.
-
-### 4.2 What is stored (Postgres)
+## 4. What is stored (Postgres)
 
 | Table | Holds |
 |---|---|
 | `users` | The Clerk user id and creation time |
-| `contracts` | Title, extracted text, page count (estimated for DOCX and pasted text) and the Contract brief (`brief`, JSON). The uploaded file is never kept |
-| `clauses` | Each Clause (long ones in pieces): number, heading, text and vector |
-| `contract_conversations` | One row per **Contract conversation**: its Contract, `title` (the first Query, shortened to 60 characters), `created_at`, `updated_at` (set on every later turn) |
-| `contract_messages` | The Queries and answers: `contract_id`, `conversation_id`, `role`, `payload`. A Query and its answer share a `turn` id. A saved answer includes its copies of Clause text, Citation text and web snippets |
-| `usage` | Per-user daily counts for the caps |
+| `law_conversations` | One row per **Law conversation**: its user, `title` (the first Query, shortened to 60 characters), `created_at`, `updated_at` (set on every later turn) |
+| `law_messages` | The Queries and answers: `conversation_id`, `role`, `payload`. A Query and its answer share a `turn` id. A saved answer includes its copies of Citation text and web snippets |
 
-Foreign keys cascade. Deleting a conversation removes its messages; deleting a Contract removes its Clauses, conversations and messages; Clerk's `user.deleted` webhook removes the user and all of it. Reads and writes of Contract data are limited to the signed-in user's own Contracts, and someone else's id gets a 404. Schema, migrations and isolation: [AUTH_AND_DATABASE.md](AUTH_AND_DATABASE.md).
-
-Corpus vectors stay in Chroma and Clause vectors in Postgres (ADR 0005). They use different embedding models (Voyage and Gemini, [ADR 0007](../adr/0007-voyage-for-the-corpus-and-gemini-for-contract-clauses.md)), so changing either means re-embedding what it embedded: `build_corpus` for the Corpus, `reembed_contracts` for every stored Clause.
+- `/ask/stream` saves a Query and its answer in one transaction, creating the conversation if it is new, before the answer is sent. A refusal or a "cannot answer" counts as an answer and is saved. A failure, or a client that leaves before the save, saves nothing.
+- Foreign keys cascade. Deleting a conversation removes its messages, and Clerk's `user.deleted` webhook removes the user and everything of theirs. Reads and writes are limited to the signed-in user's own conversations, and someone else's id gets a 404. Schema, migrations and isolation: [AUTH_AND_DATABASE.md](AUTH_AND_DATABASE.md).
+- LegalLens once stored uploaded Contracts here too. Migration `0007` drops those tables ([ADR 0009](../adr/0009-contracts-removed-ask-only.md)).
 
 ---
 
-## 5. A Query about a Contract
+## 5. The request log
 
-`POST /contracts/{id}/ask/stream`, through `ContractAnswerer` (`backend/src/legallens/contracts/answering.py`):
-
-```mermaid
-flowchart TD
-    A[Query + optional conversation_id] --> H[Read the last 10 turns<br/>of that conversation only]
-    H --> S{Scope check}
-    S -->|personal advice / unrelated| R[Refusal]
-    S -->|in scope, earlier turns| F[Rewrite the Follow-up<br/>into a standalone Query]
-    S -->|in scope, first Query| C[Search the Contract's Clauses<br/>and grade them]
-    F --> C
-    C --> L[Corpus retrieval, grading,<br/>web Fallback if needed]
-    L --> G[Generate, with the history]
-    G --> V[Check Clause references<br/>and Citations]
-    V --> SAVE
-    R --> SAVE[(Save the Query and answer,<br/>creating the conversation if new)]
-    SAVE --> OUT[conversation event,<br/>then answer event]
-```
-
-- Before any work, the route checks sign-in, the rate limit, that the Contract (and conversation, if named) is the user's, loads that conversation's earlier turns (a 503 if it cannot), and then counts the daily cap.
-- A conversation is created only by its first answered Query, in the same transaction. A refusal or a "cannot answer" counts as an answer and is saved. A failure, or a client that leaves before the save, saves nothing.
-- A new conversation starts with no history. The Contract brief is never part of any conversation's history.
-- A **Follow-up** is first rewritten by Gemini, from the Query and the history, into a standalone Query in the Query's language (Stage `follow_up`). That rewrite drives the Clause search (a named "Clause 7" included), the Clause Grader, Corpus retrieval and the Corpus Grader. What is saved, shown and given to generation is the user's own wording, with the history. If the rewrite fails, the Query is searched as asked. A conversation's first Query is not rewritten.
-- The Clause search takes any Clause the Query names, then the nearest by vector, up to 5 whole Clauses. If the Clause Grader's score is "incorrect", none are shown to the model and the answer opens by saying the Contract does not address the question.
-- The web Fallback never sees the rewrite: its search is made from the user's own Queries in the conversation (the current one and the last 10 before it).
-- Generation may only reference Clauses it was shown. Clause references quote the stored text. Each Point names its Clauses as well as its Provisions and web sources. A Clause that was not shown, or a Provision that is not in the Corpus, causes one regeneration, then the answer is blocked. A Provision or web source that was not shown is treated as on `/ask`: one regeneration, then it is dropped. The first answer is kept if the regenerated one has no Points, or has no source where the first still has one.
-- There is no answer cache for Contract answers.
-
-### What reaches the browser
-
-`stage` events, then `conversation` (id and title) and `answer`, or `error`. The answer is a `ContractAnswer`: an `AskResponse` plus `clause_references` (number and verbatim text) and `redirect_to_ask`. When a Query is about neither the Contract nor its law, the page offers a link that asks it on `/ask`, which puts the Query in the page address and through the `/ask` flow.
-
-Saved data is read back through `GET /contracts`, `GET /contracts/{id}` (Clauses, brief, conversation list) and `GET /contracts/{id}/conversations/{cid}` (the turns).
-
-### The Trust label in a Contract conversation
-
-| Label | The answer rests on |
-|---|---|
-| `contract` | Quoted Clauses only |
-| `contract_and_corpus` | Clauses and statute text |
-| `contract_and_fallback` | Clauses and web sources |
-| `contract_corpus_and_fallback` | All three |
-| `corpus`, `corpus_and_fallback`, `fallback` | No Clause quoted; as on `/ask` |
-| `none` | A refusal, a "cannot answer", or an answer with no quoted Clause, Citation or web sources |
-
-A "contract" label requires at least one Clause reference in the answer, and a "corpus" part at least one Citation. The web part reflects what was supplied to generation.
-
-### Contract evaluation
-
-`python -m legallens.evaluate --contracts` uploads the three sample Contracts through the app's own routes (in process, signed in as a throwaway user), scores each brief and 18 question cases, and deletes the Contracts. It needs its own database (`--database-url` or `EVAL_DATABASE_URL`). The saved report (2026-12-02, after the embedding change) shows flag recall 50%, flag precision 100%, 0 Hallucinated clause references of 57 checked, and follow-up accuracy 78%.
-
----
-
-## 6. The request log
-
-`request_log.py` writes one JSON line to stderr for each `/ask` Query, Contract Query and Contract upload that reaches the answering or intake code. Requests rejected earlier (401, 429, 404, 422, and an unsupported file type) write none.
+`request_log.py` writes one JSON line to stderr for each Query that reaches the answering code. Requests rejected earlier (401, 429, 404, 422) write none.
 
 | Field | Content |
 |---|---|
-| `event`, `endpoint` | `request`; `ask`, `ask_stream`, `contract_ask_stream` or `contracts_stream` (the evaluation uses `evaluation`) |
-| `outcome` | `answer`, `error`, `client_gone`, or `refused` (uploads) |
-| `language`, `query_chars` | The Query's language and **length**, never its text. An upload logs `en` and 0 |
+| `event`, `endpoint` | `request`; `ask` or `ask_stream` (the evaluation uses `evaluation`) |
+| `outcome` | `answer`, `error` or `client_gone` |
+| `language`, `query_chars` | The Query's language and **length**, never its text |
 | `cache_hit`, `total_ms`, `stages_ms` | Timings per Stage |
-| `clause_grader_score`, `grader_score`, `verdict`, `fallback_sources`, `citation_recheck`, `unshown_recheck`, `citation_blocked` | Decisions, when reached; the last three only when true. `unshown_recheck` is a rewrite for a Provision or web source that was not shown, counted apart from `citation_recheck` (a Hallucinated citation, or a Clause that was not shown) |
+| `grader_score`, `verdict`, `fallback_sources`, `citation_recheck`, `unshown_recheck`, `citation_blocked` | Decisions, when reached; the last three only when true. `unshown_recheck` is a rewrite for a Provision or web source that was not shown, counted apart from `citation_recheck` (a Hallucinated citation) |
 | `response_type`, `trust_label` | For an answered Query |
 | `error_stage` | The Stage running when it failed |
 
-The line holds no user id, Contract id or text. Other log messages sit beside it:
+The line holds no user id or conversation id. Other log messages sit beside it:
 
-- **Contract answering and intake** log failures by Stage and exception type only, because an error's text can quote the Contract.
-- **`/ask`**, its web Fallback included, logs full tracebacks (`log.exception`). A Contract Query's failures are logged by type only. The request log line never carries the Query, but this code does not scrub whatever a failing library puts in its error message.
-- A refused sign-in token logs the reason, not the token. The web server's own access log records request paths, which include Contract and conversation ids.
+- **`/ask`**, its web Fallback included, logs full tracebacks (`log.exception`). The request log line never carries the Query, but this code does not scrub whatever a failing library puts in its error message.
+- A refused sign-in token logs the reason, not the token. The web server's own access log records request paths, which include conversation ids.
 
 ---
 
-## 7. Where data is trusted, checked or protected
+## 6. Where data is trusted, checked or protected
 
-### 7.1 What leaves the backend for Gemini and Tavily
+### 6.1 What leaves the backend for Gemini and Tavily
 
 | Call | Sent |
 |---|---|
@@ -357,18 +248,10 @@ The line holds no user id, Contract id or text. Other log messages sit beside it
 | `/ask` Follow-up rewrite | The Query and up to 10 earlier turns |
 | `/ask` web search rewrite | The Query, or a Follow-up's standalone rewrite, which is what Tavily's query is made from |
 | `/ask` grading, generation | Provisions and the Query (for a Follow-up, grading gets the standalone rewrite). Generation also gets web snippets and a Follow-up's earlier turns |
-| PDF reading | The whole PDF |
-| Contract check | The first 6,000 characters of the text |
-| Contract brief | The whole text, Clause numbers and Provisions |
-| Contract scope check, Follow-up rewrite | The Query and up to 10 earlier turns (Queries and answers, which may quote Clauses) |
-| Clause grading | The standalone Query and the retrieved Clauses |
-| Corpus grading (Contract) | The standalone Query and Provisions |
-| Contract generation | The Query, Clauses, Provisions, web snippets and earlier turns |
-| Fallback rewrite (to Gemini), then search (to Tavily) | Only the user's Queries go into the rewrite; its output goes to Tavily |
 
-**Contract text goes to Gemini and the database, and back to its owner. The web Fallback's search is built from the user's own Queries, never from Clause text, answers or the Follow-up rewrite (ADR 0006).** Personal details a user types into a Query can still reach Tavily through that rewrite. So can some Contract wording: a suggested starter question may include a Flagged clause's heading, and a Query sent that way counts as the user's own (see [CONTRACTS.md](CONTRACTS.md)).
+Personal details a user types into a Query can reach Gemini, Voyage and, through the web search rewrite, Tavily.
 
-### 7.2 Checks at each boundary
+### 6.2 Checks at each boundary
 
 | Point | Protection |
 |---|---|
@@ -376,16 +259,15 @@ The line holds no user id, Contract id or text. Other log messages sit beside it
 | Parsed text | Per-Act Provision counts, duplicate checks, cross-checks against other copies (`backend/scripts/verify_*.py`), recorded patches |
 | Old-to-new links | A mapping to a non-existent Provision fails the build |
 | Bad build | Never replaces a good store |
-| Who is asking | Clerk token verified (signature, issuer, expiry, authorised party) on `/ask` and `/contracts` routes; the webhook by its Svix signature. CORS limits browser origins (`CORS_ORIGINS`) |
+| Who is asking | Clerk token verified (signature, issuer, expiry, authorised party) on `/ask` routes; the webhook by its Svix signature. CORS limits browser origins (`CORS_ORIGINS`) |
 | Query in | Length-capped at 2,000 characters, scope-checked, rate-limited |
-| Upload in | Size, type, page and length limits; checked to be an English Contract; daily cap |
 | Web content in | Fenced as untrusted data and HTML-escaped before it reaches Gemini |
-| Contract text and history in | Prompts call them untrusted data. In conversation prompts they are fenced and escaped. The Contract check and brief prompts fence the text without escaping it, and the PDF transcription prompt carries no such warning |
-| Gemini output out | In an answer, each source a Point names is checked to be one the model was shown. In the brief, Citations are checked against the Corpus and Clause numbers against the Contract. Citation and Clause text always comes from storage, never from the model's answer |
+| History in | A Follow-up's earlier turns are fenced as untrusted data and escaped |
+| Gemini output out | In an answer, each source a Point names is checked to be one the model was shown. Citation text always comes from the Corpus, never from the model's answer |
 
 ---
 
-## 8. Known limits worth knowing
+## 7. Known limits worth knowing
 
 **Sources**
 
@@ -396,15 +278,11 @@ The line holds no user id, Contract id or text. Other log messages sit beside it
 
 **What the checks do not prove**
 
-- The Citation check proves a cited Provision exists in the Corpus and, in an answer, that the model was shown it. It does not prove that it supports the claim, and nor does a Marker. For the Contract brief it proves only that the Provision exists. Provision or Clause numbers mentioned only in the answer's prose are not checked.
-- The Contract brief's free text (parties, purpose, term values, obligations, how a Flagged clause differs) is model writing. Only its Clause numbers and Citations are verified.
-- For a PDF, the "verbatim" Clause text is Gemini's transcription, which is not compared with the file.
-- Only the main body of a DOCX is read, and only its typed text. Numbers that Word generates automatically are not in that text, so Clause numbers may differ from the printed page.
+- The Citation check proves a cited Provision exists in the Corpus and, in an answer, that the model was shown it. It does not prove that it supports the claim, and nor does a Marker. Provision numbers mentioned only in the answer's prose are not checked.
 - Web Fallback answers rest on less reliable sources. This is why the Trust label is always shown.
-- Flag finding is weak on the sample Contracts (section 5).
 
 **State and retention**
 
 - The answer cache and rate limiter are per process and in memory, so a restart clears them.
 - The answer cache is shared between users: the same Query returns the same cached answer to anyone.
-- Contract data is stored unencrypted by the application and kept until deleted. The full extracted text (`contracts.text`) is stored, though no route reads it back. Database backups and history are outside this code.
+- Law conversations are stored unencrypted by the application and kept until deleted. Database backups and history are outside this code.

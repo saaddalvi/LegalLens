@@ -2,8 +2,6 @@
 
 This document explains what happens between a user asking a question on `/ask` and the answer appearing on screen. It follows the code in `backend/src/legallens/`, mainly `ask/pipeline.py` (the decision logic), `ask/answering.py` (the `Answerer` that wraps it), `ask/router.py` and `main.py` (the HTTP layer), `core/auth.py` and `core/rate_limit.py` (the gates), `law/corpus.py` (retrieval), `core/llm.py` (every Gemini call), `ask/fallback.py` (web search) and `ask/citation_check.py` (verification).
 
-Questions about an uploaded **Contract** go through a second path that reuses parts of this one. Section 7 says which parts; [CONTRACTS.md](CONTRACTS.md) explains it in depth.
-
 Terms in **bold** (Query, Provision, Chunk, Corpus, Verdict, Stage, Decisions, Fallback, Trust label, Citation, Point, Marker) are defined in `GLOSSARY.md`. The design decisions behind the pipeline are in `docs/adr/0001` to `0004`. For the offline side (how the Corpus is built) see [INGESTION.md](INGESTION.md) and [DATA_FLOW.md](DATA_FLOW.md).
 
 ---
@@ -68,7 +66,7 @@ A first Query makes **at most 5 Gemini calls** in this loop, and a Follow-up one
 
 ## 2. Two ways in, one Answerer
 
-The frontend (Next.js) calls the FastAPI backend. There are two `/ask` endpoints, both defined in `ask/router.py`. Neither runs the pipeline itself: both call `Answerer.answer()` in `ask/answering.py`, which in turn calls `answer_query()` in `ask/pipeline.py`. The steps a Law answer has in common with a Contract answer (the run, the Corpus part, the check loop and the Trust label) are in `ask/shared.py`.
+The frontend (Next.js) calls the FastAPI backend. There are two `/ask` endpoints, both defined in `ask/router.py`. Neither runs the pipeline itself: both call `Answerer.answer()` in `ask/answering.py`, which in turn calls `answer_query()` in `ask/pipeline.py`. The steps that pipeline is built from (the run, the Corpus part, the check loop and the Trust label) are in `ask/shared.py`.
 
 | Endpoint | Returns | Used by |
 |---|---|---|
@@ -93,7 +91,7 @@ The frontend also redirects signed-out visitors from `/ask` to sign-in (`fronten
 
 `core/rate_limit.py`. The `limit` dependency calls `RateLimiter.check(user_id)`. Each signed-in user has two sliding windows: **5 requests per 60 seconds** and **50 per 24 hours** (`RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_PER_DAY`). Over either limit, the request is rejected with **HTTP 429** and a `Retry-After` header. Because this happens in a dependency, a streamed response never starts for a rejected request. Rejected requests are not recorded, so retrying early does not extend the wait. State is in memory per process.
 
-The same windows are shared with Queries in Contract conversations. Its purpose is to protect the Gemini free tier on a public demo.
+Its purpose is to protect the Gemini free tier on a public demo.
 
 ### 2.3 Gate 3: request validation
 
@@ -101,7 +99,7 @@ The same windows are shared with Queries in Contract conversations. Its purpose 
 
 ### 2.4 The Answerer
 
-An `Answerer` is the one object that owns everything around the corrective loop. The history, Stages, cancellation, request log and error rows are done by `run()` in `ask/shared.py`, which `ContractAnswerer` uses too:
+An `Answerer` is the one object that owns everything around the corrective loop. The history, Stages, cancellation, request log and error rows are done by `run()` in `ask/shared.py`:
 
 | It owns | How |
 |---|---|
@@ -140,7 +138,7 @@ It returns `Answered(response, decisions, report)`; `report` is what the pipelin
 
 ## 3. The pipeline, Stage by Stage
 
-`answer_query(query, *, history=(), corpus, llm, fallback, crag=True, on_stage=None, decisions, report)` in `ask/pipeline.py`. `history` is the earlier turns of the Law conversation, oldest first; empty for a first Query. The `on_stage` callback is how Stages are reported. `decisions` is a `Decisions` dataclass the pipeline fills in: `grader_score`, `verdict`, `fallback_sources`, `citation_recheck`, `unshown_recheck`, `citation_blocked` (and `clause_score`, used only by the Contract path). A field left unset means that decision was never reached. `report` is a `SearchReport`, filled in likewise with what was searched for (`search_query`), the `provisions` retrieval returned and whether the Follow-up rewrite failed (`rewrite_failed`); the evaluation reads it, and it is never logged.
+`answer_query(query, *, history=(), corpus, llm, fallback, crag=True, on_stage=None, decisions, report)` in `ask/pipeline.py`. `history` is the earlier turns of the Law conversation, oldest first; empty for a first Query. The `on_stage` callback is how Stages are reported. `decisions` is a `Decisions` dataclass the pipeline fills in: `grader_score`, `verdict`, `fallback_sources`, `citation_recheck`, `unshown_recheck`, `citation_blocked`. A field left unset means that decision was never reached. `report` is a `SearchReport`, filled in likewise with what was searched for (`search_query`), the `provisions` retrieval returned and whether the Follow-up rewrite failed (`rewrite_failed`); the evaluation reads it, and it is never logged.
 
 | Stage id | English label | When it runs |
 |---|---|---|
@@ -181,7 +179,7 @@ If the category is anything but `in_scope`, the pipeline **stops here**. It retu
 
 The standalone Query drives retrieval, the Grader and the Fallback. Generation, the saved turn and the screen keep the user's own words. If the call fails or returns nothing, the Query is searched for as asked.
 
-Unlike in a Contract conversation, the rewrite does reach the web search: a Law conversation holds no Contract text, which is what [ADR 0006](../adr/0006-follow-up-rewrite-never-reaches-the-web.md) keeps off the web.
+The rewrite also reaches the web search, so what the earlier turns said can end up in the search Tavily receives.
 
 ### Stage `retrieval` (local, no API call)
 
@@ -240,7 +238,7 @@ A notable design choice: the Verdict is made by the LLM on the *whole retrieved 
 
 Up to **5 results** are returned per search. Each becomes a `FallbackSource(title, url, snippet)` with the snippet clipped to **1,000 characters**. (This amendment to ADR 0004 was made after an open-web search for an RTI fee returned a YouTube video and a Facebook post among the top five.)
 
-**Failure handling.** `search_fallback` wraps the rewrite and the search in `try/except`. Any failure (Gemini error, HTTP error, the 10 second timeout, bad response) is logged (by type only for a Contract Query) and yields **no sources** rather than failing the request; only `Cancelled` is let through. A failed official-sites search is not retried on the open web. With no `WEB_SEARCH_API_KEY` configured, `NoFallback` is used and always returns no sources (the rewrite call is still made first). The number of sources found is recorded in `Decisions.fallback_sources`.
+**Failure handling.** `search_fallback` wraps the rewrite and the search in `try/except`. Any failure (Gemini error, HTTP error, the 10 second timeout, bad response) is logged and yields **no sources** rather than failing the request; only `Cancelled` is let through. A failed official-sites search is not retried on the open web. With no `WEB_SEARCH_API_KEY` configured, `NoFallback` is used and always returns no sources (the rewrite call is still made first). The number of sources found is recorded in `Decisions.fallback_sources`.
 
 ### Branching on the Verdict
 
@@ -327,12 +325,11 @@ answer_language          "en" | "hi"
 trust_label              "corpus" | "corpus_and_fallback" | "fallback" | "none"
 citations[]              act, chapter, number, status, text (verbatim, from the Corpus), superseded_by, supersedes
 fallback_sources[]       title, url, snippet
-points[]                 text, citations (act, number), clauses (numbers), web (urls)
+points[]                 text, citations (act, number), web (urls)
 ```
 
 `points` holds the checked Points in order, and `answer` is their texts joined with blank lines. It is empty for a refusal, a "cannot answer" message and an answer saved before Points were recorded. The screen draws a **Marker** for each source of a Point ([FRONTEND.md](FRONTEND.md)). A Marker means the model says the Point rests on that source.
 
-The `TrustLabel` type in `core/models.py` also has `contract...` values; only Contract answers use them.
 
 ### 4.2 The Trust label
 
@@ -388,40 +385,11 @@ The same code with the corrective loop switched off, used to measure what CRAG a
 - Retrieval hit-rate is 97% for plain RAG and 100% for CRAG. It counts what the response cites.
 - `evaluation.md` has every run and its cases.
 
-These are small samples (for example, 5 poor-retrieval cases), so treat single-case differences as noise. The same report file also holds the separate Contract evaluation.
+These are small samples (for example, 5 poor-retrieval cases), so treat single-case differences as noise.
 
 ---
 
-## 7. The Contract path: what it reuses
-
-A Query about an uploaded Contract goes to `POST /contracts/{id}/ask/stream` and is answered by `ContractAnswerer` (`contracts/answering.py`), which sits beside the `Answerer`. It does **not** call `answer_query()`, which is the Law pipeline. Both are built on `ask/shared.py`. The full explanation is in [CONTRACTS.md](CONTRACTS.md).
-
-Its Stages, in order: `scope_check`, `follow_up` (Follow-ups only), `clause_retrieval`, `clause_grading`, `retrieval`, `grading`, `fallback` (if needed), `generation`, `citation_check`, `citation_recheck` (if needed).
-
-| Reused as is | Replaced or new |
-|---|---|
-| `run()`: Stages, cancellation, the request log line, errors and the save step | Scope check: `classify_contract_query()`, with `in_scope`, `personal_advice`, `unrelated` |
-| `consult_corpus()`: retrieval, the Grader, the Verdict and the Fallback | `standalone_query()` rewrites a Follow-up before searching |
-| `generate_checked()`: generate, check, regenerate once, then keep or block | Clause search in Postgres and `grade_clauses()` |
-| `trust_label()`, `check_points()`, `with_superseding()` | `generate_contract_answer()` with its own prompt; a Clause reference check |
-| `refusal()`, `verdict_for()` with the same thresholds | Its own fixed messages; the Contract counts towards the Trust label only when a Clause is quoted |
-| `Cancelled`, `Decisions`, `Stage`, `StageFailed`, six of the `STAGE_LABELS` | `STAGE_LABELS_CONTRACT` adds three Stages and rewords the two check labels |
-| In `llm.py`: the structured-call wrapper, Provision formatting, fenced web sources | Clauses and earlier turns get their own fences |
-
-How the behaviour differs:
-
-- **The Corpus Verdict alone drives the Fallback**, even when the Clauses answer the Query. An `incorrect` Clause score only means no Clause is shown to the model, and the answer is prefixed with "Your Contract does not address this question."
-- **`incorrect` does not end in "cannot answer"** while there are Clauses to answer from. That happens only when there are no Clauses, no Provisions and no web sources.
-- **The web query is built from the user's own Queries only** (ADR 0006). The Follow-up rewrite is used for searching and grading but never reaches the web. The rule is meant to keep Contract text off the web, with gaps: for example, a suggested starter question can put a Clause heading into the user's Query (see [CONTRACTS.md](CONTRACTS.md)).
-- **No answer cache and no plain-RAG mode.** Each answer, including a refusal, is saved to the Contract conversation.
-- **Same per-user rate limit, plus a daily cap** (`DAILY_QUERY_CAP`) counted in the database.
-- **More calls:** up to 7 Gemini calls (scope check, Follow-up rewrite, two gradings, web rewrite, two generations).
-- **The prompts are separate**, so changes to the `/ask` prompts do not carry over. The Contract prompts do not contain the "What can I do?" wording of the `/ask` scope check and generation. The rules on Points, their sources and the repeal date are written in both.
-- **A Clause number that was not shown fails the check**, including when no Clause was shown, so a web-only answer can be blocked too. A blocked answer has the Contract path's own message.
-
----
-
-## 8. Failure modes and how each is handled
+## 7. Failure modes and how each is handled
 
 | What goes wrong | What happens |
 |---|---|
@@ -441,7 +409,7 @@ How the behaviour differs:
 | Database down | `POST /ask` still works; `/ask/stream` answers 503 |
 | Corpus store is empty | Seeded from a 3-Provision sample. With `REQUIRE_CORPUS=1`, building the dependencies raises instead: `/ready` and questions get 503 (the process itself still starts), so a deployment never silently answers from the sample |
 
-## 9. Honest limits of the design
+## 8. Honest limits of the design
 
 - **The Citation check proves a Provision exists and was shown to the model, not that it supports the claim.** The same holds for a Marker: it says which source the model names for a Point. The evaluation measures how often the Provisions a Point names support its claims ([evaluation.md](evaluation.md#41-method)). The verbatim text shown beside the answer lets the user judge relevance themselves.
 - **An answer, or a Point, can have no Citations**, for example when the model says the material does not answer the question. The check only rejects sources that are wrong, not missing ones. A Point with no source shows no Marker, and for an answer with no Citations the Trust label then leaves the Corpus out (`none`, or `fallback` with web sources).
@@ -456,7 +424,7 @@ How the behaviour differs:
 - **Cache and rate limiter are per process and in memory**, so they reset on restart and are not shared across instances.
 - Source-text caveats (unofficial prints for some Acts, no later amendments for Gazette-print Acts) are listed in [DATA_FLOW.md](DATA_FLOW.md).
 
-## 10. Configuration reference
+## 9. Configuration reference
 
 The settings that shape this pipeline. [API_ROUTES.md](API_ROUTES.md) covers the backend's environment variables more widely.
 
@@ -470,7 +438,7 @@ The settings that shape this pipeline. [API_ROUTES.md](API_ROUTES.md) covers the
 | `CLERK_AUTHORIZED_PARTIES` | Frontend origins whose tokens are accepted | `http://localhost:3000` |
 | `RATE_LIMIT_PER_MINUTE` / `RATE_LIMIT_PER_DAY` | Per-user limits; both 0 turns limiting off | 5 / 50 |
 | `ANSWER_CACHE_SIZE` / `ANSWER_CACHE_TTL_SECONDS` | Cache size (0 = off) and lifetime | 500 / 86400 |
-| `DATABASE_URL` | Postgres for users, Law conversations and Contracts; only `POST /ask` works without it | unset |
+| `DATABASE_URL` | Postgres for users and Law conversations; only `POST /ask` works without it | unset |
 | `CHROMA_PATH` | Location of the built Corpus | `backend/data/chroma` |
 | `REQUIRE_CORPUS` | `1` refuses to use an empty Corpus | unset |
 | `WARM_START` | `1` loads the Corpus and makes one embedding request at startup | unset |
@@ -478,7 +446,7 @@ The settings that shape this pipeline. [API_ROUTES.md](API_ROUTES.md) covers the
 
 Constants in code: `TOP_K = 10`, `CORRECT_THRESHOLD = 0.7`, `INCORRECT_THRESHOLD = 0.3` (`ask/shared.py`); `PIECE_CHARS = 800` (`law/corpus.py`); `PREFERRED_DOMAINS`, `MAX_SNIPPET_CHARS = 1000` (`ask/fallback.py`); `KEEPALIVE_SECONDS = 10` (`core/sse.py`).
 
-## 11. Worked examples
+## 10. Worked examples
 
 These are illustrations of the paths. Scores, wording and search results come from the model and the web, so a real run will differ. All assume a signed-in user and a cache miss.
 

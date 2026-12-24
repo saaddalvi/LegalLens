@@ -1,8 +1,8 @@
 # LegalLens: sign-in and the database
 
-Who a request comes from, what is stored about that user, how it is kept apart from other users' data, how it is deleted, and what limits how much one user can do. Terms such as **Contract**, **Clause**, **Contract brief**, **Contract conversation** and **Follow-up** are defined in `GLOSSARY.md`.
+Who a request comes from, what is stored about that user, how it is kept apart from other users' data, how it is deleted, and what limits how much one user can do. Terms such as **Query**, **Law conversation** and **Follow-up** are defined in `GLOSSARY.md`.
 
-Related docs: [API_ROUTES.md](API_ROUTES.md) for request and response bodies, [CONTRACTS.md](CONTRACTS.md) for what the Contract feature does with the data, [DATA_FLOW.md](DATA_FLOW.md) for trust boundaries and privacy, [FRONTEND.md](FRONTEND.md) for sign-in in the browser.
+Related docs: [API_ROUTES.md](API_ROUTES.md) for request and response bodies, [DATA_FLOW.md](DATA_FLOW.md) for trust boundaries and privacy, [FRONTEND.md](FRONTEND.md) for sign-in in the browser.
 
 ## At a glance
 
@@ -12,7 +12,7 @@ flowchart LR
     B -->|"Authorization: Bearer session token"| API[FastAPI backend]
     API -->|"fetch public keys (JWKS), cached"| C
     C -->|"user.deleted webhook, Svix-signed"| API
-    API -->|"users, Contracts, Clause vectors,<br/>conversations, daily counts"| PG[(Postgres + pgvector<br/>on Neon)]
+    API -->|"users, Law conversations"| PG[(Postgres<br/>on Neon)]
     API -->|"Provisions, no user data"| CH[(Chroma<br/>the Corpus)]
 ```
 
@@ -22,11 +22,11 @@ flowchart LR
 | Sending signed-out visitors to sign in | Next.js proxy (a convenience, not the security boundary) | `frontend/src/proxy.ts` |
 | Verifying the token | `ClerkVerifier` | `backend/src/legallens/core/auth.py` |
 | Requiring a user on a route | `current_user`, `limit` | `backend/src/legallens/main.py` |
-| Tables and every query | `Database`, composed of per-feature mixins | `Database` in `backend/src/legallens/main.py`; the tables and queries live in `core/database.py`, `ask/database.py` and `contracts/database.py` |
+| Tables and every query | `Database`, composed of per-feature mixins | `Database` in `backend/src/legallens/main.py`; the tables and queries live in `core/database.py` and `ask/database.py` |
 | Schema changes | Alembic | `backend/src/legallens/migrate.py`, `migrations/` |
-| Per-minute limit and daily caps | `RateLimiter`, `DailyCaps` | `backend/src/legallens/core/rate_limit.py` |
+| Per-minute and per-day limit | `RateLimiter` | `backend/src/legallens/core/rate_limit.py` |
 
-`POST /ask` works without a database (ADR 0005, `docs/adr/0005-contract-clauses-in-pgvector-corpus-in-chroma.md`). `/ask/stream`, which the web app uses and which saves what it answers, the Law conversation routes, the Contract routes and the webhook need it.
+`POST /ask` works without a database. `/ask/stream`, which the web app uses and which saves what it answers, the Law conversation routes and the webhook need it.
 
 ---
 
@@ -42,7 +42,7 @@ sequenceDiagram
     participant A as FastAPI
     participant D as Postgres
 
-    B->>N: GET /ask or /contracts
+    B->>N: GET /ask
     N-->>B: signed out, so go to Clerk sign-in
     B->>C: sign in
     C-->>B: session
@@ -65,7 +65,7 @@ sequenceDiagram
     end
 ```
 
-In the browser, the screens call Clerk's `getToken()` and add the `Authorization` header themselves. The proxy only guards pages: `needsSignIn` in `frontend/src/lib/protected-routes.ts` matches `/ask` and `/contracts` (and anything below them), and leaves `/` and `/law` public. The backend never relies on that check. See [FRONTEND.md](FRONTEND.md).
+In the browser, the screens call Clerk's `getToken()` and add the `Authorization` header themselves. The proxy only guards pages: `needsSignIn` in `frontend/src/lib/protected-routes.ts` matches `/ask` (and anything below it), and leaves `/` and `/law` public. The backend never relies on that check. See [FRONTEND.md](FRONTEND.md).
 
 ### 1.2 What `current_user` does
 
@@ -104,33 +104,26 @@ PyJWT errors and `ValueError` become `InvalidToken`. That includes failing to fe
 
 ## 2. Which routes need what
 
-| Route | Signed in | Per-minute / per-day limit | Daily cap | Database |
-|---|---|---|---|---|
-| `GET /health`, `GET /ready` | no | no | no | no |
-| `GET /acts`, `/acts/{act}`, `/provision/{act}/{number}` | no | no | no | no |
-| `/docs`, `/redoc`, `/openapi.json` (FastAPI's defaults, left on) | no | no | no | no |
-| `POST /webhooks/clerk` | no, Svix signature instead | no | no | required |
-| `POST /ask` | yes | yes | no | optional |
-| `POST /ask/stream` | yes | yes | no | required |
-| `GET /ask/conversations` | yes | no | no | required |
-| `GET /ask/conversations/{cid}` | yes | no | no | required |
-| `DELETE /ask/conversations/{cid}` | yes | no | no | required |
-| `POST /contracts/stream` | yes | **no** | contracts | required |
-| `POST /contracts/{id}/ask/stream` | yes | yes | queries | required |
-| `GET /contracts`, `GET /contracts/{id}` | yes | no | no | required |
-| `GET`, `DELETE /contracts/{id}/conversations/{cid}` | yes | no | no | required |
-| `DELETE /contracts/{id}` | yes | no | no | required |
+| Route | Signed in | Per-minute / per-day limit | Database |
+|---|---|---|---|
+| `GET /health`, `GET /ready` | no | no | no |
+| `GET /acts`, `/acts/{act}`, `/provision/{act}/{number}` | no | no | no |
+| `/docs`, `/redoc`, `/openapi.json` (FastAPI's defaults, left on) | no | no | no |
+| `POST /webhooks/clerk` | no, Svix signature instead | no | required |
+| `POST /ask` | yes | yes | optional |
+| `POST /ask/stream` | yes | yes | required |
+| `GET /ask/conversations` | yes | no | required |
+| `GET /ask/conversations/{cid}` | yes | no | required |
+| `DELETE /ask/conversations/{cid}` | yes | no | required |
 
 The order of checks matters for what gets counted:
 
 - **`/ask`:** 401, then the rate limit (429), then dependencies (503). `limit` depends on `current_user`, so unauthenticated requests use up nobody's allowance.
 - **`/ask/stream`:** 401, rate limit (429), 503 (no database, or it cannot be reached), 404 (conversation not yours), 503 (answerer cannot be built), then the stream.
-- **Upload:** 401, 503 (no database), 422 (neither or both of file and text), 413 (file over 20 MB), daily cap (429), then either a `refusal` event, a 503, or the stream.
-- **Contract Query:** 401, rate limit (429), 503 (no database), 404 (Contract or conversation not yours), 503 (answerer cannot be built), daily cap (429), then the stream.
 
-Both limits answer before any stream starts, so a 429 is always a plain HTTP response.
+The limit answers before any stream starts, so a 429 is always a plain HTTP response.
 
-CORS is set from `CORS_ORIGINS` and exposes `Retry-After` and `X-Limit-Scope` so the page can read them. CORS is a browser rule, not authentication. The token travels in a header that the page sets, not in a cookie.
+CORS is set from `CORS_ORIGINS` and exposes `Retry-After` so the page can read it. CORS is a browser rule, not authentication. The token travels in a header that the page sets, not in a cookie.
 
 ---
 
@@ -144,7 +137,7 @@ There is no sign-up step in LegalLens and no `user.created` webhook. The row is 
 
 The row holds only the Clerk user id and a timestamp. No name, email or other profile data is copied from Clerk.
 
-Every other table hangs off this row by foreign key, so a Contract cannot be stored for a user without it. The cache is per process and trusts itself: if the row disappears by any route other than this process's `delete_user` (a manual SQL delete, a reset database, a second server instance handling the webhook), this process will not recreate it until it restarts, and writes for that user fail on the foreign key.
+Every other table hangs off this row by foreign key, so a Law conversation cannot be stored for a user without it. The cache is per process and trusts itself: if the row disappears by any route other than this process's `delete_user` (a manual SQL delete, a reset database, a second server instance handling the webhook), this process will not recreate it until it restarts, and writes for that user fail on the foreign key.
 
 ---
 
@@ -166,12 +159,12 @@ Deleting a user who has no row is a harmless no-op, so a redelivery is safe. If 
 
 ### 5.1 Connection
 
-`Database` (`db.py`) wraps an async SQLAlchemy engine over psycopg 3.
+`Database` (`core/database.py`) wraps an async SQLAlchemy engine over psycopg 3.
 
 - `Database.from_env()` returns `None` when `DATABASE_URL` is empty. Creating the engine does not connect, so a wrong address is only discovered on first use.
 - `driver_url` rewrites Neon's `postgresql://` or `postgres://` to `postgresql+psycopg://`.
 - `pool_pre_ping=True`, because Neon suspends idle computes and drops their connections.
-- `pooled=False` opens a connection per use, for tests and the evaluation harness, which run each request on a new event loop.
+- `pooled=False` opens a connection per use, for tests, which run each request on a new event loop.
 - The app's lifespan disposes the engine on shutdown.
 
 ### 5.2 Schema
@@ -180,12 +173,6 @@ Deleting a user who has no row is a harmless no-op, so a redelivery is safe. If 
 erDiagram
     users ||--o{ law_conversations : owns
     law_conversations ||--o{ law_messages : contains
-    users ||--o{ contracts : owns
-    users ||--o{ usage : "daily counts"
-    contracts ||--o{ clauses : "split into"
-    contracts ||--o{ contract_conversations : has
-    contracts ||--o{ contract_messages : has
-    contract_conversations ||--o{ contract_messages : contains
 
     users {
         text id PK
@@ -205,48 +192,9 @@ erDiagram
         jsonb payload
         timestamptz created_at
     }
-    contracts {
-        uuid id PK
-        text user_id FK
-        text title
-        text text
-        int page_count
-        jsonb brief
-        timestamptz created_at
-    }
-    clauses {
-        bigint id PK
-        uuid contract_id FK
-        text number
-        text heading
-        text text
-        int piece
-        vector embedding
-    }
-    contract_conversations {
-        uuid id PK
-        uuid contract_id FK
-        text title
-        timestamptz created_at
-        timestamptz updated_at
-    }
-    contract_messages {
-        bigint id PK
-        uuid contract_id FK
-        uuid conversation_id FK
-        text role
-        jsonb payload
-        timestamptz created_at
-    }
-    usage {
-        text user_id PK
-        date day PK
-        int contracts
-        int queries
-    }
 ```
 
-Every foreign key is `ON DELETE CASCADE`. All columns are `NOT NULL` except `contracts.brief`.
+Every foreign key is `ON DELETE CASCADE`. All columns are `NOT NULL`.
 
 #### `users`
 
@@ -255,56 +203,23 @@ Every foreign key is `ON DELETE CASCADE`. All columns are `NOT NULL` except `con
 | `id` text, primary key | The Clerk user id |
 | `created_at` | Default `now()` |
 
-#### `law_conversations` and `law_messages`
-
-The saved Law conversations of Ask. `law_conversations` has `id`, `user_id` (references `users.id`, indexed, **the ownership column**), `title` (as for Contract conversations), `created_at` and `updated_at`. `law_messages` has `id`, `conversation_id` (indexed), `role`, `payload` and `created_at`, with payloads shaped like those of `contract_messages` below, the answer being an `AskResponse`.
-
-A conversation is created in the same transaction as its first Query and answer (`add_law_turn`), so a failed or abandoned Query leaves nothing. A user can delete one conversation, which takes its messages with it (`delete_law_conversation`); deleting the user deletes all of them, by cascade.
-
-#### `contracts`
+#### `law_conversations`
 
 | Column | Notes |
 |---|---|
 | `id` uuid, primary key | Generated in Python (`uuid4`) |
 | `user_id` | References `users.id`. Indexed. **The ownership column**: all access control leads here |
-| `title` | From the Contract check, cut to 120 characters, or "Untitled Contract" |
-| `text` | The whole extracted text. The uploaded file is never stored |
-| `page_count` | Real pages for a PDF, an estimate from length otherwise |
-| `brief` jsonb, nullable | The Contract brief: `parties`, `purpose`, `key_terms`, `obligations`, `flagged_clauses`. Null only for a Contract uploaded before briefs existed |
-| `created_at` | Orders the Contract list, newest first |
-
-#### `clauses`
-
-One row per **piece** of a Clause: a long Clause is several rows with the same `number`.
-
-| Column | Notes |
-|---|---|
-| `id` bigint identity, primary key | Insertion order, which is reading order. Pieces are joined in this order |
-| `contract_id` | References `contracts.id`. Indexed |
-| `number`, `heading`, `text` | The Contract's own numbering; `0` is the text before the first numbered Clause |
-| `piece` | 0 for the first or only piece |
-| `embedding` `vector(1024)` | `gemini-embedding-2` at 1,024 dimensions (`EMBEDDING_DIMENSIONS`; ADR 0007) |
-
-There is no owner column: ownership comes through the Contract. There is no vector index either. A search first narrows to one Contract's rows and then orders them by cosine distance, which is cheap for a document of about 30 pages.
-
-#### `contract_conversations`
-
-| Column | Notes |
-|---|---|
-| `id` uuid, primary key | |
-| `contract_id` | References `contracts.id`. Indexed |
 | `title` | The first Query on one line, at most 60 characters with an ellipsis (`conversation_title`) |
 | `created_at`, `updated_at` | `updated_at` is bumped by each new turn; the list is ordered by it |
 
-A conversation row exists only once it has a Query and its answer.
+A conversation is created in the same transaction as its first Query and answer (`add_law_turn`), so a failed or abandoned Query leaves nothing.
 
-#### `contract_messages`
+#### `law_messages`
 
 | Column | Notes |
 |---|---|
 | `id` bigint identity, primary key | Order of messages |
-| `contract_id` | References `contracts.id`. Indexed |
-| `conversation_id` | References `contract_conversations.id`. Indexed |
+| `conversation_id` | References `law_conversations.id`. Indexed |
 | `role` | `user` or `assistant`. Plain text, no database constraint |
 | `payload` jsonb | See below |
 | `created_at` | |
@@ -313,19 +228,10 @@ Each turn is two rows sharing a `turn` id:
 
 ```json
 {"type": "query",  "turn": "<uuid>", "text": "..."}
-{"type": "answer", "turn": "<uuid>", "response": { "...a ContractAnswer...": true }}
+{"type": "answer", "turn": "<uuid>", "response": { "...an AskResponse...": true }}
 ```
 
-`_turns` pairs them by `turn` rather than by adjacency, and drops an answer with no Query. `contract_id` repeats what the conversation already says; `add_turn` keeps the two consistent, since no database constraint does.
-
-#### `usage`
-
-| Column | Notes |
-|---|---|
-| `user_id`, `day` | Composite primary key. `day` is the UTC date |
-| `contracts`, `queries` | Counters, default 0 |
-
-One row per user per day on which something was counted. Nothing prunes old rows.
+`turns` (`ask/database.py`) pairs them by `turn` rather than by adjacency, and drops an answer with no Query. Answers saved before December 2026 can have an empty `clauses` list on their Points; it is ignored when read.
 
 Alembic also keeps its own `alembic_version` table.
 
@@ -345,17 +251,13 @@ The backend does **not** migrate on startup: the Dockerfile only starts uvicorn.
 | `0002_contracts_and_clauses` | Creates `contracts` and `clauses` (with `vector(1024)`) and their indexes |
 | `0003_contract_messages` | Creates `contract_messages`: then one conversation per Contract, with the Contract brief as its first message |
 | `0004_usage` | Creates `usage` |
-| `0005_contract_conversations` | Several Contract conversations per Contract, described below |
+| `0005_contract_conversations` | Several conversations per Contract |
 | `0006_law_conversations` | Creates `law_conversations` and `law_messages`. Nothing to backfill |
+| `0007_drop_contracts` | **Drops** `contract_messages`, `contract_conversations`, `clauses`, `contracts` and `usage`, with what is in them |
 
-`0005` changes data as well as schema:
+`0002` to `0005` built the tables of the removed Contract feature ([ADR 0009](../adr/0009-contracts-removed-ask-only.md)). They stay because a new database is built by running every revision in order. `0005` imports `conversation_title` from `ask/database.py`, so that function must not move.
 
-1. Creates `contract_conversations`, adds `contracts.brief` and a nullable `contract_messages.conversation_id`.
-2. Moves each brief from its message into `contracts.brief`, then deletes the brief messages.
-3. For each Contract that still has messages, creates one conversation, titled with its first Query and dated from its first and last message, and points the messages at it. A Contract with no Queries gets none.
-4. Makes `conversation_id` `NOT NULL`.
-
-It imports `conversation_title` from `db.py` (defined in `ask/database.py`), so editing that function would change what this old migration produces on a fresh run over old data. Its downgrade merges all of a Contract's conversations back into one, losing their boundaries and titles. `tests/contracts/test_conversation_migration.py` seeds rows at `0004`, upgrades and checks the result.
+> **Warning: `0007` permanently deletes data.** It drops every stored Contract with its Clauses, brief and conversations, and the old daily counts. `users`, `law_conversations` and `law_messages` are untouched. Its downgrade recreates the tables empty. `tests/test_drop_contracts_migration.py` seeds rows at `0006`, upgrades and checks what is left.
 
 ---
 
@@ -364,13 +266,12 @@ It imports `conversation_title` from `db.py` (defined in `ask/database.py`), so 
 There is no row-level security in Postgres, and the app uses a single database role. Isolation is entirely the application's job, with these habits:
 
 1. **The user id comes only from the verified token.** No route reads it from the path, query or body. (The webhook takes one from its body, but only after the signature check.)
-2. **Every Contract method on `Database` takes `user_id`** and ties the query to `contracts.user_id`.
-3. **Child tables are reached through the Contract.** `search_clauses` and `get_clauses` join `clauses` to `contracts` and filter on both ids. Conversation reads, appends and deletes all use `_owned_conversation`, which requires the conversation id, its Contract id and the owner to match, so a conversation id cannot be used under another Contract.
-4. **Check, then read.** `get_contract` and `get_conversation` first prove ownership, then fetch child rows by id alone on the same connection. If you add a method like these, keep the check first.
-5. **Not yours looks like not there.** Both give 404, so ids cannot be probed. `require_uuids` turns a malformed id into the same 404.
-6. **Writes check too.** `add_turn` raises `LookupError` if the Contract or conversation is not the user's. `delete_contract` and `delete_conversation` return false, which becomes 404.
+2. **Every Law conversation method on `Database` takes `user_id`** and ties the query to `law_conversations.user_id`, through one helper, `_owned_law_conversation`.
+3. **Messages are reached through the conversation.** `get_law_conversation` joins `law_messages` to `law_conversations` and filters on both the conversation id and the owner.
+4. **Not yours looks like not there.** Both give 404, so ids cannot be probed. `require_uuids` turns a malformed id into the same 404.
+5. **Writes check too.** `add_law_turn` raises `LookupError` if the conversation is not the user's. `delete_law_conversation` returns false, which becomes 404.
 
-`/ask` has an **answer cache** shared between users, keyed on the Query (see [pipeline.md](pipeline.md)). Only a conversation's first Query uses it, so nothing that depends on one user's history is cached. Contract answers are never cached.
+`/ask` has an **answer cache** shared between users, keyed on the Query (see [pipeline.md](pipeline.md)). Only a conversation's first Query uses it, so nothing that depends on one user's history is cached.
 
 ---
 
@@ -378,16 +279,11 @@ There is no row-level security in Postgres, and the app uses a single database r
 
 | Operation | What is atomic | Why it matters |
 |---|---|---|
-| `add_contract` | The `contracts` row (with brief) and every `clauses` row | A Contract is never half-indexed. It is the last step of intake, so a refusal or failure stores nothing |
-| `add_turn` | Creating or touching the conversation, plus both messages | No empty conversations and no Query without its answer. For an existing conversation, the `UPDATE` of `updated_at` also locks the row against a concurrent delete until commit |
-| `reserve` | One `INSERT ... ON CONFLICT DO UPDATE ... WHERE count < cap` | Concurrent requests cannot both take the last slot |
-| `release` | One `UPDATE` using `greatest(count - 1, 0)` | A count never goes negative |
-| `delete_user`, `delete_contract`, `delete_conversation` | One `DELETE`, cascades included | Nothing of the deleted thing is left behind |
+| `add_law_turn` | Creating or touching the conversation, plus both messages | No empty conversations and no Query without its answer. For an existing conversation, the `UPDATE` of `updated_at` also locks the row against a concurrent delete until commit |
+| `delete_user`, `delete_law_conversation` | One `DELETE`, cascades included | Nothing of the deleted thing is left behind |
 | `upgrade` | All pending migrations | No half-migrated schema |
 
-A reservation and the work it pays for are **separate** transactions. If the process dies in between, the count stays spent.
-
-If a Contract or conversation is deleted while an answer is being written about it, the save fails and the stream ends in `error`.
+If a conversation is deleted while an answer is being written for it, the save fails and the stream ends in `error`.
 
 ---
 
@@ -395,9 +291,8 @@ If a Contract or conversation is deleted while an answer is being written about 
 
 | Action | Trigger | What goes |
 |---|---|---|
-| Delete a conversation | `DELETE /contracts/{id}/conversations/{cid}` | The conversation and its messages |
-| Delete a Contract | `DELETE /contracts/{id}` | The Contract, its text, brief, Clauses, vectors, conversations and messages. The day's `usage` count stays |
-| Delete an account | Clerk's `user.deleted` webhook | The `users` row, all Contracts and everything under them, and `usage` rows |
+| Delete a conversation | `DELETE /ask/conversations/{cid}` | The conversation and its messages |
+| Delete an account | Clerk's `user.deleted` webhook | The `users` row and all their Law conversations and messages |
 
 These are hard deletes with 204 (the webhook: 200). There is no soft delete and no route in LegalLens for deleting an account: that starts in Clerk. What Clerk, Neon backups or model providers retain is outside this code; see [DATA_FLOW.md](DATA_FLOW.md).
 
@@ -407,44 +302,22 @@ An account's data is deleted only if the webhook is configured and delivered. Us
 
 ## 10. Limits
 
-Two independent mechanisms protect the model quota.
+`RateLimiter` protects the model quota.
 
-| | Per-minute / per-day limit | Daily caps |
-|---|---|---|
-| Class | `RateLimiter` | `DailyCaps` plus `Database.reserve` |
-| Applies to | `/ask`, `/ask/stream`, Contract Queries, sharing **one** allowance | Uploads (`contracts`) and Contract Queries (`queries`), counted separately |
-| Defaults | 5 per 60 seconds, 50 per 24 hours | 5 Contracts, 50 Queries per UTC day |
-| Window | Sliding | Calendar day, resets at midnight UTC |
-| Storage | Process memory, lost on restart | The `usage` table |
-| 429 headers | `Retry-After` | `Retry-After` and `X-Limit-Scope: daily` |
-| Off | Both settings 0 (one at 0 turns off that window only) | That cap set to 0 |
-| Refunds | None | Uploads only |
-
-### 10.1 `RateLimiter`
+| | |
+|---|---|
+| Applies to | `/ask` and `/ask/stream`, sharing **one** allowance |
+| Defaults | 5 per 60 seconds, 50 per 24 hours, both sliding windows |
+| Storage | Process memory, lost on restart |
+| 429 header | `Retry-After` |
+| Off | Both settings 0 (one at 0 turns off that window only) |
 
 For each user id it keeps a queue of request times from the last 24 hours, behind a thread lock. `check` drops old entries, works out the wait for whichever windows are full, and returns the longer one. A rejected request is not recorded, so retrying early does not extend the wait. Past 10,000 tracked users, idle ones are swept.
 
 Things that follow from this:
 
-- A request counts as soon as it passes the check, even if it then gets a 404, a 503, a daily-cap 429, or a cached answer.
-- With the defaults, `/ask` and Contract Queries draw on the same 50 per 24 hours, so a user who also uses `/ask` meets this limit before the 50 Contract-Query cap.
+- A request counts as soon as it passes the check, even if it then gets a 404, a 503 or a cached answer.
 - The message is "Too many requests. Please wait a moment and try again." even when `Retry-After` is many hours.
-
-### 10.2 Daily caps: when counted, when given back
-
-`reserve` in `main.py` (used by `contracts/router.py`) counts **before** any work or stream starts and returns the day it counted on. `give_back` releases that same day, so a refusal that arrives after midnight does not credit the new day. If giving back fails, it is logged and the count stays.
-
-| What happens | Counted? |
-|---|---|
-| 401, 404, 413, 422, rate-limit 429, and a Contract Query's 503 | No, these come before the reservation |
-| Over the cap (429) | No |
-| **Upload** ends in `answer` | Yes (deleting the Contract later does not return it) |
-| Upload ends in `refusal` (wrong file type, unreadable, too long, not a Contract, not English) | No, given back |
-| Upload ends in `error`, or intake cannot be built (503) | No, given back |
-| Upload: the client disconnects | **Yes**, otherwise leaving would reset the cap |
-| **Contract Query**: answer, refusal, or "cannot answer" | Yes |
-| Contract Query: `error`, or the client disconnects | **Yes**, a Query is never given back |
-| `/ask` Query | Never; daily caps do not apply |
 
 ---
 
@@ -454,22 +327,21 @@ Values are read when `main.py` builds the module-level `app`. `backend/.env.exam
 
 | Variable | Default | If missing or off |
 |---|---|---|
-| `CLERK_ISSUER` | none | A warning at startup. **Every** signed-in route answers 401, Contract routes included. Public routes work |
+| `CLERK_ISSUER` | none | A warning at startup. **Every** signed-in route answers 401. Public routes work |
 | `CLERK_AUTHORIZED_PARTIES` | `http://localhost:3000` | The default applies only when the variable is unset. Set but empty refuses every token. Values are trimmed; a trailing slash will not match |
-| `DATABASE_URL` | none | `POST /ask` works. `/ask/stream`, so the web app's Ask page, `/ask/conversations` and the `/contracts` routes answer 503 (a malformed Contract id may get 404 first). The webhook answers 503 |
+| `DATABASE_URL` | none | `POST /ask` works. `/ask/stream`, so the web app's Ask page, and `/ask/conversations` answer 503. The webhook answers 503 |
 | `CLERK_WEBHOOK_SECRET` | none | The webhook answers 503; nothing else changes |
 | `CORS_ORIGINS` | `http://localhost:3000` | Split on commas **without** trimming spaces |
 | `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_PER_DAY` | 5, 50 | Both 0 or below: no limiter |
-| `DAILY_CONTRACT_CAP`, `DAILY_QUERY_CAP` | 5, 50 | 0 or below: that cap is off |
 | `TEST_DATABASE_URL` | the local Docker address | Tests only. Read the warning in section 13 |
 
-A non-numeric limit or cap stops the app from starting.
+A non-numeric limit stops the app from starting.
 
 **A database that is configured but broken** behaves differently from a missing one:
 
-| Situation | `POST /ask` | `/ask/stream`, `/ask/conversations` | Contract routes and webhook |
+| Situation | `POST /ask` | `/ask/stream`, `/ask/conversations` | Webhook |
 |---|---|---|---|
-| Unreachable | Answers, after the `ensure_user` attempt fails | 503 | Unhandled error, so 500 (not 503). Inside a stream, an `error` event |
+| Unreachable | Answers, after the `ensure_user` attempt fails | 503 | Unhandled error, so 500 |
 | Not migrated | Answers; "could not record the user" is logged | 503 where a missing table is read; otherwise an `error` event when saving | 500 |
 
 `/ready` checks only the Corpus, so it reports ready in both cases.
@@ -494,7 +366,7 @@ It keeps what you paste (including the database connection string but not the re
 
 ## 13. Local test database
 
-The database tests need a real Postgres with pgvector. From `README.md`:
+The database tests need a real Postgres with pgvector (migrations `0001` and `0002` use it). From `README.md`:
 
 ```bash
 docker run -d --name legallens-test-pg -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=legallens_test \
@@ -508,11 +380,10 @@ cd backend && .venv/bin/python -m pytest
 
 How it works:
 
-- The `pg` fixture in `tests/conftest.py` (module scope) drops and recreates `public`, then runs `upgrade` to head. `test_conversation_migration.py` does its own drop, to stop at `0004`.
+- The `pg` fixture in `tests/conftest.py` (module scope) drops and recreates `public`, then runs `upgrade` to head. `test_drop_contracts_migration.py` does its own drop, to stop at `0006`.
 - Fixtures then `TRUNCATE users CASCADE` between tests.
 - **If the database is unreachable, these tests are skipped, not failed.** A green run may not have tested the database at all; check the skip count (`pytest -rs`).
 - The tests build `Database(TEST_DB, pooled=False)` and never read `DATABASE_URL` for it.
-- The Contract evaluation likewise takes `--database-url` or `EVAL_DATABASE_URL` and ignores `DATABASE_URL`; it writes to whatever you give it.
 
 | Test file | Covers | Needs Postgres |
 |---|---|---|
@@ -520,10 +391,8 @@ How it works:
 | `test_auth.py` | 401 before any work, public routes, limits per user, token not logged | no |
 | `test_rate_limit.py` | Windows, shared allowance, `Retry-After`, settings | no |
 | `test_users_db.py` | Row creation, webhook signature and deletion, `/ask` with no or dead database | partly |
-| `tests/contracts/test_delete_and_caps.py` | Cascades, caps, refunds, midnight, CORS headers | yes (except the settings test) |
-| `tests/contracts/test_conversation_migration.py` | Migration `0005` on old rows | yes |
+| `test_drop_contracts_migration.py` | Migration `0007`: what it drops and what it leaves | yes |
 | `test_law_conversations.py` | Saving and reading Law conversations, ownership, cascade, 503s | yes |
-| `tests/contracts/test_contracts.py`, `test_contract_conversation.py` | Among much else, sign-in and other users' ids getting 404 | partly |
 
 ---
 
@@ -533,30 +402,26 @@ Found by reading the code. None of these was reproduced against a running servic
 
 **Abuse and cost**
 
-- **Uploads that fail are free and unthrottled.** `/contracts/stream` has no per-minute limit, and a refused or errored upload is given back. A signed-in user can repeat, say, a long non-Contract PDF indefinitely, costing Gemini calls each time without ever reaching the daily cap.
-- **Bodies are read before sign-in is checked.** FastAPI parses a form body before running dependencies, and the app sets no total request size limit, so an unauthenticated large upload is received in full (spilling to a temporary file past about 20 MB) before the 401.
+- **Bodies are read before sign-in is checked.** FastAPI parses a form body before running dependencies, and the app sets no total request size limit, so an unauthenticated large upload is received in full before the 401.
 - The per-minute limiter lives in memory: a restart (including a sleeping Render service waking) clears it, and several instances would each count separately.
-- A Contract Query that fails because of the service still costs one of the day's Queries. The spec says every Query counts, but uploads are treated more generously.
 
 **Accounts and deletion**
 
 - **A deleted user's unexpired token recreates their row.** Tokens are verified offline, and the next request after `user.deleted` inserts the row again (`test_valid_user_deleted_removes_the_row_and_a_new_request_recreates_it` expects this). Anything stored in that window has no later webhook to remove it. Clerk's tokens are short-lived, which narrows the window; their lifetime is not set or checked here.
 - The `_known` cache can disagree with the database (section 3), including a narrow race between `ensure_user` and `delete_user` in the same process.
 - Deletion depends on the webhook arriving. Nothing reconciles missed events.
-- A disconnect that lands just as `add_contract` commits could leave a stored Contract the client was never told about, because cancellation and the commit are not coordinated.
 
 **Availability**
 
 - **A hanging database can stall `/ask`.** `ensure_user` is awaited before the answer. psycopg's default connect timeout is 130 seconds (version 3.3.9, installed locally) and the code sets none, so unless the URL carries `connect_timeout`, a database that drops packets can delay every request from a not-yet-remembered user. The test for a dead database uses a refused port with `connect_timeout=1`.
-- Database failures on Contract routes surface as 500. Starlette produces unhandled 500s outside the CORS middleware, so the browser is likely to see a network error instead.
 - If Clerk's JWKS cannot be fetched once the cached keys expire, all signed-in routes answer 401 ("Sign in to use LegalLens"), which misdescribes the problem. Verifications queue behind the fetch lock meanwhile.
 
 **Defence in depth and upkeep**
 
 - Isolation rests on every query being written correctly: there is no row-level security as a second line.
-- Stored `brief` and answer JSON is re-validated against the current Pydantic models on read, with no version field. An incompatible model change would break old rows unless a migration rewrites them.
+- Stored answer JSON is re-validated against the current Pydantic models on read, with no version field. An incompatible model change would break old rows unless a migration rewrites them.
 - `backend/constraints.txt` pins none of the sign-in or database libraries, so a deployment may run newer versions than the ones tested.
-- Some text lags behind the code: `.env.example`, the `auth.py` startup warning and `README.md` describe sign-in or limits as covering only `/ask` and `/ask/stream`; several places say Contracts will be stored "later"; ADR 0005 says queries filter on the Contract's id, while the access control is the owner's `user_id`.
+- Some text lags behind the code: `.env.example`, the `auth.py` startup warning and `README.md` describe sign-in or limits as covering only `/ask` and `/ask/stream`.
 
 ---
 
@@ -565,15 +430,13 @@ Found by reading the code. None of these was reproduced against a running servic
 | File | What is in it |
 |---|---|
 | `backend/src/legallens/core/auth.py` | `ClerkVerifier`, `TokenVerifier`, `InvalidToken` |
-| `backend/src/legallens/main.py` | `create_app`, `current_user`, `limit`, `clerk_webhook`, `reserve`, `give_back`, `require_uuids`, `Database` (composed from the three database modules below), the health, readiness and webhook routes |
-| `backend/src/legallens/contracts/database.py` | Contract, Clause and Contract conversation tables and queries, `_owned_conversation`, `EMBEDDING_DIMENSIONS` |
+| `backend/src/legallens/main.py` | `create_app`, `current_user`, `limit`, `clerk_webhook`, `require_uuids`, `Database` (composed from the two database modules below), the health, readiness and webhook routes |
 | `backend/src/legallens/ask/database.py` | Law conversation tables and queries, `conversation_title` |
-| `backend/src/legallens/core/database.py` | `driver_url`, the users and usage tables and queries |
-| `backend/src/legallens/core/rate_limit.py` | `RateLimiter`, `DailyCaps` |
+| `backend/src/legallens/core/database.py` | `driver_url`, the users table and its queries |
+| `backend/src/legallens/core/rate_limit.py` | `RateLimiter` |
 | `backend/src/legallens/migrate.py` | `upgrade`, the `python -m legallens.migrate` entry point |
-| `backend/src/legallens/migrations/env.py`, `versions/` | Alembic environment and the five revisions |
+| `backend/src/legallens/migrations/env.py`, `versions/` | Alembic environment and the seven revisions |
 | `backend/.env.example` | Settings |
 | `frontend/src/proxy.ts`, `frontend/src/lib/protected-routes.ts` | Which pages require sign-in |
 | `scripts/deploy-wizard.sh` | Guided deployment, including Clerk, Neon and the webhook |
 | `backend/tests/conftest.py` | `FakeVerifier`, `auth_for`, the `pg` fixture |
-| `docs/adr/0005-contract-clauses-in-pgvector-corpus-in-chroma.md` | Why two stores |

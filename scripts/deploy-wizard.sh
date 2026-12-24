@@ -243,7 +243,7 @@ fi
 pause "Press Enter for the next stage."
 
 stage "Clerk: sign-in keys"
-say "Asking a question and uploading a Contract both need a signed-in user."
+say "Asking a question needs a signed-in user."
 open_url "https://dashboard.clerk.com/last-active?path=api-keys"
 step "Choose your LegalLens application and stay on its Development instance."
 note "Clerk's production keys need a domain you own; they do not work on a *.vercel.app address."
@@ -273,7 +273,7 @@ note "The Secret key on the same page goes straight into Vercel later; the wizar
 pause "Press Enter for the next stage."
 
 stage "Neon: database and migrations"
-say "Users and Contracts live in Postgres. The tables must exist before the backend starts."
+say "Users and their conversations live in Postgres. The tables must exist before the backend starts."
 open_url "https://console.neon.tech"
 step "Use a database for the live site only, not the one you develop against."
 note "A separate Neon project, or a separate database in your project, both work."
@@ -291,6 +291,7 @@ DB_HOST="${DATABASE_URL##*@}"
 DB_HOST="${DB_HOST%%\?*}"
 say "The migrations will run against: $DB_HOST"
 note "Re-run this wizard after any release that adds a migration."
+warn "If this database holds Contracts from an earlier version, the migrations permanently delete them (ADR 0009)."
 if confirm "Run the migrations now?"; then
   if ! (cd "$ROOT/backend" && DATABASE_URL="$DATABASE_URL" "$PYTHON" -m legallens.migrate); then
     warn "The migrations failed, so nothing has been deployed."
@@ -469,7 +470,7 @@ open_url "$FRONTEND_URL"
 step "Sign in, then ask: What is the punishment for murder?"
 step "You should see the Stages, then the answer, the Trust label and Citations."
 step "Check the disclaimer is visible and that 'Copy answer' works."
-step "On Contracts, upload a sample from backend/fixtures/contracts/, ask about it, then delete it."
+step "Ask a follow-up, then delete the conversation from the list."
 note "Refused while signed in? Check CLERK_ISSUER and CLERK_AUTHORIZED_PARTIES in Render."
 note "A free Render service sleeps after 15 idle minutes, so the first question after a quiet spell is slow."
 if ! confirm "Did all of that work?"; then

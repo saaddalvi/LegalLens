@@ -2,7 +2,7 @@
 
 A study guide so you can explain the project clearly. Read sections 1–3 first (the 2-minute pitch), then use the rest as depth when the interviewer drills down. Terms are the ones in [GLOSSARY.md](../../GLOSSARY.md).
 
-Deeper reading, one topic each: [pipeline.md](pipeline.md) (the `/ask` loop), [CONTRACTS.md](CONTRACTS.md), [AUTH_AND_DATABASE.md](AUTH_AND_DATABASE.md), [FRONTEND.md](FRONTEND.md), [DATA_FLOW.md](DATA_FLOW.md), [API_ROUTES.md](API_ROUTES.md), [INGESTION.md](INGESTION.md).
+Deeper reading, one topic each: [pipeline.md](pipeline.md) (the `/ask` loop), [AUTH_AND_DATABASE.md](AUTH_AND_DATABASE.md), [FRONTEND.md](FRONTEND.md), [DATA_FLOW.md](DATA_FLOW.md), [API_ROUTES.md](API_ROUTES.md), [INGESTION.md](INGESTION.md).
 
 **Say this correctly:** the app is **not deployed yet**. It runs locally, and the deployment code exists (section 4).
 
@@ -10,9 +10,9 @@ Deeper reading, one topic each: [pipeline.md](pipeline.md) (the `/ask` loop), [C
 
 ## 1. The 30-second pitch
 
-> "LegalLens is a web app that helps a layperson with Indian law. You can ask a question in English or Hindi and get a plain-language answer **grounded in real statute text**, with **Citations you can check**. You can also upload your own **Contract**, such as a rent agreement or job offer, get a structured **Contract brief** that flags Clauses differing from the law, and ask about it in a chat. It uses **Corrective RAG**: it retrieves legal text, has an LLM grade whether that text actually answers the question, and if not, searches the web and labels the answer as less trustworthy. Every Citation and Clause reference it shows is checked in code against stored text."
+> "LegalLens is a web app that helps a layperson with Indian law. You can ask a question in English or Hindi and get a plain-language answer **grounded in real statute text**, with **Citations you can check**. You can ask Follow-ups, and your conversations are saved. It uses **Corrective RAG**: it retrieves legal text, has an LLM grade whether that text actually answers the question, and if not, searches the web and labels the answer as less trustworthy. Every Citation it shows is checked in code against the stored statute text."
 
-Be precise about the last sentence. The check proves that a cited Provision or Clause **exists** and that the quoted text is the stored text. It does not prove the explanation is legally right. The small number after each paragraph (a **Marker**) says which source the model names for it, not that the source proves it.
+Be precise about the last sentence. The check proves that a cited Provision **exists**, that the model was shown it that the quoted text is the stored text. It does not prove the explanation is legally right. The small number after each paragraph (a **Marker**) says which source the model names for it, not that the source proves it.
 
 ## 2. The problem it solves
 
@@ -20,9 +20,8 @@ Be precise about the last sentence. The check proves that a cited Provision or C
 - Indian criminal law changed in **July 2024**: the IPC, CrPC and Evidence Act were replaced by the BNS, BNSS and BSA. Search results mix repealed and current law.
 - Generic chatbots answer confidently but **invent section numbers** (hallucinate). In law, that is dangerous.
 - Many users would rather ask in **Hindi**.
-- The legal text a layperson most often faces is **their own Contract**. They want to know what it says, what each side must do, and where it differs from the law.
 
-**Goal:** answer in the user's language, ground claims in statute text or the user's own Clauses, and let the user verify them. Explain, quote and cite; never say whether to sign or sue.
+**Goal:** answer in the user's language, ground claims in statute text, and let the user verify them. Explain, quote and cite; never say whether to sign or sue.
 
 ## 3. Key design decisions (what to emphasise)
 
@@ -31,58 +30,48 @@ Be precise about the last sentence. The check proves that a cited Provision or C
 | **Corrective RAG** instead of plain RAG | Plain RAG answers from bad retrieval anyway. CRAG grades retrieval and corrects it. | [ADR 0001](../../docs/adr/0001-corrective-rag-with-general-web-fallback.md) |
 | **One Chunk per Provision** (not fixed-size token windows) | A Citation maps exactly to one retrievable unit, so the Hallucinated-citation check can be *exact*. | [ADR 0002](../../docs/adr/0002-one-chunk-per-provision.md) |
 | Long Provisions split into ~800-character pieces for embedding; search scores a Provision by its best piece | The embedding model reads ~512 tokens; long sections were matched only on their opening. | ADR 0002 amendment |
-| **Gemini for all LLM work**, **Voyage embeddings for the Corpus, Gemini embeddings for Contract Clauses** | A local embedding model was too big for 512 MB hosts. Voyage scored best on the retrieval cases (95% Recall@10 against 84% for the local model); Gemini already sees Contract text, so it adds no new party for Clauses. | [ADR 0007](../../docs/adr/0007-voyage-for-the-corpus-and-gemini-for-contract-clauses.md), earlier [ADR 0003](../../docs/adr/0003-gemini-only-with-local-multilingual-embeddings.md) |
+| **Gemini for all LLM work**, **Voyage embeddings for the Corpus** | A local embedding model was too big for 512 MB hosts. Voyage scored best on the retrieval cases (95% Recall@10 against 84% for the local model). | [ADR 0007](../../docs/adr/0007-voyage-for-the-corpus-and-gemini-for-contract-clauses.md), earlier [ADR 0003](../../docs/adr/0003-gemini-only-with-local-multilingual-embeddings.md) |
 | **LLM-scored Verdict** with thresholds (≥0.7 correct, ≤0.3 incorrect, between = ambiguous) | Simple and tunable; the score is logged for later tuning. | [ADR 0004](../../docs/adr/0004-llm-scored-verdict-and-tavily-fallback.md) |
 | **Tavily web Fallback, official domains first** (gov.in, nic.in, prsindia.org, indiankanoon.org), open web only if those return nothing | Keeps broad recall but prefers government sources. | ADR 0004 amendment |
 | **Citation check blocks Hallucinated citations** | Every source the model names must be one it was shown. A Provision that is not in the Corpus gets one regeneration, and the answer is blocked if that names one too. A source that is merely not shown also gets one, then is dropped and the answer kept. | `citation_check.py` |
 | **The model names sources per paragraph (Point)**, shown as numbered Markers | A reader can get from any Point to the text behind it in one press, and a Point with no source is visibly without one. An AI judge on every live answer was put off: slower, one more call, and the judge is not validated. | `llm.py`, `citation_check.py`, `marker.tsx` |
-| **Contract Clauses in Postgres (pgvector) on Neon; the Corpus stays in Chroma** | Private per-user data needs durable storage, isolation and one-transaction deletion. The shared Corpus is read-only and rebuildable, and `/ask` needs no database. | [ADR 0005](../../docs/adr/0005-contract-clauses-in-pgvector-corpus-in-chroma.md) |
-| **A Follow-up's rewrite never reaches the web** | The rewrite is built from earlier answers, which can quote the Contract. The web search is built only from the user's own Queries. | [ADR 0006](../../docs/adr/0006-follow-up-rewrite-never-reaches-the-web.md) |
-| **Sign-in with Clerk**; the backend verifies the token itself | Contracts are private to a user, and limits protecting the Gemini quota are per user. No passwords to store. | `auth.py` |
-| **Keep as little as possible** | The uploaded file is never stored; `/ask` Queries are not saved to a database; logs hold no Query, answer or Contract text on the request line. | `contracts/intake.py`, `ask/request_log.py` |
+| **Sign-in with Clerk**; the backend verifies the token itself | Saved conversations are private to a user, and limits protecting the Gemini quota are per user. No passwords to store. | `auth.py` |
+| **Keep as little as possible** | The `users` table holds only an id. The request log line holds no Query or answer. A user can delete a conversation. | `core/database.py`, `ask/request_log.py` |
+| **Contracts cut: one product, done well** | LegalLens could also explain an uploaded Contract. I removed it to keep only Ask (section 10). | [ADR 0009](../../docs/adr/0009-contracts-removed-ask-only.md) |
 
 ## 4. Architecture
 
 ```
 Browser ──► Next.js frontend (Clerk sign-in) ──bearer token──► FastAPI backend
                                                                    │
-       ┌─────────────────────────────┬─────────────────────────────┤
-       ▼                             ▼                             ▼
-  POST /ask/stream          POST /contracts/stream     POST /contracts/{id}/ask/stream
-  (one-off Query)           (upload a Contract)        (Query in a Contract conversation)
+                                                          POST /ask/stream
+                                                                   │
+   rate limit ─► cache (first Query only) ─► scope check ─► Follow-up rewrite (if history)
+                                                                   │
+            retrieve from the Corpus ─► grade ─► Verdict ─► web Fallback if needed
+                                                                   │
+                generate ─► Citation check ─► save the turn ─► answer + Trust label
 
-  rate limit, cache         daily cap                  rate limit, ownership, daily cap
-  scope check               read the file              scope check
-       │                    Contract check             Follow-up rewrite (if history)
-  retrieve Corpus           split into Clauses         retrieve + grade Clauses
-  grade ─► Verdict          embed Clauses              retrieve + grade Corpus
-  web Fallback if needed    write Contract brief       web Fallback if needed
-  generate                  verify references          generate
-  Citation check            store everything           Clause reference + Citation checks
-       │                    in one transaction         save the turn
-       ▼                             ▼                             ▼
-  answer + Trust label          Contract brief           answer + Trust label
-
-Data:   Chroma (Corpus, local disk)       Postgres + pgvector on Neon (users, Contracts,
-Models: Gemini (LLM), Voyage, Gemini embed  Clauses, conversations, daily usage)
+Data:   Chroma (Corpus, local disk)   Postgres on Neon (users, Law conversations)
+Models: Gemini (LLM), Voyage (embeddings)
 Web:    Tavily
 ```
 
-All three POSTs stream **Stages** to the browser as server-sent events.
+The stream sends each **Stage** to the browser as a server-sent event.
 
 **Stack** (from `pyproject.toml`, `constraints.txt` and `package.json`)
-- **Backend:** Python 3.14, FastAPI, ChromaDB, Voyage and Gemini embeddings over HTTP, LangChain with Gemini (default `gemini-3.5-flash-lite`), Tavily, pydantic, pytest.
-- **Accounts and data:** Clerk, PyJWT, Svix (webhook signatures), Postgres with pgvector on Neon, SQLAlchemy 2 (async), psycopg 3, Alembic, pypdf.
+- **Backend:** Python 3.14, FastAPI, ChromaDB, Voyage embeddings over HTTP, LangChain with Gemini (default `gemini-3.5-flash-lite`), Tavily, pydantic, pytest.
+- **Accounts and data:** Clerk, PyJWT, Svix (webhook signatures), Postgres on Neon, SQLAlchemy 2 (async), psycopg 3, Alembic, pypdf.
 - **Frontend:** Next.js 16, React 19, TypeScript, Tailwind 4, `@clerk/nextjs`, Vitest.
 - **Deploy (planned, not live):** frontend on Vercel, backend on Render as a Docker image, database on Neon.
 
-**Deployment status, honestly:** nothing is live. The plan was a Hugging Face Docker Space, but creating one returned HTTP 402 (it now needs a paid plan; [ticket notes](../../.scratch/launch-readiness/issues/07-deploy-to-vercel-and-hugging-face.md)). On 20 December 2026 the image was run locally under Render's free memory limit: a law question, a Contract upload and a Contract question succeeded, with sign-in faked and a throwaway database.
+**Deployment status, honestly:** nothing is live. The plan was a Hugging Face Docker Space, but creating one returned HTTP 402 (it now needs a paid plan; [ticket notes](../../.scratch/launch-readiness/issues/07-deploy-to-vercel-and-hugging-face.md)). On 20 December 2026 the image was run locally under Render's free memory limit: a law question succeeded, with sign-in faked and a throwaway database.
 
 ## 5. How requests flow
 
 ### 5a. An `/ask` Query (logic in `pipeline.py`, run by the `Answerer` in `answering.py`)
 
-`/ask`, `/ask/stream` and the evaluation answer through one `Answerer`, which owns the answer cache, the Stage labels, cancellation and the request log line; `pipeline.py` holds the Law pipeline, and `shared.py` what Contract answering does the same way. The routes are thin adapters. Both routes first require a valid Clerk token and pass the per-user rate limit.
+`/ask`, `/ask/stream` and the evaluation answer through one `Answerer`, which owns the answer cache, the Stage labels, cancellation and the request log line; `pipeline.py` holds the order of the steps, and `shared.py` the steps themselves. The routes are thin adapters. Both routes first require a valid Clerk token and pass the per-user rate limit.
 
 1. **Language detection** (Hindi if most letters are Devanagari, else English).
 2. **Scope check:** Gemini classifies the Query as *in scope*, *not about Indian law*, or *personal advice* ("should I sue?"). The last two are politely refused with a suggested rephrasing. "What can I do?" is in scope: it gets the law and the remedies, never a choice among them.
@@ -99,39 +88,20 @@ All three POSTs stream **Stages** to the browser as server-sent events.
 
 Stage detail: [pipeline.md](pipeline.md).
 
-### 5b. Uploading a Contract (`contracts/intake.py`)
+### 5b. A Follow-up in a Law conversation
 
-Takes a PDF, a DOCX or pasted text, up to 20 MB and about 30 pages.
+1. The browser sends `conversation_id`; the backend loads that conversation's earlier turns, only if it is the user's.
+2. The scope check reads the Query with the last 10 turns, and one Gemini call rewrites it into a standalone Query ("what about for a minor?"). If the rewrite fails, the original is used.
+3. Retrieval, grading and the web search use the rewrite. Generation gets the user's own words and the history.
+4. The Query and answer are saved together. The first one creates the conversation.
 
-1. **Read:** PDFs (scans too) are transcribed by Gemini; DOCX is parsed locally; the file stays in memory and is never stored.
-2. **Contract check:** one Gemini call on the first 6,000 characters. Not a Contract, or not English, is a refusal.
-3. **Split into Clauses** (`contracts/clauses.py`): deterministic code that follows the Contract's own numbering, so "Clause 7.2" is the number on the user's paper. Long Clauses become ~800-character pieces.
-4. **Embed** the pieces with the same local model as the Corpus.
-5. **Contract brief** (`contracts/brief.py`): parties, purpose, key terms, obligations and Flagged clauses, written from the whole text plus up to 20 candidate Provisions retrieved from the Corpus.
-6. **Verify:** unknown Clause numbers or Citations trigger one regeneration; what still fails is dropped. A Flagged clause needs a real Clause and at least one verified Citation, and the Clause text shown is the stored text.
-7. **Store** the text, brief, Clauses and vectors in one transaction. Nothing is stored unless this succeeds.
+### 5c. Sign-in, limits and deletion
 
-### 5c. A Query in a Contract conversation (`contracts/answering.py`)
-
-1. **Scope check:** *in scope*, *personal advice* (refused), or *unrelated* (refused, pointing to `/ask`).
-2. **Follow-up rewrite:** if there is history, "when do I get it back?" becomes a standalone Query. If the rewrite fails, the original is used.
-3. **Clauses:** any Clause named in the Query, then the nearest pieces by vector search; at most 5 whole Clauses. A separate Grader call scores them; if incorrect, the model sees none and the answer opens with "Your Contract does not address this question."
-4. **Corpus:** the same retrieve → grade → Fallback loop as `/ask`.
-5. **Generate** with up to 10 earlier turns of **this** conversation only.
-6. **Check** each Point's Clause references (only Clauses the model was shown count), Citations and web sources; one regeneration, then block, or only drop a Provision or web source that was not shown.
-7. **Save** the Query and answer together. The first one creates the conversation.
-
-The Trust label can now combine three sources: `contract`, `contract_and_corpus`, `contract_and_fallback`, `contract_corpus_and_fallback`.
-
-Full detail: [CONTRACTS.md](CONTRACTS.md).
-
-### 5d. Sign-in, limits and deletion
-
-- The frontend's `proxy.ts` sends signed-out visitors on `/ask` and `/contracts` to sign in. `/` and `/law` are public. That is a convenience; **the backend is the real guard**.
+- The frontend's `proxy.ts` sends signed-out visitors on `/ask` to sign in. `/` and `/law` are public. That is a convenience; **the backend is the real guard**.
 - `ClerkVerifier` checks the token's signature against Clerk's public keys (JWKS, cached), its expiry, issuer and authorised party (`azp`).
-- **Isolation:** every Contract read and write filters by the signed-in user's id. Someone else's Contract is a **404**, so its existence is not revealed.
-- **Limits:** 5 requests a minute and 50 a day per user (in memory, shared by `/ask` and Contract Queries), plus daily caps of 5 new Contracts and 50 Contract Queries (in Postgres, reset at midnight UTC).
-- **Deletion:** a user can delete a conversation or a Contract; deleting the Clerk account fires a signed webhook that deletes the user row. Foreign keys cascade.
+- **Isolation:** every conversation read and write filters by the signed-in user's id. Someone else's conversation is a **404**, so its existence is not revealed.
+- **Limits:** 5 requests a minute and 50 a day per user, in memory.
+- **Deletion:** a user can delete a conversation; deleting the Clerk account fires a signed webhook that deletes the user row. Foreign keys cascade.
 
 Full detail: [AUTH_AND_DATABASE.md](AUTH_AND_DATABASE.md).
 
@@ -140,11 +110,11 @@ Full detail: [AUTH_AND_DATABASE.md](AUTH_AND_DATABASE.md).
 **The Corpus: 3,693 Provisions across 15 Acts**
 - **Criminal:** IPC, CrPC, Indian Evidence Act (all repealed), BNS, BNSS, BSA (in force), with mapping tables linking old and new sections.
 - **Constitution of India** (Articles).
-- **Everyday law:** Indian Contract Act (added for the Contract feature, so non-compete and penalty Clauses have something to cite), Consumer Protection Act, Transfer of Property Act, Model Tenancy Act (Status `model`, a template States may adopt), Code on Wages, Industrial Relations Code, Code on Social Security, OSH Code.
+- **Everyday law:** Indian Contract Act, Consumer Protection Act, Transfer of Property Act, Model Tenancy Act (Status `model`, a template States may adopt), Code on Wages, Industrial Relations Code, Code on Social Security, OSH Code.
 
 **Ingestion** (`law/ingestion/`): a parser per Act family, hash-checked pinned sources, manual patch files for known errors, and an **ingestion report** that makes the build exit non-zero if a count falls outside its expected range. Verification scripts check text against official PDFs. See [INGESTION.md](INGESTION.md).
 
-**User data** (Postgres, 5 Alembic migrations): `users`, `contracts` (extracted text and brief), `clauses` (text and 1024-dimension vectors), `contract_conversations`, `contract_messages`, `usage`. See [DATA_FLOW.md](DATA_FLOW.md).
+**User data** (Postgres, 7 Alembic migrations): `users`, `law_conversations`, `law_messages`. Migrations 2 to 5 built the Contract tables and 7 drops them. See [DATA_FLOW.md](DATA_FLOW.md).
 
 ## 7. Evaluation (strong interview material — you measured it)
 
@@ -190,30 +160,15 @@ The **golden set has 41 Queries**: 15 English, 5 Hindi, 6 repealed-code, 4 remed
 
 **Run of 2026-11-26, CRAG only, all 41 Queries**, same model, run by a one-off script to fit the daily quota (so not in `report.md`): accuracy **93% (38 of 41)**, retrieval hit-rate 90%, Citation validity 100%, Hallucinated citations before blocking 0%. All 6 out-of-scope Queries refused; all 4 remedies Queries answered, 3 accurately. These figures were CRAG only, with no plain-RAG comparison; the 2026-12-02 runs above are the two-mode ones. Do not mix figures from different sets.
 
-### 7b. Contract evaluation (the weak result — own it)
+### 7b. Contract evaluation (removed with the feature)
 
-Three sample Contracts written for testing, uploaded and queried through the real Contract endpoints. **One run, 2026-12-02, `gemini-3.5-flash-lite` (fallback `gemini-3.1-flash-lite`), after the move to Voyage and Gemini embeddings.** The previous run (2026-11-25, Qwen3 Clause embeddings) is in brackets.
-
-| Metric | Result |
-|---|---|
-| Flag recall | **50%** (2 of 4 expected flags found) [25%] |
-| Flag precision | **100%** (2 of 2 returned flags expected) [33%] |
-| Hallucinated clause references (guard) | 0 of 57 checked [0 of 68] |
-| Answer accuracy on Contract Queries (reported as "follow-up accuracy") | 78% (14 of 18) [83%] |
-
-By kind: Clause-supported and "should I sign?" refusal 100%; Hindi, Contract-silent, law and `follow_up` 67% (2 of 3 each). With three Contracts, one flag is 25 points of recall and one follow-up is 6 points of accuracy, so do not present the changes as improvements or regressions.
-
-What to say:
-- The guards hold and the conversation mostly behaves, but **flag finding is weak**. The rent agreement's deposit flag and the NDA's restraint (7.1) were found. The job offer's non-compete was missed, and so was the NDA's penalty clause (6.1).
-- All three wrong answers were on the job offer: two did not cite Indian Contract Act 27, and "Can I work from home?" was refused as personal advice (3 of 6 repeat scope calls did so).
-- With 3 Contracts, one flag moves recall by 25 points.
-- **A hypothesis from reading the code, not yet measured:** `candidate_provisions` takes 2 Provisions per Clause in Contract order and stops at 20, so later Clauses may never be searched. The missed Clauses sit late in their Contracts (job offer 8.1, NDA 6.1 and 7.1); the one found is earlier (rent 4.1). I would test it by logging the candidates, then giving every Clause a share of the budget.
+The last run (2026-12-19) found 1 of 4 expected Flagged clauses; the best found 2. It answered 17 of 18 questions about the Contracts correctly. You only need this for "what did you cut?" (section 10). History: [evaluation.md](evaluation.md#7-contracts).
 
 ### 7c. Embedding model experiment (ADR 0003)
 
 Three models (e5-small, bge-m3, Qwen3-0.6B) compared on 26 retrieval cases with `compare_embeddings.py`; e5-base and e5-large were measured separately earlier. Qwen3-0.6B put the expected Provision in the top 10 for **23 of 26**, against 22 for bge-m3 and 20 for e5-small. It is smaller and faster than bge-m3 but about 8 times slower to embed than e5-small, and it regressed one Hindi case (rank 2 → 32).
 
-**Superseded on 2026-12-02 (ADR 0007):** Qwen3 was too big for a 512 MB host (1.1 GB model and torch), so the Corpus moved to Voyage `voyage-4-large`, which scored 95% Recall@10 against 84% on the 30 retrieval cases (7d) and 100% against 67% on Hindi. Contract Clauses use Gemini `gemini-embedding-2`. The cost: a Voyage key, an HTTP call per Query, and about 80 minutes to build the Corpus on the free tier.
+**Superseded on 2026-12-02 (ADR 0007):** Qwen3 was too big for a 512 MB host (1.1 GB model and torch), so the Corpus moved to Voyage `voyage-4-large`, which scored 95% Recall@10 against 84% on the 30 retrieval cases (7d) and 100% against 67% on Hindi. The cost: a Voyage key, an HTTP call per Query, and about 80 minutes to build the Corpus on the free tier.
 
 ### 7d. Retrieval on its own (Recall@k)
 
@@ -280,18 +235,17 @@ Limits to state:
 
 ## 8. Engineering quality (talking points)
 
-- **Tests:** 49 backend test files (pytest, about 480 test functions) plus 15 frontend test files (Vitest, Testing Library). The LLM, embedder, web search and token verifier are behind interfaces, so tests inject fakes. Database tests use a real Postgres with pgvector, **skip** without one, and drop its `public` schema. There is **no CI** configuration in the repo.
-- **Rate limiting and daily caps:** HTTP 429 with `Retry-After`. The cap is one atomic upsert, so concurrent requests cannot pass it. A refused or failed upload is given back; one the user abandons still counts, otherwise leaving would reset the cap.
-- **Answer cache** for `/ask` only (in-memory, TTL); answers labelled `none` (such as "cannot answer", but not refusals) are never cached, and Contract answers are never cached.
+- **Tests:** 47 backend test files (pytest, about 550 test functions) plus 12 frontend test files (Vitest, Testing Library). The LLM, embedder, web search and token verifier are behind interfaces, so tests inject fakes. Database tests use a real Postgres with pgvector, **skip** without one, and drop its `public` schema. There is **no CI** configuration in the repo.
+- **Rate limiting:** two sliding windows per user, HTTP 429 with `Retry-After`. A rejected request is not counted, so retrying early does not extend the wait.
+- **Answer cache** (in-memory, TTL); answers labelled `none` (such as "cannot answer", but not refusals) are never cached, and Follow-ups skip it.
 - **Streaming and cancellation:** if the reader leaves, work stops at the next Stage or await and no conversation turn is saved. Keepalive comments stop proxies timing out.
-- **All-or-nothing writes:** a Contract, and each Query with its answer, are saved in a single transaction.
+- **All-or-nothing writes:** each Query is saved with its answer in a single transaction.
 - **Resilience:** Gemini retries transient errors, with an optional second model. A Fallback failure degrades to a Corpus-only answer or an explicit "cannot answer". A database outage does not stop `/ask`.
-- **Prompt-injection defence:** web snippets are cut to 1,000 characters, fenced as untrusted data and escaped; Clauses and conversation history are fenced and escaped too. The upload prompts are weaker (section 11).
-- **Privacy in code:** uploads are not spooled to a temp file; Contract failures are logged by exception type only.
+- **Prompt-injection defence:** web snippets are cut to 1,000 characters, fenced as untrusted data and escaped; conversation history is fenced and escaped too.
 - **Observability:** one structured JSON log line per request with per-Stage timings, Grader scores, Verdict and Trust label, and no Query text.
 - **Health endpoints:** `/health` (process up) and `/ready` (Corpus loaded, its size, flags the sample fixture).
 - **Law browsing:** `/acts`, `/acts/{act}`, `/provision/{act}/{number}` plus `/law` pages so Citations link to the full text.
-- **Domain docs:** `GLOSSARY.md` gives a shared vocabulary; 6 ADRs record decisions and trade-offs.
+- **Domain docs:** `GLOSSARY.md` gives a shared vocabulary; 9 ADRs record decisions and trade-offs.
 - **Deployment reproducibility:** pinned `constraints.txt`, because a Chroma store is only guaranteed to load under the version that wrote it; the deploy script refuses to ship an empty or sample Corpus.
 
 ## 9. Glossary (use these exact terms)
@@ -303,20 +257,15 @@ Limits to state:
 - **Query** — the user's question.
 
 **Corrective loop and answer**
-- **Verdict** — the Grader's judgement of Chunks or Clauses: correct / ambiguous / incorrect.
+- **Verdict** — the Grader's judgement of the retrieved Chunks: correct / ambiguous / incorrect.
 - **Fallback** — web search when the Verdict says the Corpus did not answer.
 - **Stage** — one step of answering, shown to the user while they wait.
-- **Trust label** — where the support came from: Corpus, Fallback, Contract, a combination, or `none`.
+- **Trust label** — where the support came from: Corpus, Fallback, both, or `none`.
 - **Point** — one paragraph of an answer, with the sources it rests on. **Marker** — the number at the end of a Point that leads to one of its sources.
 - **Citation** — a reference to a Provision with its verbatim English text. **Hallucinated citation** — names a Provision not in the Corpus.
 - **Out-of-scope query** — not about Indian law, or asking for personal advice.
 
-**Contracts**
-- **Contract** — an uploaded agreement (English only). **Clause** — one numbered unit of it.
-- **Contract brief** — the structured explanation made at upload.
-- **Flagged clause** — a Clause that differs from what Indian law provides, with a Clause reference and a Citation. Never "red flag" or "risky".
-- **Clause reference** — a quoted Clause (never called a Citation). **Hallucinated clause reference** — number or text not in the Contract.
-- **Contract conversation** — one saved thread about a Contract. **Follow-up** — a Query that depends on earlier turns.
+- **Law conversation** — one saved thread of Queries and answers. **Follow-up** — a Query that depends on earlier turns.
 
 ## 10. Likely interview questions and answers
 
@@ -335,10 +284,10 @@ That the Provision supports the claim; and a section number written only in the 
 So Citations map exactly to retrievable units. The cost is a parser per Act and very long Provisions. I handled long ones by embedding ~800-character pieces and scoring a Provision by its best piece, while still returning whole Provisions.
 
 **Q: How do Hindi Queries work?**
-The embedding model is multilingual, so a Hindi Query lands near the English statute text. The language is detected in code from the script, and Gemini answers in it. Quoted Provisions and Clauses stay in English so the user can check them against the original.
+The embedding model is multilingual, so a Hindi Query lands near the English statute text. The language is detected in code from the script, and Gemini answers in it. Quoted Provisions stay in English so the user can check them against the original.
 
 **Q: How did you choose the embedding model?**
-By measuring retrieval on the golden set, twice. First I compared local models on 26 cases (hits, embed time, size on disk): Qwen3-0.6B had the most hits (23 of 26) and was cheaper than bge-m3. Then the 1.1 GB model did not fit a 512 MB host, so I measured API models: Voyage `voyage-4-large` reached 95% Recall@10 against Qwen3's 84% (Hindi 100% against 67%) on 30 cases, and became the Corpus model (ADR 0007). Contract Clauses use Gemini embeddings, because Gemini already sees the Contract text. The trade-off is a Voyage dependency, a network call per Query, and the Corpus build taking about 80 minutes on the free tier.
+By measuring retrieval on the golden set, twice. First I compared local models on 26 cases (hits, embed time, size on disk): Qwen3-0.6B had the most hits (23 of 26) and was cheaper than bge-m3. Then the 1.1 GB model did not fit a 512 MB host, so I measured API models: Voyage `voyage-4-large` reached 95% Recall@10 against Qwen3's 84% (Hindi 100% against 67%) on 30 cases, and became the Corpus model (ADR 0007). The trade-off is a Voyage dependency, a network call per Query, and the Corpus build taking about 80 minutes on the free tier.
 
 **Q: How do you handle repealed laws?**
 A repealed Provision stores its Superseding provision (IPC 302 → BNS 103). Retrieval ranks current law first and pulls in the replacement; the answer's Citations add the current Provision's text and show Status.
@@ -346,95 +295,74 @@ A repealed Provision stores its Superseding provision (IPC 302 → BNS 103). Ret
 **Q: How were the Verdict thresholds chosen?**
 0.7 and 0.3 are starting values and have not been tuned. I log the Grader's score and Verdict on every request so they can be. The Grader evaluation (7e) saves each case's score too, but its one run only produced 0.00, 0.50 and 1.00, so tuning needs more cases, kept apart from the reported ones.
 
-### Contracts
+### Scope
 
-**Q: Walk me through what happens on upload.**
-Read the file, check it is an English Contract, split it into Clauses in code, embed them, write the brief with candidate Provisions from the Corpus, verify every Clause number and Citation, then store everything in one transaction. The file itself is never kept.
+**Q: What did you cut, and why?**
+Contract uploads. You could upload a rent agreement or job offer, get a brief that flagged Clauses differing from the law, and ask about it. I removed it to focus on one thing, answering questions about the law. The facts behind that: its main promise was weak (the last evaluation found 1 of 4 expected flags, on a tiny set), it was the only part that held people's private documents and sent them to Gemini and Voyage, and it was about 11,000 lines, tests included, with a second vector store and a second set of prompts. Answering questions *about* a Contract did work well (17 of 18). *(Add your own reasons here; these are only what the repo shows.)*
 
-**Q: Why split Clauses with code instead of the LLM?**
-The number quoted must be the number on the user's paper, and the text must be verbatim. Deterministic code is repeatable, free and unit-testable. The trade-off is that unusual numbering styles can be missed; unnumbered text falls back to numbered paragraphs.
+**Q: Why delete it instead of hiding it?**
+Hidden code still runs: the routes would accept uploads, and every change to the shared answering code would have to keep it working. The last version is tagged `with-contracts` in git, and ADR 0009 records the decision.
 
-**Q: Why two vector stores? (ADR 0005)**
-They hold different kinds of data. The Corpus is shared, read-only and rebuildable, so it stays in Chroma and `/ask` needs no network database. Contracts are private and long-lived, so they sit in Postgres beside their owner's rows: durable, filtered by owner, and deleted in one cascade. The cost is two retrieval paths that must use the same embedding model; changing it means re-embedding both.
+**Q: How did you remove it safely?**
+From the outside in: screens, evaluation, backend, then a migration that drops the tables. I moved tests that only the Contract chat had (scrolling, focus, title shortening) over to Ask before deleting them, checked that no Ask prompt changed, and tested the migration on rows seeded at the revision before, to show that users and Law conversations survive.
 
-**Q: Why not put the whole Contract in the prompt for each Query?**
-A 30-page Contract is about 20k tokens per call. I retrieve at most 5 Clauses, which is cheaper and gives a small set that references can be checked against. Only the brief reads the whole text, because it must cover every Clause. The risk is that retrieval can miss a relevant Clause.
+**Q: How do Follow-ups work?**
+With history, a Gemini call rewrites the Follow-up into a standalone Query, used for searching, grading and the web Fallback. The answer is written from the user's own words with the history. Follow-ups skip the shared answer cache, because their answer depends on one user's earlier turns.
 
-**Q: How do you stop invented Clause references?**
-The model returns only Clause *numbers*. For each Point, I accept only numbers it was actually shown and fill in the text from the database, so the quoted text cannot be made up. One regeneration, then block. In the brief, unverifiable items are dropped.
-
-**Q: How do Follow-ups work, and what is ADR 0006?**
-With history, a Gemini call rewrites the Follow-up into a standalone Query, used for searching and grading. That rewrite can contain names or amounts quoted in earlier answers, so it never goes to Tavily. The web search is built from the user's own Queries only. The cost: a Follow-up that depends on an earlier *answer* gets a vaguer web search. I rejected "strip private details with a model" because one miss is a leak you cannot undo. One gap I know of: a suggested starter question can include a Clause heading, and once sent it counts as the user's own Query.
-
-**Q: Your flag recall is 50%. What is going on?**
-It is one run over three sample Contracts (4 expected flags), and I report it as weak. It was 25% before the embedding change, but one flag is 25 points here, so I do not call that an improvement. The guards work, but the brief misses real differences. My leading hypothesis is that the candidate-Provision budget fills up on early Clauses (section 7b). I would confirm that by logging candidates, then retrieve per Clause or screen Clauses individually, and grow the sample set before trusting any improvement.
-
-**Q: Why won't it say whether I should sign?**
-LegalLens is for information, not legal advice. The scope check refuses "should I sign?" and suggests asking what the Contract and the law say. It describes how a Clause differs, never what to do.
+**Q: Why won't it say whether I should sue or sign?**
+LegalLens is for information, not legal advice. The scope check refuses and suggests a question about the law instead. "What can I do?" is answered with the law and the remedies, without choosing among them.
 
 ### Accounts, database and operations
 
 **Q: How does authentication work end to end?**
 Clerk signs the user in on the frontend. Each request carries a short-lived session token as a bearer token. The backend verifies the RS256 signature against Clerk's cached public keys, plus expiry, issuer and authorised party, and takes the user id from it. No call to Clerk per request. The frontend's route protection is only for user experience.
 
-**Q: How do you stop one user reading another's Contract?**
+**Q: How do you stop one user reading another's conversations?**
 The user id comes only from the verified token, and the database queries filter on it. A foreign id returns 404, not 403. This is enforced in application code, not Postgres row-level security; that would be a useful second layer.
 
 **Q: What happens when a user deletes their account?**
-Clerk sends a `user.deleted` webhook. I verify its Svix signature, delete the user row, and foreign keys cascade to Contracts, Clauses, vectors, conversations, messages and usage counts.
-
-**Q: How are daily caps enforced under concurrency?**
-A single `INSERT ... ON CONFLICT DO UPDATE ... WHERE count < cap` reserves a slot atomically, so there is no read-then-write race. The per-minute limiter is in memory because losing it on restart is acceptable; daily caps are in the database so they survive.
-
-**Q: Do you need a vector index in pgvector?**
-Not at this size. Search is filtered to one Contract, at most about 30 pages of pieces, so exact cosine ordering is fine. There is no vector index in the migrations; searching across many Contracts would change that.
+Clerk sends a `user.deleted` webhook. I verify its Svix signature, delete the user row, and foreign keys cascade to conversations and messages.
 
 **Q: Why server-sent events, and why not `EventSource`?**
 The flow is one request with a one-way stream of Stages, so WebSockets add nothing. `EventSource` cannot send a POST body or an Authorization header, so the frontend reads the `fetch` response stream with a small parser (`lib/sse.ts`).
 
-**Q: Can a malicious Contract inject instructions?**
-It can try, for example text from the other party telling the model to flag nothing. The prompts say Contract text is untrusted data, output is structured, and references are verified. But checks cannot detect a flag the model *omitted*, and the upload prompts place the text in tags without escaping it. That is an open weakness.
+**Q: Can a web page inject instructions?**
+It can try, since Fallback snippets are outside text. They are cut short, fenced as untrusted data and escaped, the output is structured, and every source a Point names is checked to be one the model was shown. That limits the damage; it does not prove a snippet cannot sway the wording, which is one reason web-based answers carry a weaker Trust label.
 
 **Q: How do you protect privacy?**
-The file is discarded; only extracted text, brief and conversations are stored, until the user deletes them. The design keeps Contract text out of web searches and logs (the starter-question heading above is a gap on the web side). But be candid: it **is** sent to Google's Gemini, and on the free tier Google may use it and human reviewers may read it. The upload screen says so. The text is stored unencrypted at the application level. `/ask` Queries are not saved to the database, though they go to Gemini (and a rewrite may go to Tavily).
+Conversations are visible only to their owner and stay until the user deletes them or the account. The request log holds the Query's length and language, never its text. But be candid: Queries **are** sent to Google's Gemini and to Voyage, a rewrite may go to Tavily, and on the free tiers those services may use them. The text is stored unencrypted at the application level.
 
 **Q: Is it deployed?**
-Not yet. The deployment scripts and Docker image exist and were checked locally; the free host I planned on now needs a paid plan, and a 512 MB tier was too small for the local embedding model. The embeddings have since moved to APIs (ADR 0007), and the new image started and searched under a 512 MB limit (peak 422 MiB); a Contract upload was not tried there.
+Not yet. The deployment scripts and Docker image exist and were checked locally; the free host I planned on now needs a paid plan, and a 512 MB tier was too small for the local embedding model. The embeddings have since moved to APIs (ADR 0007), and the new image started and searched under a 512 MB limit (peak 422 MiB).
 
 ## 11. Limitations (be candid)
 
-- **Flag finding is weak** (50% recall, 100% precision, one small run of three Contracts).
 - LLM-as-judge evaluation, using the same model family, on small sample sets; each `/ask` figure is a single run, and the two models run on 2026-12-02 differed by 9 CRAG cases.
 - The Grader is an LLM score: not calibrated, thresholds untuned, and measured in one run on a small set (7e).
-- Checks prove references exist and, in answers, that the model was shown them, not that the reasoning is right or that a Marker's source supports its Point; the brief's parties, purpose and wording are unverified.
+- Checks prove references exist and, in answers, that the model was shown them, not that the reasoning is right or that a Marker's source supports its Point.
 - Web Fallback answers are less reliable (hence the Trust label) and have no Citations when the Corpus is set aside.
-- The Contract path always runs the Corpus loop too, so a question purely about the Contract can still trigger a web search and get a "web sources" Trust label (visible in the evaluation report).
-- The scope check is not perfectly consistent (the work-from-home case).
-- English Contracts only, about 30 pages; no state laws or case law in the Corpus.
-- Contract privacy depends on Gemini's terms.
+- The scope check is a model call, so it is not perfectly consistent.
+- No state laws or case law in the Corpus.
+- Queries go to Gemini and Voyage, and a rewrite of them may go to Tavily, under those services' terms.
 - In-memory cache and rate limit are per process and reset on restart.
-- A Contract Query that fails still counts toward the daily cap; uploads have a daily cap but no per-minute limit.
 - Not deployed, no CI.
 
 ## 12. What would you do next?
 
-1. Fix Flagged-clause retrieval, then grow the Contract evaluation and repeat runs.
-2. Run the 41-Query set in both modes; calibrate the Grader thresholds from logged scores.
-3. Skip the web search when the Contract alone answers the Query.
-4. Escape Contract text in the upload prompts; move to a paid Gemini tier or other provider terms before real users.
-5. Add CI, then pick a host and deploy.
-6. Later: Redis for shared limits and cache, hybrid search or a re-ranker, state laws and case law, Hindi Contracts.
+1. Repeat the two-mode runs to see the spread; calibrate the Grader thresholds from logged scores.
+2. Label claims by hand to check the faithfulness judge.
+3. Add CI, then pick a host and deploy.
+4. Later: Redis for shared limits and cache, hybrid search or a re-ranker, state laws and case law.
 
 ## 13. A suggested 3-minute walkthrough
 
-Run it locally and sign in first (Clerk keys, database migrated, Corpus built; see the README). Upload your Contract before the interview in case the quota is slow.
+Run it locally and sign in first (Clerk keys, database migrated, Corpus built; see the README).
 
-1. **Problem** (20s): lay users, mixed repealed and current law, chatbot hallucinations, Hindi, unread Contracts.
+1. **Problem** (20s): lay users, mixed repealed and current law, chatbot hallucinations, Hindi.
 2. **Solution** (25s): CRAG, verified references, Trust labels.
-3. **Ask demo** (40s): "My landlord has not returned my security deposit. What can I do?" → Stages stream → open a Model Tenancy Act Citation. Then ask about a topic the Corpus lacks (RTI application fee) to show the Fallback and a weaker Trust label. Output varies between runs.
-4. **Contract demo** (45s): upload `backend/fixtures/contracts/rent_agreement.txt` → brief → the deposit Flagged clause (Clause 4.1) → ask "How much deposit do I pay?" then "And when do I get it back?" → "Should I sign?" is refused. Say that this sample is where flagging worked.
-5. **Engineering depth** (30s): one Chunk per Provision, the checks, two vector stores, the web-search privacy rule.
-6. **Results and honesty** (20s): 95% vs 83% (CRAG vs plain RAG) on the 41-Query run with `gemini-3.1-flash-lite`, and 73% vs 73% with 3.5, so say it is one run per model; 0 → 40–100% on poor retrieval; Recall@10 95% on Voyage against 84% on Qwen3; Contract flag recall 50% and your plan for it.
+3. **Ask demo** (40s): "My landlord has not returned my security deposit. What can I do?" → Stages stream → open a Model Tenancy Act Citation. Then ask about a topic the Corpus lacks (RTI application fee) to show the Fallback and a weaker Trust label, and "Should I sue my landlord?" to show a refusal. Output varies between runs.
+5. **Engineering depth** (30s): one Chunk per Provision, the checks, saving a Query and its answer together, isolation between users.
+6. **Results and honesty** (20s): 95% vs 83% (CRAG vs plain RAG) on the 41-Query run with `gemini-3.1-flash-lite`, and 73% vs 73% with 3.5, so say it is one run per model; 0 → 40–100% on poor retrieval; Recall@10 95% on Voyage against 84% on Qwen3.
 
 ## 14. Where to find things in the repo
 
@@ -442,23 +370,20 @@ Backend paths are under `backend/src/legallens/`.
 
 | Topic | File |
 |---|---|
-| API endpoints, SSE streaming, auth dependency, caps, webhook | `main.py` |
+| API endpoints, SSE streaming, auth dependency, webhook | `main.py` |
 | Answering an `/ask` Query (cache, Stages, cancellation, log line) | `answering.py` |
 | The Law pipeline | `pipeline.py` |
-| What both kinds of answering share (run, Corpus part, check loop, Trust label) | `shared.py` |
+| The steps the pipeline is built from (run, Corpus part, check loop, Trust label) | `shared.py` |
 | Gemini prompts and structured outputs | `llm.py` |
 | Web Fallback / Citation check | `fallback.py`, `citation_check.py` |
 | Vector store, search / embeddings | `law/corpus.py`, `embeddings.py` |
-| Contract intake and Clause splitting | `contract_intake.py`, `clauses.py` |
-| Contract brief and Flagged clauses | `contract_brief.py` |
-| Queries in a Contract conversation | `contract_answering.py` |
-| Database models and queries / migrations | `db.py`, `migrate.py`, `migrations/versions/` |
-| Sign-in / rate limit and daily caps | `auth.py`, `rate_limit.py` |
+| Database models and queries / migrations | `core/database.py`, `ask/database.py`, `migrate.py`, `migrations/versions/` |
+| Sign-in / rate limit | `auth.py`, `rate_limit.py` |
 | Cache / request log | `answer_cache.py`, `request_log.py` |
 | Ingestion per Act | `law/ingestion/`, `law/build_corpus.py` |
-| Evaluation harnesses | `evaluation/runner.py`, `evaluation/answer.py`, `evaluation/retrieval.py`, `evaluation/contract.py`, `evaluation/labels.py`, `evaluation/report.py` (`evaluate.py` is a shim) |
-| Golden set, report, sample Contracts | `backend/evaluation/`, `backend/fixtures/contracts/` |
-| Frontend screens | `frontend/src/app/` (`ask/`, `contracts/`, `law/`) |
+| Evaluation harnesses | `evaluation/runner.py`, `evaluation/answer.py`, `evaluation/retrieval.py`, `evaluation/followup.py`, `evaluation/labels.py`, `evaluation/report.py` (`evaluate.py` is a shim) |
+| Golden set, report | `backend/evaluation/` |
+| Frontend screens | `frontend/src/app/` (`ask/`, `chat/`, `law/`) |
 | Frontend streaming, route protection | `frontend/src/lib/sse.ts`, `frontend/src/proxy.ts` |
 | Deployment | `backend/Dockerfile`, `backend/scripts/deploy_image.py`, `scripts/deploy-wizard.sh` |
-| Decisions / vocabulary | `docs/adr/0001`–`0006`, `GLOSSARY.md` |
+| Decisions / vocabulary | `docs/adr/0001`–`0009`, `GLOSSARY.md` |

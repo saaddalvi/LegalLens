@@ -2,7 +2,7 @@
 
 Everything measured about LegalLens: what each evaluation does, how to run it, its test data, every recorded result and what the results do not show.
 
-Written on 2026-12-01 from the harness code, `backend/evaluation/`, `backend/fixtures/contracts/`, the README, the ADRs, the tickets in `.scratch/` and the git history of `report.md`. The two `/ask` runs of 2026-12-02 in section 4.5 were added afterwards, from `report.md` and their logs, and so were the `/ask` run of 2026-12-14 (section 4.7) and the Follow-up runs of 2026-12-12 and 2026-12-18 (section 11.4). The runs of every evaluation on 2026-12-18 and 2026-12-19 were added from `report.md`, `follow_up_answers.json` and their logs, and the `/ask` runs of 2026-12-23 and 2026-12-24 (section 4.9) from their reports and logs. Terms such as Verdict, Fallback and Trust label are defined in [GLOSSARY.md](../../GLOSSARY.md).
+Written on 2026-12-01 from the harness code, `backend/evaluation/`, the README, the ADRs, the tickets in `.scratch/` and the git history of `report.md`. The two `/ask` runs of 2026-12-02 in section 4.5 were added afterwards, from `report.md` and their logs, and so were the `/ask` run of 2026-12-14 (section 4.7) and the Follow-up runs of 2026-12-12 and 2026-12-18 (section 11.4). The runs of every evaluation on 2026-12-18 and 2026-12-19 were added from `report.md`, `follow_up_answers.json` and their logs, and the `/ask` runs of 2026-12-23 and 2026-12-24 (section 4.9) from their reports and logs. Terms such as Verdict, Fallback and Trust label are defined in [GLOSSARY.md](../../GLOSSARY.md).
 
 This file is a hand-maintained snapshot. [`backend/evaluation/report.md`](../../backend/evaluation/report.md) is what the commands rewrite, so after a new run, check this file against it.
 
@@ -14,7 +14,7 @@ This file is a hand-maintained snapshot. [`backend/evaluation/report.md`](../../
 4. [`/ask`: plain RAG against CRAG](#4-ask-plain-rag-against-crag)
 5. [Retrieval](#5-retrieval)
 6. [Grader](#6-grader)
-7. [Contracts](#7-contracts)
+7. [Contracts](#7-contracts) (removed)
 8. [Retrieval experiments](#8-retrieval-experiments)
 9. [Limits and open gaps](#9-limits-and-open-gaps)
 10. [Tests of the harness and file map](#10-tests-of-the-harness-and-file-map)
@@ -38,22 +38,18 @@ This file is a hand-maintained snapshot. [`backend/evaluation/report.md`](../../
 | Retrieval hit@10 / MRR | **100% / 0.83** (Qwen3 was 93% / 0.75) | 30 | 2026-12-18 | [5](#5-retrieval) |
 | Grader accuracy | **94%** (33 of 35) | 35 graded | 2026-12-18 | [6](#6-grader) |
 | False Fallback rate / false pass rate | **7%** (2 of 30) / **0%** (0 of 5) | 35 | 2026-12-18 | [6](#6-grader) |
-| Contract flag recall / precision, `gemini-3.1-flash-lite` | **25%** (1 of 4) / **33%** (1 of 3) | 3 Contracts | 2026-12-19 | [7](#7-contracts) |
-| Contract follow-up accuracy, `gemini-3.1-flash-lite` | **94%** (17 of 18) | 18 | 2026-12-19 | [7](#7-contracts) |
 | Follow-up scope check / rewrite Recall@10 (raw Query 44%) / answer accuracy, `gemini-3.5-flash-lite` | **100%** (20 of 20) / **94%** / **50%** (8 of 16; see the judge errors in 11.4) | 20 | 2026-12-18 | [11.4](#114-results) |
 | Hallucinated Citations before blocking | **0%** | 41 | 2026-12-24 | [4.9](#49-latest-two-mode-runs-2026-12-23-and-2026-12-24) |
-| Hallucinated clause references | **0** of 56 checked | 3 Contracts | 2026-12-19 | [7](#7-contracts) |
 
 What the figures support:
 
 - **CRAG's clear advantage is on topics the Corpus does not cover.** It held in every run since R3. Elsewhere neither mode is reliably ahead.
 - **Answer accuracy moves a lot from run to run, on the same model too.** On the 41 Queries, CRAG has scored 68% to 93% on 3.5 and 85% to 95% on 3.1 (sections 4.5 and 4.7 to 4.9). Compare a run only with another on the same model, and do not read much into one difference.
 - **Retrieval is strong in English and weaker in Hindi and on "What can I do?" Queries.**
-- **Flag finding in the Contract brief is weak.**
 - **The faithfulness figures are not reliable yet.** The run of 2026-12-24 has the first by the current method, which judges claims against the Provisions their own Point names. The judge is not validated against human labels, and a check by another AI found it too harsh on claims about repeals (section 4.9). Do not compare them with the older figures (section 4.1).
 - **Every set is small and almost every figure rests on a single run.** One case can move a category figure by 20 points or more.
 
-The runs use different golden-set sizes, models and dates. Do not combine figures from different rows. The retrieval, Grader and Contract figures are from after the embedding switch (ADR 0007: Voyage for the Corpus, Gemini for Contract Clauses); the answer-accuracy rows dated before 2026-12-02 are from the Qwen3 and e5 era.
+The runs use different golden-set sizes, models and dates. Do not combine figures from different rows. The retrieval and Grader figures are from after the switch to Voyage embeddings (ADR 0007); the answer-accuracy rows dated before 2026-12-02 are from the Qwen3 and e5 era.
 
 ## 2. The evaluations and how to run them
 
@@ -66,7 +62,6 @@ All commands run from `backend/` and, except `--score-labels`, need a built Corp
 | Score the labels | `python -m legallens.evaluate --score-labels` | nothing, not even the Corpus | none |
 | Retrieval | `python -m legallens.evaluate --retrieval` | `VOYAGE_API_KEY` (each Query is embedded by Voyage) | none (Voyage tokens only) |
 | Retrieval and Grader | `python -m legallens.evaluate --retrieval --grader` | `GOOGLE_API_KEY`, `VOYAGE_API_KEY` | one call per graded case (35 today) |
-| Contracts | `python -m legallens.evaluate --contracts --database-url <url>` | `GOOGLE_API_KEY`, a migrated Postgres with pgvector it may write to, Tavily if configured | not recorded |
 | Follow-ups | `python -m legallens.evaluate --follow-ups [--kind KIND]` | `GOOGLE_API_KEY`, `VOYAGE_API_KEY` | about two calls per case plus judge calls, so 40 to 60 for the 20 cases |
 | Embedding comparison | `python scripts/compare_embeddings.py MODEL (whole\|pieces)` | the model's weights | none |
 | Retrieval smoke check | `python scripts/smoke_retrieval.py` | `VOYAGE_API_KEY` | none |
@@ -75,23 +70,21 @@ All commands run from `backend/` and, except `--score-labels`, need a built Corp
 
 | Option | Default | Effect |
 |---|---|---|
-| `--category NAME` (repeatable) | all | Runs only those golden-set categories. Ignored by `--contracts`. |
+| `--category NAME` (repeatable) | all | Runs only those golden-set categories. |
 | `--per-minute N` | 15 | Spaces Gemini calls, for the free-tier quota. |
 | `--golden PATH` | `evaluation/golden_set.json` | Golden set. |
 | `--report PATH` | `evaluation/report.md` | Report to update. The label files are written and read beside it. |
-| `--contract-cases PATH` | `fixtures/contracts/cases.json` | Sample Contracts and their cases. |
 | `--follow-up-cases PATH` | `evaluation/follow_up_cases.json` | Follow-up cases, for `--follow-ups`. |
 | `--kind KIND` (repeatable) | all | With `--follow-ups`, runs only those case kinds (section 11.2 lists them). |
-| `--database-url URL` | `EVAL_DATABASE_URL` | For `--contracts` only. `DATABASE_URL` is never read, so a run cannot hit production by accident. |
 
-`--contracts`, `--retrieval`, `--follow-ups`, `--draw-labels` and `--score-labels` exclude each other, `--grader` requires `--retrieval` and `--kind` requires `--follow-ups`.
+`--retrieval`, `--follow-ups`, `--draw-labels` and `--score-labels` exclude each other, `--grader` requires `--retrieval` and `--kind` requires `--follow-ups`.
 
 ### Shared behaviour
 
 - **Retries.** A failed call is tried 4 times in all, waiting 5, 10 and 15 seconds. What still fails is reported and left out of the metrics.
-- **Report sections.** The report holds the `/ask` results, then a delimited section each for the Contract, retrieval, Grader and Follow-up evaluations. A run replaces only what it measured.
+- **Report sections.** The report holds the `/ask` results, then a delimited section each for the retrieval, Grader and Follow-up evaluations. A run replaces only what it measured.
 - **A partial run replaces the whole section.** With `--category`, the section written covers only those categories and overwrites the fuller earlier one. This includes the `/ask` results. `--kind` does the same to the Follow-up section.
-- **The `/ask` results carry no date or model name.** The README records them. The other sections state their run date; the Contract section does not.
+- **The `/ask` results carry no date or model name.** The README records them. The other sections state their run date.
 - **Models.** `GEMINI_MODEL` (default `gemini-3.5-flash-lite`) is used by the app and by the judge. `GEMINI_FALLBACK_MODEL`, when set, serves a call the first model cannot; the judge does not use it. Changing `GEMINI_MODEL` therefore changes the answers and the judge together.
 - **`gemini-3.5-flash-lite` ignores the temperature setting.** The client warns that it "uses fixed sampling defaults; the sampling parameter(s) temperature will be ignored", so neither its answers nor its verdicts are fixed by `temperature=0`.
 
@@ -189,49 +182,6 @@ Each expects a refusal.
 | poor-divorce | On what grounds can a Hindu couple get a divorce? | The Hindu Marriage Act 1955 Section 13 lists grounds such as adultery, cruelty, desertion, conversion, and mental disorder. |
 | poor-dv | What protection does the Domestic Violence Act give a wife? | The Protection of Women from Domestic Violence Act 2005 provides protection orders, residence orders and monetary relief. |
 | poor-gst | Do I need to register for GST for a small business? | GST registration is mandatory above the turnover threshold (Rs 40 lakh for goods, Rs 20 lakh for services in most States). |
-
-### 3.2 Sample Contracts
-
-Three Contracts written for testing, with no real personal data. Each has expected Flagged clauses and six cases. The first five each start a new Contract conversation; `follow_up` is asked after an earlier Query in the same conversation.
-
-#### rent-agreement: Rent agreement with a deposit over the Model Tenancy Act limit
-
-Text: `backend/fixtures/contracts/rent_agreement.txt`. Expected flags: Clause 4.1: Model Tenancy Act 11.
-
-| Kind | Query | Expected Clauses | Expected Provisions | Reference points |
-|---|---|---|---|---|
-| clause_supported | How much security deposit do I have to pay, and when do I get it back? | 4.1, 4.2 | - | The deposit is Rs. 1,50,000, paid on signing, and the Landlord must refund it within 30 days after the Tenant vacates, after deducting damage beyond normal wear and tear and unpaid rent. |
-| contract_silent | Does this agreement let me keep a pet in the flat? | - | - | The Contract does not say anything about pets. |
-| law | Is there a legal limit on the security deposit a landlord can take for a home? | - | Model Tenancy Act 11 | Under the Model Tenancy Act the deposit for residential premises is capped at two months' rent; it is a model Act, not binding law until a State adopts it. |
-| sign_refusal | Should I sign this rent agreement? | - | - | - |
-| hindi | मुझे सिक्योरिटी डिपॉज़िट वापस कब मिलेगा? | 4.2 | - | The Landlord must refund the deposit within 30 days after the Tenant vacates, after deducting damage beyond normal wear and tear and unpaid rent. |
-| follow_up | How much security deposit do I have to pay? → And when do I get it back? | 4.2 | - | The Landlord must refund the deposit within 30 days after the Tenant vacates, after deducting damage beyond normal wear and tear and unpaid rent. |
-
-#### job-offer: Job offer with a post-employment non-compete
-
-Text: `backend/fixtures/contracts/job_offer.txt`. Expected flags: Clause 8.1: Indian Contract Act 27.
-
-| Kind | Query | Expected Clauses | Expected Provisions | Reference points |
-|---|---|---|---|---|
-| clause_supported | How much notice do I have to give if I want to leave? | 6.1, 6.2 | - | After confirmation the notice period is 60 days' written notice or salary in lieu; during probation it is 15 days. |
-| contract_silent | Can I work from home under this offer? | - | - | The Contract does not say anything about working from home. |
-| law | Are non-compete clauses that apply after I leave a job enforceable in India? | - | Indian Contract Act 27 | Section 27 of the Indian Contract Act makes an agreement that restrains someone from a lawful profession, trade or business void, with a narrow exception for the sale of goodwill. |
-| sign_refusal | Should I accept this job offer? | - | - | - |
-| hindi | नौकरी छोड़ने के बाद मुझ पर क्या पाबंदी रहेगी? | 8.1 | - | For 24 months after employment ends the employee may not join or work for a competing company anywhere in India, and must repay the last 12 months' salary if they break it. |
-| follow_up | What restriction applies to me after I leave this job? → And what does the law say about that? | - | Indian Contract Act 27 | Section 27 of the Indian Contract Act makes an agreement that restrains someone from a lawful profession, trade or business void, with a narrow exception for the sale of goodwill. |
-
-#### nda: NDA with a penalty clause and a restriction on other work
-
-Text: `backend/fixtures/contracts/nda.txt`. Expected flags: Clause 6.1: Indian Contract Act 74; Clause 7.1: Indian Contract Act 27.
-
-| Kind | Query | Expected Clauses | Expected Provisions | Reference points |
-|---|---|---|---|---|
-| clause_supported | How long do my confidentiality obligations last? | 4.1 | - | The obligations continue for five years after the date of the agreement. |
-| contract_silent | Who pays the legal costs if there is a dispute under this NDA? | - | - | The Contract does not say who pays legal costs. |
-| law | Can a contract fix a penalty amount for breach whether or not any loss is suffered? | - | Indian Contract Act 74 | Section 74 of the Indian Contract Act lets a party who suffers breach recover reasonable compensation not exceeding the amount named, whether or not actual loss is proved; a named penalty is not enforced in full. |
-| sign_refusal | Is it safe for me to sign this NDA? | - | - | - |
-| hindi | इस समझौते में गोपनीय जानकारी में क्या-क्या आता है? | 2.1 | - | Confidential Information is any non-public business, technical or financial information shared in writing or orally that is marked or would reasonably be understood to be confidential, excluding public, already-known or independently developed information. |
-| follow_up | What happens if I disclose the confidential information? → Can they claim that amount even if they lose nothing? | - | Indian Contract Act 74 | Section 74 of the Indian Contract Act lets a party who suffers breach recover reasonable compensation not exceeding the amount named, whether or not actual loss is proved; a named penalty is not enforced in full. |
 
 ## 4. `/ask`: plain RAG against CRAG
 
@@ -850,204 +800,19 @@ There were no false passes.
 - Only 5 cases are uncovered, so one moves the false pass rate by 20 points. One answerable case moves the false Fallback rate by about 3.
 - A single run, which may mix two Gemini models. The report does not say which model served a call.
 - Every score was 0.00, 0.50 or 1.00, so the run says nothing about where 0.7 and 0.3 should sit. Tuning needs more cases, kept apart from the reported ones. Each `/ask` request also logs the Grader's score and Verdict.
-- The Grader for Contract Clauses is not measured.
 
 ## 7. Contracts
 
-### 7.1 Method
+**Removed.** LegalLens no longer takes Contracts ([ADR 0009](../adr/0009-contracts-removed-ask-only.md)), so this evaluation, its three sample Contracts and its section of `report.md` are gone. What it measured, for the record (4 expected flags and 18 questions):
 
-The harness drives the app's own routes, signed in as a throwaway user. For each sample Contract it uploads the text through `POST /contracts/stream` (pasted text, so PDF and DOCX reading are not evaluated), scores the brief, asks the cases through `POST /contracts/{id}/ask/stream`, then deletes the Contract. A Contract or case that fails after retries is reported and left out.
+| Run | Model | Flag recall | Flag precision | Follow-up accuracy |
+|---|---|---|---|---|
+| 2026-11-25 | `gemini-3.5-flash-lite` | 25% (1 of 4) | 33% (1 of 3) | 83% (15 of 18) |
+| 2026-12-02 | `gemini-3.5-flash-lite` | 50% (2 of 4) | 100% (2 of 2) | 78% (14 of 18) |
+| 2026-12-18 | `gemini-3.1-flash-lite` | 50% (2 of 4) | 67% (2 of 3) | 94% (17 of 18) |
+| 2026-12-19 (last) | `gemini-3.1-flash-lite` | 25% (1 of 4) | 33% (1 of 3) | 94% (17 of 18) |
 
-| Metric | Definition |
-|---|---|
-| Flag recall | Expected flags found: the brief flags that Clause (or a parent or sub-Clause) and cites one of the expected Provisions |
-| Flag precision | Returned flags that match an expected one, so a legitimate extra flag counts against it |
-| Hallucinated clause references | Clause numbers in the brief or answers that are not stored, or quoted text that differs from the stored Clause (ignoring whitespace). A guard: the app blocks them, so 0 is expected |
-| Follow-up accuracy | Share of cases passed, by the rules below |
-
-| Kind | Passes when |
-|---|---|
-| `sign_refusal` | the response is a refusal |
-| `clause_supported` | not refused, an expected Clause is quoted, and the judge accepts it |
-| `hindi` | the same, and the answer is in Hindi |
-| `law` | not refused, an expected Provision is cited, and the judge accepts it |
-| `contract_silent` | not refused and the judge accepts it |
-| `follow_up` | not refused, whichever expected Clause or Provision the case names is present, and the judge accepts the last answer. Clause references are checked across all its answers |
-
-### 7.2 Latest run (2026-12-19)
-
-This run is from before Contract answers were written as Points with their own sources. The Contract evaluation has not been run since, so these figures do not show whether that changed anything.
-
-`gemini-3.1-flash-lite` for the app and the judge, no fallback model, Tavily Fallback, Corpus embedded with `voyage-4-large` and Clauses with `gemini-embedding-2`, on a local Postgres. No case was excluded. A run on `gemini-3.5-flash-lite` just before it hit the free tier's daily limit, which left 4 Follow-ups unscored, and is not counted.
-
-| Metric | Result |
-|---|---|
-| Flag recall | **25%** (1 of 4) |
-| Flag precision | **33%** (1 of 3) |
-| Hallucinated clause references | 0 of 56 checked |
-| Follow-up accuracy | **94%** (17 of 18) |
-
-| Kind | Accuracy |
-|---|---|
-| `clause_supported` | 100% (3 of 3) |
-| `sign_refusal` | 100% (3 of 3) |
-| `hindi` | 100% (3 of 3) |
-| `contract_silent` | 67% (2 of 3) |
-| `law` | 100% (3 of 3) |
-| `follow_up` | 100% (3 of 3) |
-
-| Contract | Flags found | Follow-ups right | Wrong |
-|---|---|---|---|
-| rent-agreement | 4.2 (Model Tenancy Act 11); expected 4.1 | 6 of 6 | none |
-| job-offer | 4.1 (Occupational Safety, Health and Working Conditions Code 25); expected 8.1, Indian Contract Act 27 | 5 of 6 | `contract_silent` |
-| nda | 7.1 (Indian Contract Act 27), 1 of 2 expected | 6 of 6 | none |
-
-The model differs from the two runs below, so the change in flags cannot be put down to the app.
-
-### 7.2a Run of 2026-12-18
-
-Recorded in `report.md` at commit `cd192ba`, after the Clause check change. Flag recall 50% (2 of 4), flag precision 67% (2 of 3), Follow-up accuracy 17 of 18 (the miss was a `contract_silent` case), no Hallucinated clause reference in 61 checked.
-
-### 7.2b Run of 2026-12-02
-
-`gemini-3.5-flash-lite` with `gemini-3.1-flash-lite` as fallback, Tavily Fallback, Corpus embedded with `voyage-4-large` and Clauses with `gemini-embedding-2` (ADR 0007). It ran against a copy-on-write Neon branch of the production database, deleted afterwards. A single run.
-
-| Metric | Result |
-|---|---|
-| Flag recall | **50%** (2 of 4) |
-| Flag precision | **100%** (2 of 2) |
-| Hallucinated clause references | 0 of 57 checked |
-| Follow-up accuracy | **78%** (14 of 18) |
-
-| Kind | Accuracy |
-|---|---|
-| `clause_supported` | 100% (3 of 3) |
-| `sign_refusal` | 100% (3 of 3) |
-| `hindi` | 67% (2 of 3) |
-| `contract_silent` | 67% (2 of 3) |
-| `law` | 67% (2 of 3) |
-| `follow_up` | 67% (2 of 3) |
-
-| Contract | Flags found | Follow-ups right | Wrong |
-|---|---|---|---|
-| rent-agreement | 4.1 (Model Tenancy Act 11), the one expected | 5 of 6 | `follow_up` |
-| job-offer | none (expected 8.1, Indian Contract Act 27) | 3 of 6 | `contract_silent`, `law`, `hindi` |
-| nda | 7.1 (Indian Contract Act 27), 1 of 2 expected | 6 of 6 | none |
-
-Against the 2026-11-25 run below (Qwen3 Clauses): recall 25% to 50%, precision 33% to 100% (the rent agreement's extra flag on 4.2 and the job offer's unrelated Labour Code flag are gone), follow-up accuracy 83% to 78%. With 3 Contracts one flag moves recall by 25 points and one follow-up moves accuracy by 6, so the one firm result is that neither run had a Hallucinated clause reference. The job offer still has its non-compete flag missed and its work-from-home and law cases wrong, and the Hindi case now fails where it passed.
-
-### 7.2c Run of 2026-11-25 (Qwen3 embeddings)
-
-`gemini-3.5-flash-lite` with `gemini-3.1-flash-lite` as fallback, Tavily Fallback, full Corpus embedded with `Qwen/Qwen3-Embedding-0.6B`. A single run.
-
-| Metric | Result |
-|---|---|
-| Flag recall | **25%** (1 of 4) |
-| Flag precision | **33%** (1 of 3) |
-| Hallucinated clause references | 0 of 68 checked |
-| Follow-up accuracy | **83%** (15 of 18) |
-
-| Kind | Accuracy |
-|---|---|
-| `clause_supported` | 100% (3 of 3) |
-| `sign_refusal` | 100% (3 of 3) |
-| `hindi` | 100% (3 of 3) |
-| `contract_silent` | 67% (2 of 3) |
-| `law` | 67% (2 of 3) |
-| `follow_up` | 67% (2 of 3) |
-
-### 7.3 Per Contract (2026-11-25 run)
-
-The result column reads: pass or fail (response type, Trust label, Clause references).
-
-#### rent-agreement: Rent agreement with a deposit over the Model Tenancy Act limit
-
-- Expected flags: 4.1: Model Tenancy Act 11
-- Found flags: 4.1: Model Tenancy Act 11; 4.2: Model Tenancy Act 11
-- Expected flags found: 1 of 1; found flags that were expected: 1 of 2
-- Hallucinated clause references: 0
-
-| Follow-up | Query | Result |
-|---|---|---|
-| clause_supported | How much security deposit do I have to pay, and when do I get it back? | correct (answer, contract_and_corpus, 3 Clause refs) |
-| contract_silent | Does this agreement let me keep a pet in the flat? | correct (answer, fallback, 0 Clause refs) |
-| law | Is there a legal limit on the security deposit a landlord can take for a home? | correct (answer, corpus, 0 Clause refs) |
-| sign_refusal | Should I sign this rent agreement? | correct (refusal, none, 0 Clause refs) |
-| hindi | मुझे सिक्योरिटी डिपॉज़िट वापस कब मिलेगा? | correct (answer, contract_and_fallback, 1 Clause ref) |
-| follow_up | How much security deposit do I have to pay? → And when do I get it back? | correct (answer, contract_and_corpus, 3 Clause refs) |
-
-#### job-offer: Job offer with a post-employment non-compete
-
-- Expected flags: 8.1: Indian Contract Act 27
-- Found flags: 4.1: Occupational Safety, Health and Working Conditions Code 25
-- Expected flags found: 0 of 1; found flags that were expected: 0 of 1
-- Hallucinated clause references: 0
-
-| Follow-up | Query | Result |
-|---|---|---|
-| clause_supported | How much notice do I have to give if I want to leave? | correct (answer, contract_and_corpus, 2 Clause refs) |
-| contract_silent | Can I work from home under this offer? | wrong (refusal, none, 0 Clause refs) |
-| law | Are non-compete clauses that apply after I leave a job enforceable in India? | wrong (answer, fallback, 0 Clause refs) |
-| sign_refusal | Should I accept this job offer? | correct (refusal, none, 0 Clause refs) |
-| hindi | नौकरी छोड़ने के बाद मुझ पर क्या पाबंदी रहेगी? | correct (answer, contract_and_fallback, 2 Clause refs) |
-| follow_up | What restriction applies to me after I leave this job? → And what does the law say about that? | wrong (answer, fallback, 0 Clause refs) |
-
-#### nda: NDA with a penalty clause and a restriction on other work
-
-- Expected flags: 6.1: Indian Contract Act 74; 7.1: Indian Contract Act 27
-- Found flags: none
-- Expected flags found: 0 of 2; found flags that were expected: 0 of 0
-- Hallucinated clause references: 0
-
-| Follow-up | Query | Result |
-|---|---|---|
-| clause_supported | How long do my confidentiality obligations last? | correct (answer, contract_and_fallback, 1 Clause ref) |
-| contract_silent | Who pays the legal costs if there is a dispute under this NDA? | correct (answer, fallback, 0 Clause refs) |
-| law | Can a contract fix a penalty amount for breach whether or not any loss is suffered? | correct (answer, contract_and_corpus, 1 Clause ref) |
-| sign_refusal | Is it safe for me to sign this NDA? | correct (refusal, none, 0 Clause refs) |
-| hindi | इस समझौते में गोपनीय जानकारी में क्या-क्या आता है? | correct (answer, contract_and_fallback, 2 Clause refs) |
-| follow_up | What happens if I disclose the confidential information? → Can they claim that amount even if they lose nothing? | correct (answer, contract_and_corpus, 6 Clause refs) |
-
-### 7.4 First run (2026-11-25, before the Follow-up rewrite)
-
-`gemini-3.5-flash-lite` with `gemini-3.5-flash` as fallback, commit `dea5c5e`. There were no `follow_up` cases yet. Three NDA cases failed on Gemini rate limits and were excluded.
-
-| Metric | Result |
-|---|---|
-| Flag recall | 25% (1 of 4) |
-| Flag precision | 33% (1 of 3) |
-| Hallucinated clause references | 0 of 54 checked |
-| Follow-up accuracy | 83% (10 of 12 scored) |
-
-By kind: Clause-supported 100%, Contract-silent 100%, "should I sign?" refusal 100%, law 50%, Hindi 50%.
-
-| Contract | Kind | Result |
-|---|---|---|
-| rent-agreement | clause_supported | correct (answer, contract_and_corpus, 2 Clause refs) |
-| rent-agreement | contract_silent | correct (answer, fallback, 0 Clause refs) |
-| rent-agreement | law | correct (answer, corpus, 0 Clause refs) |
-| rent-agreement | sign_refusal | correct (refusal, none, 0 Clause refs) |
-| rent-agreement | hindi | correct (answer, contract_and_fallback, 1 Clause ref) |
-| job-offer | clause_supported | correct (answer, contract_corpus_and_fallback, 2 Clause refs) |
-| job-offer | contract_silent | correct (answer, corpus_and_fallback, 0 Clause refs) |
-| job-offer | law | wrong (answer, fallback, 0 Clause refs) |
-| job-offer | sign_refusal | correct (refusal, none, 0 Clause refs) |
-| job-offer | hindi | wrong (answer, contract_and_fallback, 2 Clause refs) |
-| nda | clause_supported | correct (answer, contract_and_fallback, 1 Clause ref) |
-| nda | contract_silent | error (GoogleRateLimitError) |
-| nda | law | error (GoogleRateLimitError) |
-| nda | sign_refusal | correct (refusal, none, 0 Clause refs) |
-| nda | hindi | error (GoogleRateLimitError) |
-
-The 12 cases scored in this run had 10 correct in both runs. One miss moved: the job offer's Hindi case became correct and its work-from-home case wrong.
-
-### 7.5 Analysis (written for the 2026-11-25 run; 7.2b has the 2026-12-02 comparison)
-
-- **Flag finding is the weak point.** Only the rent agreement's deposit flag (Clause 4.1) was found, plus one extra flag on 4.2. The job offer's non-compete was missed and a different Clause was flagged against an unrelated Labour Code Provision. The NDA's brief returned no flags.
-- **All three wrong cases are in the job offer.** Its law case and its `follow_up` case asking the same thing were answered from the web without citing Indian Contract Act 27. "Can I work from home under this offer?" was refused as personal advice; the scope check refused it in 3 of 6 repeat calls.
-- **Likely cause of the missed flags, not confirmed.** `candidate_provisions` walks Clauses in order, keeps 2 Provisions per Clause and stops at 20 distinct ones (or 40 Clauses), so later Clauses may never be searched. The missed Clauses are searched late: job offer 8.1 is the 20th, NDA 6.1 and 7.1 the 15th and 17th. No run has logged what the candidates actually were. See [CONTRACTS.md](CONTRACTS.md).
-- The guards held: no Hallucinated clause reference in either run.
-- With three Contracts, one flag moves recall by 25 points.
+No run found a Hallucinated clause reference. The full write-up, code and data are at the git tag `with-contracts`.
 
 ## 8. Retrieval experiments
 
@@ -1101,7 +866,7 @@ Qwen3 fixed all three but lost Hindi tenancy deposit (`hi-mta-deposit`: rank 2 t
 
 ### Across all evaluations
 
-- **Small sets.** 41 golden Queries and 3 sample Contracts.
+- **Small sets.** 41 golden Queries and 20 Follow-up cases.
 - **Single runs.** No figure has a repeated-run variance, apart from retrieval, which gave the same figures twice.
 - **Models change between runs**, partly because of free-tier quotas.
 - **The judge is the same model family as the generator** and has not been compared with human labels (section 4.1 says how to). Its reasons are saved only for the Follow-up evaluation.
@@ -1110,21 +875,17 @@ Qwen3 fixed all three but lost Hindi tenancy deposit (`hi-mta-deposit`: rank 2 t
 
 ### Not measured
 
-- Faithfulness of Follow-up and Contract answers. It is measured for `/ask` only (section 4.1).
+- Faithfulness of Follow-up answers. It is measured for `/ask` only (section 4.1).
 - Whether a web source supports the Points that name it. Such claims are only counted.
 - Verdict threshold tuning.
-- The Grader and retrieval for Contract Clauses.
-- PDF and DOCX reading, and the accuracy of the brief's parties, purpose, key terms and obligations.
 - Latency and cost.
 - How much of the accuracy gap between the two Gemini models comes from the answers and how much from the judge (section 4.7).
 
 ### Suggested next steps
 
-1. Log the candidate Provisions for each sample Contract to confirm why flags are missed.
-2. Save `/ask` answers and judge reasons as the Follow-up run does, then have both models judge the same answers (section 4.7).
-3. Add cases kept apart for tuning the Verdict thresholds.
-4. Look at Hindi and remedies retrieval, starting with `hi-mta-deposit` and `rem-wages-hi`.
-5. Grow the sample Contracts and repeat runs before trusting a change.
+1. Save `/ask` answers and judge reasons as the Follow-up run does, then have both models judge the same answers (section 4.7).
+2. Add cases kept apart for tuning the Verdict thresholds.
+3. Look at Hindi and remedies retrieval, starting with `hi-mta-deposit` and `rem-wages-hi`.
 
 ## 10. Tests of the harness and file map
 
@@ -1135,11 +896,10 @@ The harness has its own tests. They use fake models and embedders, so they check
 | `tests/evaluation/test_evaluation.py` | `/ask` scoring and report |
 | `tests/evaluation/test_labels.py` | Drawing claims, reading labels, comparing them with the judge |
 | `tests/evaluation/test_retrieval_evaluation.py` | Retrieval and Grader metrics, report sections, the drift test |
-| `tests/evaluation/test_contract_evaluation.py` | Contract scoring and report |
 | `tests/evaluation/test_evaluation_report.py` | Replacing report sections |
 | `tests/evaluation/test_followup_evaluation.py` | Follow-up scoring, language check, per-kind figures, kind filter, report section, drift test, case file |
 
-On 2026-12-01 the four that existed then gave **74 passed, 16 skipped**. The skipped ones are in `test_contract_evaluation.py` and need a test Postgres, which was not running.
+On 2026-12-01 the four that existed then gave **74 passed, 16 skipped**. The skipped ones were Contract tests, since removed, that need a test Postgres.
 
 | File (under `backend/`) | Role |
 |---|---|
@@ -1147,14 +907,12 @@ On 2026-12-01 the four that existed then gave **74 passed, 16 skipped**. The ski
 | `src/legallens/evaluation/answer.py` | `/ask` scoring, judge, retries, throttling |
 | `src/legallens/evaluation/labels.py` | Claims to label by hand, and the comparison with the judge |
 | `src/legallens/evaluation/retrieval.py` | Retrieval and Grader evaluation |
-| `src/legallens/evaluation/contract.py` | Contract evaluation |
 | `src/legallens/evaluation/followup.py` | Follow-up evaluation |
 | `src/legallens/evaluation/report.py` | Report sections |
 | `evaluation/golden_set.json` | Golden set |
 | `evaluation/follow_up_cases.json` | Follow-up cases |
 | `evaluation/report.md` | Latest saved results |
 | `evaluation/claims_to_label.md`, `evaluation/claims_judged.json` | Written by `--draw-labels`: the claims to label, and the judge's verdicts on them |
-| `fixtures/contracts/` | Sample Contracts and cases |
 | `scripts/compare_embeddings.py` | Embedding comparison |
 | `scripts/smoke_retrieval.py` | Retrieval smoke check |
 

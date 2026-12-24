@@ -4,7 +4,7 @@
 # a host cannot build this from the repository: `scripts/deploy_image.py` builds it here and
 # pushes the image.
 # Secrets are never baked in: pass GOOGLE_API_KEY, VOYAGE_API_KEY and WEB_SEARCH_API_KEY at
-# run time. No embedding model is installed: both embedders call an API (ADR 0007).
+# run time. No embedding model is installed: the embedder calls an API (ADR 0007).
 FROM python:3.14-slim
 
 ENV PYTHONUNBUFFERED=1 \

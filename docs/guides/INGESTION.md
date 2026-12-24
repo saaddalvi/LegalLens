@@ -1,6 +1,6 @@
 # LegalLens: ingestion
 
-How the **Corpus** is built: where each **Act** comes from, how its text becomes **Provisions** (Chunks), how old-to-new links are recorded, how the build is checked, and how the result is stored for search. Terms in **bold** are defined in `GLOSSARY.md`. For how the Corpus is used at question time, see [pipeline.md](pipeline.md) and [DATA_FLOW.md](DATA_FLOW.md); for the HTTP side, [API_ROUTES.md](API_ROUTES.md). Users' uploaded Contracts do **not** go through this build; see [the pointer below](#a-separate-path-users-contract-uploads). Design decisions are in `docs/adr/0002` (one Chunk per Provision), `docs/adr/0003` (embedding model) and `docs/adr/0005` (the Corpus stays in Chroma while Contract Clauses go to Postgres).
+How the **Corpus** is built: where each **Act** comes from, how its text becomes **Provisions** (Chunks), how old-to-new links are recorded, how the build is checked, and how the result is stored for search. Terms in **bold** are defined in `GLOSSARY.md`. For how the Corpus is used at question time, see [pipeline.md](pipeline.md) and [DATA_FLOW.md](DATA_FLOW.md); for the HTTP side, [API_ROUTES.md](API_ROUTES.md). Design decisions are in `docs/adr/0002` (one Chunk per Provision) and `docs/adr/0003` and `0007` (embedding model).
 
 ## At a glance
 
@@ -42,20 +42,6 @@ Entry point: `backend/src/legallens/law/build_corpus.py` (`python -m legallens.b
 | Occupational Safety, Health and Working Conditions Code | 143 | `in_force` | Gazette PDF (via PRS) |
 
 The counts are the exact expected totals enforced by the build (see [Validation](#5-validation)). The Constitution is held to a range (480 to 520); the built Corpus has 499.
-
-### A separate path: users' Contract uploads
-
-A Contract a user uploads is ingested at request time by `ContractIntake.process` (`contracts/intake.py`) and shares very little with the build described here. [CONTRACTS.md](CONTRACTS.md) covers it.
-
-| | Corpus build (this document) | Contract upload |
-|---|---|---|
-| Input | pinned dataset and PDFs | a user's PDF, DOCX or pasted text |
-| Text extraction | `pypdf` plus per-Act adapters | a PDF is read by Gemini (`pypdf` only counts its pages); DOCX is parsed locally |
-| Unit | Provision | Clause (`clauses.split_clauses`) |
-| Long units | `corpus.split_text`: cut at line ends only | `clauses._pieces`: cut at a line end, else a sentence end, else a space, else mid-word |
-| Store | Chroma, rebuilt from scratch | Postgres with pgvector, one `clauses` row per piece |
-
-What is shared in code is the **embedder**: Clause pieces are embedded by a different embedder from the Corpus's: `GeminiEmbedder` for Clauses, `VoyageEmbedder` for the Corpus (ADR 0007). The two splitters are separate functions, each with its own `PIECE_CHARS = 800` constant. The Contract path also *reads* the Corpus (to find Provisions for the Contract brief and for answers, and to check Citations) but never writes Contract text to Chroma.
 
 ---
 
@@ -343,11 +329,10 @@ Writes are **upserts in batches of 1,000** because Chroma rejects a single upser
 - It is **multilingual**, so Hindi Queries match English Provisions.
 - It is asymmetric: Queries are sent with input type `query` (`is_query=True`) and Provisions with `document` (`is_query=False`).
 - Batches hold at most 128 texts and 12,000 characters (`VOYAGE_BATCH_CHARS`), which keeps each request under the free tier's 10,000 tokens a minute. A 429 or 5xx is retried, waiting as long as `Retry-After` says. Errors never quote the texts.
-- Contract Clauses use `GeminiEmbedder` (`gemini-embedding-2`) instead, with the task as a text prefix.
 - The model loads lazily on first `embed()` call.
 - **Vectors from different models do not mix.** Changing `MODEL_NAME` requires a full rebuild.
 
-Chosen on 2026-12-02 (ADR 0007) over `Qwen/Qwen3-Embedding-0.6B`, the local model used until then, by measurement on the golden set: Recall@10 of 95% against 84% for Qwen3 on the 30 retrieval cases (Hindi 100% against 67%), and no 1.1 GB model or torch in the image, so the backend fits a 512 MB host. The cost is time and a key: without a payment method on the Voyage account (10,000 tokens a minute) the full build takes about 80 minutes, against about 4 for Qwen3 on an Apple-silicon laptop. Qwen3 itself had been chosen over `multilingual-e5-small/base/large` and `bge-m3` (23 of 26 retrieval cases, up from 20 for e5-small); that comparison is ADR 0003. The ADR 0003 measurements were taken on the 3,501-Provision Corpus, before the Indian Contract Act was added; the ticket that added it records that raw retrieval stayed at 23 of 26. None of the golden-set cases expects a Contract Act Provision, so its retrieval is covered by `smoke_retrieval.py` and the Contract evaluation cases (`backend/fixtures/contracts/cases.json`) instead.
+Chosen on 2026-12-02 (ADR 0007) over `Qwen/Qwen3-Embedding-0.6B`, the local model used until then, by measurement on the golden set: Recall@10 of 95% against 84% for Qwen3 on the 30 retrieval cases (Hindi 100% against 67%), and no 1.1 GB model or torch in the image, so the backend fits a 512 MB host. The cost is time and a key: without a payment method on the Voyage account (10,000 tokens a minute) the full build takes about 80 minutes, against about 4 for Qwen3 on an Apple-silicon laptop. Qwen3 itself had been chosen over `multilingual-e5-small/base/large` and `bge-m3` (23 of 26 retrieval cases, up from 20 for e5-small); that comparison is ADR 0003. The ADR 0003 measurements were taken on the 3,501-Provision Corpus, before the Indian Contract Act was added; the ticket that added it records that raw retrieval stayed at 23 of 26. None of the golden-set cases expects a Contract Act Provision, so its retrieval is covered only by `smoke_retrieval.py`.
 
 `scripts/compare_embeddings.py MODEL (whole|pieces)` scores a model on those 26 cases by plain vector similarity. It reads the Provisions from `backend/data/chroma` and leaves them as they are, so a rerun now covers 3,693 Provisions and need not match the ADR's table exactly.
 
@@ -387,7 +372,7 @@ The build always rebuilds **from scratch**. There is no incremental update. A ba
 
 - **Sample fixture:** if the store is empty, the app (not the build; anything that calls `default_corpus()`) seeds 3 sample Provisions from `backend/fixtures/sample_provisions.json` (Articles 14 and 21, IPC 302) so a fresh clone runs. Setting `REQUIRE_CORPUS=1` turns that into an error instead. `GET /ready` reports `"fixture": true` when only the sample is loaded.
 - **Deployment:** the Corpus and PDFs are gitignored, so a fresh clone cannot build the image. `backend/scripts/deploy_image.py IMAGE` builds it locally for `linux/amd64`, and pushes it only with `--push`; Render runs the pushed image. It **refuses to ship an empty Corpus or the sample fixture**. The image bakes in the store (so a rebuilt Corpus needs a new image) and no embedding model, and sets `CHROMA_PATH`, `REQUIRE_CORPUS=1` and `WARM_START=1`. `scripts/deploy-wizard.sh` runs the build and push among its steps. As of 20 December 2026 there is no live deployment.
-- **Reading it back:** the `/acts`, `/acts/{act}` and `/provision/{act}/{number}` routes read the Corpus directly (see [API_ROUTES.md](API_ROUTES.md)); answering an `/ask` Query searches it (see [pipeline.md](pipeline.md)), as do the Contract brief and Contract conversations (see [CONTRACTS.md](CONTRACTS.md)). The Hallucinated-citation check looks Provisions up in this store: every one the Contract brief cites, and in an answer any named Provision that was not among those shown to the model (only when some Provisions were shown).
+- **Reading it back:** the `/acts`, `/acts/{act}` and `/provision/{act}/{number}` routes read the Corpus directly (see [API_ROUTES.md](API_ROUTES.md)); answering an `/ask` Query searches it (see [pipeline.md](pipeline.md)). The Hallucinated-citation check looks Provisions up in this store: any Provision an answer names that was not among those shown to the model (only when some Provisions were shown).
 
 ---
 
@@ -399,7 +384,7 @@ The build always rebuilds **from scratch**. There is no incremental update. A ba
 cd backend && python -m legallens.build_corpus
 ```
 
-Changing the Corpus model needs only this build. Changing the Clause model reaches further (ADR 0005, ADR 0007): run `python -m legallens.reembed_contracts` to re-embed every stored Contract, and note that the vector width is fixed at 1024 (`EMBEDDING_DIMENSIONS` in `contracts/database.py` and migration `0002`). Vectors from different models have the same width here, so a stale store gives wrong rankings without an error.
+Changing the embedding model needs only this build. Vectors from different models can have the same width, so a stale store gives wrong rankings without an error.
 
 **Re-verify**
 
@@ -445,8 +430,7 @@ Only `test_criminal_sources.py` parses real PDFs (skipped when they are absent).
 | `backend/src/legallens/law/ingestion/record_patches.py` | Patch applier for section records (IPC) |
 | `backend/src/legallens/law/ingestion/report.py` | Count ranges and build warnings |
 | `backend/src/legallens/law/corpus.py` | Piece splitting, Chroma store, `get` / `search` / listing |
-| `backend/src/legallens/core/embeddings.py` | `VoyageEmbedder` (Corpus) and `GeminiEmbedder` (Clauses) |
-| `backend/src/legallens/contracts/reembed_contracts.py` | Re-embeds every stored Contract's Clauses (`python -m legallens.reembed_contracts` is a shim for it) |
+| `backend/src/legallens/core/embeddings.py` | `VoyageEmbedder` |
 | `backend/src/legallens/law/refs.py` | Act aliases, reference formatting and parsing, `find_references` |
 | `backend/sources/*.json` | Recorded patches, verification notes and accepted differences |
 | `backend/data/raw/` | Source PDFs and dataset (gitignored) |

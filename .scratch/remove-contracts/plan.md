@@ -23,10 +23,10 @@
 
 ## Tasks
 
-- [ ] **1. Frontend.** Move the shared parts out of `contracts/` and `clause-links.tsx` (confirm-delete, sign-in-again, `isModifiedClick`, the test fakes). Delete `contracts/`, the Clause components and types. Trim the answer view, the copied text, Markers, Trust labels, header, protected routes and landing page. Tests, lint, types and a production build pass.
-- [ ] **2. Evaluation.** Delete the Contract evaluation, its flags, sample Contracts, tests and its section of `report.md`. Tests pass.
-- [ ] **3. Backend.** Delete the `contracts` package and the `reembed_contracts` command. Trim the app module, LLM module, models, daily caps, Gemini embedder and the parameters of `shared.py` that only Contracts used. New test: a saved answer whose Points have `clauses` still loads. Drop `python-multipart`. Tests pass, with Postgres.
-- [ ] **4. Migration 0007.** Drops `contract_messages`, `contract_conversations`, `clauses`, `contracts` and `usage`. New test: from revision 0006 with a user, a Contract and a Law conversation, upgrading leaves the user and the Law conversation. Run only on the test database.
-- [ ] **5. Documents.** ADR 0009; README, `.env.example`, deploy wizard, `GLOSSARY.md`, `PRODUCT.md`, `DESIGN.md`, `.impeccable`, the guides. Delete `docs/guides/CONTRACTS.md`.
+- [x] **1. Frontend.** Move the shared parts out of `contracts/` and `clause-links.tsx` (confirm-delete, sign-in-again, `isModifiedClick`, the test fakes). Delete `contracts/`, the Clause components and types. Trim the answer view, the copied text, Markers, Trust labels, header, protected routes and landing page. Tests, lint, types and a production build pass.
+- [x] **2. Evaluation.** Delete the Contract evaluation, its flags, sample Contracts, tests and its section of `report.md`. Tests pass.
+- [x] **3. Backend.** Delete the `contracts` package and the `reembed_contracts` command. Trim the app module, LLM module, models, daily caps, Gemini embedder and the parameters of `shared.py` that only Contracts used. New test: a saved answer whose Points have `clauses` still loads. Drop `python-multipart`. Tests pass, with Postgres.
+- [x] **4. Migration 0007.** Drops `contract_messages`, `contract_conversations`, `clauses`, `contracts` and `usage`. New test: from revision 0006 with a user, a Contract and a Law conversation, upgrading leaves the user and the Law conversation. Run only on the test database.
+- [x] **5. Documents.** ADR 0009; README, `.env.example`, deploy wizard, `GLOSSARY.md`, `PRODUCT.md`, `DESIGN.md`, `.impeccable`, the guides. Delete `docs/guides/CONTRACTS.md`.
 - [ ] **6. Check.** Every remaining mention of "contract" or "clause" is about the Act, history or ordinary English. The running app: landing page, Ask, a saved conversation, `/contracts`.
 - [ ] **7. The real database.** Only after the user says so: run migration 0007, which deletes the stored Contracts.

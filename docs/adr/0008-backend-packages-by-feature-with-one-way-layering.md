@@ -1,5 +1,7 @@
 # The backend is one package per feature, and dependencies point one way
 
+> **Partly superseded by [ADR 0009](0009-contracts-removed-ask-only.md).** The `contracts` package was removed, so the order is `evaluation → ask → law → core` and there are three tables. The rule itself is unchanged.
+
 The backend package was one flat folder of about forty modules, with three files holding one layer each for every feature: every route in the app module, every table and query in the database module, every model in the models module. A change to one feature touched all three, and nothing showed which way dependencies were allowed to point.
 
 It is now five packages: `core` (auth, rate limiting, language detection, embeddings, the LLM client, the database engine with the users and usage tables, and the shared model vocabulary), `law` (the Corpus, provision references, ingestion, building the Corpus, the browse routes), `ask` (the corrective pipeline, Fallback, Citation checks, the answer cache, the request log, Law conversations, the ask routes), `contracts` (intake, Clauses, the Contract brief, Contract conversations, re-embedding, the Contract routes) and `evaluation`. Each feature owns its routes, models, tables and queries.
