@@ -402,7 +402,7 @@ Found by reading the code. None of these was reproduced against a running servic
 
 **Abuse and cost**
 
-- **Bodies are read before sign-in is checked.** FastAPI parses a form body before running dependencies, and the app sets no total request size limit, so an unauthenticated large upload is received in full before the 401.
+- **Bodies are read before sign-in is checked.** FastAPI reads a request's body before running dependencies, and the app sets no request size limit, so a large unauthenticated request is received in full before the 401.
 - The per-minute limiter lives in memory: a restart (including a sleeping Render service waking) clears it, and several instances would each count separately.
 
 **Accounts and deletion**

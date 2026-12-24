@@ -16,4 +16,8 @@ Hiding it (removing the links, keeping the code) was rejected: the routes would 
 - Migration `0007` drops the Contract tables and the daily counters. It deletes every stored Contract, and its downgrade brings back empty tables only. The older migrations stay, because a new database is built by running them all, so Postgres still needs the pgvector extension.
 - "Should I sign this?" is still refused as personal advice, and the Indian Contract Act is still in the Corpus.
 - An answer saved earlier may still have an empty `clauses` list on its Points. It is ignored when read.
-- The git tag `with-contracts` marks the last version that had the feature.
+- The git tag `with-contracts` marks the last version that had the feature. That version does not know migration `0007`, so to run it on a database that has been migrated, first take the database back to `0006` from this version's `backend/`, with `DATABASE_URL` set. The Contract tables come back empty:
+
+  ```bash
+  python -c "import os; from alembic import command; from legallens.migrate import config; command.downgrade(config(os.environ['DATABASE_URL']), '0006')"
+  ```
