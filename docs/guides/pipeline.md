@@ -383,10 +383,10 @@ The same code with the corrective loop switched off, used to measure what CRAG a
 `python -m legallens.evaluate` (`evaluate.py` shim, `evaluation/runner.py`, `evaluation/answer.py`) answers the golden Queries in both modes through two `Answerer` objects with no cache, has a Gemini judge score the answers against reference points, and writes `backend/evaluation/report.md`.
 
 - The golden set (`backend/evaluation/golden_set.json`) now holds **41** Queries: 15 English, 5 Hindi, 6 repealed-code, 4 remedies, 6 out-of-scope and 5 poor-retrieval.
-- The committed `report.md` is older and covers **36** of them (no remedies cases, one fewer out-of-scope case, and the earlier scope check). In it, answer accuracy is 86% for plain RAG and 94% for CRAG. The gain comes from the `poor_retrieval` category (0% to 80%), where the Corpus lacks the answer and the Fallback supplies it. English drops from 100% to 93% on one case.
-- Citation validity is 100% in both modes (a guard that holds by construction) and no Hallucinated citations occurred before blocking.
-- Retrieval hit-rate is lower for CRAG (92% vs 96%). Hit-rate counts what the response cites, and `en-ir-strike` was sent to the Fallback, so its answer cited no expected Provision.
-- `README.md` also reports a later CRAG-only run on all 41 (93% accuracy), made by a one-off script, so it is not in `report.md`. The 41-Query set has had no two-mode run.
+- The committed `report.md` holds the run of 2026-12-24 on all 41: answer accuracy is 83% for plain RAG and 93% for CRAG. The clearest gain is in the `poor_retrieval` category (0% to 80%), where the Corpus lacks the answer and the Fallback supplies it. The run the day before, on the code before answers were written as Points, gave 71% and 78%, so a single run moves a lot.
+- Citation validity is 100% in both modes (a guard that holds by construction). No Hallucinated citations occurred before blocking, and no answer was blocked.
+- Retrieval hit-rate is 97% for plain RAG and 100% for CRAG. It counts what the response cites.
+- `evaluation.md` has every run and its cases.
 
 These are small samples (for example, 5 poor-retrieval cases), so treat single-case differences as noise. The same report file also holds the separate Contract evaluation.
 

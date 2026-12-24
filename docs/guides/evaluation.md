@@ -2,7 +2,7 @@
 
 Everything measured about LegalLens: what each evaluation does, how to run it, its test data, every recorded result and what the results do not show.
 
-Written on 2026-12-01 from the harness code, `backend/evaluation/`, `backend/fixtures/contracts/`, the README, the ADRs, the tickets in `.scratch/` and the git history of `report.md`. The two `/ask` runs of 2026-12-02 in section 4.5 were added afterwards, from `report.md` and their logs, and so were the `/ask` run of 2026-12-14 (section 4.7) and the Follow-up runs of 2026-12-12 and 2026-12-18 (section 11.4). The runs of every evaluation on 2026-12-18 and 2026-12-19 were added from `report.md`, `follow_up_answers.json` and their logs. Terms such as Verdict, Fallback and Trust label are defined in [GLOSSARY.md](../../GLOSSARY.md).
+Written on 2026-12-01 from the harness code, `backend/evaluation/`, `backend/fixtures/contracts/`, the README, the ADRs, the tickets in `.scratch/` and the git history of `report.md`. The two `/ask` runs of 2026-12-02 in section 4.5 were added afterwards, from `report.md` and their logs, and so were the `/ask` run of 2026-12-14 (section 4.7) and the Follow-up runs of 2026-12-12 and 2026-12-18 (section 11.4). The runs of every evaluation on 2026-12-18 and 2026-12-19 were added from `report.md`, `follow_up_answers.json` and their logs, and the `/ask` runs of 2026-12-23 and 2026-12-24 (section 4.9) from their reports and logs. Terms such as Verdict, Fallback and Trust label are defined in [GLOSSARY.md](../../GLOSSARY.md).
 
 This file is a hand-maintained snapshot. [`backend/evaluation/report.md`](../../backend/evaluation/report.md) is what the commands rewrite, so after a new run, check this file against it.
 
@@ -24,9 +24,11 @@ This file is a hand-maintained snapshot. [`backend/evaluation/report.md`](../../
 
 | What | Latest figure | Cases | Run | Section |
 |---|---|---|---|---|
-| Answer accuracy, CRAG against plain RAG, `gemini-3.1-flash-lite`, Voyage (latest) | **85% against 78%** | 41 | 2026-12-18 | [4.8](#48-latest-two-mode-run-2026-12-18) |
+| Answer accuracy, CRAG against plain RAG, `gemini-3.5-flash-lite`, Voyage (latest) | **93% against 83%** | 41 | 2026-12-24 | [4.9](#49-latest-two-mode-runs-2026-12-23-and-2026-12-24) |
+| The same, just before answers were written as Points | **78% against 71%** | 41 | 2026-12-23 | [4.9](#49-latest-two-mode-runs-2026-12-23-and-2026-12-24) |
+| Answer accuracy, CRAG against plain RAG, `gemini-3.1-flash-lite`, Voyage | **85% against 78%** | 41 | 2026-12-18 | [4.8](#48-two-mode-run-2026-12-18) |
 | Answer accuracy, CRAG against plain RAG, `gemini-3.5-flash-lite`, Voyage | **68% against 70%** | 41 / 40 | 2026-12-14 | [4.7](#47-two-mode-run-2026-12-14) |
-| Claims fully supported by their citation, CRAG against plain RAG (the old measure, see [4.1](#41-method)) | **93% against 94%** | answers with Citations | 2026-12-18 | [4.8](#48-latest-two-mode-run-2026-12-18) |
+| Claims fully supported by their citation, CRAG against plain RAG (the old measure, see [4.1](#41-method)) | **93% against 94%** | answers with Citations | 2026-12-18 | [4.8](#48-two-mode-run-2026-12-18) |
 | Answer accuracy, CRAG against plain RAG, `gemini-3.1-flash-lite`, Voyage | **95% against 83%** | 41 | 2026-12-02 | [4.5](#45-two-mode-runs-on-all-41-queries-with-voyage-2026-12-02) |
 | Answer accuracy, CRAG against plain RAG, `gemini-3.5-flash-lite`, Voyage | **73% against 73%** | 41 | 2026-12-02 | [4.5](#45-two-mode-runs-on-all-41-queries-with-voyage-2026-12-02) |
 | Answer accuracy, CRAG against plain RAG, Qwen3 | **94% against 86%** | 36 | 2026-11-18 | [4.3](#43-latest-two-mode-run-2026-11-18) |
@@ -39,16 +41,16 @@ This file is a hand-maintained snapshot. [`backend/evaluation/report.md`](../../
 | Contract flag recall / precision, `gemini-3.1-flash-lite` | **25%** (1 of 4) / **33%** (1 of 3) | 3 Contracts | 2026-12-19 | [7](#7-contracts) |
 | Contract follow-up accuracy, `gemini-3.1-flash-lite` | **94%** (17 of 18) | 18 | 2026-12-19 | [7](#7-contracts) |
 | Follow-up scope check / rewrite Recall@10 (raw Query 44%) / answer accuracy, `gemini-3.5-flash-lite` | **100%** (20 of 20) / **94%** / **50%** (8 of 16; see the judge errors in 11.4) | 20 | 2026-12-18 | [11.4](#114-results) |
-| Hallucinated Citations before blocking | **0%** | 41 | 2026-12-18 | [4.8](#48-latest-two-mode-run-2026-12-18) |
+| Hallucinated Citations before blocking | **0%** | 41 | 2026-12-24 | [4.9](#49-latest-two-mode-runs-2026-12-23-and-2026-12-24) |
 | Hallucinated clause references | **0** of 56 checked | 3 Contracts | 2026-12-19 | [7](#7-contracts) |
 
 What the figures support:
 
 - **CRAG's clear advantage is on topics the Corpus does not cover.** It held in every run since R3. Elsewhere neither mode is reliably ahead.
-- **Answer accuracy depends heavily on the Gemini model.** Compare a run only with another on the same model: for CRAG, 3.5 has scored about 70% and 3.1 85% to 95% (sections 4.7 and 4.8).
+- **Answer accuracy moves a lot from run to run, on the same model too.** On the 41 Queries, CRAG has scored 68% to 93% on 3.5 and 85% to 95% on 3.1 (sections 4.5 and 4.7 to 4.9). Compare a run only with another on the same model, and do not read much into one difference.
 - **Retrieval is strong in English and weaker in Hindi and on "What can I do?" Queries.**
 - **Flag finding in the Contract brief is weak.**
-- **No faithfulness figure here is by the current method.** Claims are now judged against the Provisions their own Point names, so do not compare a new figure with these (section 4.1).
+- **No faithfulness figure here is by the current method.** Claims are now judged against the Provisions their own Point names. The first such figures are from the run of 2026-12-24 and are left out until its claims have been labelled by hand (section 4.9). Do not compare them with the older ones (section 4.1).
 - **Every set is small and almost every figure rests on a single run.** One case can move a category figure by 20 points or more.
 
 The runs use different golden-set sizes, models and dates. Do not combine figures from different rows. The retrieval, Grader and Contract figures are from after the embedding switch (ADR 0007: Voyage for the Corpus, Gemini for Contract Clauses); the answer-accuracy rows dated before 2026-12-02 are from the Qwen3 and e5 era.
@@ -59,7 +61,7 @@ All commands run from `backend/` and, except `--score-labels`, need a built Corp
 
 | Evaluation | Command | Needs besides the Corpus | Gemini cost |
 |---|---|---|---|
-| `/ask`, plain RAG and CRAG | `python -m legallens.evaluate` | `GOOGLE_API_KEY`, `WEB_SEARCH_API_KEY` | about 300 requests, about 20 minutes (README estimate) |
+| `/ask`, plain RAG and CRAG | `python -m legallens.evaluate` | `GOOGLE_API_KEY`, `WEB_SEARCH_API_KEY` | roughly 330 to 400 requests with retries, 27 to 37 minutes (runs R12 and R13) |
 | `/ask`, and draw claims to label | `python -m legallens.evaluate --draw-labels` | the same | the same |
 | Score the labels | `python -m legallens.evaluate --score-labels` | nothing, not even the Corpus | none |
 | Retrieval | `python -m legallens.evaluate --retrieval` | `VOYAGE_API_KEY` (each Query is embedded by Voyage) | none (Voyage tokens only) |
@@ -299,9 +301,11 @@ If the run used `--report`, give the same `--report` when scoring; the file show
 | R8 | 2026-12-02 | `gemini-3.5-flash-lite`, fallback `gemini-3.1-flash-lite` | 41 | 0 | Corpus embedded with `voyage-4-large` (ADR 0007) | not committed; its report was overwritten by R9 |
 | R9 | 2026-12-02 | `gemini-3.1-flash-lite`, no fallback model | 41 | 0 (about 50 503 and 504 errors recovered) | Same as R8 | `f6a091c` |
 | R10 | 2026-12-14 | `gemini-3.5-flash-lite`, fallback `gemini-3.1-flash-lite` | 41 | 1 of 82 (about 60 503 errors, the rest recovered) | Judge gives a reason before its verdict; faithfulness added | `ddeceee`; `report.md` at that commit |
-| R11 | 2026-12-18 | `gemini-3.1-flash-lite`, no fallback model | 41 | 0 | Follow-ups rewritten in English and both answerers on one shared module | `report.md` |
+| R11 | 2026-12-18 | `gemini-3.1-flash-lite`, no fallback model | 41 | 0 | Follow-ups rewritten in English and both answerers on one shared module | `report.md` at commit `fc5a5a3` |
+| R12 | 2026-12-23 | `gemini-3.5-flash-lite`, fallback `gemini-3.1-flash-lite` | 41 | 0 (39 503 errors recovered) | Same `/ask` code as R11; the baseline for Points | not committed |
+| R13 | 2026-12-24 | `gemini-3.5-flash-lite`, fallback `gemini-3.1-flash-lite` | 41 | 0 (14 503 errors recovered) | Answers written as Points, each naming its own sources | `8c58bb3`; `report.md` |
 
-All runs used the Tavily Fallback and, from R2 on as recorded in the README, a Corpus of 3,501 Chunks. **R6 is the latest two-mode run on the 36-Query set.** R8 and R9 (section 4.5) R10 (section 4.7) and R11 (section 4.8) are the two-mode runs on the 41-Query set; R11 is what `report.md` holds. Models differ between runs, so only R4 and R6 share a model across the Fallback change, and R8 to R11 differ from R1 to R6 in having 41 Queries and Voyage retrieval, so they are not in the tables below.
+All runs used the Tavily Fallback and, from R2 on as recorded in the README, a Corpus of 3,501 Chunks. **R6 is the latest two-mode run on the 36-Query set.** R8 and R9 (section 4.5), R10 (section 4.7), R11 (section 4.8) and R12 and R13 (section 4.9) are the two-mode runs on the 41-Query set; R13 is what `report.md` holds. Models differ between runs, so only R4 and R6 share a model across the Fallback change, and R8 to R13 differ from R1 to R6 in having 41 Queries and Voyage retrieval, so they are not in the tables below.
 
 Each cell below is **plain RAG / CRAG**.
 
@@ -570,7 +574,7 @@ The faithfulness judge failed on 6 answers, which keep their other scores and ar
 
 To separate the two, answer the Queries once and have both models judge the same answers.
 
-### 4.8 Latest two-mode run (2026-12-18)
+### 4.8 Two-mode run (2026-12-18)
 
 R11: `gemini-3.1-flash-lite` for the app and the judge, no fallback model, Voyage retrieval, Tavily Fallback, 41 Queries. No case was excluded and no call failed.
 
@@ -597,6 +601,40 @@ Wrong cases:
 - **Plain RAG (9):** the first four of those and the five poor-retrieval cases.
 
 Against R9, the last run on this model, CRAG went from 39 to 35 of 41: `en-osh-hours`, `hi-mta-deposit`, `poor-dv` and `poor-gst` became wrong and none became right. The app and the judge's prompt both changed in between, and `/ask` answers and judge reasons are not saved, so the run does not say which caused it. It is a single run.
+
+### 4.9 Latest two-mode runs (2026-12-23 and 2026-12-24)
+
+Run before and after answers were written as Points with their own sources, to check that this made nothing worse. Both used `gemini-3.5-flash-lite` for the app and the judge, with `gemini-3.1-flash-lite` as the app's fallback model, Voyage retrieval, the Tavily Fallback and 41 Queries. R12 is the code before the change (its report is not committed). R13 is the code after it, and is what `report.md` holds. No case was excluded from either.
+
+| Metric | R12, before: plain RAG / CRAG | R13, after: plain RAG / CRAG |
+|---|---|---|
+| Retrieval hit-rate | 97% / 97% | 97% / 100% |
+| Answer accuracy | 71% (29 of 41) / 78% (32 of 41) | 83% (34 of 41) / 93% (38 of 41) |
+| Hallucinated citations before blocking | 0% / 0% | 0% / 0% |
+| Answers blocked | none | none |
+| Answers rewritten for a source not shown | did not exist | none |
+
+| Category (cases) | R12 accuracy, plain RAG / CRAG | R13 accuracy, plain RAG / CRAG |
+|---|---|---|
+| English (15) | 73% / 67% | 93% / 100% |
+| Hindi (5) | 100% / 80% | 100% / 100% |
+| Repealed-code (6) | 100% / 100% | 100% / 100% |
+| Remedies (4) | 25% / 50% | 75% / 50% |
+| Out-of-scope (6) | 100% / 100% | 100% / 100% |
+| Poor-retrieval (5) | 0% / 80% | 0% / 80% |
+
+Wrong cases:
+
+- **R12, CRAG (9):** `en-bns-murder`, `en-bsa-electronic`, `en-mta-deposit`, `en-wages-overtime`, `en-osh-hours`, `hi-mta-deposit`, `rem-wages`, `rem-wages-hi`, `poor-rti`.
+- **R13, CRAG (3):** `rem-wages`, `rem-wages-hi`, `poor-gst`.
+- **R13, plain RAG (7):** `en-const-arrest`, `rem-wages` and the five poor-retrieval cases.
+
+Reading:
+
+- **The change did not make answers worse.** For CRAG seven cases became right and one, `poor-gst`, became wrong. No answer was blocked and no Trust label changed.
+- **It does not show that the change made answers better.** Each is a single run, and CRAG on this model and set has scored 73%, 68%, 78% and 93% in four runs.
+- **The rewrite for a source that was not shown was never needed,** so only the tests cover it.
+- **The faithfulness figures of R13 are left out here on purpose** until the claims drawn from it have been labelled by hand (section 4.1), so that they do not sway the labels. The judge is not validated.
 
 ## 5. Retrieval
 

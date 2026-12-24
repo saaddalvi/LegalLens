@@ -236,7 +236,7 @@ cd backend && python -m legallens.evaluate   # needs GOOGLE_API_KEY, WEB_SEARCH_
 ```
 
 It writes its results into `backend/evaluation/report.md`. Requests are throttled to 15 per minute (`--per-minute`)
-for the Gemini free tier, so a full run takes about 20 minutes and uses roughly 300 requests.
+for the Gemini free tier, so a full run takes about 30 to 40 minutes and uses roughly 330 to 400 requests, retries included.
 
 - **Retrieval hit-rate**: the response cites at least one of the case's expected Provisions (cases with expected Provisions only).
 - **Answer accuracy**: a Gemini judge compares the answer with the case's reference points. Out-of-scope cases are correct only when refused, and Hindi cases only when answered in Hindi.
@@ -250,7 +250,18 @@ The report shows case counts per mode, because a mode that hit Gemini errors on 
 
 ### Results
 
-**Latest two-mode runs (2026-12-02), all 41 Queries, Corpus embedded with `voyage-4-large`** (the first two-mode runs on the 41-Query set and on Voyage retrieval). Both models were run once, with the Tavily Fallback; `report.md` holds the second run. The 36-Query runs below are not directly comparable, because the set has grown by 5 Queries and the retrieval model changed.
+**Latest two-mode runs (2026-12-23 and 2026-12-24), all 41 Queries, Corpus embedded with `voyage-4-large`.** They compare the app before and after answers were written as Points with their own sources; `report.md` holds the second.
+
+| Model and run | Mode | Retrieval hit-rate | Answer accuracy | Hallucinated citations before blocking |
+|---|---|---|---|---|
+| `gemini-3.5-flash-lite` (fallback `gemini-3.1-flash-lite`), 2026-12-24, after answers were written as Points | Plain RAG | 97% | 83% (34 of 41) | 0% |
+| | CRAG | 100% | 93% (38 of 41) | 0% |
+| The same model, 2026-12-23, just before that change | Plain RAG | 97% | 71% (29 of 41) | 0% |
+| | CRAG | 97% | 78% (32 of 41) | 0% |
+
+No case was excluded and no answer was blocked in either run. **The change did not make answers worse, but this does not show that it made them better:** each is a single run, and CRAG on this model has scored 68% to 93% on the same 41 Queries. [docs/guides/evaluation.md](docs/guides/evaluation.md) has every case.
+
+**Two-mode runs of 2026-12-02, all 41 Queries, Corpus embedded with `voyage-4-large`** (the first two-mode runs on the 41-Query set and on Voyage retrieval). Both models were run once, with the Tavily Fallback. The 36-Query runs below are not directly comparable, because the set has grown by 5 Queries and the retrieval model changed.
 
 | Model | Mode | Retrieval hit-rate | Answer accuracy | Hallucinated citations before blocking |
 |---|---|---|---|---|
@@ -276,7 +287,7 @@ accurately: the Hindi unpaid-wages one cited neither expected Provision. On the 
 34 of 36, the same count as below; the two wrong cases are `en-ir-strike` and `en-wages-overtime`.
 
 The tables below are the 2026-11-18 two-mode run, on the 36 earlier Queries, the earlier scope check and
-Qwen3 retrieval. `report.md` now holds the 2026-12-02 `gemini-3.1-flash-lite` run above.
+Qwen3 retrieval. `report.md` now holds the 2026-12-24 run above.
 
 Latest run (2026-11-18, `gemini-3.1-flash-lite`, Tavily Fallback searching official domains first, full Corpus of 3,501 Chunks embedded with `Qwen/Qwen3-Embedding-0.6B`, retrieval top 10).
 This is the same model as the previous run (2026-11-17), so it is the like-for-like comparison with the Fallback change.

@@ -152,7 +152,19 @@ Full detail: [AUTH_AND_DATABASE.md](AUTH_AND_DATABASE.md).
 
 The **golden set has 41 Queries**: 15 English, 5 Hindi, 6 repealed-code, 4 remedies ("What can I do?"), 6 out-of-scope, 5 poor-retrieval. Each is answered by the same `Answerer` the endpoints use; a Gemini judge scores accuracy against reference points.
 
-**Latest two-mode runs: 2026-12-02, all 41 Queries, Corpus embedded with Voyage** (the first two-mode runs on the 41-Query set; `report.md` holds the second):
+**Latest two-mode runs: 2026-12-23 and 2026-12-24, all 41 Queries, Corpus embedded with Voyage**, before and after answers were written as Points (`report.md` holds the second):
+
+| Model and run | Mode | Retrieval hit-rate | Answer accuracy |
+|---|---|---|---|
+| `gemini-3.5-flash-lite` (fallback `gemini-3.1-flash-lite`), 2026-12-24, after answers were written as Points | Plain RAG | 97% | 83% |
+| | CRAG | 100% | 93% |
+| The same model, 2026-12-23, just before that change | Plain RAG | 97% | 71% |
+| | CRAG | 97% | 78% |
+
+- **Say "it did not get worse", not "it improved by 15 points".** Each is a single run, and CRAG on this model has scored 68% to 93% on the same 41 Queries.
+- **CRAG's clear advantage is again on poor-retrieval Queries:** 80% against 0% for plain RAG, in both runs.
+
+**Two-mode runs of 2026-12-02**, the first on the 41-Query set:
 
 | Model | Mode | Retrieval hit-rate | Answer accuracy |
 |---|---|---|---|
@@ -176,7 +188,7 @@ The **golden set has 41 Queries**: 15 English, 5 Hindi, 6 repealed-code, 4 remed
 - **Where CRAG wins:** poor-retrieval Queries (topics the Corpus does not cover): **0% → 80%**. This is the only clear difference.
 - **Where it is worse:** one English case (`en-ir-strike`) was sent to the Fallback and the web answer was scored wrong.
 
-**Latest run: 2026-11-26, CRAG only, all 41 Queries**, same model, run by a one-off script to fit the daily quota (so not in `report.md`): accuracy **93% (38 of 41)**, retrieval hit-rate 90%, Citation validity 100%, Hallucinated citations before blocking 0%. All 6 out-of-scope Queries refused; all 4 remedies Queries answered, 3 accurately. These figures were CRAG only, with no plain-RAG comparison; the 2026-12-02 runs above are the two-mode ones. Do not mix figures from different sets.
+**Run of 2026-11-26, CRAG only, all 41 Queries**, same model, run by a one-off script to fit the daily quota (so not in `report.md`): accuracy **93% (38 of 41)**, retrieval hit-rate 90%, Citation validity 100%, Hallucinated citations before blocking 0%. All 6 out-of-scope Queries refused; all 4 remedies Queries answered, 3 accurately. These figures were CRAG only, with no plain-RAG comparison; the 2026-12-02 runs above are the two-mode ones. Do not mix figures from different sets.
 
 ### 7b. Contract evaluation (the weak result — own it)
 
