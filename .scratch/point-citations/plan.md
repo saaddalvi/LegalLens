@@ -444,7 +444,7 @@ def test_drawing_again_refuses_to_overwrite_a_file_that_has_labels(): ...  # bef
 
 ### Task 8: Documents, and the run after
 
-**Main run done (2026-12-24, `gemini-3.5-flash-lite` with `gemini-3.1-flash-lite` as fallback, commit `0d549e2`):** CRAG accuracy 38 of 41 (baseline 32), plain RAG 34 (baseline 29); 0% hallucinated Citations, nothing blocked, no answer rewritten for a source not shown, no Trust label changed, no case failed. Not worse by Step 4's rule. `claims_to_label.md` holds 30 claims. The `--contracts` and `--follow-ups` runs and Steps 5 and 6 are left; ask the user before each run.
+**Main run done (2026-12-24, `gemini-3.5-flash-lite` with `gemini-3.1-flash-lite` as fallback, commit `0d549e2`):** CRAG accuracy 38 of 41 (baseline 32), plain RAG 34 (baseline 29); 0% hallucinated Citations, nothing blocked, no answer rewritten for a source not shown, no Trust label changed, no case failed. Not worse by Step 4's rule. `claims_to_label.md` holds 30 claims. The user chose to **skip the `--contracts` run**, so Contract answers have not been measured since they became Points. The `--follow-ups` run (ask the user first), the rest of Step 5 and Step 6 are left.
 
 **Before the runs (2026-12-24):** all code and documents are finished, reviewed and committed. Steps 3 to 6 are left. The user does not have enough Gemini requests for the runs yet, so **ask again before starting**. Notes for whoever runs them:
 

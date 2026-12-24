@@ -856,6 +856,8 @@ The harness drives the app's own routes, signed in as a throwaway user. For each
 
 ### 7.2 Latest run (2026-12-19)
 
+This run is from before Contract answers were written as Points with their own sources. The Contract evaluation has not been run since, so these figures do not show whether that changed anything.
+
 `gemini-3.1-flash-lite` for the app and the judge, no fallback model, Tavily Fallback, Corpus embedded with `voyage-4-large` and Clauses with `gemini-embedding-2`, on a local Postgres. No case was excluded. A run on `gemini-3.5-flash-lite` just before it hit the free tier's daily limit, which left 4 Follow-ups unscored, and is not counted.
 
 | Metric | Result |
