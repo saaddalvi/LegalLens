@@ -29,4 +29,4 @@
 - [x] **4. Migration 0007.** Drops `contract_messages`, `contract_conversations`, `clauses`, `contracts` and `usage`. New test: from revision 0006 with a user, a Contract and a Law conversation, upgrading leaves the user and the Law conversation. Run only on the test database.
 - [x] **5. Documents.** ADR 0009; README, `.env.example`, deploy wizard, `GLOSSARY.md`, `PRODUCT.md`, `DESIGN.md`, `.impeccable`, the guides. Delete `docs/guides/CONTRACTS.md`.
 - [x] **6. Check.** Every remaining mention of "contract" or "clause" is about the Act, history or ordinary English. The running app: landing page, Ask, a saved conversation, `/contracts`.
-- [ ] **7. The real database.** Only after the user says so: run migration 0007, which deletes the stored Contracts.
+- [x] **7. The real database.** Only after the user says so: run migration 0007, which deletes the stored Contracts.
