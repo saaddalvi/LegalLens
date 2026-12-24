@@ -1201,6 +1201,8 @@ Each case is answered by the app's Answerer with no answer cache, so a cached an
 
 ### 11.4 Results
 
+These runs are from before answers were written as Points with their own sources. The Follow-up evaluation has not been run since, so these figures do not show whether that changed anything.
+
 Six full runs with `voyage-4-large`, 20 cases each, none excluded: runs 1 to 4 on 2026-12-12 and runs 5 and 6 on 2026-12-18. Runs 1 to 3 used `gemini-3.5-flash-lite` for the app and the judge, and run 4 used `gemini-3.1-flash-lite` for both, with no fallback model. Runs 5 and 6 used `gemini-3.5-flash-lite` for both, with `gemini-3.1-flash-lite` set as fallback. A further 3.5 run hit the free tier's daily limit (500 requests) with one case judged, and is not counted. What changed between runs:
 
 - **Before run 2:** the rewrite prompt stopped carrying over the earlier Provision number ("And attempt?" had become Section 103), two references were reworded (deposit, wages) and the judge began giving a reason before its verdict.

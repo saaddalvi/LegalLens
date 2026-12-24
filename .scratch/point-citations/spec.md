@@ -1,6 +1,6 @@
 # Show which source backs each point of an answer
 
-**Status:** ready-for-agent
+**Status:** done, except the hand labels by a person (see `plan.md`, Task 8). The Contract and Follow-up evaluations were not rerun, by the user's choice.
 
 From the discussion of 2026-12-23. Terms are defined in `GLOSSARY.md`; "Point" and "Marker" are new and defined below.
 
