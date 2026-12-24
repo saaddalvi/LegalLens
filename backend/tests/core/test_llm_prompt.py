@@ -4,7 +4,6 @@ import pytest
 from langchain_core.runnables import RunnableLambda
 
 from legallens.core.llm import (
-    _CONTRACT_PROMPT,
     _PROMPT,
     AnsweringCallFailed,
     GeminiLLM,
@@ -109,21 +108,14 @@ def test_without_a_secondary_model_a_primary_failure_is_raised():
         grade(llm)
 
 
-ANSWERING_CALLS = {
-    "law": lambda llm: llm.generate("q", []),
-    "contract": lambda llm: llm.generate_contract_answer("q", [], [], [], [], "en"),
-}
-
-
-@pytest.mark.parametrize("call", ANSWERING_CALLS.values(), ids=ANSWERING_CALLS)
-def test_a_failed_answering_call_is_one_kind_of_error_once_both_models_failed(call):
-    primary = FakeChat("primary", error=RuntimeError("quotes the Contract"))
+def test_a_failed_answering_call_is_one_kind_of_error_once_both_models_failed():
+    primary = FakeChat("primary", error=RuntimeError("quotes the reply"))
     secondary = FakeChat("secondary", error=TimeoutError())
     llm = llm_with(
         {"primary": primary, "secondary": secondary}, fallback_model="secondary"
     )
     with pytest.raises(AnsweringCallFailed) as caught:
-        call(llm)
+        llm.generate("q", [])
     assert (primary.calls, secondary.calls) == (1, 1)
     assert caught.value.__cause__ is primary.error
     assert "quotes" not in str(caught.value)
@@ -309,14 +301,13 @@ def test_the_repeal_date_is_given_for_the_three_old_codes_only():
     assert repeal_date("Code of Criminal Procedure") == "1 July 2024"
     assert repeal_date("Indian Evidence Act") == "1 July 2024"
     assert repeal_date("Constitution of India") is None
-    for prompt in (_PROMPT, _CONTRACT_PROMPT):
-        prompt = " ".join(prompt.split())
-        assert 'marked "repealed" are no longer law since' not in prompt
-        assert (
-            "The Indian Penal Code, the Code of Criminal Procedure and the Indian Evidence "
-            "Act were repealed on 1 July 2024. Do not give that date for any other repealed "
-            "Provision." in prompt
-        )
+    prompt = " ".join(_PROMPT.split())
+    assert 'marked "repealed" are no longer law since' not in prompt
+    assert (
+        "The Indian Penal Code, the Code of Criminal Procedure and the Indian Evidence "
+        "Act were repealed on 1 July 2024. Do not give that date for any other repealed "
+        "Provision." in prompt
+    )
 
 
 def test_the_model_must_fill_in_the_sources_of_every_point():
@@ -325,9 +316,8 @@ def test_the_model_must_fill_in_the_sources_of_every_point():
     assert point["required"] == ["text", "provisions", "web_sources"]
 
 
-@pytest.mark.parametrize("prompt", [_PROMPT, _CONTRACT_PROMPT], ids=["law", "contract"])
-def test_both_prompts_ask_for_the_sources_of_each_point(prompt):
-    prompt = " ".join(prompt.split())
+def test_the_prompt_asks_for_the_sources_of_each_point():
+    prompt = " ".join(_PROMPT.split())
     assert "For each point, name every source that states what the point says" in prompt
     assert "If no listed source states it, leave its sources empty" in prompt
     assert "in their own fields, never as a list of sources in the text" in prompt

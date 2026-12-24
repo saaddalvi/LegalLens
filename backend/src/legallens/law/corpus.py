@@ -1,5 +1,4 @@
 import re
-from collections.abc import Iterator
 from pathlib import Path
 
 import chromadb
@@ -53,11 +52,6 @@ class Corpus:
         self._col = chromadb.PersistentClient(path=str(path)).get_or_create_collection(
             _COLLECTION, configuration={"hnsw": {"space": "cosine"}}
         )
-
-    @property
-    def embedder(self) -> Embedder:
-        """The Corpus's embedding model. Contract Clauses use a different one (ADR 0007)."""
-        return self._embedder
 
     def count(self) -> int:
         """Number of Provisions (not pieces)."""
@@ -128,22 +122,12 @@ class Corpus:
 
     def search(self, query: str, k: int = 5) -> list[Provision]:
         """The k Provisions whose best piece is closest to the Query, closest first."""
-        return next(self.search_each([query], k))
-
-    def search_each(self, queries: list[str], k: int = 5) -> Iterator[list[Provision]]:
-        """`search` for each Query, in order. The Queries are embedded in one call (the
-        embedding service is remote and rate limited); each search runs only when its result
-        is asked for, so a caller that stops early skips the rest."""
         if self._col.count() == 0:
-            yield from ([] for _ in queries)
-            return
-        vectors = self._embedder.embed(queries, is_query=True)
-        for vector in vectors:
-            res = self._col.query(
-                query_embeddings=[vector],
-                n_results=min(k * _SEARCH_PIECES, self._col.count()),
-            )
-            keys = list(
-                dict.fromkeys((m["act"], m["number"]) for m in res["metadatas"][0])
-            )[:k]
-            yield [p for key in keys if (p := self.get(*key))]
+            return []
+        [vector] = self._embedder.embed([query], is_query=True)
+        res = self._col.query(
+            query_embeddings=[vector],
+            n_results=min(k * _SEARCH_PIECES, self._col.count()),
+        )
+        keys = dict.fromkeys((m["act"], m["number"]) for m in res["metadatas"][0])
+        return [p for key in list(keys)[:k] if (p := self.get(*key))]

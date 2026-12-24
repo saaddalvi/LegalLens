@@ -1,18 +1,17 @@
-"""What answering a Query has in common, whoever is answering. Only the answerers use it.
+"""The steps of answering a Query that the Law pipeline (pipeline.py) is built from. Only the
+Answerer and the pipeline use it.
 
 It owns the run (Stages, cancellation, the request log line, the save step and turning a
 failure into `StageFailed`), the Corpus part (retrieval, the Grader, the Verdict and the
 Fallback), the check loop (generate, check, regenerate once, then keep or block) and the Trust
-label rule. What differs between answerers is passed in. Everything here blocks.
-
-`private` means an error may quote what must not be logged, so it is logged by type only.
+label rule. Everything here blocks.
 """
 
 import logging
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from threading import Event
-from typing import Literal, cast
+from typing import Literal
 
 from ..core.language import Language, detect_language
 from ..core.llm import LLM, AnsweringCallFailed
@@ -20,6 +19,7 @@ from ..core.models import (
     AskResponse,
     Citation,
     FallbackSource,
+    LawTurn,
     Provision,
     TrustLabel,
 )
@@ -65,13 +65,10 @@ class Decisions:
     was never reached (no Grader in plain RAG, no Fallback after a Correct verdict)."""
 
     grader_score: float | None = None
-    # In a Contract conversation: the Grader's score for the Contract's Clauses.
-    clause_score: float | None = None
     verdict: Verdict | None = None
     fallback_sources: int | None = None  # how many sources the Fallback returned
-    # Whether the first generation failed the check (a Citation missing from the Corpus, or in a
-    # Contract conversation a Clause that was not shown) and so needed a rewrite; None when no
-    # generation was checked, or a Law answer had no Provision to check.
+    # Whether the first generation failed the check (a Citation missing from the Corpus) and so
+    # needed a rewrite; None when no generation was checked, or it had no Provision to check.
     citation_recheck: bool | None = None
     # Whether the first generation passed but for a source the model was not shown, and so was
     # rewritten. Counted apart: such a source is not a Hallucinated citation.
@@ -108,7 +105,7 @@ class SearchReport:
 class Answered:
     response: AskResponse
     decisions: Decisions  # what the corrective loop decided; all unset on a cache hit
-    # None on a cache hit, and from an answerer that reports none.
+    # None on a cache hit.
     report: SearchReport | None = None
 
 
@@ -122,25 +119,24 @@ class StageFailed(Exception):
         self.report = report
 
 
-def run[Turn, Response: AskResponse](
+def run(
     query: str,
-    work: Callable[[Sequence[Turn], StageCallback, Decisions], Response],
+    work: Callable[[Sequence[LawTurn], StageCallback, Decisions], AskResponse],
     *,
     endpoint: str,
     labels: Mapping[str, Mapping[Language, str]],
-    history: Sequence[Turn],
-    private: bool,
+    history: Sequence[LawTurn],
     cache_hit: bool = False,
     report: SearchReport | None = None,
     on_stage: Callable[[Stage], None] | None,
     cancel: Event | None,
-    save: Callable[[Response], None] | None,
+    save: Callable[[AskResponse], None] | None,
 ) -> Answered:
     """Run `work` as one answered Query, writing its request log line whatever the outcome.
 
     `work` is given the last HISTORY_TURNS of `history`, a callback to name each Stage as it
     starts (its labels are in `labels`) and the Decisions to fill in. `report` is one `work`
-    fills in itself, carried on the outcome either way. The rest is as the answerers' `answer`
+    fills in itself, carried on the outcome either way. The rest is as `Answerer.answer`
     describes it.
     """
     rlog = RequestLog(endpoint, query)
@@ -175,19 +171,11 @@ def run[Turn, Response: AskResponse](
             # Type only: a database error quotes what was being written.
             log.error("could not save the answer: %s", type(exc).__name__)
         else:
-            _log_failure(f"answering failed in stage {failed_in}", exc, private=private)
+            log.exception("answering failed in stage %s", failed_in)
         rlog.finish("error", decisions=decisions)
         raise StageFailed(failed_in, report) from exc
     rlog.finish("answer", response, cache_hit=cache_hit, decisions=decisions)
     return Answered(response, decisions, report)
-
-
-def _log_failure(what: str, exc: Exception, *, private: bool) -> None:
-    """Call from the `except` block that caught `exc`."""
-    if private:
-        log.error("%s: %s", what, _error_name(exc))
-    else:
-        log.exception("%s", what)
 
 
 def _error_name(exc: Exception) -> str:
@@ -197,18 +185,15 @@ def _error_name(exc: Exception) -> str:
     return type(exc).__name__
 
 
-def rewrite_follow_up(query: str, rewrite: Callable[[], str], *, private: bool) -> str:
+def rewrite_follow_up(query: str, rewrite: Callable[[], str]) -> str:
     """The Follow-up rewritten to stand on its own, or the Query as asked when the
     rewrite fails: a vaguer search is better than no answer."""
     try:
         rewritten = rewrite()
     except Cancelled:
         raise
-    except Exception as exc:
-        if private:  # a warning: the Query is still answered
-            log.warning("follow-up rewrite failed: %s", type(exc).__name__)
-        else:
-            log.exception("follow-up rewrite failed")
+    except Exception:
+        log.exception("follow-up rewrite failed")
         return query
     return rewritten.strip() or query
 
@@ -248,36 +233,33 @@ def _ids(provisions: list[Provision]) -> set[tuple[str, str]]:
 
 
 def search_fallback(
-    query: str, *, llm: LLM, fallback: WebFallback, private: bool
+    query: str, *, llm: LLM, fallback: WebFallback
 ) -> list[FallbackSource]:
     """Rewrite the Query and run the Fallback; any provider failure yields no sources."""
     try:
         return fallback.search(llm.rewrite(query))
     except Cancelled:
         raise
-    except Exception as exc:  # noqa: BLE001  any provider failure
-        _log_failure("web Fallback failed", exc, private=private)
+    except Exception:  # any provider failure
+        log.exception("web Fallback failed")
         return []
 
 
 def consult_corpus(
     search_query: str,
     *,
-    web_query: str,
     corpus: Corpus,
     llm: LLM,
     fallback: WebFallback,
     stage: StageCallback,
     decisions: Decisions,
-    private: bool,
     report: SearchReport | None = None,
 ) -> tuple[list[Provision], list[FallbackSource]]:
     """The Provisions and web sources to answer from, by the Grader's Verdict (ADR 0001).
 
     Correct: the Chunks. Ambiguous: the Chunks plus Fallback results. Incorrect: Fallback
-    results only. `search_query` is retrieved and graded; `web_query` is what the Fallback is
-    given, and nothing else reaches the web. `report`, if given, is told what retrieval
-    returned.
+    results only. `search_query` is what is retrieved and graded, and what the Fallback is
+    given: nothing else reaches the web. `report`, if given, is told what retrieval returned.
     """
     stage("retrieval")
     provisions = retrieve(search_query, corpus)
@@ -291,7 +273,7 @@ def consult_corpus(
     if verdict == "correct":
         return provisions, []
     stage("fallback")
-    sources = search_fallback(web_query, llm=llm, fallback=fallback, private=private)
+    sources = search_fallback(search_query, llm=llm, fallback=fallback)
     decisions.fallback_sources = len(sources)
     return ([] if verdict == "incorrect" else provisions), sources
 
@@ -334,7 +316,7 @@ def generate_checked[Generated, Checked: CheckedPoints](
     except AnsweringCallFailed as exc:
         if outcome == "failed":
             raise
-        # Type only: the error may quote the model's reply, which can hold Contract text.
+        # Type only: the error may quote the model's reply.
         log.warning("rewrite failed, first answer kept: %s", _error_name(exc))
         return gen, checked
     rewrite_outcome, rewrite_checked = check(rewrite)
@@ -362,22 +344,12 @@ def trust_label(
     *,
     citations: Sequence[Citation],
     sources: Sequence[FallbackSource],
-    own: str | None = None,
 ) -> TrustLabel:
     """What the answer rests on. The Corpus counts only when cited; the web counts whenever
-    its sources were given to the model, since their use cannot be checked. `own` names a
-    source of the caller's own that the answer references, ahead of the Corpus and the web."""
-    corpus, fallback = bool(citations), bool(sources)
-    public = "_and_".join(
-        name for name, used in (("corpus", corpus), ("fallback", fallback)) if used
-    )
-    if own is None:
-        label = public or "none"
-    elif corpus and fallback:
-        label = f"{own}_{public}"
-    else:
-        label = f"{own}_and_{public}" if public else own
-    return cast(TrustLabel, label)
+    its sources were given to the model, since their use cannot be checked."""
+    if citations:
+        return "corpus_and_fallback" if sources else "corpus"
+    return "fallback" if sources else "none"
 
 
 def refusal(message: dict[Language, str], language: Language) -> AskResponse:

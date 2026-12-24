@@ -30,9 +30,10 @@ from fastapi.testclient import TestClient
 from svix.webhooks import Webhook
 
 from legallens.ask.answer_cache import AnswerCache
+from legallens.ask.database import conversation_title
 from legallens.ask.request_log import LOGGER_NAME
 from legallens.core.llm import ScopeDecision
-from legallens.core.rate_limit import DailyCaps, RateLimiter
+from legallens.core.rate_limit import RateLimiter
 from legallens.main import Database, create_app
 
 SECOND = "What is the punishment for murder?"
@@ -297,11 +298,66 @@ def test_each_query_counts_against_the_rate_limit(make_client):
     assert int(r.headers["retry-after"]) >= 1
 
 
-def test_ask_does_not_count_toward_the_contract_daily_cap(make_client):
-    client = make_client(daily_caps=DailyCaps(contracts=1, queries=1))
+def test_the_browser_may_read_when_the_limit_lifts_across_origins(make_client):
+    client = make_client(rate_limiter=RateLimiter(per_minute=1, per_day=10))
+    asked(client)
+    origin = {"Origin": "http://localhost:3000"}
+    r = client.post("/ask/stream", json={"query": SECOND}, headers=origin)
+    assert r.status_code == 429
+    assert "retry-after" in r.headers["access-control-expose-headers"].lower()
+
+
+def test_a_conversation_deleted_while_answering_is_an_error_and_saves_nothing(
+    make_client,
+):
+    class DeletesIt(FakeLLM):
+        def classify(self, query, history=()):
+            if history:
+                with connect() as conn:
+                    conn.execute("DELETE FROM law_conversations")
+            return super().classify(query, history)
+
+        def standalone_law_query(self, query, history, language):
+            return query
+
+    client = make_client(llm=DeletesIt())
     conversation, _ = asked(client)
-    asked(client, SECOND, conversation["id"])
-    asked(client, QUERY, conversation["id"])
+    events = parse_sse(ask(client, SECOND, conversation["id"]).text)
+    assert events[-1][0] == "error"
+    assert saved_rows() == (0, 0)
+
+
+@pytest.mark.parametrize(
+    ("query", "title"),
+    [
+        ("What is\nthe   deposit?", "What is the deposit?"),
+        ("a" * 60, "a" * 60),
+        (
+            "What happens to my security deposit if I leave the flat before the year ends?",
+            "What happens to my security deposit if I leave the flat…",
+        ),
+        ("x" * 75, "x" * 59 + "…"),  # one long word has no boundary to cut at
+        (
+            "क्या मकान मालिक मेरी जमा राशि पूरी तरह रोक सकता है अगर मैं साल पूरा होने से पहले घर छोड़ूँ?",
+            "क्या मकान मालिक मेरी जमा राशि पूरी तरह रोक सकता है अगर मैं…",
+        ),
+    ],
+)
+def test_a_long_first_query_is_shortened_at_a_word_boundary_for_the_title(query, title):
+    assert conversation_title(query) == title
+
+
+def test_an_answer_saved_when_points_could_name_clauses_still_reads_back(make_client):
+    client = make_client()
+    conversation, _ = asked(client)
+    with connect() as conn:
+        conn.execute(
+            "UPDATE law_messages SET payload = jsonb_set(payload, "
+            "'{response,points,0,clauses}', '[]') WHERE role = 'assistant'"
+        )
+    [turn] = turns(client, conversation["id"])
+    assert turn["response"]["points"]
+    assert "clauses" not in turn["response"]["points"][0]
 
 
 def test_deleting_a_user_deletes_their_law_conversations(make_client):

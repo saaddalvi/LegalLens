@@ -77,7 +77,7 @@ def _standalone_or_original(
             report.rewrite_failed = True
             raise
 
-    return rewrite_follow_up(query, rewrite, private=False)
+    return rewrite_follow_up(query, rewrite)
 
 
 def _answer(
@@ -183,13 +183,11 @@ def answer_query(
     if crag:
         provisions, sources = consult_corpus(
             search_query,
-            web_query=search_query,
             corpus=corpus,
             llm=llm,
             fallback=fallback,
             stage=stage,
             decisions=decisions,
-            private=False,
             report=report,
         )
         if decisions.verdict == "incorrect" and not sources:

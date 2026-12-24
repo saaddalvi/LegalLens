@@ -80,12 +80,11 @@ class FakeEmbedder:
         return out
 
 
-def generation(answer, citations=(), clause_numbers=(), web_sources=()) -> Generation:
+def generation(answer, citations=(), web_sources=()) -> Generation:
     """A model's answer of one Point, resting on the given sources."""
     point = DraftPoint(
         text=answer,
         citations=list(citations),
-        clause_numbers=list(clause_numbers),
         web_sources=list(web_sources),
     )
     return Generation(points=[point])

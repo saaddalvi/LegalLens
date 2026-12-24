@@ -5,8 +5,6 @@ import asyncio
 import json
 from collections.abc import Callable
 
-from fastapi.responses import StreamingResponse
-
 KEEPALIVE_SECONDS = 10
 
 NO_CONVERSATION = "No such conversation."
@@ -37,9 +35,3 @@ async def async_frames(
             yield frame(*event)
     finally:
         on_close()
-
-
-def single_event_response(name: str, data: dict) -> StreamingResponse:
-    return StreamingResponse(
-        iter([frame(name, data)]), media_type="text/event-stream", headers=SSE_HEADERS
-    )

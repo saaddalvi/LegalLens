@@ -43,7 +43,7 @@ def check_citations(
 class CheckedPoints(BaseModel):
     """Points with only the sources the model was shown, and what was wrong with the rest."""
 
-    # One per DraftPoint, in the same order; `clauses` is left empty.
+    # One per DraftPoint, in the same order.
     points: list[Point]
     citations: list[Citation]  # shown and named, in order of first appearance
     hallucinated: list[ProvisionRef]  # not in the Corpus

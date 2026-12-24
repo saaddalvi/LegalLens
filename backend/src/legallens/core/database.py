@@ -1,8 +1,8 @@
 """Postgres on Neon, the part every feature shares: the engine, the declarative base, the users
-and usage tables, and the queries that belong to no feature.
+table, and the queries that belong to no feature.
 
-`/ask` and reading the law work with DATABASE_URL unset (ADR 0005); `/ask/stream`, which saves
-what it answers, and the Contract explainer do not. `CoreDatabase.from_env()` is None when no
+`/ask` and reading the law work with DATABASE_URL unset; `/ask/stream`, which saves what it
+answers, does not. `CoreDatabase.from_env()` is None when no
 database is configured. The features add their own tables and queries as mixins (see
 `legallens.main`, which composes them into the one `Database`).
 """
@@ -10,20 +10,10 @@ database is configured. The features add their own tables and queries as mixins 
 from __future__ import annotations
 
 import os
-from datetime import date, datetime
+from datetime import datetime
 from typing import Self
 
-from sqlalchemy import (
-    Date,
-    DateTime,
-    ForeignKey,
-    Integer,
-    Text,
-    delete,
-    func,
-    select,
-    update,
-)
+from sqlalchemy import DateTime, Text, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -42,19 +32,6 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
-
-
-class Usage(Base):
-    """What one user has used on one UTC day, for the daily caps."""
-
-    __tablename__ = "usage"
-
-    user_id: Mapped[str] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
-    )
-    day: Mapped[date] = mapped_column(Date, primary_key=True)
-    contracts: Mapped[int] = mapped_column(Integer, server_default="0")
-    queries: Mapped[int] = mapped_column(Integer, server_default="0")
 
 
 def driver_url(url: str) -> str:
@@ -99,33 +76,6 @@ class CoreDatabase:
         """Raises when the database cannot be reached."""
         async with self.engine.connect() as conn:
             await conn.execute(select(1))
-
-    async def reserve(self, user_id: str, kind: str, day: date, cap: int) -> bool:
-        """Counts one more `kind` ("contracts" or "queries") for the user on `day` unless they
-        are at `cap`. One atomic statement, so concurrent requests cannot pass the cap."""
-        column = Usage.contracts if kind == "contracts" else Usage.queries
-        async with self.engine.begin() as conn:
-            row = await conn.execute(
-                insert(Usage)
-                .values(user_id=user_id, day=day, **{kind: 1})
-                .on_conflict_do_update(
-                    index_elements=[Usage.user_id, Usage.day],
-                    set_={kind: column + 1},
-                    where=column < cap,
-                )
-                .returning(column)
-            )
-            return row.first() is not None
-
-    async def release(self, user_id: str, kind: str, day: date) -> None:
-        """Gives back one `reserve`, for an upload that was refused or failed."""
-        column = Usage.contracts if kind == "contracts" else Usage.queries
-        async with self.engine.begin() as conn:
-            await conn.execute(
-                update(Usage)
-                .where(Usage.user_id == user_id, Usage.day == day)
-                .values({kind: func.greatest(column - 1, 0)})
-            )
 
     async def dispose(self) -> None:
         await self.engine.dispose()

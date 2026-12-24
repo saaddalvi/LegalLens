@@ -1,5 +1,5 @@
-"""The Law conversation tables and queries, and the helpers every Conversation shares: its
-title, and how a Query and its answer are saved and read back as messages."""
+"""The Law conversation tables and queries: how a conversation gets its title, and how a Query
+and its answer are saved and read back as messages."""
 
 from __future__ import annotations
 
@@ -27,7 +27,6 @@ from ..core.models import (
     AskResponse,
     ConversationRef,
     ConversationSummary,
-    ConversationTurn,
     LawTurn,
 )
 
@@ -68,7 +67,7 @@ class LawMessage(Base):
     )
 
 
-def turns[Turn: (ConversationTurn, LawTurn)](rows, turn_type: type[Turn]) -> list[Turn]:
+def turns(rows) -> list[LawTurn]:
     """The Queries and answers among a Conversation's messages, oldest answer first.
     A Query and its answer share a `turn` id, so two Queries saved at once are never mixed up."""
     queries: dict[str, str] = {}
@@ -79,7 +78,7 @@ def turns[Turn: (ConversationTurn, LawTurn)](rows, turn_type: type[Turn]) -> lis
         else:
             answered.append((payload["turn"], payload["response"]))
     return [
-        turn_type.model_validate({"query": queries[turn], "response": response})
+        LawTurn.model_validate({"query": queries[turn], "response": response})
         for turn, response in answered
         if turn in queries
     ]
@@ -172,7 +171,7 @@ class LawConversationQueries:
                 )
             ).all()
         # A conversation is saved with its first Query, so one without messages is not there.
-        return turns(rows, LawTurn) if rows else None
+        return turns(rows) if rows else None
 
     async def add_law_turn(
         self,

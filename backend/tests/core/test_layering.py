@@ -1,4 +1,4 @@
-"""The backend's packages depend one way: evaluation → contracts → ask → law → core.
+"""The backend's packages depend one way: evaluation → ask → law → core.
 
 A module may import its own package or any package to its right, never one to its left. The
 top-level modules (the app module and the command shims) are the composition root and may
@@ -11,13 +11,8 @@ from pathlib import Path
 import legallens
 
 ROOT = Path(legallens.__file__).parent
-ORDER = [
-    "core",
-    "law",
-    "ask",
-    "contracts",
-    "evaluation",
-]  # each may import only the earlier ones
+# Each may import only the earlier ones.
+ORDER = ["core", "law", "ask", "evaluation"]
 NAME = "legallens"
 
 

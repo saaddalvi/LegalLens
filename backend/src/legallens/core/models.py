@@ -6,17 +6,12 @@ from pydantic import BaseModel
 Status = Literal["in_force", "repealed", "model"]
 ResponseType = Literal["answer", "refusal"]
 # Where an answer's support came from; "none" when no source supports it, as for a "cannot answer"
-# message or a refusal. The Corpus counts only when the answer has a Citation, and the Contract only
-# when it has a Clause reference (the "contract" values); the Fallback counts whenever its sources
-# were given to the model.
+# message or a refusal. The Corpus counts only when the answer has a Citation; the Fallback counts
+# whenever its sources were given to the model.
 TrustLabel = Literal[
     "corpus",
     "fallback",
     "corpus_and_fallback",
-    "contract",
-    "contract_and_corpus",
-    "contract_and_fallback",
-    "contract_corpus_and_fallback",
     "none",
 ]
 
@@ -78,12 +73,11 @@ class Point(BaseModel):
 
     text: str
     citations: list[ProvisionKey] = []
-    clauses: list[str] = []  # numbers of the user's Contract's Clauses
     web: list[str] = []  # urls, each one of the answer's fallback_sources
 
     @property
     def has_source(self) -> bool:
-        return bool(self.citations or self.clauses or self.web)
+        return bool(self.citations or self.web)
 
 
 class AskResponse(BaseModel):
@@ -98,29 +92,6 @@ class AskResponse(BaseModel):
     # Empty for a refusal, a "cannot answer" message and an answer saved before Points were
     # recorded.
     points: list[Point] = []
-
-
-class ClauseReference(BaseModel):
-    """A Clause of the user's Contract, quoted: the number and its verbatim stored text."""
-
-    number: str
-    text: str
-
-
-class ContractAnswer(AskResponse):
-    """An answer in a Contract conversation: an AskResponse that also quotes the Clauses of the
-    user's Contract it rests on, each with its verbatim stored text."""
-
-    clause_references: list[ClauseReference] = []
-    # A Query about neither the Contract nor its law: the user is pointed to /ask.
-    redirect_to_ask: bool = False
-
-
-class ConversationTurn(BaseModel):
-    """One Query in a Contract conversation and the answer it got."""
-
-    query: str
-    response: ContractAnswer
 
 
 class LawTurn(BaseModel):
@@ -138,8 +109,7 @@ class ConversationRef(BaseModel):
 
 
 class ConversationSummary(ConversationRef):
-    """A Conversation as listed: a Law conversation on Ask, a Contract conversation on its
-    Contract."""
+    """A Conversation as listed."""
 
     created_at: datetime
     updated_at: datetime  # when its latest Query was answered

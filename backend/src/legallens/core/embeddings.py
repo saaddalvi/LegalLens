@@ -1,14 +1,11 @@
-"""Embedding models, both called over HTTP (ADR 0007): Voyage for the Corpus and Gemini for
-Contract Clauses. Neither loads a model into this process.
+"""The Corpus's embedding model, Voyage, called over HTTP (ADR 0007), so no model is loaded into
+this process.
 
-A vector is only comparable with vectors from the same model, so changing either model means
-re-embedding what it embedded: the Corpus (`build_corpus`) or every stored Contract
-(`reembed_contracts`).
+A vector is only comparable with vectors from the same model, so changing the model means
+building the Corpus again (`build_corpus`).
 """
 
-import math
 import os
-import re
 import time
 from collections.abc import Callable
 from typing import Protocol
@@ -16,13 +13,9 @@ from typing import Protocol
 import httpx
 
 VOYAGE_MODEL = "voyage-4-large"
-GEMINI_EMBEDDING_MODEL = "gemini-embedding-2"
-DIMENSIONS = 1024  # both models are asked for this size; the Clause column has it too
+DIMENSIONS = 1024
 
 _VOYAGE_URL = "https://api.voyageai.com/v1/embeddings"
-_GEMINI_URL = (
-    "https://generativelanguage.googleapis.com/v1beta/models/{model}:batchEmbedContents"
-)
 
 
 class Embedder(Protocol):
@@ -30,8 +23,8 @@ class Embedder(Protocol):
 
 
 class EmbeddingError(RuntimeError):
-    """The embedding service refused or failed. The message never quotes the texts sent: they
-    may be a user's Contract."""
+    """The embedding service refused or failed. The message never quotes the texts sent: one
+    may be a user's Query."""
 
 
 class _HttpEmbedder:
@@ -103,10 +96,7 @@ class _HttpEmbedder:
     def _wait(response: httpx.Response) -> float | None:
         """How long the service asked us to wait, if it said."""
         header = response.headers.get("retry-after", "")
-        if header.replace(".", "", 1).isdigit():
-            return float(header)
-        found = re.search(r"retry in ([\d.]+)s", response.text)
-        return float(found.group(1)) + 1 if found else None
+        return float(header) if header.replace(".", "", 1).isdigit() else None
 
 
 class VoyageEmbedder(_HttpEmbedder):
@@ -141,56 +131,3 @@ class VoyageEmbedder(_HttpEmbedder):
         if len(vectors) != len(texts):
             raise EmbeddingError("Voyage returned the wrong number of vectors")
         return vectors  # Voyage vectors are already unit length
-
-
-class GeminiEmbedder(_HttpEmbedder):
-    """Gemini embeddings for Contract Clauses. Reads GOOGLE_API_KEY when first used.
-
-    gemini-embedding-2 takes no task type: the task goes in a prefix on the text. The free
-    tier allows 100 texts a minute, so a long Contract waits for the limit to reset."""
-
-    service = "Gemini"
-    max_texts = 50
-
-    def __init__(
-        self,
-        model: str = GEMINI_EMBEDDING_MODEL,
-        dimensions: int = DIMENSIONS,
-        **kwargs,
-    ):
-        super().__init__(**kwargs)
-        self._model, self._dimensions = model, dimensions
-
-    @staticmethod
-    def _prefixed(text: str, is_query: bool) -> str:
-        if is_query:
-            return f"task: search result | query: {text}"
-        return f"title: none | text: {text}"
-
-    def _embed_batch(self, texts: list[str], is_query: bool) -> list[list[float]]:
-        key = os.environ.get("GOOGLE_API_KEY", "").strip()
-        if not key:
-            raise EmbeddingError("GOOGLE_API_KEY is not set")
-        data = self._post(
-            _GEMINI_URL.format(model=self._model),
-            {"x-goog-api-key": key},
-            {
-                "requests": [
-                    {
-                        "model": f"models/{self._model}",
-                        "content": {"parts": [{"text": self._prefixed(t, is_query)}]},
-                        "outputDimensionality": self._dimensions,
-                    }
-                    for t in texts
-                ]
-            },
-        )
-        vectors = [e["values"] for e in data["embeddings"]]
-        if len(vectors) != len(texts):
-            raise EmbeddingError("Gemini returned the wrong number of vectors")
-        return [_unit(v) for v in vectors]
-
-
-def _unit(vector: list[float]) -> list[float]:
-    norm = math.sqrt(sum(x * x for x in vector)) or 1.0
-    return [x / norm for x in vector]

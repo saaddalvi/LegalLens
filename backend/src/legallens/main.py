@@ -4,7 +4,6 @@ import logging
 import os
 import uuid
 from contextlib import asynccontextmanager
-from datetime import date
 from functools import lru_cache
 from pathlib import Path
 
@@ -23,18 +22,14 @@ from .ask.answering import Answerer
 from .ask.database import LawConversationQueries
 from .ask.fallback import WebFallback, default_fallback
 from .ask.router import ask_router
-from .contracts.answering import ContractAnswerer, ContractStore
-from .contracts.database import ContractQueries
-from .contracts.intake import ContractIntake
-from .contracts.router import contracts_router
 from .core.auth import ClerkVerifier, InvalidToken, TokenVerifier
 from .core.database import CoreDatabase
-from .core.embeddings import Embedder, GeminiEmbedder, VoyageEmbedder
+from .core.embeddings import VoyageEmbedder
 from .core.llm import LLM, GeminiLLM
 from .core.models import (
     Provision,
 )
-from .core.rate_limit import DailyCaps, RateLimiter
+from .core.rate_limit import RateLimiter
 from .core.sse import (
     UNAVAILABLE,
 )
@@ -45,14 +40,14 @@ BACKEND_DIR = Path(__file__).resolve().parents[2]
 FIXTURE = BACKEND_DIR / "fixtures" / "sample_provisions.json"
 
 
-class Database(ContractQueries, LawConversationQueries, CoreDatabase):
+class Database(LawConversationQueries, CoreDatabase):
     """The features' tables and queries as one object, built the same way as ever:
     `Database(url)` or `Database.from_env()`.
 
-    Core owns the engine, the users and usage tables and the queries tied to no feature
-    (`core.database`). Contracts and Law conversations each add their tables and queries as a
-    mixin in their own package. Composing them here, in the composition root, keeps core free of
-    any feature import.
+    Core owns the engine, the users table and the queries tied to no feature
+    (`core.database`). Law conversations add their tables and queries as a mixin in their own
+    package. Composing them here, in the composition root, keeps core free of any feature
+    import.
     """
 
 
@@ -89,9 +84,8 @@ def is_fixture_corpus(corpus: Corpus) -> bool:
 
 class RouteContext:
     """What every router shares, built once by `create_app`: the lazily built Corpus, LLM,
-    Fallback, answerers and intake, the checks that run before a route's work (sign-in, rate
-    limit, database, ids), and the daily-cap count and its give-back. Nothing is built until
-    first used."""
+    Fallback and answerer, and the checks that run before a route's work (sign-in, rate limit,
+    database, ids). Nothing is built until first used."""
 
     def __init__(
         self,
@@ -104,11 +98,8 @@ class RouteContext:
         verifier: TokenVerifier | None,
         cache: AnswerCache | None,
         database: Database | None,
-        embedder: Embedder | None,
-        daily_caps: DailyCaps | None,
     ) -> None:
         self.database = database
-        self.clause_embedder = embedder or GeminiEmbedder()
         self._corpus = corpus
         self._llm = llm
         self._fallback = fallback
@@ -116,7 +107,6 @@ class RouteContext:
         self._cache = cache
         self._verifier = verifier
         self._rate_limiter = rate_limiter
-        self._daily_caps = daily_caps
         # Built on first use, and again after a failed build.
         self.current_user = (
             self._current_user
@@ -128,7 +118,6 @@ class RouteContext:
         self.limit = limit  # FastAPI dependency: the per-minute rate limit
         self.deps = lru_cache(maxsize=1)(self._build_deps)
         self.answerer = lru_cache(maxsize=1)(self._build_answerer)
-        self.intake = lru_cache(maxsize=1)(self._build_intake)
 
     def _build_deps(self) -> tuple[Corpus, LLM, WebFallback]:
         return (
@@ -140,20 +129,6 @@ class RouteContext:
     def _build_answerer(self) -> Answerer:
         c, l, f = self.deps()
         return Answerer(corpus=c, llm=l, fallback=f, crag=self._crag, cache=self._cache)
-
-    def _build_intake(self) -> ContractIntake:
-        db = self.require_database()
-        c, l, _ = self.deps()
-        return ContractIntake(
-            llm=l, embedder=self.clause_embedder, database=db, corpus=c
-        )
-
-    def contract_answerer(self, clauses: ContractStore) -> ContractAnswerer:
-        """Built for each request: `clauses` reads through that request's event loop."""
-        c, l, f = self.deps()
-        return ContractAnswerer(
-            corpus=c, llm=l, fallback=f, store=clauses, embedder=self.clause_embedder
-        )
 
     async def _current_user(self, request: Request) -> str:
         """The Clerk user id behind the bearer token; 401 before any work starts. The first
@@ -237,37 +212,6 @@ class RouteContext:
             )
             raise HTTPException(503, UNAVAILABLE) from exc
 
-    async def reserve(self, user: str, kind: str) -> date | None:
-        """Counts one `kind` against the user's daily cap, or answers 429 with the time until the
-        count resets (midnight UTC). Returns the day it was counted on, or None when nothing was
-        counted, so an upload that is refused or fails can be given back to that same day. Runs
-        before any work or stream starts."""
-        daily_caps = self._daily_caps
-        if daily_caps is None:
-            return None
-        cap = daily_caps.limit(kind)
-        if cap <= 0:
-            return None
-        day = daily_caps.today()
-        if not await self.require_database().reserve(user, kind, day, cap):
-            noun = "Contracts" if kind == "contracts" else "questions about Contracts"
-            raise HTTPException(
-                429,
-                f"You have reached today's limit of {cap} {noun}. It resets at midnight UTC.",
-                headers={
-                    "Retry-After": str(daily_caps.seconds_until_reset()),
-                    "X-Limit-Scope": "daily",  # lets the page tell this from the per-minute limit
-                },
-            )
-        return day
-
-    async def give_back(self, user: str, kind: str, day: date | None) -> None:
-        if day is not None:
-            try:
-                await self.require_database().release(user, kind, day)
-            except Exception:
-                logging.getLogger(__name__).exception("could not give back a count")
-
 
 def create_app(
     *,
@@ -280,8 +224,6 @@ def create_app(
     cache: AnswerCache | None = None,
     database: Database | None = None,
     webhook_secret: str | None = None,
-    embedder: Embedder | None = None,
-    daily_caps: DailyCaps | None = None,
 ) -> FastAPI:
     """Dependencies not supplied are built lazily on the first question.
 
@@ -290,15 +232,10 @@ def create_app(
     with None they refuse every request.
     rate_limiter limits /ask and /ask/stream per signed-in user; None means no limit.
     cache remembers answers to repeated Queries; None means every Query is answered afresh.
-    database holds users, their Law conversations and their Contracts; None means no
-    database, and /ask needs none.
+    database holds users and their Law conversations; None means no database, and /ask needs
+    none.
     webhook_secret is Clerk's Svix signing secret for /webhooks/clerk; None disables that route.
-    embedder embeds Contract Clauses; None uses Gemini (ADR 0007). The Corpus has its own
-    embedding model, because Clause vectors are only compared with Clause vectors.
-    daily_caps limits new Contracts and Contract-conversation Queries per user per UTC day;
-    None means no cap.
-    /ask/stream, /ask/conversations and the /contracts routes need a database and answer 503
-    without one.
+    /ask/stream and /ask/conversations need a database and answer 503 without one.
     """
 
     ctx = RouteContext(
@@ -310,8 +247,6 @@ def create_app(
         verifier=verifier,
         cache=cache,
         database=database,
-        embedder=embedder,
-        daily_caps=daily_caps,
     )
 
     @asynccontextmanager
@@ -342,7 +277,7 @@ def create_app(
         allow_methods=["*"],
         allow_headers=["*"],
         # Without this a page on another origin cannot read when a 429 resets.
-        expose_headers=["Retry-After", "X-Limit-Scope"],
+        expose_headers=["Retry-After"],
     )
 
     @app.get("/health")
@@ -384,14 +319,12 @@ def create_app(
 
     app.include_router(browse_router(ctx))
     app.include_router(ask_router(ctx))
-    app.include_router(contracts_router(ctx))
 
     return app
 
 
 app = create_app(
     rate_limiter=RateLimiter.from_env(),
-    daily_caps=DailyCaps.from_env(),
     verifier=ClerkVerifier.from_env(),
     cache=AnswerCache.from_env(),
     database=Database.from_env(),

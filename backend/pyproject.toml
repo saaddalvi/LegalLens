@@ -18,7 +18,6 @@ dependencies = [
   "alembic>=1.13",
   "svix>=1.30",
   "pgvector>=0.3",
-  "python-multipart>=0.0.9",
 ]
 
 [project.optional-dependencies]
@@ -33,5 +32,3 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# Contract evaluation tests reuse the fake LLM and embedder from the contracts tests.
-pythonpath = ["tests/contracts"]

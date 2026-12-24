@@ -149,7 +149,6 @@ class Answerer:
             endpoint=endpoint,
             labels=STAGE_LABELS,
             history=history,
-            private=False,
             cache_hit=bool(hit),
             report=None if hit else report,
             on_stage=on_stage,
