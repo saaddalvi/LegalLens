@@ -10,8 +10,10 @@ diff against for CrPC and IEA; what this script can do, per Act:
   of contents for CrPC and IEA;
 * text check (BNS, BNSS, BSA): the NCRB compilation prints the whole Act again, extracted
   separately from the Gazette PDF; every word of our Chunk must appear in order in its
-  section there. It catches lost or garbled text and leftover page furniture, but not text
-  that is truncated in both;
+  section there, which catches garbled text and leftover page furniture;
+* lost-text check (BNS, BNSS, BSA): the other way round, no words the NCRB copy prints inside a
+  section may be missing from our Chunk, and every Chunk must end a sentence. The end needs its
+  own check because the next section's title follows it in the NCRB copy;
 * mapping check (BNSS-CrPC, BSA-IEA, BNS-IPC): every new-Act section is a mapping target or a
   "New Section", every old-Act section a mapping source or "Deleted" (or listed in the sources
   file as absent from the table), and every mapping names a real section;
@@ -44,6 +46,7 @@ from legallens.law.ingestion.mapping_tables import (
     section_key,
 )
 from legallens.law.ingestion.pdf_text import follows
+from legallens.law.ingestion.report import ends_a_sentence
 from legallens.law.ingestion.sources import load_criminal_codes, read_pinned_pdf_pages
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -65,6 +68,22 @@ def recall(ours: str, official: str) -> float:
         return 0.0
     sm = difflib.SequenceMatcher(None, a, b, autojunk=False)
     return sum(m.size for m in sm.get_matching_blocks()) / len(a)
+
+
+_NCRB_PAGE = re.compile(r"(?m)^.*P\s*a\s*g\s*e\s*\|?\s*\d+\s*$")
+
+
+def lost_words(ours: str, official: str) -> list[str]:
+    """Runs of words the official copy prints between two of ours. Words that only differ, such
+    as "rumour" for "rumor" or a word one PDF splits, are not lost."""
+    a, b = _words(ours), _words(_NCRB_PAGE.sub("", official))
+    ops = difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes()
+    # before our first word is the section's title, after our last the next one's
+    return [
+        " ".join(b[lo:hi])
+        for op, i, _, lo, hi in ops
+        if op == "insert" and 0 < i < len(a)
+    ]
 
 
 def index_numbers(lines: list[str]) -> list[str]:
@@ -257,6 +276,28 @@ def main() -> int:
             )
             for n, r in sorted(unexpected, key=lambda x: x[1]):
                 print(f"        {n}: {r:.3f}")
+            lost = {
+                p.number: runs
+                for p in provisions
+                if (runs := lost_words(p.text, official[key].get(p.number, "")))
+            }
+            unexpected_lost = {n: r for n, r in lost.items() if n not in ok_accepted}
+            report(
+                not unexpected_lost,
+                f"{act.name}: {len(lost)} Chunks without words the NCRB text prints"
+                f" ({len(lost) - len(unexpected_lost)} accepted, see sources file)",
+            )
+            for n, runs in unexpected_lost.items():
+                print(f"        {n}: {runs}")
+            headed = set(notes.get("trailing_heading", {}).get(key, []))
+            cut = {p.number for p in provisions if not ends_a_sentence(p.text)}
+            report(
+                cut == headed,
+                f"{act.name}: Chunks that do not end a sentence:"
+                f" {sorted(cut - headed, key=section_key)} ({len(headed)} accepted, which end"
+                f" in the heading of what follows; no longer so"
+                f" {sorted(headed - cut, key=section_key)})",
+            )
 
     all_provisions = [p for ps in parsed.values() for p in ps]
     tables = {

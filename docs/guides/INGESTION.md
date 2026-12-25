@@ -21,7 +21,7 @@ cd backend && python -m legallens.build_corpus
 
 Entry point: `backend/src/legallens/law/build_corpus.py` (`python -m legallens.build_corpus` goes through a thin shim at `backend/src/legallens/build_corpus.py`). The package `backend/src/legallens/law/ingestion/` holds everything else.
 
-**Result:** 3,693 Provisions across 15 Acts (the Constitution and 14 statutes), stored as 6,602 searchable pieces in a local Chroma vector store at `backend/data/chroma` (gitignored). By Status: 2,317 `in_force`, 1,329 `repealed` and 47 `model`.
+**Result:** 3,693 Provisions across 15 Acts (the Constitution and 14 statutes), stored as 6,604 searchable pieces in a local Chroma vector store at `backend/data/chroma` (gitignored). By Status: 2,317 `in_force`, 1,329 `repealed` and 47 `model`.
 
 | Act | Provisions | Status stored | Source |
 |---|---|---|---|
@@ -113,7 +113,7 @@ Every statute adapter produces the same intermediate shape, a **section record**
 
 (an optional `title` is carried by some adapters and ignored later). Because the shape is shared, one parser (`parse_section_records`) serves all 14 statutes; the Constitution has its own because its source is JSON.
 
-PDF text is extracted per page with `pypdf` (`pdf_pages()` in `law/ingestion/pdf_text.py`). Each Act family then has an adapter that handles that print's quirks. Nothing is machine-learned; these are deterministic, regex- and heuristic-based parsers, each exercised in `backend/tests/` against short real excerpts.
+PDF text is extracted per page with `pypdf` (`pdf_pages()`, or `gazette_pages()` for the Gazette prints, in `law/ingestion/pdf_text.py`). Each Act family then has an adapter that handles that print's quirks. Nothing is machine-learned; these are deterministic, regex- and heuristic-based parsers, each exercised in `backend/tests/` against short real excerpts.
 
 ### 2.1 Constitution (`law/ingestion/constitution.py`)
 
@@ -132,14 +132,16 @@ Used for BNS, BNSS, BSA, Consumer Protection Act, Code on Wages, Industrial Rela
 
 - drops the cover block (the Hindi-font cover and the assent block on page 1) and everything before section 1;
 - drops running heads (`2 THE GAZETTE OF INDIA …`, `SEC. 1] THE GAZETTE …`);
-- drops the marginal block: side-headings are detected by a length heuristic (24 characters or fewer, not all caps, not starting with `(` / `Explanation` / `Illustration` / `Provided` / `Exception`, not ending in `;` `:` or a dash). Such lines at the foot of a page are removed however few they are; a block left in mid-page, or at the foot of the Act's last page, is removed only if it has at least 4 lines. A trailing Act-citation note glued onto a line (`enactments.10 of 1897.`) is stripped;
+- gets its pages from `gazette_pages`, not `pdf_pages`: side-headings and Act-citation notes are left out by **where and how small they are printed**. The law is 10-point type starting 117 to 478 points across the page; the notes are 8-point, starting at 58 to 106 or from 483. In the plain text they cannot be told apart, as a page's notes follow straight on its last line, which can be as short as "murder.". A trailing Act-citation note glued onto a line (`enactments.10 of 1897.`) is stripped;
 - tracks `CHAPTER …` headings to set each record's chapter;
 - requires section numbers to **follow the previous number** (`follows()`), so stray numbered lines in the body do not start a new section;
 - stops at the Act's end (`THE SCHEDULE`, a rule of dashes).
 
 Consequence: a Chunk is **the section's operative text without its marginal title**. BNS and BNSS Chunks carry no titles.
 
-Known limits (documented in `criminal_codes.json`): a few words are split mid-token where the Gazette text layer is irregular (for example `either d escription` in BNS 323); BNSS 359 (compounding tables) is a table flattened by the text layer, so word order inside its cells is not reliable; a one-word final line at a page end could in principle be dropped with the side-headings (checked against the NCRB text, no loss found in BNS or BNSS).
+Known limits (documented in `criminal_codes.json`): a few words are split mid-token where the Gazette text layer is irregular (for example `either d escription` in BNS 323); BNSS 359 (compounding tables) is a table flattened by the text layer, so word order inside its cells is not reliable; 13 BSA and 7 OSH Code sections end in the heading of what follows them (for example `Admissions` after BSA 14), and BSA 170 in a stray `THE`.
+
+Until 26 December 2026 the notes were told from the law by length (24 characters or fewer), which also dropped short last lines of a page: 95 sections across the eight Acts had lost words, such as "mentioned." from BNS 109(1) and "also be liable to fine." from BNS 209.
 
 ### 2.3 Code of Criminal Procedure (`crpc_sections`)
 
@@ -282,8 +284,8 @@ The three `verify_*` scripts re-parse the pinned sources with the same code as t
 | Script | Checks |
 |---|---|
 | `verify_constitution.py OFFICIAL.pdf` | Every word of each Article appears **in order** in the official PDF, and no official Article is missing. Catches stale or wrong text; **cannot** detect text that is merely truncated. Headings it cannot locate are listed for manual check. |
-| `verify_criminal_codes.py` | Counts and gap-free numbering; section numbers against an independent index (NCRB's own index for BNS/BNSS/BSA; CrPC and IEA tables of contents); for BNS/BNSS/BSA, every word of each Chunk in order in the NCRB's separately extracted reprint (accepted differences are listed in `criminal_codes.json`); mapping coverage in both directions (every section is a mapping target/source, `New Section`, `Deleted`, or listed as absent from the table); IPC compared word for word with two older copies, **failing if the list of unverified sections changes**. |
-| `verify_everyday_acts.py` | CPA, Model Tenancy Act and the four Labour Codes: section and chapter totals against the published ones, gap-free numbering. Code on Social Security: section numbers against the "Arrangement of Sections" of the India Code copy as on 21 Nov 2025. Transfer of Property Act: exactly 105-117 + 114A in Chapter V. Indian Contract Act: exactly the live sections (1-75 with 19A, 124-238 with 178A), the expected chapters, the same numbers in the same order as the print's own contents list, the operative words of ss.27 and 74, and no stray markers (of the contents-list titles, only those of 27 and 74 are checked). All Acts: no leftover Gazette furniture or footnotes (amendment marks are checked for the Transfer of Property Act and Contract Act). Run it from `backend/` (its default `--raw-dir` is relative). |
+| `verify_criminal_codes.py` | Counts and gap-free numbering; section numbers against an independent index (NCRB's own index for BNS/BNSS/BSA; CrPC and IEA tables of contents); for BNS/BNSS/BSA, every word of each Chunk in order in the NCRB's separately extracted reprint, **no words of the reprint missing from the Chunk**, and every Chunk ending a sentence (accepted differences are listed in `criminal_codes.json`); mapping coverage in both directions (every section is a mapping target/source, `New Section`, `Deleted`, or listed as absent from the table); IPC compared word for word with two older copies, **failing if the list of unverified sections changes**. |
+| `verify_everyday_acts.py` | CPA, Model Tenancy Act and the four Labour Codes: section and chapter totals against the published ones, gap-free numbering. Code on Social Security: section numbers against the "Arrangement of Sections" of the India Code copy as on 21 Nov 2025. Transfer of Property Act: exactly 105-117 + 114A in Chapter V. Indian Contract Act: exactly the live sections (1-75 with 19A, 124-238 with 178A), the expected chapters, the same numbers in the same order as the print's own contents list, the operative words of ss.27 and 74, and no stray markers (of the contents-list titles, only those of 27 and 74 are checked). CPA and the four Labour Codes: every Chunk ends a sentence, except the seven OSH Code sections that end in a heading. All Acts: no leftover Gazette furniture or footnotes (amendment marks are checked for the Transfer of Property Act and Contract Act). Run it from `backend/` (its default `--raw-dir` is relative). |
 | `smoke_retrieval.py` | With the Voyage API (`VOYAGE_API_KEY`) and the store at `CHROMA_PATH`: Contract Act s.27 and s.74 are each in the top 10 for one plain-language Query. On an empty store it seeds the sample fixture (see [section 8](#8-after-the-build)) and fails. |
 
 ### 5.3 What is NOT verified
@@ -295,7 +297,8 @@ Stated plainly in the source files so it is not mistaken for verified text:
 - **CrPC and IEA have no second copy** to diff against, so their body text rests on one PDF plus the table-of-contents check.
 - **IPC:** 62 sections match only the 2016 copy and 31 match neither older copy (amended or added after 2016, repealed-section notes, small wording differences). For those, only the Kanoon print supports the text. The exact lists are `ipc_verification.only_2016_copy` and `neither_copy` in `criminal_codes.json`.
 - **Model Tenancy Act:** only checked for 47 sections in 8 chapters, numbered 1..47 without a gap (side-heading removal is exercised by the adapter's tests). It is not on India Code.
-- Page footnote reference digits left inside IEA text, and side-heading stripping being a length heuristic (see [2.2](#22-gazette-acts-bns-bnss-bsa-and-five-everyday-acts-gazette_sections)).
+- Page footnote reference digits left inside IEA text.
+- **Words lost inside a section of the CPA or a Labour Code:** there is no second copy that the scripts compare their text with, so only a lost ending would show.
 
 ---
 
@@ -410,9 +413,9 @@ python scripts/smoke_retrieval.py      # needs the built store
 6. Add the Act and its aliases to the frontend's copy, `frontend/src/lib/act-names.json`; `backend/tests/law/test_frontend_names.py` fails until it matches `ACT_ALIASES`.
 7. Add a verify check (for an everyday Act, `verify_everyday_acts.py` expects an entry in `PUBLISHED` or its own branch), record provenance in `backend/sources/*.json`, rebuild, and add Queries to `backend/evaluation/golden_set.json`.
 
-**Tests:** `cd backend && pytest`. Law tests live in `backend/tests/law/`. Ingestion tests: `test_ingestion.py`, `test_criminal_ingestion.py`, `test_criminal_sources.py`, `test_everyday_ingestion.py`, the per-source adapter tests (`test_gazette_adapter.py`, `test_crpc_adapter.py`, `test_iea_adapter.py`, `test_ipc_kanoon_adapter.py`, `test_tpa_adapter.py`, `test_model_tenancy_adapter.py`, `test_everyday_gazette_adapter.py`, `test_contract_act_adapter.py`), the mapping tests (`test_mapping_table.py`, `test_bns_table.py`, `test_bsa_table.py`), `test_record_patches.py`, `test_refs.py`, `test_long_provisions.py` and `test_embeddings.py`. `test_constitution_endpoint.py`, `test_repeal_endpoint.py` and `test_everyday_endpoint.py` run `build()` and query the result through the API; `test_ready.py` covers the sample fixture and `REQUIRE_CORPUS`. The adapter and table tests mostly keep their PDF excerpts inline; shared JSON records are in `backend/tests/fixtures/`.
+**Tests:** `cd backend && pytest`. Law tests live in `backend/tests/law/`. Ingestion tests: `test_ingestion.py`, `test_criminal_ingestion.py`, `test_criminal_sources.py`, `test_everyday_ingestion.py`, the per-source adapter tests (`test_gazette_adapter.py`, `test_gazette_margin_notes.py`, `test_crpc_adapter.py`, `test_iea_adapter.py`, `test_ipc_kanoon_adapter.py`, `test_tpa_adapter.py`, `test_model_tenancy_adapter.py`, `test_everyday_gazette_adapter.py`, `test_contract_act_adapter.py`), the mapping tests (`test_mapping_table.py`, `test_bns_table.py`, `test_bsa_table.py`), `test_record_patches.py`, `test_refs.py`, `test_long_provisions.py` and `test_embeddings.py`. `test_constitution_endpoint.py`, `test_repeal_endpoint.py` and `test_everyday_endpoint.py` run `build()` and query the result through the API; `test_ready.py` covers the sample fixture and `REQUIRE_CORPUS`. The adapter and table tests mostly keep their PDF excerpts inline; shared JSON records are in `backend/tests/fixtures/`.
 
-Only `test_criminal_sources.py` parses real PDFs (skipped when they are absent). No test does so for the eight everyday Acts, the Contract Act included: `verify_everyday_acts.py` and the build's counts are what check those.
+Only `test_criminal_sources.py` and `test_gazette_margin_notes.py` parse real PDFs (skipped when they are absent). For the everyday Acts the latter checks one section of each Gazette print: `verify_everyday_acts.py` and the build's counts are what check the rest.
 
 ---
 

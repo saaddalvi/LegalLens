@@ -6,7 +6,7 @@
     "BNS, BNSS and BSA are the Gazette of India Extraordinary prints (Nos. 250883, 250884, 250882). Side-headings and Act-citation margin notes are stripped, so a Chunk is the section's operative text without its marginal title; BNS and BNSS carry no titles in the Chunk.",
     "The Gazette PDFs break a few words mid-token where the text layer is irregular (for example 'either d escription' in BNS 323). The Chunk keeps the split; it does not change meaning but slightly lowers lexical match.",
     "The CrPC is the India Code consolidated text with State amendments, footnotes and amendment markers removed, so a Chunk is the central Act's text only. Its 535 Chunks include 105-I and 265-I (printed hyphenated in the PDF, stored as 105I and 265I).",
-    "Side-heading stripping is a length heuristic (short, capitalised, not starting with '(' or ending in ';' ':' or a dash). A one-word final body line at a page end (for example 'proceed.') would be dropped with the side-headings; the verify script's recall check against the NCRB text found no such loss in BNS or BNSS, but BSA and CrPC have no second text to check.",
+    "Side-headings and Act-citation notes are told from the law by type size and position on the page (8-point in the margins, against 10-point). Until 26 December 2026 they were told by length, which also removed short last lines of a page: 60 sections of the BNS, BNSS and BSA had lost words (BNS 109 ended 'as is hereinbefore'). The recall check missed it, as it only asked whether our words are in the NCRB text; the verify script now also checks that no words of the NCRB text are missing from ours and that every Chunk ends a sentence.",
     "BNSS section 359 (the compounding tables) is a table flattened by the PDF text layer; word order inside the table cells is not reliable.",
     "BNSS-CrPC mappings come from the NCRB table: sub-section rows collapse to whole sections, and one BNSS section can map to several CrPC sections (35 to 41 and 41A). CrPC sections marked 'Deleted' and BNSS sections marked 'New Section' (10 and 9; scripts/verify_criminal_codes.py reports them) get no Superseding-provision link.",
     "The Indian Evidence Act is the India Code consolidated text 'last updated 13-3-2020': 185 Chunks, the 167 numbered sections plus 18 lettered insertions (22A, 45A, 47A, 53A, 65A, 65B, 67A, 73A, 81A, 85A-85C, 88A, 90A, 111A, 113A, 113B, 114A). Section 2 (and 22A, 82, 88, 113, 166 in the BSA table) are kept as repealed or deleted Chunks. Page footnotes and amendment markers are stripped, but footnote reference digits inside the text (for example 'Judges 9 and Magistrates 10') stay: they cannot be told from numbers safely. Each Chunk is the section text without its title.",
@@ -15,7 +15,13 @@
     "575 IPC Chunks: 511 numbered sections with their lettered insertions, including 21 repealed sections that survive as one-line repeal notes (for example 13, 58, 161 to 165A). A Chunk is the section text without its title.",
     "BNS-IPC mappings come from the NCRB table with the same parser family as BSA-IEA (`parse_bns_table`): every sub-section row collapses to a whole-section pair, and 29 IPC sections the table has no row for are listed in not_in_mapping_table. BNS sections 48, 69, 95, 111, 112, 113, 152, 226, 304 and 358 are marked 'New Section' and get no link. Indian Kanoon's text keeps square brackets round amended passages (for example in 376); they are left in."
   ],
+  "trailing_heading": {
+    "bsa": ["2", "3", "14", "25", "27", "32", "33", "38", "45", "50", "73", "77", "103", "170"]
+  },
   "accepted_differences": {
+    "bsa": {
+      "170": "The NCRB copy prints 'Note: For reference only' and 'Homepage' at a page's edge. Nothing is missing from our Chunk."
+    },
     "bns": {
       "323": "The Gazette PDF text layer splits 'either d / escription'; the NCRB copy has the word whole. Our Chunk follows the Gazette."
     },

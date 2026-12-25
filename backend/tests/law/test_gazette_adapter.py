@@ -1,9 +1,12 @@
-"""Gazette PDF text -> section records, on short excerpts of real pypdf output (quirks kept)."""
+"""Gazette PDF text -> section records, on short excerpts of real pypdf output (quirks kept).
+
+The excerpts are as `gazette_pages` gives them, without the margin notes;
+test_gazette_margin_notes.py covers telling those from the law."""
 
 from legallens.law.ingestion.pdf_text import gazette_sections
 
-# Page 1 of the BNS Gazette: section 1 runs into the marginal heading, then the Hindi-font
-# cover block (garbled), which pypdf interleaves into the page.
+# Page 1 of the BNS Gazette: section 1 runs into the Hindi-font cover block (garbled), which
+# pypdf interleaves into the page.
 PAGE_1 = """THE BHARATIYA NYAYA SANHITA, 2023
 NO. 45 OF 2023
 [25th December, 2023.]
@@ -16,10 +19,6 @@ PRELIMINARY
 1. (1) This Act may be called the Bharatiya Nyaya Sanhita, 2023.
 (2) It shall come into force on such date as the Central Government may, by notification
 in the Official Gazette, appoint.
-Short title,
-commencement
-and
-application.
 vlk/kkj.k
 EXTRAORDINARY
 Hkkx  II — [k.M 1
@@ -41,8 +40,7 @@ The following Act of Parliament received the assent of the President on the
 सी.जी.-डी.एल.-अ.-25122023-250883
 CG-DL-E-25122023-250883"""
 
-# Page 2 (even page): number first, footer last; the marginal heading "Definitions." sits
-# between the body and the footer; a word is split across lines mid-token by the PDF.
+# Page 2 (even page): number first, footer last.
 PAGE_2 = """2
 (3) Every person shall be liable to punishment under this Sanhita and not otherwise.
 2. In this Sanhita, unless the context otherwise requires,––
@@ -50,25 +48,23 @@ PAGE_2 = """2
 (8) “document” means any matter expressed or described upon any substance
 by means of letters, figures or marks, and includes
 electronic and digital record.
-Definitions.
 2
 THE GAZETTE OF INDIA EXTRAORDINARY
 [Part II—
 ____________________________________________________________
 _____________________________________________________________"""
 
-# Page 3 (odd page): act-citation margin notes ("40 of 2019.") then "Sec. 1]" and the footer.
+# Page 3 (odd page): "Sec. 1]" and the footer.
 PAGE_3 = """3
 (10) “gender”.—The pronoun “he” and its derivatives are used of any person.
 Explanation.–– “transgender” shall have the meaning assigned to it in clause (k)
 of section 2 of the Transgender Persons (Protection of Rights) Act, 2019;
-40 of 2019.
 Sec. 1]
 THE GAZETTE OF INDIA EXTRAORDINARY
 3
 ____________________________________________________________"""
 
-# Chapter change on a page whose tail holds a multi-line marginal heading.
+# A chapter change.
 PAGE_4 = """4
 (4) The last sub-section of section 2 ends here.
 CHAPTER II
@@ -77,11 +73,6 @@ OF PUNISHMENTS
 are—
 (a) death;
 (b) imprisonment for life;
-Punishments.
-Buying child
-for purposes of
-prostitution,
-etc.
 4
 THE GAZETTE OF INDIA EXTRAORDINARY
 [Part II—
@@ -139,18 +130,7 @@ def test_hindi_font_cover_block_and_page_furniture_are_stripped():
         assert junk not in joined, junk
 
 
-def test_marginal_headings_and_act_citation_notes_are_stripped():
-    recs = by_number()
-    assert not recs["1"]["text"].endswith("application.")
-    assert "Short title" not in recs["1"]["text"]
-    assert "Definitions." not in recs["2"]["text"]
-    assert "40 of 2019" not in recs["2"]["text"]
-    assert "Buying child" not in recs["3"]["text"]
-    assert "Punishments." not in recs["3"]["text"]
-    assert "prostitution" not in recs["3"]["text"]
-
-
-def test_full_width_body_lines_at_a_page_end_are_kept():
+def test_body_lines_at_a_page_end_are_kept():
     assert by_number()["3"]["text"].endswith("(b) imprisonment for life;")
     assert by_number()["2"]["text"].count("electronic and digital record.") == 1
 
@@ -206,12 +186,6 @@ LAST_PAGE = """102 THE GAZETTE OF INDIA EXTRAORDINARY [PART II—SEC. 1]
 Of  breach of  contract to attend on and supply wants of  helpless person
 357. Whoever does the last thing shall be punished.
 358. (1) The Indian Penal Code is hereby repealed.
-Breach of
-contract to
-attend on and
-Repeal and
-savings.
-45 of 1860.
 —————
 DIWAKAR SINGH,
 Joint Secretary & Legislative Counsel to the Govt. of  India.
@@ -236,58 +210,6 @@ def test_the_last_section_stops_at_the_end_rule_or_the_first_schedule():
     )
 
 
-MID_PAGE_MARGINALS = """340. (3) Whoever possesses any seal, plate or other instrument knowing the same to be
-counterfeit, shall be punished with imprisonment of either description for a term which may
-extend to three years, and shall also be liable to fine.
-Forgery of
-record of
-Court or of
-public register,
-etc.
-Having
-possession of
-document
-21 of 2000.
-(4) Whoever fraudulently or dishonestly uses as genuine any seal, plate or other
-instrument knowing it to be counterfeit shall be punished."""
-
-
-def test_a_marginal_block_followed_by_more_body_is_stripped():
-    pages = ["\n".join(f"{n}. Section {n}." for n in range(1, 340)), MID_PAGE_MARGINALS]
-    text = gazette_sections(pages)[-1]["text"]
-    assert (
-        "Forgery of" not in text
-        and "public register" not in text
-        and "21 of 2000" not in text
-    )
-    assert "to be counterfeit shall be punished." in text
-    assert "and shall also be liable to fine.\n(4) Whoever" in text
-
-
-def test_marginal_blocks_ending_in_a_short_word_or_a_section_number_are_stripped():
-    page = """1. (1) First sub-section of the first section, long enough to be body text here.
-Procedure on
-order being
-made absolute
-and
-consequences
-of
-2. (1) If the Magistrate considers the charge against the accused to be groundless, he
-shall discharge the accused, and record his reasons for so doing.
-Compliance
-with section
-230.
-Sec. 1]
-THE GAZETTE OF INDIA EXTRAORDINARY
-62"""
-    recs = {r["section"]: r["text"] for r in gazette_sections([page])}
-    assert (
-        recs["1"]
-        == "(1) First sub-section of the first section, long enough to be body text here."
-    )
-    assert recs["2"].endswith("reasons for so doing.")
-
-
 def test_a_section_number_alone_at_a_page_end_is_still_a_heading():
     pages = [
         "1. First section text, long enough to be a body line of the page.\n2.\nTHE GAZETTE OF INDIA EXTRAORDINARY\n",
@@ -299,7 +221,7 @@ def test_a_section_number_alone_at_a_page_end_is_still_a_heading():
     )
 
 
-def test_short_limbs_ending_a_page_are_not_mistaken_for_side_headings():
+def test_short_limbs_ending_a_page_are_kept():
     page = """1. Text of the first section that is long enough to be a line.
 (a) the first limb of the test;
 (b) the second limb of the test; and

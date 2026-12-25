@@ -16,6 +16,8 @@ Per Act:
   Sections" of the India Code copy as on 21 November 2025, which is a separate document;
 * Transfer of Property Act: Chapter V is sections 105-117 plus the inserted 114A (14), and
   every Chunk's chapter is Chapter V;
+* lost-text check (CPA and the four Labour Codes): every Chunk ends a sentence, except the seven
+  OSH Code sections that end in the heading of the Part after them;
 * text hygiene: no Chunk keeps Gazette furniture or footnotes, and the Transfer of Property
   Act's print leaves no amendment marker (`1[`, `[***]`).
 
@@ -42,6 +44,7 @@ import sys
 from pathlib import Path
 
 from legallens.law.ingestion import EVERYDAY_ACTS, parse_everyday_act
+from legallens.law.ingestion.report import ends_a_sentence
 from legallens.law.ingestion.sources import load_everyday_acts, read_everyday_pdf_pages
 
 # Section and chapter totals as published (the Acts' own last section and last chapter).
@@ -60,6 +63,9 @@ FURNITURE = re.compile(
     r"GAZETTE OF INDIA|MINISTRY OF LAW|REGISTERED NO|CG-DL|jftLV|International Insolvency"
     r"|^\d+ (?:Subs|Ins)\."
 )
+# Sections of the Gazette prints that end in the heading of the Part after them.
+GAZETTE = ("cpa", "wages", "ir", "ss", "osh")
+TRAILING_HEADING = {"osh": ["58", "65", "66", "73", "77", "78", "91"]}
 AMENDMENT_MARKS = re.compile(r"\d\[|\*\*\*")  # the Transfer of Property Act print only
 
 
@@ -180,6 +186,13 @@ def main() -> int:
                     key == "tpa" and AMENDMENT_MARKS.search(line)
                 ):
                     failures.append(f"{act.name} {c.number}: stray text {line[:60]!r}")
+        if key in GAZETTE:
+            cut = [c.number for c in chunks if not ends_a_sentence(c.text)]
+            if cut != TRAILING_HEADING.get(key, []):
+                failures.append(
+                    f"{act.name}: sections not ending a sentence {cut},"
+                    f" expected {TRAILING_HEADING.get(key, [])}"
+                )
         if key == "ss":
             index = india_code_index(args.raw_dir)
             print(f"  India Code index lists {len(index)} sections")

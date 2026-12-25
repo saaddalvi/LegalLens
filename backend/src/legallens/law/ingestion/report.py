@@ -1,3 +1,4 @@
+import re
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -17,6 +18,16 @@ EXPECTED_COUNTS: dict[str, tuple[int, int]] = {
     **{a.name: a.expected_count for a in CRIMINAL_ACTS.values()},
     **{a.name: a.expected_count for a in EVERYDAY_ACTS.values()},
 }
+
+
+_SENTENCE_END = re.compile(r"[.:;?—–”\"')\]]$")
+
+
+def ends_a_sentence(text: str) -> bool:
+    """Whether a Chunk stops where a sentence or a limb of one does. One that does not may have
+    lost its last words. Used by the verify scripts for the Gazette prints only: some complete
+    Articles of the Constitution dataset have no full stop."""
+    return bool(_SENTENCE_END.search(text.strip()))
 
 
 @dataclass
