@@ -31,6 +31,7 @@ from langchain_core.runnables import RunnableLambda
 from legallens.ask.answer_cache import AnswerCache
 from legallens.ask.answering import HISTORY_TURNS, Answered, Cancelled, StageFailed
 from legallens.ask.retrieval import TOP_K
+from legallens.core.gemini import Gemini
 from legallens.core.llm import (
     GeminiLLM,
     Generation,
@@ -669,7 +670,7 @@ CUT_SHORT = OutputParserException("Invalid json output", llm_output='{"points": 
 
 
 def gemini(chat) -> GeminiLLM:
-    return GeminiLLM("m", chat_factory=lambda name: chat)
+    return GeminiLLM(Gemini("m", chat_factory=lambda name: chat))
 
 
 @pytest.mark.parametrize("error", [TIMEOUT, CUT_SHORT], ids=["timeout", "cut_short"])

@@ -10,10 +10,17 @@ import re
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
+from langchain_core.runnables import RunnableLambda
 
 from legallens.ask.answering import Answerer
 from legallens.core.auth import InvalidToken
-from legallens.core.llm import DraftPoint, Generation, ProvisionRef, ScopeDecision
+from legallens.core.llm import (
+    DraftPoint,
+    Generation,
+    ProvisionRef,
+    RelevanceScore,
+    ScopeDecision,
+)
 from legallens.core.models import ConversationRef, FallbackSource, Provision
 from legallens.law.corpus import Corpus
 from legallens.migrate import upgrade
@@ -123,6 +130,23 @@ class FakeLLM(GradingStub):
             answer=f"Plain-language summary of {top.act} {top.number}.",
             citations=[ProvisionRef(act=top.act, number=top.number)],
         )
+
+
+class FakeChat:
+    """A chat model stand-in: answers a grading prompt with `score`, or raises."""
+
+    def __init__(self, name, score=None, error=None):
+        self.name, self.score, self.error = name, score, error
+        self.calls = 0
+
+    def with_structured_output(self, schema):
+        def run(_prompt):
+            self.calls += 1
+            if self.error:
+                raise self.error
+            return RelevanceScore(score=self.score)
+
+        return RunnableLambda(run)
 
 
 class FakeFallback:

@@ -1,14 +1,15 @@
 """What the LLM is shown about each Provision."""
 
 import pytest
+from conftest import FakeChat
 from langchain_core.runnables import RunnableLambda
 
+from legallens.core.gemini import Gemini
 from legallens.core.llm import (
     _PROMPT,
     AnsweringCallFailed,
     GeminiLLM,
     ProvisionRef,
-    RelevanceScore,
     RewrittenQuery,
     ScopeDecision,
     _LawOut,
@@ -85,99 +86,18 @@ def test_the_schema_gemini_fills_in_for_a_provision_is_unchanged():
     }
 
 
-class FakeChat:
-    """A chat model stand-in: answers a grading prompt with `score`, or raises."""
-
-    def __init__(self, name, score=None, error=None):
-        self.name, self.score, self.error = name, score, error
-        self.calls = 0
-
-    def with_structured_output(self, schema):
-        def run(_prompt):
-            self.calls += 1
-            if self.error:
-                raise self.error
-            return RelevanceScore(score=self.score)
-
-        return RunnableLambda(run)
-
-
-def llm_with(chats, **kwargs):
-    return GeminiLLM("primary", chat_factory=lambda name: chats[name], **kwargs)
-
-
-def grade(llm):
-    return llm.grade("Is a deposit refundable?", [provision("in_force")])
-
-
-def test_a_failing_primary_model_falls_back_to_the_secondary_model():
-    primary = FakeChat("primary", error=RuntimeError("503 unavailable"))
-    secondary = FakeChat("secondary", score=0.8)
-    llm = llm_with(
-        {"primary": primary, "secondary": secondary}, fallback_model="secondary"
-    )
-    assert grade(llm) == 0.8
-    assert (primary.calls, secondary.calls) == (1, 1)
-
-
-def test_the_secondary_model_is_not_used_while_the_primary_works():
-    primary = FakeChat("primary", score=0.6)
-    secondary = FakeChat("secondary", score=0.1)
-    llm = llm_with(
-        {"primary": primary, "secondary": secondary}, fallback_model="secondary"
-    )
-    assert grade(llm) == 0.6
-    assert secondary.calls == 0
-
-
-def test_without_a_secondary_model_a_primary_failure_is_raised():
-    llm = llm_with({"primary": FakeChat("primary", error=RuntimeError("503"))})
-    with pytest.raises(RuntimeError, match="503"):
-        grade(llm)
-
-
 def test_a_failed_answering_call_is_one_kind_of_error_once_both_models_failed():
     primary = FakeChat("primary", error=RuntimeError("quotes the reply"))
     secondary = FakeChat("secondary", error=TimeoutError())
-    llm = llm_with(
-        {"primary": primary, "secondary": secondary}, fallback_model="secondary"
+    chats = {"primary": primary, "secondary": secondary}
+    llm = GeminiLLM(
+        Gemini("primary", fallback_model="secondary", chat_factory=chats.get)
     )
     with pytest.raises(AnsweringCallFailed) as caught:
         llm.generate("q", [])
     assert (primary.calls, secondary.calls) == (1, 1)
     assert caught.value.__cause__ is primary.error
     assert "quotes" not in str(caught.value)
-
-
-def test_the_secondary_model_comes_from_the_environment(monkeypatch):
-    monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "secondary")
-    primary = FakeChat("primary", error=RuntimeError("503"))
-    secondary = FakeChat("secondary", score=0.9)
-    assert grade(llm_with({"primary": primary, "secondary": secondary})) == 0.9
-
-
-def test_a_secondary_model_equal_to_the_primary_is_ignored(monkeypatch):
-    monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "primary")
-    primary = FakeChat("primary", error=RuntimeError("503"))
-    with pytest.raises(RuntimeError):
-        grade(llm_with({"primary": primary}))
-    assert primary.calls == 1  # not retried against itself
-
-
-def test_gemini_requests_are_retried_with_backoff_before_giving_up(monkeypatch):
-    # A 503 once cost three of 72 evaluation runs with a single retry.
-    import langchain_google_genai
-
-    made = {}
-
-    def record(**kwargs):
-        made.update(kwargs)
-        return FakeChat(kwargs["model"], score=0.5)
-
-    monkeypatch.setattr(langchain_google_genai, "ChatGoogleGenerativeAI", record)
-    assert grade(GeminiLLM("primary")) == 0.5
-    assert made["model"] == "primary"
-    assert made["max_retries"] == 3
 
 
 # ── Web sources are untrusted text from the open web ───────────────────────
@@ -221,7 +141,7 @@ def test_the_generation_prompt_carries_the_fenced_sources():
 
             return RunnableLambda(run)
 
-    llm = GeminiLLM("primary", chat_factory=lambda name: PromptChat())
+    llm = GeminiLLM(Gemini("primary", chat_factory=lambda name: PromptChat()))
     llm.generate("What is the RTI fee?", [], [source()])
     assert "<web_source " in prompts[0] and "The fee is Rs 10." in prompts[0]
     assert "untrusted" in prompts[0]
@@ -238,7 +158,7 @@ def test_no_web_section_is_added_when_there_are_no_sources():
 
             return RunnableLambda(run)
 
-    GeminiLLM("primary", chat_factory=lambda name: PromptChat()).generate(
+    GeminiLLM(Gemini("primary", chat_factory=lambda name: PromptChat())).generate(
         "q", [provision("in_force")], []
     )
     assert "web_source" not in prompts[0]
@@ -272,7 +192,7 @@ def out_point(text, provisions=(), web_sources=()):
 def generated(*points, sources=()):
     """What `generate` makes of the model's `points`, and the prompt it sent."""
     chat = PointsChat(list(points))
-    llm = GeminiLLM("primary", chat_factory=lambda name: chat)
+    llm = GeminiLLM(Gemini("primary", chat_factory=lambda name: chat))
     gen = llm.generate("q", [provision("in_force")], list(sources))
     return gen, chat.prompts[0]
 
@@ -376,7 +296,7 @@ def sent_to_the_llm(call):
 
             return RunnableLambda(run)
 
-    call(GeminiLLM("primary", chat_factory=lambda name: PromptChat()))
+    call(GeminiLLM(Gemini("primary", chat_factory=lambda name: PromptChat())))
     return " ".join(prompts[0].split())
 
 

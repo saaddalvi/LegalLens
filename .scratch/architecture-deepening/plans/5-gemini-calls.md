@@ -55,7 +55,7 @@ class GeminiLLM:
 
 `fallback_model_name` is None with `single_model`, and when it equals `model_name`. `pace` is called before every HTTP request. `chat_factory` is for tests: it is given the model's name only.
 
-- [ ] **Step 1: Write the tests** in `test_gemini.py`.
+- [x] **Step 1: Write the tests** in `test_gemini.py`.
   - Move there from `test_llm_prompt.py`: `FakeChat`, `llm_with` and the tests of the secondary model and of retries, except `test_a_failed_answering_call_is_one_kind_of_error...`, which stays. They now build `Gemini` and call `ask(RelevanceScore, "p").score`, with the same assertions.
   - New: `test_a_single_model_ignores_the_secondary_from_the_environment`: with `GEMINI_FALLBACK_MODEL` set, `Gemini("primary", single_model=True, ...)` has `fallback_model_name is None`, and a primary failure is raised.
   - New: `test_each_timeout_has_a_model_of_its_own`: record what `ChatGoogleGenerativeAI` is made with. Asking with 30, 60 and 30 makes two models, with timeouts 30 and 60.
@@ -80,8 +80,8 @@ def test_waiting_for_a_turn_does_not_use_up_the_timeout(gemini_server):
     assert gemini.ask(RelevanceScore, "p", timeout=1).score == 0.5
 ```
 
-- [ ] **Step 2:** Run `.venv/bin/python -m pytest -q tests/core/test_gemini.py`. Expected: a collection error, no module `legallens.core.gemini`.
-- [ ] **Step 3: Implement.** Pacing is one argument to `ChatGoogleGenerativeAI`, given only when there is a `pace`:
+- [x] **Step 2:** Run `.venv/bin/python -m pytest -q tests/core/test_gemini.py`. Expected: a collection error, no module `legallens.core.gemini`.
+- [x] **Step 3: Implement.** Pacing is one argument to `ChatGoogleGenerativeAI`, given only when there is a `pace`:
 
 ```python
 client_args={"event_hooks": {"request": [lambda _request: pace()]}}
@@ -89,9 +89,9 @@ client_args={"event_hooks": {"request": [lambda _request: pace()]}}
 
 This was tried on the installed versions: the hook ran once per request the server received, retries included. Chat models are kept per (name, timeout). LangChain is still imported on first use, so starting the app does not load it.
 
-- [ ] **Step 4:** `GeminiLLM` calls `self._gemini.ask(...)`, and loses `_chat`, `_structured` and `_gemini_chat`. `model_name` and `fallback_model_name` pass through, as the runner prints them. `generate` still turns any failure of the call into `AnsweringCallFailed`, with the cause kept. In the tests, `GeminiLLM("m", chat_factory=f)` becomes `GeminiLLM(Gemini("m", chat_factory=f))`.
-- [ ] **Step 5:** Run `.venv/bin/python -m pytest -q`. Expected: all pass, none skipped.
-- [ ] **Step 6:** Commit: `Call Gemini through one module`
+- [x] **Step 4:** `GeminiLLM` calls `self._gemini.ask(...)`, and loses `_chat`, `_structured` and `_gemini_chat`. `model_name` and `fallback_model_name` pass through, as the runner prints them. `generate` still turns any failure of the call into `AnsweringCallFailed`, with the cause kept. In the tests, `GeminiLLM("m", chat_factory=f)` becomes `GeminiLLM(Gemini("m", chat_factory=f))`.
+- [x] **Step 5:** Run `.venv/bin/python -m pytest -q`. Expected: all pass, none skipped.
+- [x] **Step 6:** Commit: `Call Gemini through one module`
 
 ### Task 2: The judge and the evaluation use it
 
