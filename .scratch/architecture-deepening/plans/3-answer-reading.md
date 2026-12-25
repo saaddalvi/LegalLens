@@ -58,7 +58,7 @@ export type TextSegment =
 export function readMentions(paragraphs: string[], citations: Citation[]): TextSegment[][];
 ```
 
-- [ ] **Step 1: Write the tests**, with `bns318`, `art14` as Citations, `used` and `unused` as web sources, and `answer(over)` building an `AskResponse`:
+- [x] **Step 1: Write the tests**, with `bns318`, `art14` as Citations, `used` and `unused` as web sources, and `answer(over)` building an `AskResponse`:
 
 ```ts
 const point = (text: string, citations: ProvisionKey[] = [], web: string[] = []) => ({ text, citations, web });
@@ -113,10 +113,10 @@ describe("readMentions", () => {
 });
 ```
 
-- [ ] **Step 2:** Run `npx vitest run src/lib/answer-reading.test.ts`. Expected: FAIL, module not found.
-- [ ] **Step 3: Implement.** The key and numbering helpers come from `markers.ts` and are private here. `readMentions` calls the `splitMentions` it imports from `./mentions`, so the mock in `answer-view.test.tsx` still reaches it.
-- [ ] **Step 4:** Run it again. Expected: PASS.
-- [ ] **Step 5:** Commit: `Work out an answer's Points and source numbers in one place`
+- [x] **Step 2:** Run `npx vitest run src/lib/answer-reading.test.ts`. Expected: FAIL, module not found.
+- [x] **Step 3: Implement.** The key and numbering helpers come from `markers.ts` and are private here. `readMentions` calls the `splitMentions` it imports from `./mentions`, so the mock in `answer-view.test.tsx` still reaches it.
+- [x] **Step 4:** Run it again. Expected: PASS.
+- [x] **Step 5:** Commit: `Work out an answer's Points and source numbers in one place`
 
 ### Task 2: Present it, on screen and as text
 
