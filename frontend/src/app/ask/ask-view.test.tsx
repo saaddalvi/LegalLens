@@ -99,7 +99,9 @@ function mockFetch(res: { ok: boolean; status: number; body?: unknown }) {
 const box = () => screen.getByRole("textbox", { name: "Ask a question about Indian law" });
 const sent = (fn: ReturnType<typeof vi.fn>, call = 0) => JSON.parse(fn.mock.calls[call][1].body as string);
 const progress = () => screen.getByRole("status", { name: /progress/i });
-// An answer's sources are folded behind a button that counts them.
+// An answer's sources are in a panel, opened by a button that counts them.
+const sourcesButton = () => screen.queryByRole("button", { name: /^Sources:/ });
+const panel = () => screen.queryByRole("complementary", { name: "Sources" });
 const unfold = async () => userEvent.click(await screen.findByRole("button", { name: /^Sources:/ }));
 
 // Opens the page at an address.
@@ -120,7 +122,7 @@ async function ask() {
   return user;
 }
 
-// An answer that has arrived, with its sources unfolded.
+// An answer that has arrived, with its sources open.
 async function answeredWithSources() {
   const user = await ask();
   await unfold();
@@ -449,7 +451,7 @@ describe("the question box and the page around it", () => {
     expect(level(/Constitution of India, Article 14/)).toBe("H4");
   });
 
-  it("says a Citation is repealed while the sources are still folded", async () => {
+  it("says a Citation is repealed before its sources are opened", async () => {
     mockFetch({ ok: true, status: 200, body: { ...base, citations: [{ ...base.citations[0], status: "repealed" }] } });
     await ask();
     expect(await screen.findByRole("button", { name: /^Sources: 1 Citation\s*\(1 repealed\)$/ })).toBeVisible();
@@ -517,7 +519,8 @@ describe("an answer on Ask", () => {
     await ask();
     expect(await screen.findByText("From statute text")).toBeInTheDocument();
     expect(screen.getByText(/not legal advice/i)).toBeInTheDocument();
-    expect(screen.getByText(/Constitution of India, Article 14/)).toBeInTheDocument();
+    await unfold();
+    expect(within(panel()!).getByRole("button", { name: /^Constitution of India, Article 14/ })).toBeInTheDocument();
   });
 
   it("keeps one disclaimer, beside the answer once there is one", async () => {
@@ -528,17 +531,17 @@ describe("an answer on Ask", () => {
     expect(screen.getAllByText(/not legal advice/i)).toHaveLength(1);
   });
 
-  it("expands and collapses a Citation", async () => {
+  it("opens an only Citation with its sources, and folds and unfolds its text", async () => {
     mockFetch({ ok: true, status: 200, body: base });
     const user = await answeredWithSources();
     const toggle = await screen.findByRole("button", { name: /Constitution of India, Article 14/ });
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await user.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText(/shall not deny to any person/)).toBeVisible();
     await user.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByText(/shall not deny to any person/)).not.toBeInTheDocument();
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
   });
 
   it("shows a model Act Citation as not in force by itself", async () => {
@@ -559,11 +562,10 @@ describe("an answer on Ask", () => {
         ],
       },
     });
-    const user = await answeredWithSources();
+    await answeredWithSources();
     const toggle = await screen.findByRole("button", { name: /Model Tenancy Act, Section 11/ });
     expect(toggle).toHaveTextContent(/model Act, not in force by itself/);
     expect(toggle).not.toHaveTextContent(/\bin force\)/);
-    await user.click(toggle);
     const note = screen
       .getAllByRole("note")
       .find((n) => /model Act, a template/.test(n.textContent ?? ""));
@@ -891,9 +893,9 @@ describe("answer reveal", () => {
   it("writes out a shorter answer at a steady pace, so it takes less time", async () => {
     await startAnswering({ ...base, answer: longAnswer.split(" ").slice(0, 60).join(" ") });
     await advance(1500);
-    expect(screen.queryByText(/Constitution of India/)).not.toBeInTheDocument();
+    expect(sourcesButton()).not.toBeInTheDocument();
     await advance(700);
-    expect(screen.getByText(/Constitution of India/)).toBeInTheDocument();
+    expect(sourcesButton()).toBeInTheDocument();
   });
 
   it("writes the words out one after another, with all of them there for screen readers", async () => {
@@ -916,29 +918,29 @@ describe("answer reveal", () => {
     const section = screen.getByRole("region", { name: "Answer" });
     expect(section).toHaveTextContent(longAnswer);
     expect(screen.getByText("From statute text")).toBeInTheDocument();
-    expect(screen.queryByText(/Constitution of India/)).not.toBeInTheDocument();
+    expect(sourcesButton()).not.toBeInTheDocument();
 
     await advance(5000);
-    expect(screen.queryByText(/Constitution of India/)).not.toBeInTheDocument();
+    expect(sourcesButton()).not.toBeInTheDocument();
     // However long the answer, the reader is not kept from its Citations for more than 6 seconds.
     await advance(1000);
-    expect(screen.getByText(/Constitution of India/)).toBeInTheDocument();
+    expect(sourcesButton()).toBeInTheDocument();
   });
 
   it("shows the Citations at once when the answer is clicked", async () => {
     await startAnswering({ ...base, answer: longAnswer });
-    expect(screen.queryByText(/Constitution of India/)).not.toBeInTheDocument();
+    expect(sourcesButton()).not.toBeInTheDocument();
     fireEvent.click(screen.getByText(/word0/));
     expect(screen.getByText("From statute text")).toBeInTheDocument();
-    expect(screen.getByText(/Constitution of India/)).toBeInTheDocument();
+    expect(sourcesButton()).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Answer" })).toHaveTextContent(longAnswer);
   });
 
   it("shows the Citations at once when Escape is pressed", async () => {
     await startAnswering({ ...base, answer: longAnswer });
-    expect(screen.queryByText(/Constitution of India/)).not.toBeInTheDocument();
+    expect(sourcesButton()).not.toBeInTheDocument();
     fireEvent.keyDown(window, { key: "Escape" });
-    expect(screen.getByText(/Constitution of India/)).toBeInTheDocument();
+    expect(sourcesButton()).toBeInTheDocument();
   });
 
   it("does not reveal an answer afresh when the screen is shown again", async () => {
@@ -961,7 +963,7 @@ describe("answer reveal", () => {
     await act(async () => rerender(view("hidden")));
     await act(async () => rerender(view("visible")));
     expect(container.querySelector(".reveal-word, .reveal-in")).toBeNull();
-    expect(screen.getByText(/Constitution of India/)).toBeInTheDocument();
+    expect(sourcesButton()).toBeInTheDocument();
   });
 
   it("says what a web-sourced Trust label means before the answer, and nothing extra for statute text", async () => {
@@ -992,7 +994,7 @@ describe("answer reveal", () => {
 
   it("keeps Hindi words whole and the complete text readable during the reveal", async () => {
     await startAnswering({ ...base, answer: hindiAnswer, answer_language: "hi" });
-    const section = screen.getByRole("region", { name: "Answer" });
+    const section = screen.getByRole("region", { name: "उत्तर" });
     expect(section.textContent).toContain("अनुच्छेद 14 के अनुसार कानून के समक्ष सभी व्यक्ति समान हैं।");
     expect(section.textContent).toContain("यह अधिकार सभी को मिलता है।");
     expect(section.querySelector("[aria-hidden='true']")).toBeNull();
@@ -1019,7 +1021,7 @@ describe("Provision mentions in answers", () => {
     withAnswer("Murder is punished under BNS 103. Equality is in Article 14.");
     const user = await ask();
     const chip = await screen.findByRole("button", { name: "BNS 103" });
-    // The card is behind the folded sources, which following the mention opens.
+    // The card is in the sources panel, which following the mention opens.
     expect(screen.queryByRole("button", { name: /Bharatiya Nyaya Sanhita, Section 103/ })).not.toBeInTheDocument();
     await user.click(chip);
     const toggle = screen.getByRole("button", { name: /Bharatiya Nyaya Sanhita, Section 103/ });
@@ -1188,17 +1190,28 @@ describe("Citation links to the law", () => {
 });
 
 describe("what was checked", () => {
-  it("says how many Citations were checked", async () => {
+  // Only that each Provision is there, so it must not read as a check of the answer itself.
+  it("says how many Provisions were found, and leaves checking the answer to the reader", async () => {
     mockFetch({ ok: true, status: 200, body: base });
     await ask();
-    expect(await screen.findByText("1 Citation checked against the statute text")).toBeInTheDocument();
+    expect(
+      await screen.findByText("1 Provision found in the statute text. Read it to check this answer."),
+    ).toBeInTheDocument();
   });
 
-  it("claims no check for an answer with no Citations", async () => {
+  it("says so of several", async () => {
+    mockFetch({ ok: true, status: 200, body: { ...base, citations: [base.citations[0], { ...base.citations[0], number: "15" }] } });
+    await ask();
+    expect(
+      await screen.findByText("2 Provisions found in the statute text. Read them to check this answer."),
+    ).toBeInTheDocument();
+  });
+
+  it("claims nothing found for an answer with no Citations", async () => {
     mockFetch({ ok: true, status: 200, body: { ...base, trust_label: "fallback", citations: [] } });
     await ask();
     await screen.findByText(/less reliable/i);
-    expect(screen.queryByText(/checked against the statute text/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/found in the statute text/)).not.toBeInTheDocument();
   });
 });
 
@@ -1219,8 +1232,8 @@ describe("repealed mentions", () => {
   const answered = async (answer: string, citations: object[], extra: object = {}) => {
     mockFetch({ ok: true, status: 200, body: { ...base, answer, citations, ...extra } });
     const user = await ask();
-    await screen.findByRole("button", { name: "Copy answer" });
-    return { user, text: screen.getByRole("region", { name: "Answer" }) };
+    await screen.findByRole("button", { name: /^(Copy answer|उत्तर कॉपी करें)$/ });
+    return { user, text: screen.getByRole("region", { name: /^(Answer|उत्तर)$/ }) };
   };
 
   it("strikes them out and names the replacement where each is first named", async () => {
@@ -1278,7 +1291,7 @@ describe("Markers", () => {
   const answered = async (body: object) => {
     mockFetch({ ok: true, status: 200, body });
     const user = await ask();
-    await screen.findByRole("button", { name: "Copy answer" });
+    await screen.findByRole("button", { name: /^(Copy answer|उत्तर कॉपी करें)$/ });
     return user;
   };
   const markers = () => screen.queryAllByRole("button", { name: /^Source \d/ });
@@ -1298,8 +1311,7 @@ describe("Markers", () => {
       name: "Source 1: Bharatiya Nyaya Sanhita, Section 103",
     });
     expect(marker).toHaveTextContent(/^1$/);
-    expect(marker).toHaveAttribute("lang", "en");
-    expect(screen.queryByRole("button", { name: /^Bharatiya Nyaya/ })).not.toBeInTheDocument(); // folded
+    expect(screen.queryByRole("button", { name: /^Bharatiya Nyaya/ })).not.toBeInTheDocument(); // closed
     await user.click(marker);
     const opened = card(/^Bharatiya Nyaya Sanhita, Section 103/);
     expect(opened).toHaveAttribute("aria-expanded", "true");
@@ -1383,16 +1395,110 @@ describe("Markers", () => {
     );
     open("/ask/abc");
     const answers = await screen.findAllByRole("region", { name: "Answer" });
+    const button = (i: number) => within(answers[i]).getByRole("button", { name: /^Sources:/ });
     await userEvent.click(within(answers[1]).getByRole("button", { name: /^Source 1/ }));
-    expect(within(answers[1]).getByRole("button", { name: /^Bharatiya Nyaya Sanhita, Section 103/ })).toHaveFocus();
-    expect(within(answers[0]).getByRole("button", { name: /^Sources:/ })).toHaveAttribute("aria-expanded", "false");
+    expect(card(/^Bharatiya Nyaya Sanhita, Section 103/)).toHaveFocus();
+    expect(panel()).toHaveTextContent("Two?"); // whose [1] it is
+    expect(button(0)).toHaveAttribute("aria-expanded", "false");
+    expect(button(1)).toHaveAttribute("aria-expanded", "true");
+    // The first answer's takes its place.
+    await userEvent.click(within(answers[0]).getByRole("button", { name: /^Source 1/ }));
+    expect(screen.getAllByRole("complementary", { name: "Sources" })).toHaveLength(1);
+    expect(panel()).toHaveTextContent("One?");
+    expect(button(1)).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("marks the source being read, in the answer and beside the source", async () => {
+    const user = await answered(
+      pointed([point("Murder.", names(bns103)), point("Equality.", names(article14)), point("Again.", names(bns103))]),
+    );
+    const current = () => markers().filter((m) => m.hasAttribute("aria-current")).map((m) => m.textContent);
+    expect(current()).toEqual([]);
+    await user.click(markers()[0]);
+    expect(current()).toEqual(["1", "1"]);
+    await user.click(markers()[1]);
+    expect(current()).toEqual(["2"]);
+    await user.keyboard("{Escape}");
+    expect(current()).toEqual([]);
+  });
+
+  it.each([
+    ["Close", (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole("button", { name: "Close sources" }))],
+    ["Escape", (user: ReturnType<typeof userEvent.setup>) => user.keyboard("{Escape}")],
+  ])("goes back to what was pressed on %s", async (_, close) => {
+    const user = await answered(pointed([point("Murder is under BNS 103.", names(bns103)), point("Again.", names(bns103))]));
+    for (const pressed of [markers()[1], screen.getByRole("button", { name: "BNS 103" }), sourcesButton()!]) {
+      await user.click(pressed);
+      expect(panel()).toContainElement(document.activeElement as HTMLElement);
+      await close(user);
+      expect(panel()).not.toBeInTheDocument();
+      expect(pressed).toHaveFocus();
+    }
+  });
+
+  it("brings what was pressed back into view, when the conversation was scrolled away from it", async () => {
+    const user = await answered(pointed([point("Murder.", names(bns103))]));
+    await user.click(markers()[0]);
+    const view = paragraph("Murder.").closest<HTMLElement>(".scroll-area")!;
+    const rect = (top: number, height: number) => () => new DOMRect(0, top, 300, height);
+    view.getBoundingClientRect = rect(100, 600);
+    paragraph("Murder.").getBoundingClientRect = rect(-400, 50);
+    view.scrollTop = 900;
+    await user.keyboard("{Escape}");
+    expect(view.scrollTop).toBe(384); // its top 16px below the top of the view
+    expect(markers()[0]).toHaveFocus();
+  });
+
+  it("names the Query the sources belong to while another is being answered", async () => {
+    const user = await answered(pointed([point("Murder.", names(bns103))]));
+    stubFetch(vi.fn(() => new Promise(() => {})));
+    await send(user, "And theft?");
+    await user.click(markers()[0]);
+    expect(panel()).toHaveTextContent(Q);
+  });
+
+  it("closes the sources from the button that opened them", async () => {
+    const user = await answered(pointed([point("Murder.", names(bns103))]));
+    await user.click(sourcesButton()!);
+    expect(sourcesButton()).toHaveAttribute("aria-expanded", "true");
+    await user.click(sourcesButton()!);
+    expect(panel()).not.toBeInTheDocument();
+    expect(sourcesButton()).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("puts an answer's sources away when the next Query is asked", async () => {
+    const user = await answered(pointed([point("Murder.", names(bns103))]));
+    await user.click(markers()[0]);
+    stubFetch(vi.fn(() => new Promise(() => {})));
+    await send(user, "And theft?");
+    expect(panel()).not.toBeInTheDocument();
+  });
+
+  it("leaves the reader where they were when the screen is shown again", async () => {
+    const response = pointed([point("Murder.", names(bns103))]);
+    stubFetch(vi.fn().mockResolvedValue(json([{ query: "One?", response }])));
+    visit("/ask/abc");
+    const view = (mode: "visible" | "hidden") => (
+      <Activity mode={mode}>
+        <AskView />
+      </Activity>
+    );
+    const { rerender } = render(view("visible"));
+    await userEvent.click(await screen.findByRole("button", { name: /^Source 1/ }));
+    box().focus();
+    vi.mocked(Element.prototype.scrollIntoView).mockClear();
+    await act(async () => rerender(view("hidden")));
+    await act(async () => rerender(view("visible")));
+    expect(panel()).toBeInTheDocument();
+    expect(card(/^Bharatiya Nyaya Sanhita, Section 103/)).not.toHaveFocus();
+    expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
   });
 
   it("shows Markers in a Hindi answer", async () => {
     await answered(pointed([point("हत्या की सज़ा BNS 103 में है।", names(bns103))], { answer_language: "hi" }));
-    expect(markers()).toHaveLength(1);
-    expect(markers()[0]).toHaveTextContent(/^1$/);
-    expect(markers()[0]).toHaveAttribute("lang", "en");
+    const marker = screen.getByRole("button", { name: "स्रोत 1: Bharatiya Nyaya Sanhita, Section 103" });
+    expect(marker).toHaveTextContent(/^1$/);
+    expect(marker.closest("[lang]")).toHaveAttribute("lang", "hi");
   });
 
   it("moves to a web source's entry in the list without leaving the page", async () => {
@@ -1444,5 +1550,121 @@ describe("Markers", () => {
     const notes = screen.getAllByRole("note").map((n) => n.textContent);
     expect(notes).toContain("This Provision was repealed on 1 July 2024.");
     expect(notes).toContain("This Provision has been repealed.");
+  });
+});
+
+describe("a Hindi Query", () => {
+  const HI = "क्या मकान मालिक जमा राशि रोक सकता है?";
+  const law = { ...base.citations[0], act: "Bharatiya Nyaya Sanhita", chapter: "Chapter VI" };
+  const hindi = {
+    ...base,
+    answer: "IPC 302 की जगह BNS 103 है।",
+    answer_language: "hi",
+    trust_label: "corpus_and_fallback",
+    citations: [
+      { ...law, number: "103", supersedes: "Indian Penal Code 302" },
+      { ...law, act: "Indian Penal Code", number: "302", status: "repealed", superseded_by: "Bharatiya Nyaya Sanhita 103" },
+      { ...law, act: "Model Tenancy Act", number: "11", status: "model" },
+    ],
+    fallback_sources: [
+      { title: "Rent law explained", url: "https://example.com/a", snippet: "" },
+      { title: "किराया कानून", url: "https://example.org/b", snippet: "" },
+    ],
+  };
+  // Every text and accessible name in `root` that is said to be Hindi but has Latin letters, less
+  // the names that have no Hindi form and the site beside a web source.
+  function english(root: HTMLElement): string[] {
+    const found: string[] = [];
+    const check = (el: Element, text: string | null) => {
+      if (el.closest("[lang]")?.getAttribute("lang") !== "hi") return;
+      if (/[a-z]/i.test((text ?? "").replace(/LegalLens|BNS|IPC|example\.(com|org)/g, ""))) found.push(text!);
+    };
+    const texts = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode()) check(texts.currentNode.parentElement!, texts.currentNode.nodeValue);
+    root.querySelectorAll("[title]").forEach((el) => check(el, el.getAttribute("title")));
+    root.querySelectorAll("[aria-label]").forEach((el) =>
+      // A source is named as it is in the Corpus or on the web.
+      check(el, el.getAttribute("aria-label")!.replace(/: .*$/, "")),
+    );
+    return found;
+  }
+
+  it("has everything about its answer said in Hindi", async () => {
+    mockFetch({ ok: true, status: 200, body: hindi });
+    openAsking(HI);
+    const section = await screen.findByRole("region", { name: "उत्तर" });
+    expect(section).toHaveTextContent("कानून के पाठ और वेब स्रोतों से");
+    expect(section).toHaveTextContent("कानून के पाठ में 3 प्रावधान मिले। इस उत्तर को जाँचने के लिए उन्हें पढ़ें।");
+    expect(section).toHaveTextContent("केवल जानकारी के लिए, कानूनी सलाह नहीं।");
+    await userEvent.click(within(section).getByRole("button", { name: /^स्रोत: 3 उद्धरण, 2 वेब स्रोत\s*\(1 निरस्त\)$/ }));
+    const sources = screen.getByRole("complementary", { name: "स्रोत" });
+    for (const card of within(sources).getAllByRole("button", { expanded: false })) await userEvent.click(card);
+    expect(sources).toHaveTextContent("कानून का पाठ अंग्रेज़ी में है।");
+    expect(sources).toHaveTextContent("यह प्रावधान 1 जुलाई 2024 को निरस्त किया गया था। मौजूदा कानून: Bharatiya Nyaya Sanhita, Section 103।");
+    expect(sources).toHaveTextContent("इसने Indian Penal Code, Section 302 की जगह ली है, जो 1 जुलाई 2024 को निरस्त हुआ।");
+    expect(sources).toHaveTextContent("यह एक मॉडल अधिनियम है");
+    expect(screen.getByRole("status", { name: "उत्तर की सूचना" })).toHaveTextContent("आपका उत्तर तैयार है।");
+    expect(english(section)).toEqual([]);
+    expect(english(sources)).toEqual([]);
+  });
+
+  it("has its Stages announced in Hindi", async () => {
+    stubFetch(vi.fn(() => new Promise(() => {})));
+    openAsking(HI);
+    const stages = await screen.findByRole("status", { name: "प्रगति" });
+    expect(stages).toHaveTextContent("शुरू हो रहा है…");
+    expect(english(stages)).toEqual([]);
+  });
+
+  it("is refused in Hindi", async () => {
+    mockFetch({
+      ok: true,
+      status: 200,
+      body: {
+        ...base,
+        response_type: "refusal",
+        refusal_reason: "यह निजी फैसला है।",
+        suggested_reformulation: "किरायेदार के क्या अधिकार हैं?",
+        answer: "",
+        answer_language: "hi",
+        citations: [],
+      },
+    });
+    openAsking(HI);
+    const refusal = await screen.findByRole("status", { name: "उत्तर नहीं दिया गया" });
+    expect(within(refusal).getByRole("heading")).toHaveTextContent("LegalLens इस प्रश्न में मदद नहीं कर सकता");
+    expect(within(refusal).getByRole("button", { name: "इसकी जगह यह पूछें" })).toBeInTheDocument();
+    expect(english(refusal)).toEqual([]);
+  });
+
+  it("is told in Hindi why it was not answered", async () => {
+    stubFetch(
+      vi.fn().mockResolvedValue({ ok: false, status: 429, headers: new Headers({ "Retry-After": "19800" }) }),
+    );
+    openAsking(HI);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("कृपया 5 घंटे 30 मिनट बाद फिर से कोशिश करें।");
+    expect(within(alert).getByRole("button", { name: "फिर से कोशिश करें" })).toBeInTheDocument();
+    expect(english(alert)).toEqual([]);
+  });
+
+  it("is told in Hindi that the session has ended", async () => {
+    session.isSignedIn = false;
+    mockFetch({ ok: false, status: 401 });
+    openAsking(HI);
+    const alert = await screen.findByRole("alert");
+    expect(within(alert).getByRole("button", { name: "फिर से साइन इन करें" })).toBeInTheDocument();
+    expect(english(alert)).toEqual([]);
+  });
+
+  it("leaves an English answer beside it in English, and its sources too", async () => {
+    stubFetch(vi.fn().mockResolvedValue(json([{ query: Q, response: base }, { query: HI, response: hindi }])));
+    open("/ask/abc");
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Sources: 1 Citation" }));
+    expect(screen.getByRole("complementary", { name: "Sources" })).not.toHaveTextContent("कानून का पाठ");
+    await user.click(screen.getByRole("button", { name: /^स्रोत:/ }));
+    expect(screen.getByRole("complementary", { name: "स्रोत" })).toBeInTheDocument();
+    expect(screen.queryByRole("complementary", { name: "Sources" })).not.toBeInTheDocument();
   });
 });

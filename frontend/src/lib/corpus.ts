@@ -1,4 +1,6 @@
 import actNames from "./act-names.json";
+import { WORDS } from "./answer-words";
+import type { Language } from "./ask-types";
 import { CONSTITUTION, type ActName } from "./provision-names";
 
 // The Acts in the Corpus, by name.
@@ -42,7 +44,8 @@ export const REPLACED_BY: Partial<Record<ActName, string>> = {
 
 // The day an Act was repealed, for the three old criminal codes only (mirrors the backend's
 // repeal_date). Other repealed Provisions have other dates, so none is given for them.
-export const repealDate = (act: string): string | null => (act in REPLACED_BY ? "1 July 2024" : null);
+export const repealDate = (act: string, language: Language = "en"): string | null =>
+  act in REPLACED_BY ? WORDS[language].repealDay : null;
 
 // The longest Query the backend accepts.
 export const MAX_QUERY = 2000;

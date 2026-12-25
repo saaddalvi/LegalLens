@@ -1,26 +1,19 @@
 "use client";
 
 import { Fragment, memo, useEffect, useId, useState } from "react";
-import { flushSync } from "react-dom";
 import { BUTTON_CLASS } from "./ask-box";
-import CitationCard, { cardId } from "./citation-card";
-import { Markers, SourceNumber, type MarkerSource } from "./marker";
+import { cardId } from "./citation-card";
+import { Markers, webSourceId, type MarkerSource } from "./marker";
+import { SOURCES_ID, type OnSources } from "./sources-panel";
 import Stamp from "./stamp";
-import { TRUST_EXPLANATION, TRUST_NEEDS_EXPLANATION } from "@/lib/trust-labels";
-import { answerAsText, DISCLAIMER } from "@/lib/answer-text";
+import { answerAsText } from "@/lib/answer-text";
+import { languageOf, WORDS } from "@/lib/answer-words";
 import { detectedLang } from "@/lib/ask-stream";
-import type { AskResponse, Citation } from "@/lib/ask-types";
+import type { AskResponse, Citation, Language } from "@/lib/ask-types";
 import { paragraphsOf, readAnswer, readMentions, type PointSource } from "@/lib/answer-reading";
 import type { Repealed } from "@/lib/mentions";
+import { prefersReducedMotion } from "@/lib/reduced-motion";
 import { provisionKey, provisionName, shortProvisionName, type ProvisionKey } from "@/lib/provision-names";
-
-function siteOf(url: string): string {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return url;
-  }
-}
 
 // Reveal timing: words are written out at a steady pace, one every WORD_DELAY_MS, much as a
 // chat model's reply arrives. A long text goes faster, so that the whole reveal finishes within
@@ -28,11 +21,6 @@ function siteOf(url: string): string {
 const WORD_DELAY_MS = 30;
 const MAX_REVEAL_MS = 6000;
 const FADE_MS = 200;
-
-export function prefersReducedMotion(): boolean {
-  return typeof window.matchMedia !== "function"
-    || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
 
 // Splits on whitespace only, so a word is never broken mid-grapheme (Hindi
 // included). Trailing whitespace stays with its word.
@@ -72,12 +60,9 @@ function useReveal(paragraphs: string[], shownAtOnce = false) {
   };
 }
 
-// Focus moved by a press is outlined even when the press was a mouse's, to show where it went.
-// `focusVisible` is newer than TypeScript's own types; a browser without it ignores it.
-const SHOW_FOCUS: FocusOptions & { focusVisible: boolean } = { preventScroll: true, focusVisible: true };
-
 // Follows a mention to its Citation card.
-type OnMention = (c: ProvisionKey) => void;
+// `from` is the mention, which is where the reader comes back to.
+type OnMention = (c: ProvisionKey, from: HTMLElement) => void;
 
 // A mention that can be pressed. Not a <button>, which cannot break across lines inside a
 // sentence.
@@ -96,11 +81,11 @@ function Mention({
     <span
       role="button"
       tabIndex={0}
-      onClick={() => onMention(to)}
+      onClick={(e) => onMention(to, e.currentTarget)}
       onKeyDown={(e) => {
         if (e.key !== "Enter" && e.key !== " ") return;
         e.preventDefault();
-        onMention(to);
+        onMention(to, e.currentTarget);
       }}
       className={`cursor-pointer ${className}`}
     >
@@ -115,12 +100,6 @@ const STRUCK = "line-through decoration-redtape decoration-2";
 // A short name, such as "BNS 318", stays on one line; a long one has to be able to wrap.
 const unbroken = (text: string) => (text.length <= 12 ? "whitespace-nowrap" : "");
 
-// What LegalLens adds beside a repealed mention, in the answer's language.
-const REPEALED_WORDS = {
-  en: { repealed: "repealed", now: "now", and: " and " },
-  hi: { repealed: "निरस्त", now: "अब", and: " और " },
-};
-
 // A repealed Provision named in the answer, struck out. The first time it is named, the law
 // that replaced it follows, in the interface's voice so it is not read as the answer's own.
 function RepealedMention({
@@ -134,12 +113,12 @@ function RepealedMention({
   text: string;
   provision: Repealed;
   note: boolean;
-  language: string;
+  language: Language;
   // Keys of the Provisions that have a Citation card to go to.
   cited: Set<string>;
   onMention: OnMention;
 }) {
-  const words = REPEALED_WORDS[language === "hi" ? "hi" : "en"];
+  const words = WORDS[language];
   const struck = <s className={`${STRUCK} ${unbroken(text)}`}>{text}</s>;
   return (
     <>
@@ -207,7 +186,7 @@ function RevealedParagraphs({
   // When the text has settled, mentions of these Provisions become chips, and mentions of
   // repealed ones are struck out.
   citations?: Citation[];
-  language?: string;
+  language?: Language;
   onMention?: OnMention;
   // The Markers that end each paragraph, by its position, once the text has settled.
   markers?: MarkerSource[][];
@@ -268,6 +247,7 @@ function RevealedParagraphs({
 // is announced in a polite live region, which is always on the page so that
 // screen readers pick up the message when it appears.
 function CopyAnswer({ result, query }: { result: AskResponse; query: string }) {
+  const words = WORDS[languageOf(result.answer_language)];
   const [outcome, setOutcome] = useState<"copied" | "failed" | null>(null);
   useEffect(() => {
     if (!outcome) return;
@@ -292,106 +272,79 @@ function CopyAnswer({ result, query }: { result: AskResponse; query: string }) {
         onClick={copy}
         className="inline-flex min-h-11 items-center text-sm text-muted underline underline-offset-4 hover:text-ink"
       >
-        Copy answer
+        {words.copy}
       </button>
       <span role="status" className="text-sm text-muted">
-        {outcome === "copied" ? "Copied" : outcome === "failed" ? "Could not copy" : ""}
+        {outcome === "copied" ? words.copied : outcome === "failed" ? words.notCopied : ""}
       </span>
     </>
   );
 }
 
-const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
-
-// What an answer rests on, counted: "2 Citations, 1 web source".
-function sourceCounts(citations: number, web: number): string {
-  return [
-    citations > 0 && plural(citations, "Citation"),
-    web > 0 && plural(web, "web source"),
-  ]
-    .filter(Boolean)
-    .join(", ");
-}
-
 // `instant` shows an answer already read (a saved one, or one returned to) with no reveal.
-// `scope` is a prefix for the element ids of this answer's sources.
-// What the answer rests on is kept behind one button until it is asked for.
+// What the answer rests on is kept in the sources panel, one press away: on a Marker, on a
+// Provision's name, or on the "Sources" button.
 // Remembered, so that typing the next Query does not draw every answer of a conversation again.
 export const Answer = memo(function Answer({
   result,
   query,
   instant: shownAtOnce = false,
-  scope = "",
+  turn,
+  reading,
+  onSources,
 }: {
   result: AskResponse;
   // The Query this answers, which is copied with it.
   query: string;
   instant?: boolean;
-  scope?: string;
+  // Names this answer to `onSources`.
+  turn: string;
+  // The element id of the source being read, or null when the panel shows this answer's sources
+  // but none in particular. Left out while the panel is closed or shows another answer's.
+  reading?: string | null;
+  onSources: OnSources;
 }) {
-  const { paragraphs, citations, web } = readAnswer(result);
+  const { paragraphs } = readAnswer(result);
+  const language = languageOf(result.answer_language);
+  const words = WORDS[language];
   const text = paragraphs.map((p) => p.text);
-  const { delay, instant, settled, skip } = useReveal(text, shownAtOnce);
-  const fade = instant ? "" : "reveal-in";
-  const [opened, setOpened] = useState<Set<string>>(new Set());
-  const [unfolded, setUnfolded] = useState(false);
-  const sourcesId = useId();
-  const counts = sourceCounts(result.citations.length, result.fallback_sources.length);
-  // A repealed Provision is said so even while its card is folded away.
+  const { delay, settled, skip } = useReveal(text, shownAtOnce);
+  const showing = reading !== undefined;
+  const cited = result.citations.length;
+  const web = result.fallback_sources.length;
+  // A repealed Provision is said so even while the panel is closed.
   const repealed = result.citations.filter((c) => c.status === "repealed").length;
-  const scrolling: ScrollBehavior = instant ? "auto" : "smooth";
-  // The sources are already on the page once the text has settled, so pressing a Marker or a
-  // Provision's name unfolds them and opens the Provision's card, then scrolls to the source
-  // and moves focus there. The card is opened first, so the scroll is measured against its
-  // full height, and its heading lands at the top of the screen.
-  const goToSource = (id: string, provision?: ProvisionKey) => {
-    flushSync(() => {
-      setUnfolded(true);
-      if (provision) setOpened((o) => new Set(o).add(provisionKey(provision)));
-    });
-    const source = document.getElementById(id);
-    source?.scrollIntoView?.({ behavior: scrolling, block: "start" });
-    const target = provision ? source?.querySelector("button") : source;
-    target?.focus(SHOW_FOCUS);
+  const goToCitation: OnMention = (m, from) => onSources(turn, cardId(m), from);
+
+  const markerOf = (s: PointSource): MarkerSource => {
+    const checked = s.kind === "provision";
+    const id = checked ? cardId(s.item) : webSourceId(s.n);
+    return {
+      n: s.n,
+      label: words.source(s.n, checked ? provisionName(s.item) : s.item.title),
+      checked,
+      active: reading === id,
+      onPress: (from) => onSources(turn, id, from),
+    };
   };
-  const goToCitation: OnMention = (m) => goToSource(cardId(m, scope), m);
-
-  const webId = (n: number) => `${scope}source-${n}`;
-  const markerOf = (s: PointSource): MarkerSource =>
-    s.kind === "provision"
-      ? { n: s.n, name: provisionName(s.item), checked: true, onPress: () => goToCitation(s.item) }
-      : { n: s.n, name: s.item.title, checked: false, onPress: () => goToSource(webId(s.n)) };
-
-  const toggle = (key: string) =>
-    setOpened((o) => {
-      const next = new Set(o);
-      if (!next.delete(key)) next.add(key);
-      return next;
-    });
   return (
-    <section className="flex flex-col gap-5" aria-label="Answer">
-      <h3 className="sr-only">Answer</h3>
+    <section lang={language} className="flex flex-col gap-5" aria-label={words.answer}>
+      <h3 className="sr-only">{words.answer}</h3>
       {/* The Trust label leads: it is known when the answer arrives, and a
           reader should learn how far to trust the text before reading it. */}
       <div className="flex flex-col items-start gap-2">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Stamp trust={result.trust_label} press={!shownAtOnce} />
-          {/* The check is that each cited Provision is in the Corpus, and no more. */}
-          {result.citations.length > 0 && (
-            <p className="text-sm text-muted">
-              {plural(result.citations.length, "Citation")} checked against the statute text
-            </p>
-          )}
+          <Stamp trust={result.trust_label} press={!shownAtOnce} language={language} />
+          {cited > 0 && <p className="text-sm text-muted">{words.found(cited)}</p>}
         </div>
-        {TRUST_NEEDS_EXPLANATION.has(result.trust_label) && (
-          <p className="measure text-sm text-muted">{TRUST_EXPLANATION[result.trust_label]}</p>
+        {words.trustNote[result.trust_label] && (
+          <p className="measure text-sm text-muted">{words.trustNote[result.trust_label]}</p>
         )}
       </div>
 
       {/* Clicking (or Escape) is a shortcut to skip the reveal; reduced motion
           and the finished state need no action, and the text is readable throughout. */}
       <div
-        lang={result.answer_language}
         onClick={skip}
         className="flex measure flex-col gap-5 break-words font-serif text-lg leading-[1.7]"
       >
@@ -400,7 +353,7 @@ export const Answer = memo(function Answer({
           animate={!settled}
           delay={delay}
           citations={result.citations}
-          language={result.answer_language}
+          language={language}
           onMention={goToCitation}
           markers={paragraphs.map((p) => p.sources.map(markerOf))}
         />
@@ -409,22 +362,24 @@ export const Answer = memo(function Answer({
       {/* Held close to the answer it qualifies. */}
       <div className="-mt-2 flex flex-col items-start gap-2">
         <p role="note" className="measure text-sm text-muted">
-          {DISCLAIMER}
+          {words.disclaimer}
         </p>
         {settled && (
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            {counts && (
+            {cited + web > 0 && (
               <button
                 type="button"
-                aria-expanded={unfolded}
-                aria-controls={sourcesId}
-                onClick={() => setUnfolded((u) => !u)}
-                className="inline-flex min-h-11 items-center gap-2 rounded-md border border-rule px-4 py-2 text-left text-sm font-medium hover:border-ink"
+                aria-expanded={showing}
+                aria-controls={showing ? SOURCES_ID : undefined}
+                onClick={(e) => onSources(turn, null, e.currentTarget)}
+                className={`inline-flex min-h-11 items-center gap-2 rounded-md border px-4 py-2 text-left text-sm font-medium hover:border-ink ${
+                  showing ? "border-ink bg-ledger" : "border-rule"
+                }`}
               >
                 <svg
                   aria-hidden="true"
                   viewBox="0 0 16 16"
-                  className={`size-3.5 shrink-0 ${unfolded ? "rotate-90" : ""}`}
+                  className="size-3.5 shrink-0"
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="1.75"
@@ -432,8 +387,8 @@ export const Answer = memo(function Answer({
                   <path d="M6 3.5 10.5 8 6 12.5" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
                 <span>
-                  Sources: {counts}
-                  {repealed > 0 && <span className="text-redtape"> ({repealed} repealed)</span>}
+                  {words.sourcesOf(cited, web)}
+                  {repealed > 0 && <span className="text-redtape"> ({words.countRepealed(repealed)})</span>}
                 </span>
               </button>
             )}
@@ -441,50 +396,6 @@ export const Answer = memo(function Answer({
           </div>
         )}
       </div>
-
-      {settled && (
-        <div id={sourcesId} hidden={!unfolded} className={unfolded ? "contents" : ""}>
-          {result.citations.length > 0 && (
-            <div className={`${fade} flex flex-col gap-5 border-t border-rule pt-6`}>
-              <h3 className="condensed text-xl">Citations</h3>
-              {citations.map(({ item: c, n }) => (
-                <CitationCard
-                  key={`${c.act}-${c.number}`}
-                  c={c}
-                  open={opened.has(provisionKey(c))}
-                  onToggle={() => toggle(provisionKey(c))}
-                  scope={scope}
-                  n={n}
-                />
-              ))}
-            </div>
-          )}
-
-          {result.fallback_sources.length > 0 && (
-            <div className={`${fade} flex flex-col gap-3 border-t border-rule pt-6`}>
-              <h3 className="condensed text-xl">Web sources</h3>
-              <ul className="flex flex-col break-words">
-                {web.map(({ item: s, n }) => (
-                  <li key={s.url} className="flex items-baseline border-b border-rule pb-2 last:border-b-0">
-                    {n !== undefined && <SourceNumber n={n} />}
-                    <div className="flex min-w-0 flex-col items-start">
-                      <a
-                        id={n === undefined ? undefined : webId(n)}
-                        href={s.url}
-                        className="measure inline-flex min-h-11 scroll-mt-4 items-center underline decoration-rule underline-offset-4 hover:decoration-ink"
-                      >
-                        {s.title}
-                      </a>
-                      {/* The site, so a reader can judge it before opening it. */}
-                      <span className="text-sm text-muted">{siteOf(s.url)}</span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-      )}
     </section>
   );
 });
@@ -500,6 +411,8 @@ export function Refusal({
   onSuggestion: (q: string) => void;
   instant?: boolean;
 }) {
+  const language = languageOf(result.answer_language);
+  const words = WORDS[language];
   const reason = paragraphsOf(result.refusal_reason ?? result.answer);
   const { delay, instant, settled, skip } = useReveal(reason, shownAtOnce);
   const suggestion = result.suggested_reformulation;
@@ -508,12 +421,12 @@ export function Refusal({
   return (
     <section
       role="status"
-      aria-label="Refusal"
+      lang={language}
+      aria-label={words.refusal}
       className="flex flex-col gap-3 border border-rule bg-ledger px-4 py-4"
     >
-      <h3 className="condensed text-xl">LegalLens can&apos;t help with that question</h3>
+      <h3 className="condensed text-xl">{words.refusalTitle}</h3>
       <div
-        lang={result.answer_language}
         onClick={skip}
         className="flex measure flex-col gap-3 font-serif text-lg leading-[1.7]"
       >
@@ -522,7 +435,7 @@ export function Refusal({
       {settled &&
         suggestion && (
           <div className={`flex flex-col items-start gap-2 border-t border-rule pt-3 ${fadeIn}`}>
-            <p className="font-medium">Suggested question</p>
+            <p className="font-medium">{words.suggested}</p>
             <p
               id={suggestionId}
               lang={detectedLang(suggestion)}
@@ -536,7 +449,7 @@ export function Refusal({
               onClick={() => onSuggestion(suggestion)}
               className={BUTTON_CLASS}
             >
-              Ask this instead
+              {words.askSuggested}
             </button>
           </div>
         )}

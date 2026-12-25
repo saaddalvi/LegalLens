@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import SiteHeader from "../site-header";
-import { DISCLAIMER } from "@/lib/answer-text";
+import { WORDS } from "@/lib/answer-words";
 
 export const metadata: Metadata = {
   title: "Browse the law | LegalLens",
@@ -15,7 +15,7 @@ export default function LawLayout({ children }: { children: React.ReactNode }) {
       {children}
       <footer className="border-t border-rule pt-6">
         <p role="note" className="measure text-sm text-muted">
-          {DISCLAIMER}
+          {WORDS.en.disclaimer}
         </p>
       </footer>
     </main>

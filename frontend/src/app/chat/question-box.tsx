@@ -1,5 +1,11 @@
-import { useId, useLayoutEffect } from "react";
+import { useEffect, useId, useLayoutEffect } from "react";
 import { BUTTON_CLASS, charactersLeft, DIMMED_BUTTON_CLASS } from "../ask-box";
+
+// As tall as what is typed in it. CSS stops it at a few lines.
+function fitHeight(box: HTMLTextAreaElement) {
+  box.style.height = "auto";
+  box.style.height = box.scrollHeight ? `${box.scrollHeight}px` : "";
+}
 
 // The box for the next Query, at the foot of the conversation. Enter sends and Shift+Enter adds
 // a new line. It grows with what is typed, up to a few lines.
@@ -30,11 +36,22 @@ export default function QuestionBox({
   const countId = useId();
   const count = maxLength === undefined ? "" : charactersLeft(value, maxLength);
   useLayoutEffect(() => {
-    const box = boxRef.current;
-    if (!box) return;
-    box.style.height = "auto";
-    box.style.height = box.scrollHeight ? `${box.scrollHeight}px` : "";
+    if (boxRef.current) fitHeight(boxRef.current);
   }, [value, boxRef]);
+
+  // What is typed wraps afresh when the box changes width, as it does beside the sources panel.
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box || typeof ResizeObserver !== "function") return;
+    let width = box.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (box.clientWidth === width) return;
+      width = box.clientWidth;
+      if (width > 0) fitHeight(box); // it has none while the panel stands in its place
+    });
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [boxRef]);
 
   function onKeyDown(e: React.KeyboardEvent) {
     if (e.key !== "Enter" || e.shiftKey) return;

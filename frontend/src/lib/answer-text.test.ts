@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DISCLAIMER, answerAsText } from "./answer-text";
+import { answerAsText } from "./answer-text";
+import { WORDS } from "./answer-words";
 import type { AskResponse, Citation } from "./ask-types";
 import { TRUST_EXPLANATION } from "./trust-labels";
 
@@ -24,6 +25,7 @@ const answer: AskResponse = {
   fallback_sources: [],
 };
 
+const DISCLAIMER = WORDS.en.disclaimer;
 const context = { query: "What is Article 14?", origin: "https://legallens.test" };
 const asText = (result: Parameters<typeof answerAsText>[0]) => answerAsText(result, context);
 
@@ -40,6 +42,27 @@ describe("answerAsText", () => {
         DISCLAIMER,
       ].join("\n\n"),
     );
+  });
+
+  it("puts what LegalLens says around a Hindi answer in Hindi, and leaves the law as it is", () => {
+    const text = asText({
+      ...answer,
+      answer: "समानता की गारंटी है।",
+      answer_language: "hi",
+      trust_label: "corpus_and_fallback",
+      citations: [
+        { ...citation, act: "Indian Penal Code", number: "302", status: "repealed", superseded_by: "Bharatiya Nyaya Sanhita 103" },
+        { ...citation, act: "Model Tenancy Act", number: "11", status: "model" },
+      ],
+      fallback_sources: [{ title: "Rent", url: "https://example.com", snippet: "" }],
+    });
+    expect(text).toMatch(/^प्रश्न: /);
+    expect(text).toContain(`कानून के पाठ और वेब स्रोतों से\n${WORDS.hi.trustNote.corpus_and_fallback}`);
+    expect(text).toContain("उद्धरण:\n- Indian Penal Code, Section 302 (1 जुलाई 2024 को निरस्त; अब Bharatiya Nyaya Sanhita, Section 103)");
+    expect(text).toContain("  The State shall not deny");
+    expect(text).toContain("- Model Tenancy Act, Section 11 (मॉडल अधिनियम, अपने आप में लागू नहीं)");
+    expect(text).toContain("वेब स्रोत:\n- Rent (https://example.com)");
+    expect(text.endsWith(WORDS.hi.disclaimer)).toBe(true);
   });
 
   it("explains a Trust label that needs it, as the screen does", () => {

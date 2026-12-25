@@ -1,19 +1,21 @@
 "use client";
 
 import { useAuth } from "@clerk/nextjs";
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { Answer, prefersReducedMotion, Refusal } from "../answer-view";
+import { Answer, Refusal } from "../answer-view";
 import { BUTTON_CLASS } from "../ask-box";
 import QuestionBox from "../chat/question-box";
 import SignInAgain, { sessionMessage } from "../chat/sign-in-again";
+import SourcesPanel, { SHOW_FOCUS, type OnSources } from "../sources-panel";
 import StageList from "../stage-list";
-import { DISCLAIMER } from "@/lib/answer-text";
-import type { Stage } from "@/lib/ask-types";
+import { languageOf, WORDS } from "@/lib/answer-words";
+import type { Language, Stage } from "@/lib/ask-types";
 import { detectedLang } from "@/lib/ask-stream";
 import type { ConversationRef, ConversationTurn } from "@/lib/conversation-types";
 import { askHref, MAX_QUERY } from "@/lib/corpus";
 import { failureMessage, type Failure } from "@/lib/law-conversation-requests";
+import { prefersReducedMotion } from "@/lib/reduced-motion";
 import { conversationHref, NEW_HREF } from "./address";
 import { useLawConversationRequests } from "./law-conversations";
 
@@ -67,7 +69,7 @@ function Turn({
         lang={detectedLang(query)}
         className="max-w-[85%] scroll-mt-4 self-end whitespace-pre-wrap break-words rounded-md bg-ledger px-4 py-2.5"
       >
-        <span className="sr-only">You asked: </span>
+        <span className="sr-only">{WORDS[detectedLang(query)].youAsked} </span>
         {query}
       </p>
       {children}
@@ -84,6 +86,17 @@ function Messages({ scroller, children }: { scroller?: React.Ref<HTMLDivElement>
   );
 }
 
+// Scrolls `view` no further than it takes to show the paragraph that `el` is in, or `el` alone
+// when the whole paragraph does not fit.
+function keepInView(view: HTMLElement, el: HTMLElement) {
+  const margin = 16;
+  const frame = view.getBoundingClientRect();
+  const paragraph = (el.closest("p") ?? el).getBoundingClientRect();
+  const box = paragraph.height <= frame.height - 2 * margin ? paragraph : el.getBoundingClientRect();
+  if (box.bottom > frame.bottom - margin) view.scrollTop += box.bottom - frame.bottom + margin;
+  else if (box.top < frame.top + margin) view.scrollTop += box.top - frame.top - margin;
+}
+
 // What is shown while the conversation is empty.
 function Welcome() {
   return (
@@ -93,7 +106,7 @@ function Welcome() {
         आप हिंदी में भी पूछ सकते हैं।
       </p>
       <p role="note" className="measure text-sm text-muted">
-        {DISCLAIMER}
+        {WORDS.en.disclaimer}
       </p>
     </div>
   );
@@ -144,9 +157,11 @@ export default function Conversation({
   const form = useRef<HTMLFormElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
+  // The answer whose sources are in the panel, and which of them was asked for.
+  const [sources, setSources] = useState<{ turn: string; source: string | null; from: HTMLElement } | null>(null);
   const opened = useRef(false); // whether a loaded conversation has been moved to its latest turn
   // Tells a screen reader that the reply has arrived, as the Stages that were being read go.
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<{ language: Language; text: string } | null>(null);
 
   // Leaving, for another conversation or another page, cancels an answer still being written.
   // Next may keep the page left and show it again, so its half-done Stages go too, and an
@@ -199,7 +214,8 @@ export default function Conversation({
     // On the page before it is scrolled to.
     flushSync(() => {
       setPending(waiting(key, q));
-      setNotice("");
+      setNotice(null);
+      setSources(null); // they belong to an answer now behind the reader
     });
     // A starter or "Try again" leaves the page as it is pressed, taking the focus with it.
     if (document.activeElement === document.body) latestQuestion.current?.focus({ preventScroll: true });
@@ -227,31 +243,52 @@ export default function Conversation({
       setPending((p) => p && { ...p, failure: why, failedStage: latest });
     };
     if (failure.kind === "session") return failed({ returnTo: signInReturnTo(conversationIdRef.current, q) });
-    if (failure.kind !== "gone") return failed({ message: failureMessage(failure) });
+    if (failure.kind !== "gone") return failed({ message: failureMessage(failure, detectedLang(q)) });
     // Deleted elsewhere: the next try starts a new one.
     if (conversationIdRef.current) onGone(conversationIdRef.current);
     conversationIdRef.current = undefined;
     setTurns([]);
-    failed({ message: `${MISSING} Try again to start a new one.` });
+    failed({ message: WORDS[detectedLang(q)].conversationGone });
   }
 
   function answered(turn: Shown) {
     unasked.current = undefined;
+    const language = languageOf(turn.response.answer_language);
+    const words = WORDS[language];
     flushSync(() => {
       setTurns((t) => [...(t ?? []), turn]);
       setPending(null);
-      setNotice(
-        turn.response.response_type === "refusal"
-          ? "LegalLens could not answer that question."
-          : turn.response.trust_label === "none"
-            ? "LegalLens found no supporting source for that question."
-            : "Your answer is ready.",
-      );
+      setNotice({
+        language,
+        text:
+          turn.response.response_type === "refusal"
+            ? words.answerRefused
+            : turn.response.trust_label === "none"
+              ? words.answerUnsupported
+              : words.answerReady,
+      });
     });
     // Focus comes back to the box for the next Query, unless the reader has moved elsewhere.
     const focused = document.activeElement;
     if (focused === document.body || focused === latestQuestion.current || form.current?.contains(focused))
       box.current?.focus({ preventScroll: true });
+  }
+
+  // The panel takes its room from the conversation, so what was pressed is kept in view. The
+  // "Sources" button of the answer already in the panel closes it. Never made afresh, so that
+  // typing does not draw the answers again.
+  const showSources = useCallback<OnSources>((turn, source, from) => {
+    flushSync(() => setSources((s) => (source === null && s?.turn === turn ? null : { turn, source, from })));
+    if (scroller.current) keepInView(scroller.current, from);
+  }, []);
+
+  function closeSources() {
+    const from = sources?.from;
+    flushSync(() => setSources(null));
+    if (!from?.isConnected) return box.current?.focus({ preventScroll: true });
+    // The conversation may have been scrolled away from it while the panel was open.
+    if (scroller.current) keepInView(scroller.current, from);
+    from.focus(SHOW_FOCUS);
   }
 
   // A question offered by a refusal is asked at once.
@@ -297,7 +334,7 @@ export default function Conversation({
             {gone
               ? MISSING
               : loadFailure.kind === "session"
-                ? sessionMessage(isSignedIn, "read this conversation")
+                ? sessionMessage(isSignedIn, "Your session has expired. Sign in again to read this conversation.")
                 : failureMessage(loadFailure)}
           </p>
           {loadFailure.kind === "session" && signedOut ? (
@@ -317,76 +354,105 @@ export default function Conversation({
         <p className="text-muted">Loading…</p>
       </Messages>
     );
+  // What is said about a Query being asked, in its language.
+  const asking = detectedLang(pending?.q ?? "");
+  const sourced = sources && turns.find((t) => t.key === sources.turn);
   return (
-    <>
-      <Messages scroller={scroller}>
-      {turns.length === 0 && !pending && <Welcome />}
+    <div className="flex min-h-0 flex-1 flex-col xl:flex-row">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <Messages scroller={scroller}>
+          {turns.length === 0 && !pending && <Welcome />}
 
-      {(turns.length > 0 || pending) && (
-        <ol className="flex flex-col gap-10">
-          {/* One list, so a question keeps its place in the page when its answer arrives. */}
-          {[
-            ...turns.map((t, i) => (
-              <Turn key={t.key} query={t.query} questionRef={latestQuestion} latest={!pending && i === turns.length - 1} live={t.fresh}>
-                {t.response.response_type === "refusal" ? (
-                  <Refusal
-                    result={t.response}
-                    onSuggestion={askSuggestion}
-                    instant={!t.fresh || t.seen}
-                  />
-                ) : (
-                  <Answer result={t.response} query={t.query} instant={!t.fresh || t.seen} scope={`turn-${i}-`} />
-                )}
-              </Turn>
-            )),
-            pending && (
-              <Turn key={pending.key} query={pending.q} questionRef={latestQuestion} latest live>
-                {(loading || pending.stages.length > 0) && (
-                  <StageList
-                    stages={pending.stages}
-                    loading={loading}
-                    failedStage={pending.failedStage}
-                    lang={detectedLang(pending.q)}
-                  />
-                )}
-                {pending.failure && (
-                  <div role="alert" className="flex flex-col items-start gap-3 border-l-2 border-redtape pl-4">
-                    <p className="text-redtape">
-                      {/* A refused token ends a session, or is a passing fault while still signed in. */}
-                      {"returnTo" in pending.failure
-                        ? sessionMessage(isSignedIn, "ask your question")
-                        : pending.failure.message}
-                    </p>
-                    {"returnTo" in pending.failure && signedOut ? (
-                      <SignInAgain returnTo={pending.failure.returnTo} />
+          {(turns.length > 0 || pending) && (
+            <ol className="flex flex-col gap-10">
+              {/* One list, so a question keeps its place in the page when its answer arrives. */}
+              {[
+                ...turns.map((t, i) => (
+                  <Turn key={t.key} query={t.query} questionRef={latestQuestion} latest={!pending && i === turns.length - 1} live={t.fresh}>
+                    {t.response.response_type === "refusal" ? (
+                      <Refusal
+                        result={t.response}
+                        onSuggestion={askSuggestion}
+                        instant={!t.fresh || t.seen}
+                      />
                     ) : (
-                      <button type="button" onClick={() => void ask(pending.q)} className={BUTTON_CLASS}>
-                        Try again
-                      </button>
+                      <Answer
+                        result={t.response}
+                        query={t.query}
+                        instant={!t.fresh || t.seen}
+                        turn={t.key}
+                        reading={sources?.turn === t.key ? sources.source : undefined}
+                        onSources={showSources}
+                      />
                     )}
-                  </div>
-                )}
-              </Turn>
-            ),
-          ]}
-        </ol>
+                  </Turn>
+                )),
+                pending && (
+                  <Turn key={pending.key} query={pending.q} questionRef={latestQuestion} latest live>
+                    {(loading || pending.stages.length > 0) && (
+                      <StageList
+                        stages={pending.stages}
+                        loading={loading}
+                        failedStage={pending.failedStage}
+                        lang={asking}
+                      />
+                    )}
+                    {pending.failure && (
+                      <div role="alert" lang={asking} className="flex flex-col items-start gap-3 border-l-2 border-redtape pl-4">
+                        <p className="text-redtape">
+                          {/* A refused token ends a session, or is a passing fault while still signed in. */}
+                          {"returnTo" in pending.failure
+                            ? sessionMessage(isSignedIn, WORDS[asking].sessionEnded, asking)
+                            : pending.failure.message}
+                        </p>
+                        {"returnTo" in pending.failure && signedOut ? (
+                          <SignInAgain returnTo={pending.failure.returnTo} language={asking} />
+                        ) : (
+                          <button type="button" onClick={() => void ask(pending.q)} className={BUTTON_CLASS}>
+                            {WORDS[asking].tryAgain}
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </Turn>
+                ),
+              ]}
+            </ol>
+          )}
+        </Messages>
+
+        <p
+          role="status"
+          aria-label={WORDS[notice?.language ?? "en"].notice}
+          lang={notice?.language}
+          className="sr-only"
+        >
+          {notice?.text}
+        </p>
+
+        {/* Below xl the panel stands in the question box's place, and gives it back when closed. */}
+        <div className={`shrink-0 ${sourced ? "max-xl:hidden" : ""}`}>
+          <QuestionBox
+            label="Ask a question about Indian law"
+            value={query}
+            onChange={setQuery}
+            onSend={send}
+            busy={loading}
+            maxLength={MAX_QUERY}
+            formRef={form}
+            boxRef={box}
+          />
+        </div>
+      </div>
+      {sources && sourced && (
+        <SourcesPanel
+          key={sources.turn}
+          result={sourced.response}
+          question={turns.length > 1 || pending ? sourced.query : undefined}
+          request={sources}
+          onClose={closeSources}
+        />
       )}
-      </Messages>
-
-      <p role="status" aria-label="Answer notice" className="sr-only">
-        {notice}
-      </p>
-
-      <QuestionBox
-        label="Ask a question about Indian law"
-        value={query}
-        onChange={setQuery}
-        onSend={send}
-        busy={loading}
-        maxLength={MAX_QUERY}
-        formRef={form}
-        boxRef={box}
-      />
-    </>
+    </div>
   );
 }

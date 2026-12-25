@@ -1,17 +1,13 @@
 import { readAnswer } from "./answer-reading";
-import type { AskResponse, Citation } from "./ask-types";
+import { languageOf, WORDS } from "./answer-words";
+import type { AskResponse, Citation, Language } from "./ask-types";
 import { lawHref, repealDate } from "./corpus";
 import { parseRefs, provisionName } from "./provision-names";
 import { provisionText } from "./provision-text";
-import { TRUST_EXPLANATION, TRUST_NEEDS_EXPLANATION, TRUST_TEXT } from "./trust-labels";
-
-// Shown with every answer and carried along when one is copied, so the caveat travels
-// with the text.
-export const DISCLAIMER =
-  "For information only, not legal advice. Consult a qualified lawyer about your situation.";
 
 // A value that is not a reference is shown as it is, as on screen.
-const refs = (value: string) => parseRefs(value).map(provisionName).join(" and ") || value;
+const refs = (value: string, language: Language) =>
+  parseRefs(value).map(provisionName).join(WORDS[language].and) || value;
 
 const indent = (text: string) =>
   text
@@ -19,27 +15,23 @@ const indent = (text: string) =>
     .map((line) => `  ${line}`)
     .join("\n");
 
-// What is said beside a repealed Provision's name: the date, if it is known, and what
-// replaced it, if anything did.
-function repealedNote(c: Citation): string {
-  const date = repealDate(c.act);
-  const now = c.superseded_by ? `; now ${refs(c.superseded_by)}` : "";
-  return ` (repealed${date ? ` on ${date}` : ""}${now})`;
+// What is said beside a Provision's name: that it is repealed, with the date, if it is known, and
+// what replaced it, if anything did; or that it is a model Act's.
+function warning(c: Citation, language: Language): string {
+  const words = WORDS[language];
+  if (c.status === "model") return ` (${words.modelCopied})`;
+  if (c.status !== "repealed") return "";
+  const now = c.superseded_by && refs(c.superseded_by, language);
+  return ` (${words.repealedCopied(repealDate(c.act, language), now)})`;
 }
 
 // A source's place in its list: its number, or a dash when no Point names it.
 const bullet = (number: number | undefined) => (number === undefined ? "-" : `[${number}]`);
 
 // A Citation in full: its name and warning, the Provision's words, and where to read it.
-function citationBlock(c: Citation, mark: string, origin: string): string {
-  const note =
-    c.status === "repealed"
-      ? repealedNote(c)
-      : c.status === "model"
-        ? " (model Act, not in force by itself)"
-        : "";
+function citationBlock(c: Citation, mark: string, origin: string, language: Language): string {
   return [
-    `${mark} ${provisionName(c)}${note}`,
+    `${mark} ${provisionName(c)}${warning(c, language)}`,
     indent(provisionText(c.text)),
     `  ${origin}${lawHref(c.act, c.number)}`,
   ].join("\n");
@@ -47,29 +39,31 @@ function citationBlock(c: Citation, mark: string, origin: string): string {
 
 // An answer as plain text for pasting into a message or an email: the question, the Trust
 // label, the answer, the Citations it rests on in their own words, web sources, and the
-// disclaimer. Each Point ends with the numbers of its sources, which the lists repeat.
+// disclaimer, so that the caveat travels with it. LegalLens's own words are in the answer's
+// language. Each Point ends with the numbers of its sources, which the lists repeat.
 // `origin` is this site's address, for the links to the Provisions.
 export function answerAsText(
   result: AskResponse,
   { query, origin }: { query: string; origin: string },
 ): string {
-  const label = TRUST_TEXT[result.trust_label];
+  const language = languageOf(result.answer_language);
+  const words = WORDS[language];
+  const label = words.trust[result.trust_label];
+  const note = words.trustNote[result.trust_label];
   const { paragraphs, citations, web } = readAnswer(result);
   const parts = [
-    `Question: ${query}`,
-    TRUST_NEEDS_EXPLANATION.has(result.trust_label)
-      ? `${label}\n${TRUST_EXPLANATION[result.trust_label]}`
-      : label,
+    `${words.question}: ${query}`,
+    note ? `${label}\n${note}` : label,
     ...paragraphs.map((p) => [p.text, ...p.sources.map((s) => bullet(s.n))].join(" ")),
   ];
   if (citations.length > 0)
     parts.push(
-      ["Citations:", ...citations.map(({ item, n }) => citationBlock(item, bullet(n), origin))].join("\n"),
+      [`${words.citations}:`, ...citations.map(({ item, n }) => citationBlock(item, bullet(n), origin, language))].join("\n"),
     );
   if (web.length > 0)
     parts.push(
-      ["Web sources:", ...web.map(({ item, n }) => `${bullet(n)} ${item.title} (${item.url})`)].join("\n"),
+      [`${words.webSources}:`, ...web.map(({ item, n }) => `${bullet(n)} ${item.title} (${item.url})`)].join("\n"),
     );
-  parts.push(DISCLAIMER);
+  parts.push(words.disclaimer);
   return parts.join("\n\n");
 }

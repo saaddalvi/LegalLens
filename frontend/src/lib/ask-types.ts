@@ -1,5 +1,8 @@
 import type { TrustLabel } from "./trust-labels";
 
+// The languages LegalLens answers in.
+export type Language = "en" | "hi";
+
 // The shapes the backend returns from /ask and /ask/stream.
 export type Citation = {
   act: string;

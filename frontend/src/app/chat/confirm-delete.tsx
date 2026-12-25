@@ -113,7 +113,7 @@ export default function ConfirmDelete({
         <div role="alert" className="flex flex-col items-start gap-2">
           <p className="text-redtape">
             {failure.kind === "session"
-              ? sessionMessage(isSignedIn, "delete this conversation")
+              ? sessionMessage(isSignedIn, "Your session has expired. Sign in again to delete this conversation.")
               : failure.kind === "unreachable"
                 ? "We could not delete that conversation. Check your connection and try again."
                 : "We could not delete that conversation. Please try again."}

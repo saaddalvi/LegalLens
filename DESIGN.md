@@ -159,6 +159,7 @@ Cool paper, blue-black ink, one ink-pad violet, and one brick red.
 - **Label** (500, 0.875rem): stamps, captions.
 
 ### Named Rules
+**The Upright Hindi Rule.** Hindi headings are bold at normal width with 1.35 leading, never condensed: its vowel signs need the room.
 **The Two Voices Rule.** Sans speaks for LegalLens; serif speaks for the law. Never set statute text in the sans.
 
 ## Layout
@@ -166,6 +167,8 @@ Cool paper, blue-black ink, one ink-pad violet, and one brick red.
 Single column inside a `max-w-6xl` container with 16px side gutters (32px from `sm`). The landing hero is a 7/5 grid at `lg`; screens stack on phones. The signature structure is the **margin grid**: a 10rem right-aligned heading column with a vertical rule beside the content, stacking with a bottom rule under 40rem. Rhythm uses 8, 12, 16 and 32px steps, with 48 to 80px between major sections.
 
 Ask is the exception: it fills the window (`100dvh`) and the document itself does not scroll. A compact site header sits over two columns. On the left, from `lg`, an 18rem ledger sidebar lists the conversations; below `lg` it is a drawer. On the right are the title bar and, under it, the messages, scrolling on their own with a thin rule-coloured scrollbar. Messages and composer share a centred 42rem column. The composer stays at the foot of the chat, 28px above the window's edge (16px on phones).
+
+An answer's sources open in a panel that shares the window with the answer, never over it, so that a claim and its law are read together. From `xl` it is a paper column on the right behind a hairline rule, 26 to 36rem wide, taking what the 42rem column leaves. Below `xl` it sits under the messages behind a 2px ink rule, in the composer's place and on the same column, at most 58% of the height.
 
 ## Elevation & Depth
 
@@ -204,7 +207,7 @@ The chat on Ask has its own softer shapes: the Query bubble (24px, its lower rig
 - **Query bubble:** the user's own words on the right, ledger fill, sans, at most 85% of the column, line breaks kept.
 - **Answer:** on the left with no bubble or box: Trust stamp, serif text, disclaimer, then the actions.
 - **Composer:** a 48px ledger box with 6px corners and a 1px border, muted at 70%, that turns ink on focus. That border is the only focus mark: no outline around it. The textarea is sans, as the Query bubble it becomes is, grows to 10rem, then scrolls. The send button is a 36px arrow with a 44px tap area, bare while the box is empty and filled with ink once there is something to send; while an answer is being written it reads "Ask this instead".
-- **Chips:** the "Sources" button, outlined in rule, ink border on hover. "Sources" counts what an answer rests on, turns its chevron when open, and states a repealed count in Red Tape.
+- **Chips:** the "Sources" button, outlined in rule, ink border on hover. "Sources" counts what an answer rests on and states a repealed count in Red Tape. While its panel is open it has a ledger fill and an ink border.
 
 ### Trust stamp (signature)
 - Oval with a 2px border plus a 1px outline offset 2px, in violet. Variants: dashed border for corpus plus web, muted dashed for web only, muted single hairline for none. A larger version (3px border) appears in the hero specimen. It is pressed onto the answer with a 220ms scale-in.
@@ -215,8 +218,13 @@ The chat on Ask has its own softer shapes: the Query bubble (24px, its lower rig
 - A refusal's suggested question is asked in one press.
 
 ### What was checked
-- Beside the Trust stamp, one muted line counts the answer's Citations: "2 Citations checked against the statute text". It is left out when there are none.
+- Beside the Trust stamp, one muted line counts what was found, and hands the check to the reader: "2 Provisions found in the statute text. Read them to check this answer." It never says the answer was checked, as only the Provisions' existence is. It is left out when there are none.
+- Everything LegalLens says around an answer is in the answer's language, English or Hindi. The page around the conversation is in English.
 - A repealed Provision named in an answer is struck through with a 2px red line. Where it is first named, a sans note in the answer's language follows: "repealed" in Red Tape, then the replacement as a violet Citation link.
+
+### Sources panel
+- A condensed "Sources", the Query it belongs to when there are several, and an underlined "Close"; then Citations and web sources under small muted labels.
+- **Marker:** a small outlined number, violet for a Provision and ink for a web source. The source being read has its number filled, in the answer and in the panel.
 
 ### Citation card
 - Left 2px rule, a small label above, quoted text in serif; Citation quotes sit on a ledger inset. Repealed Provisions are struck through with a 2px red line.
@@ -232,7 +240,7 @@ The chat on Ask has its own softer shapes: the Query bubble (24px, its lower rig
 - **Do** keep every theme token defined for light and dark; honour `prefers-color-scheme` and the saved toggle.
 - **Do** respect `prefers-reduced-motion` for every animation.
 - **Do** use the glossary terms in copy (Provision, Citation, Query, Trust label).
-- **Do** keep every answer's sources one press away, and show that a Citation is repealed while they are folded.
+- **Do** keep every answer's sources one press away and in view with the answer, and show that a Citation is repealed before they are opened.
 
 ### Don't:
 - **Don't** use shadows, gradients or glass effects.

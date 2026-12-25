@@ -1,7 +1,8 @@
 // Every request about the user's Law conversations: where it goes, the token it carries, and what
 // came of it. The screens decide only what to show for each outcome.
+import { WORDS } from "./answer-words";
 import { API_URL } from "./api-url";
-import type { AskResponse, Stage } from "./ask-types";
+import type { AskResponse, Language, Stage } from "./ask-types";
 import type { ConversationRef, ConversationTurn } from "./conversation-types";
 import { retryAfterSeconds, waitText } from "./retry-after";
 import { readEvents } from "./sse";
@@ -148,19 +149,19 @@ export function lawConversationRequests(getToken: GetToken): LawConversationRequ
 // What to tell the reader. The outcomes left out need words of their own.
 export function failureMessage(
   failure: Exclude<Failure, { kind: "session" | "gone" | "aborted" }>,
+  language: Language = "en",
 ): string {
+  const words = WORDS[language];
   switch (failure.kind) {
-    case "unreachable":
-      return "We could not reach the LegalLens service. Check your connection and try again.";
     case "busy":
       return failure.retryAfter !== null && failure.retryAfter > 60
-        ? `You have asked too many questions. Please try again in ${waitText(failure.retryAfter)}.`
-        : "You have asked too many questions in a short time. Please wait a minute and try again.";
+        ? words.tooManyFor(waitText(failure.retryAfter, language))
+        : words.tooMany;
+    case "unreachable":
     case "invalid":
-      return "That question could not be processed. Please check it and try again.";
     case "unavailable":
-      return "The service is unavailable right now. Please try again shortly.";
+      return words[failure.kind];
     case "other":
-      return "Something went wrong. Please try again.";
+      return words.failed;
   }
 }

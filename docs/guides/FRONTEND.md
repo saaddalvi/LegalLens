@@ -132,9 +132,10 @@ Shared pieces in `app/`:
 | `answer-view.tsx` | `Answer`, `Refusal` | `/ask` |
 | `stage-list.tsx` | `StageList`: Stages done, running and failed | `/ask` |
 | `stamp.tsx` | `Stamp`: a Trust label | Answers, landing page |
-| `marker.tsx` | `Markers`: the numbers that end a Point. `SourceNumber`: the same number beside a source | Answers; `SourceNumber` in Citation cards too |
-| `citation-card.tsx` | `CitationCard`: one Citation with its Provision's text | Answers |
-| `provision-notes.tsx` | Repealed (with the date, if known) and model Act warnings, links to replacements | Citation cards, `/law` |
+| `marker.tsx` | `Markers`: the numbers that end a Point. `SourceNumber`: the same number beside a source | Answers; `SourceNumber` in the sources panel |
+| `sources-panel.tsx` | `SourcesPanel`: one answer's Citations and web sources, in view with the answer | `/ask` |
+| `citation-card.tsx` | `CitationCard`: one Citation with its Provision's text | The sources panel |
+| `provision-notes.tsx` | Repealed (with the date, if known) and model Act warnings, links to replacements. `ProvisionName`: a name that keeps "Section 103" on one line | Citation cards, `/law` |
 
 Files without a `"use client"` line (for example `stage-list.tsx`) run on the client when a client component imports them.
 
@@ -195,7 +196,7 @@ sequenceDiagram
     B-->>S: conversation {id, title}
     S->>S: replaceState to /ask/{id}
     B-->>S: answer
-    S-->>U: Trust label, text, folded sources
+    S-->>U: Trust label, text, a button for the sources
 ```
 
 ### Addresses
@@ -237,7 +238,7 @@ A new Query aborts one still being answered, and so does leaving; the backend th
 
 ### Errors and limits
 
-`lib/law-conversation-requests.ts` names each outcome, and its `failureMessage` words those that read the same everywhere. `sessionMessage` in `chat/sign-in-again.tsx` words a refused token. This is what a reader who asked sees:
+`lib/law-conversation-requests.ts` names each outcome, and its `failureMessage` words those that read the same everywhere. `sessionMessage` in `chat/sign-in-again.tsx` words a refused token. A Query that failed is told so in its own language. This is what a reader who asked sees:
 
 | Outcome | What happened | What the reader sees | Action offered |
 |---|---|---|---|
@@ -262,12 +263,26 @@ A new Query aborts one still being answered, and so does leaving; the backend th
 
 ### Order on screen
 
-1. Trust label (`Stamp`), the number of Citations checked against the statute text, and an explanation for the weaker labels (`TRUST_NEEDS_EXPLANATION`). The wording lives in `lib/trust-labels.ts`.
+1. Trust label (`Stamp`), how many Provisions were found in the statute text, and an explanation for the weaker labels. The count claims no more than the Citation check does, that each Provision is there, and leaves checking the answer to the reader.
 2. The answer text, with `lang` set from `answer_language`. Each paragraph is a Point, and ends with its Markers. An answer without Points is split into paragraphs on blank lines instead.
-3. The disclaimer and "Copy answer".
-4. Citations, then web sources (title and site name). In each group the numbered sources come first, in order, then those no Point names.
+3. The disclaimer, a "Sources: 2 Citations" button, which also says how many are repealed, and "Copy answer".
 
-Item 4 is hidden behind a "Sources: 2 Citations" button, which also says how many are repealed. Pressing a Marker or a Provision mention opens it.
+### The language around an answer
+
+What LegalLens says around an answer is in the answer's language: the Trust label and its explanation, the disclaimer, the sources panel with its repealed and model Act warnings, a refusal, the copied text and what a screen reader is told. Stages and failures come before there is an answer, so they are in the Query's language (`detectedLang`).
+
+- **The words** are in `lib/answer-words.tsx`, one entry in English and one in Hindi for each message. Both have the same type, so a message added in one language alone does not compile. The Hindi uses the backend's terms.
+- **Still English:** the header, the sidebar, the empty screen, the question box, `/law` and the landing page. So are the names of Acts, chapters and the law itself, which are marked `lang="en"` (inside a Hindi `aria-label`, such as a Marker's, they cannot be); the panel says in Hindi that the law is in English.
+
+### The sources panel
+
+An answer's sources are not in the answer. `SourcesPanel` shows them, Citations first, then web sources (title and site name). In each group the numbered sources come first, in order, then those no Point names. An only Citation has its text open from the start.
+
+- **Where.** From `xl` (80rem) it is a column to the right of the messages and the question box, sized so that the answer's lines do not wrap afresh. Below that it stands under the messages in the question box's place, no taller than 58% of the space (80% in a window under 32rem high), so the claim and its source are both in view. It is one element placed by CSS, so resizing the window keeps it.
+- **One at a time.** `Conversation` holds which answer's sources are open, which source was asked for, and what was pressed. Every answer counts its sources from 1, so the panel names the Query when the conversation has several.
+- **Opening it.** A Marker, a Provision mention and the "Sources" button all call `onSources`. `keepInView` then scrolls the conversation just far enough to show the paragraph that was pressed.
+- **Closing it.** "Close" and Escape return focus to what was pressed, and scroll back to it if the conversation has moved. The "Sources" button closes it too, and so does asking the next Query.
+- **Coming back.** Next keeps the page when the reader follows a link to `/law`. The panel moves the focus and the scroll once per press, so it does not do so again when the page is shown again.
 
 ### The reveal
 
@@ -280,7 +295,8 @@ A Marker is the small outlined number at the end of a Point that leads to one of
 - **One series.** Numbers count from 1 in order of first appearance, across Provisions and web sources. A source keeps its number throughout the answer. Hindi answers use the same digits.
 - **Order within a Point.** Its Provisions come first, then its web sources. A Point that names an earlier source again can therefore end with 2 before 1.
 - **Colour.** Violet means checked against the Corpus, so only a Provision's Marker is violet. A web source's is in ink.
-- **Pressing one** (`goToSource`) unfolds the sources, scrolls to the source and moves focus there. A Provision's card is opened first. A web source's Marker leads to its link in the list, not to the site.
+- **Pressing one** opens the sources panel at that source and moves focus there. A Provision's card is opened first. A web source's Marker leads to its link in the panel, not to the site.
+- **The source being read** has its number filled in, on every Marker that leads to it and beside the source.
 - **Wrapping.** A word joiner holds the first Marker to the Point's last word. The rest may wrap, so a long run fits a phone.
 - **Screen readers** hear "Source 2:" and the source's name. The number beside the source itself is hidden from them.
 
@@ -301,7 +317,7 @@ Each match is drawn as:
 - **An in-force or model Provision:** a violet chip (a `span` with `role="button"`, because a real button cannot wrap across lines).
 - **A repealed Provision:** struck through in red. The first time the answer names it, a note in the answer's language follows with the replacement ("repealed, now BNS 103"). `repealedProvisions` builds this from `superseded_by` on repealed Citations and `supersedes` on in-force ones. A repealed Provision that is not itself cited is struck through but not clickable.
 
-Pressing a chip (`goToCitation`, which calls `goToSource`) opens that card, scrolls it to the top and focuses it. `flushSync` makes the card open before the scroll is measured. Card ids come from `cardId(citation, scope)`; the `scope` prefix (`turn-3-`) keeps two cards for one Provision apart on the same page.
+Pressing a chip opens the sources panel with that card open, at the top and focused. Card ids come from `cardId(citation)`; one answer's sources are on the page at a time, so a Provision never has two cards.
 
 `CitationCard` shows its number if a Point names it, the Provision's name, chapter and Status, its warnings, a link to `/law`, and the verbatim text on demand. `provisionText` (`lib/provision-text.ts`) joins the line breaks that only came from the printed page and keeps those that start a sub-section, proviso, Explanation or Illustration. It changes no words.
 
@@ -309,7 +325,7 @@ The notices in `provision-notes.tsx` give the repeal date, on cards and on `/law
 
 ### Copy answer
 
-`answerAsText` (`lib/answer-text.ts`) builds plain text: the question, Trust label, answer, each Citation in full with a link to this site's `/law` page, web sources and the disclaimer. Each Point ends with its numbers, as `[1]`, and the lists carry the same numbers; a source no Point names has a dash. A repealed Citation is flagged with the date, if known, and what replaced it, and a model Act one as not in force by itself. The outcome is announced as "Copied" or "Could not copy".
+`answerAsText` (`lib/answer-text.ts`) builds plain text, its headings and notes in the answer's language: the question, Trust label, answer, each Citation in full with a link to this site's `/law` page, web sources and the disclaimer. Each Point ends with its numbers, as `[1]`, and the lists carry the same numbers; a source no Point names has a dash. A repealed Citation is flagged with the date, if known, and what replaced it, and a model Act one as not in force by itself. The outcome is announced as "Copied" or "Could not copy".
 
 ### Refusals
 
@@ -366,7 +382,7 @@ The app never stores a token. It asks Clerk each time, and Clerk returns a cache
 | Where | What | Written | Cleared |
 |---|---|---|---|
 | `localStorage["theme"]` | `"light"` or `"dark"` | When the theme toggle is pressed | Never by the app |
-| React state in kept pages | A Query being typed, loaded conversations, opened cards | | On reload, or when Next drops the page |
+| React state in kept pages | A Query being typed, loaded conversations, the sources panel and its opened cards | | On reload, or when Next drops the page |
 | History state and the address | The open conversation id; `/ask?q=<Query>` | Navigation | Browser history |
 
 No Query or answer is written to `localStorage` or `sessionStorage` by the app. A link that carries a Query (`/ask?q=…`, or `/ask?packed=…`, which is shorter but hides nothing) puts it in browser history until the address is replaced, and sends it to the Next.js server with the page request. The wider privacy picture is in [DATA_FLOW.md](DATA_FLOW.md).
@@ -477,14 +493,16 @@ frontend/
    │  ├─ mentions.ts              Provision mentions in answer text
    │  ├─ provision-text.ts        tidy a Provision's line breaks
    │  ├─ answer-text.ts           copy as text, disclaimer
-   │  ├─ trust-labels.ts          Trust label wording
+   │  ├─ answer-words.tsx         what is said around an answer, in English and Hindi
+   │  ├─ trust-labels.ts          the Trust labels' English wording
+   │  ├─ reduced-motion.ts        whether the reader asked for less motion
    │  └─ protected-routes.ts      needsSignIn
    └─ app/
       ├─ layout.tsx · globals.css · favicon.ico
       ├─ page.tsx · landing-page.tsx
       ├─ site-header.tsx · account-nav.tsx · theme-toggle.tsx
       ├─ ask-box.tsx · stage-list.tsx · stamp.tsx
-      ├─ answer-view.tsx · marker.tsx · citation-card.tsx · provision-notes.tsx
+      ├─ answer-view.tsx · marker.tsx · sources-panel.tsx · citation-card.tsx · provision-notes.tsx
       ├─ ask/
       │  ├─ layout.tsx · page.tsx · [id]/page.tsx
       │  ├─ ask-view.tsx · conversation.tsx

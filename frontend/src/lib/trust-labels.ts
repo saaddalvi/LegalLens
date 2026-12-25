@@ -4,7 +4,8 @@ export type TrustLabel =
   | "corpus_and_fallback"
   | "none";
 
-// One source of the Trust label wording: shown on answers and explained on the landing page.
+// The English wording of the Trust labels, for answers and the landing page. The Hindi is in
+// answer-words.tsx.
 export const TRUST_TEXT: Record<TrustLabel, string> = {
   corpus: "From statute text",
   fallback: "From web sources (less reliable)",
@@ -20,11 +21,3 @@ export const TRUST_EXPLANATION: Record<TrustLabel, string> = {
     "The statutes cover part of your question and web sources fill the rest.",
   none: "No Provision or web source backs this reply. Do not rely on it for what the law says.",
 };
-
-// Labels whose support is weaker than statute text alone: the answer page says
-// what they mean in a line, so a reader learns it before reading the answer.
-export const TRUST_NEEDS_EXPLANATION: ReadonlySet<TrustLabel> = new Set<TrustLabel>([
-  "fallback",
-  "corpus_and_fallback",
-  "none",
-]);
