@@ -7,6 +7,7 @@ node_modules/
 .next/
 backend/data/chroma/
 backend/data/chroma.qwen-backup/
+backend/data/chroma.cut-off-backup/
 backend/data/raw/
 .DS_Store
 .playwright-mcp/

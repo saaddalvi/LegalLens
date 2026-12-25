@@ -7,7 +7,7 @@ cover on page 1, and an Act-citation note run onto the last line of the Act.
 
 from legallens.law.ingestion.pdf_text import gazette_sections
 
-# CPA page 1: the assent block sits above the Hindi-font cover block, after the side-heading.
+# CPA page 1: the assent block sits above the Hindi-font cover block.
 PAGE_1 = """THE CONSUMER PROTECTION ACT, 2019
 NO. 35 OF  2019
 [9th August, 2019.]
@@ -79,12 +79,11 @@ def test_act_citation_note_run_onto_the_last_line_is_removed():
     assert by_number()["4"]["text"].endswith("repeal of such enactments.")
 
 
-# The CPA's last page: a short final body line sits above the "10 of 1897." note and the
-# rule that ends the Act, and must not be mistaken for a side-heading.
+# The CPA's last page: a short final body line above the running head and the rule that ends
+# the Act.
 CPA_END_PAGE = """(3) The mention of particular matters in sub-section (2) shall not be held to prejudice
 or affect the general application of section 6 of the General Clauses Act, 1897 with regard to
 the effect of repeal.
-10 of 1897.
 40 THE GAZETTE OF INDIA EXTRAORDINARY [PART II—SEC. 1]
 ————
 DR. G.  NARAYANA  RAJU,

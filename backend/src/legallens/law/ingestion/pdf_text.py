@@ -29,15 +29,12 @@ _RUNNING_HEAD = re.compile(
 _END = re.compile(
     r"^(?:[—–-]{4,}|(?:THE (?:FIRST )?)?SCHEDULE\.?)$"
 )  # end of the Act proper
-_ACT_NOTE = re.compile(
-    r"^\d+ of \d{4}\.$"
-)  # "40 of 2019.": a marginal citation of an Act
 _COVER_START = "vlk/kkj.k"  # Hindi-font "असाधारण", first line of the cover block
 _COVER_END = "published for general information"
-_MARGINAL_MAX = 24  # the side-heading column is narrow; body lines wrap far wider
-_MIN_RUN = 4  # fewer consecutive short lines are more likely body text
-_BODY_STARTS = ("(", "Explanation", "Illustration", "Provided", "Exception")
-_BODY_ENDS = (";", ":", "—", "–")
+# Where the Gazette prints the law: 10-point type, starting 117 to 478 points across the page.
+# Side-headings and Act citations are 8-point, starting at 58 to 106 or from 483.
+_LAW_SIZE_MIN = 9
+_LAW_LEFT, _LAW_RIGHT = 112, 480
 
 
 def pdf_pages(path: Path) -> list[str]:
@@ -46,46 +43,29 @@ def pdf_pages(path: Path) -> list[str]:
     return [p.extract_text() or "" for p in PdfReader(path).pages]
 
 
-def _is_marginal(line: str) -> bool:
-    if _ACT_NOTE.match(line):
-        return True
-    return (
-        2 <= len(line) <= _MARGINAL_MAX
-        and not line.isupper()  # CHAPTER / PART headings
-        and not line.startswith(_BODY_STARTS)
-        and not line.endswith(_BODY_ENDS)
-        and not _SECTION_HEAD.match(line)
-    )
+def gazette_pages(path: Path) -> list[str]:
+    """The text of a Gazette print, page by page, without its margin notes.
+
+    The PDF draws a page's side-headings and "40 of 2019." notes after its law, or between two
+    lines of it, so in the plain text a note cannot be told from a short last line such as
+    "murder.". Where it is printed, and how small, tells them apart.
+    """
+    from pypdf import PdfReader
+
+    return [_without_margin_notes(p) for p in PdfReader(path).pages]
 
 
-def _is_bare_number(line: str) -> bool:
-    """ "230." alone: a section's heading, unless it ends a side-heading ("with section 230.")."""
-    m = _SECTION_HEAD.match(line)
-    return bool(m) and not m.group(3)
+def _without_margin_notes(page) -> str:
+    kept: list[str] = []
 
+    def visit(text: str, cm, tm, _font, font_size) -> None:
+        x = tm[4] * cm[0] + cm[4]
+        size = abs(font_size * tm[3] * cm[3])
+        is_note = size < _LAW_SIZE_MIN and not _LAW_LEFT <= x <= _LAW_RIGHT
+        kept.append("\n" if is_note and text.strip() else text)
 
-def _pop_marginals(lines: list[str]) -> None:
-    while lines and (
-        _is_marginal(lines[-1])
-        or (len(lines) > 1 and _is_bare_number(lines[-1]) and _is_marginal(lines[-2]))
-    ):
-        lines.pop()
-
-
-def _drop_marginal_runs(lines: list[str]) -> list[str]:
-    """Drop blocks of side-headings that the PDF left in mid-page, before more body text."""
-    out: list[str] = []
-    run: list[str] = []
-    for line in lines + [""]:
-        if line and _is_marginal(line):
-            run.append(line)
-            continue
-        if len(run) < _MIN_RUN or not run[0][0].isupper():  # headings start capitalised
-            out.extend(run)
-        run = []
-        if line:
-            out.append(line)
-    return out
+    page.extract_text(visitor_text=visit)
+    return "".join(kept)
 
 
 def _strip_cover(lines: list[str]) -> list[str]:
@@ -95,16 +75,12 @@ def _strip_cover(lines: list[str]) -> list[str]:
     for line in lines:
         if line.strip() == _COVER_START:
             skipping = True
-            _pop_marginals(
-                out
-            )  # BNS and BSA put page 1's side-heading before the block
         if skipping:
             if _COVER_END in line:
                 skipping = False
             continue
         if line.strip() == _ASSENT:
             skipping = True
-            _pop_marginals(out)
             continue
         if (
             _DEVANAGARI.search(line)
@@ -131,28 +107,14 @@ def _gazette_page_body(page: str) -> tuple[list[str], bool]:
         lines = lines[:footer]
         while lines and re.fullmatch(r"Sec\. \d+\]", lines[-1].strip()):
             lines.pop()
-    if end is not None:
-        # A short last body line such as "the effect of repeal." looks like a side-heading.
-        # A real run of side-headings is several lines, so a trailing run shorter than that
-        # stays (the BNS's own run still goes, as before).
-        while lines and _ACT_NOTE.match(lines[-1].strip()):
-            lines.pop()
-        trailing = lines[:]
-        _pop_marginals(trailing)
-        if len(lines) - len(trailing) >= _MIN_RUN:
-            lines = trailing
-    else:
-        _pop_marginals(lines)  # page 1 of BNSS has no footer
-    lines = _drop_marginal_runs(lines)
     return lines, end is not None
 
 
 def gazette_sections(pages: list[str]) -> list[dict]:
     """Sections of a Gazette-published Act (BNS, BNSS, BSA), in order.
 
-    Side-headings and "40 of 2019." notes are collected by the PDF into a block just above
-    each page footer; the block is dropped. Text before section 1 (title, preamble) belongs
-    to no section and is dropped too.
+    `pages` come from `gazette_pages`, which leaves out the margin notes. Text before section 1
+    (title, preamble) belongs to no section and is dropped.
     """
     records: list[dict] = []
     chapter = ""

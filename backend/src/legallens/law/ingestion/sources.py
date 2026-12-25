@@ -3,6 +3,7 @@
 import hashlib
 import json
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -16,6 +17,7 @@ from .mapping_tables import (
 from .pdf_text import (
     contract_act_sections,
     crpc_sections,
+    gazette_pages,
     gazette_sections,
     iea_sections,
     kanoon_ipc_sections,
@@ -127,12 +129,17 @@ CRIMINAL_PDFS: dict[str, PinnedPdf] = {
 }
 
 
-def read_pinned_pdf_pages(raw_dir: Path, key: str) -> list[str]:
+PageReader = Callable[[Path], list[str]]  # a PDF's text, page by page
+
+
+def read_pinned_pdf_pages(
+    raw_dir: Path, key: str, reader: PageReader = pdf_pages
+) -> list[str]:
     """The text of a pinned criminal-law source PDF, page by page, after checking its hash."""
-    return _read_pinned(raw_dir / "criminal", CRIMINAL_PDFS[key])
+    return _read_pinned(raw_dir / "criminal", CRIMINAL_PDFS[key], reader)
 
 
-def _read_pinned(folder: Path, pdf: PinnedPdf) -> list[str]:
+def _read_pinned(folder: Path, pdf: PinnedPdf, reader: PageReader) -> list[str]:
     path = folder / pdf.filename
     if not path.exists():
         raise FileNotFoundError(
@@ -141,7 +148,7 @@ def _read_pinned(folder: Path, pdf: PinnedPdf) -> list[str]:
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     if digest != pdf.sha256:
         raise RuntimeError(f"{path} has sha256 {digest}, expected {pdf.sha256}")
-    return pdf_pages(path)
+    return reader(path)
 
 
 # Texts of the consumer, tenancy and labour Acts, in backend/data/raw/everyday/, pinned by hash.
@@ -197,15 +204,18 @@ EVERYDAY_PDFS: dict[str, PinnedPdf] = {
 }
 
 
-def read_everyday_pdf_pages(raw_dir: Path, key: str) -> list[str]:
-    return _read_pinned(raw_dir / "everyday", EVERYDAY_PDFS[key])
+def read_everyday_pdf_pages(
+    raw_dir: Path, key: str, reader: PageReader = pdf_pages
+) -> list[str]:
+    return _read_pinned(raw_dir / "everyday", EVERYDAY_PDFS[key], reader)
 
 
 def load_everyday_acts(raw_dir: Path) -> dict[str, list[dict]]:
     """Section records for the Contract Act and the consumer, tenancy and labour Acts, by `EVERYDAY_ACTS` key."""
     gazette = ("cpa", "wages", "ir", "ss", "osh")
     records = {
-        key: gazette_sections(read_everyday_pdf_pages(raw_dir, key)) for key in gazette
+        key: gazette_sections(read_everyday_pdf_pages(raw_dir, key, gazette_pages))
+        for key in gazette
     }
     records["contract"] = contract_act_sections(
         read_everyday_pdf_pages(raw_dir, "contract")
@@ -229,9 +239,10 @@ def load_criminal_codes(
     with the fixes in `ipc_patches`. No copy of it is official and current.
     """
     records = {
-        "bns": gazette_sections(read_pinned_pdf_pages(raw_dir, "bns")),
-        "bnss": gazette_sections(read_pinned_pdf_pages(raw_dir, "bnss")),
-        "bsa": gazette_sections(read_pinned_pdf_pages(raw_dir, "bsa")),
+        **{
+            key: gazette_sections(read_pinned_pdf_pages(raw_dir, key, gazette_pages))
+            for key in ("bns", "bnss", "bsa")
+        },
         "crpc": crpc_sections(read_pinned_pdf_pages(raw_dir, "crpc")),
         "iea": iea_sections(read_pinned_pdf_pages(raw_dir, "iea")),
         "ipc": apply_record_patches(
