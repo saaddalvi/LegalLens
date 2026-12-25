@@ -4,17 +4,15 @@ import { useAuth } from "@clerk/nextjs";
 import { useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { BUSY_BUTTON_CLASS, BUTTON_CLASS } from "../ask-box";
-import { API_URL } from "@/lib/api-url";
+import type { Failure } from "@/lib/law-conversation-requests";
 import SignInAgain, { sessionMessage } from "./sign-in-again";
-
-type Failure = "session" | "unavailable" | "unreachable";
 
 // Deletes a conversation, with a confirmation step. A deletion is for good, so nothing is sent
 // until the user confirms. Focus follows the step: to Cancel when the question appears, back to
 // Delete when it is dismissed. Where focus goes after a delete is the caller's job, in
 // `onDeleted`.
 export default function ConfirmDelete({
-  path,
+  remove,
   label,
   question,
   returnTo,
@@ -22,8 +20,8 @@ export default function ConfirmDelete({
   icon,
   triggerClassName,
 }: {
-  // What to send DELETE to, under the API's address.
-  path: string;
+  // Deletes it. Resolves to null once it is gone, or to why it is not.
+  remove: () => Promise<Failure | null>;
   // The accessible name of the button, which on screen is only an icon.
   label: string;
   question: string;
@@ -33,7 +31,7 @@ export default function ConfirmDelete({
   icon: React.ReactNode;
   triggerClassName: string;
 }) {
-  const { getToken, isSignedIn } = useAuth();
+  const { isSignedIn } = useAuth();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -56,24 +54,13 @@ export default function ConfirmDelete({
   }
 
   // The buttons stay focusable while the request is out, so a second press is ignored here.
-  async function remove() {
+  async function confirm() {
     if (busy) return;
-    const refused = failure === "session";
     setBusy(true);
     setFailure(null);
-    try {
-      // A token the service just refused must not be sent again from the cache.
-      const token = await getToken(refused ? { skipCache: true } : undefined);
-      const res = await fetch(`${API_URL}${path}`, {
-        method: "DELETE",
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
-      // 404: already gone, which is what the user wanted.
-      if (res.ok || res.status === 404) return onDeleted();
-      setFailure(res.status === 401 ? "session" : "unavailable");
-    } catch {
-      setFailure("unreachable");
-    }
+    const why = await remove();
+    if (!why) return onDeleted();
+    setFailure(why);
     setBusy(false);
   }
 
@@ -106,7 +93,7 @@ export default function ConfirmDelete({
         <button
           type="button"
           aria-disabled={busy || undefined}
-          onClick={() => void remove()}
+          onClick={() => void confirm()}
           className={`${BUTTON_CLASS} ${BUSY_BUTTON_CLASS}`}
         >
           {busy ? "Deleting…" : "Yes, delete"}
@@ -125,13 +112,13 @@ export default function ConfirmDelete({
       {failure && (
         <div role="alert" className="flex flex-col items-start gap-2">
           <p className="text-redtape">
-            {failure === "session"
+            {failure.kind === "session"
               ? sessionMessage(isSignedIn, "delete this conversation")
-              : failure === "unreachable"
+              : failure.kind === "unreachable"
                 ? "We could not delete that conversation. Check your connection and try again."
                 : "We could not delete that conversation. Please try again."}
           </p>
-          {failure === "session" && isSignedIn === false && <SignInAgain returnTo={returnTo} />}
+          {failure.kind === "session" && isSignedIn === false && <SignInAgain returnTo={returnTo} />}
         </div>
       )}
     </div>

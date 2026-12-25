@@ -1,8 +1,7 @@
-// The signed-in user's Law conversations, the latest asked in first, as the backend lists them.
 import { useAuth } from "@clerk/nextjs";
-import { useEffect, useState } from "react";
-import { API_URL } from "@/lib/api-url";
-import type { ConversationRef, ConversationSummary } from "@/lib/conversation-types";
+import { useEffect, useMemo, useState } from "react";
+import type { ConversationRef } from "@/lib/conversation-types";
+import { lawConversationRequests, type LawConversationRequests } from "@/lib/law-conversation-requests";
 
 type State = {
   owner: string;
@@ -11,8 +10,16 @@ type State = {
   failed: boolean;
 };
 
-export function useLawConversations(owner: string) {
+// Requests made as the signed-in user. The same object for as long as Clerk's getToken is, so
+// that an effect which depends on it does not run again.
+export function useLawConversationRequests(): LawConversationRequests {
   const { getToken } = useAuth();
+  return useMemo(() => lawConversationRequests(getToken), [getToken]);
+}
+
+// The signed-in user's Law conversations, the latest asked in first, as the backend lists them.
+export function useLawConversations(owner: string) {
+  const requests = useLawConversationRequests();
   const [state, setState] = useState<State>({ owner, failed: false });
   const [loads, setLoads] = useState(0);
   // Someone else's list is never shown, not even while theirs is on its way.
@@ -21,22 +28,13 @@ export function useLawConversations(owner: string) {
   useEffect(() => {
     const controller = new AbortController();
     (async () => {
-      try {
-        const token = await getToken();
-        const res = await fetch(`${API_URL}/ask/conversations`, {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-          signal: controller.signal,
-        });
-        if (!res.ok) throw new Error();
-        const list = (await res.json()) as ConversationSummary[];
-        if (!controller.signal.aborted) setState({ owner, list, failed: false });
-      } catch {
-        // A list already on show stays.
-        if (!controller.signal.aborted) setState((s) => ({ ...s, failed: true }));
-      }
+      const loaded = await requests.list(controller.signal);
+      if (loaded.ok) setState({ owner, list: loaded.value, failed: false });
+      // A list already on show stays.
+      else if (loaded.failure.kind !== "aborted") setState((s) => ({ ...s, failed: true }));
     })();
     return () => controller.abort();
-  }, [owner, loads, getToken]);
+  }, [owner, loads, requests]);
 
   function reload() {
     setState((s) => ({ ...s, failed: false }));

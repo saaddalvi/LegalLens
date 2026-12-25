@@ -3,22 +3,12 @@
 import { useAuth } from "@clerk/nextjs";
 import { useState } from "react";
 import { flushSync } from "react-dom";
-import Conversation from "../chat/conversation";
 import ConversationList from "../chat/conversation-list";
 import Sidebar, { MenuButton, useSidebar } from "../chat/sidebar";
 import SiteHeader from "../site-header";
-import { DISCLAIMER } from "@/lib/answer-text";
-import { errorMessage } from "@/lib/ask-stream";
-import { askHref, MAX_QUERY } from "@/lib/corpus";
-import { retryAfterSeconds } from "@/lib/retry-after";
 import { conversationHref, NEW_HREF, useOpenConversation } from "./address";
-import { useLawConversations } from "./law-conversations";
-
-const refusedMessage = (res: Response) => errorMessage(res.status, retryAfterSeconds(res));
-// A saved conversation under the API's address: read and deleted there.
-const apiPath = (id: string) => `/ask/conversations/${encodeURIComponent(id)}`;
-const signInReturnTo = (id: string | undefined, q: string | undefined) =>
-  id ? conversationHref(id) : q ? askHref(q) : NEW_HREF;
+import Conversation from "./conversation";
+import { useLawConversationRequests, useLawConversations } from "./law-conversations";
 
 // Ask, filling the window: the user's Law conversations at the side, and one of them in front,
 // with the question box at its foot.
@@ -34,6 +24,7 @@ export default function AskView() {
     if (owner) setSession((n) => n + 1);
   }
 
+  const requests = useLawConversationRequests();
   const conversations = useLawConversations(owner);
   const menu = useSidebar();
 
@@ -65,13 +56,13 @@ export default function AskView() {
             startLabel="New question"
             newHref={NEW_HREF}
             hrefOf={conversationHref}
-            apiPathOf={apiPath}
             conversations={conversations.list ?? []}
             emptyNote={conversations.list ? "Your conversations are saved here." : undefined}
             onRetry={conversations.failed ? conversations.reload : undefined}
             openId={open.id}
             onStartNew={startNew}
             onOpen={show}
+            onDelete={requests.remove}
             onDeleted={deleted}
           />
         </Sidebar>
@@ -88,13 +79,6 @@ export default function AskView() {
             conversationId={open.id ?? undefined}
             initialQuery={open.q}
             focusBoxOnArrival={open.asked}
-            maxLength={MAX_QUERY}
-            noSourceNotice="LegalLens found no supporting source for that question."
-            signInReturnTo={signInReturnTo}
-            askPath="/ask/stream"
-            turnsPath={apiPath}
-            questionLabel="Ask a question about Indian law"
-            refusedMessage={refusedMessage}
             onSaved={(ref) => {
               conversations.saved(ref);
               open.changeId(ref.id);
@@ -105,17 +89,6 @@ export default function AskView() {
               open.changeId(null);
             }}
             onStartNew={startNew}
-            empty={
-              <div className="my-auto flex flex-col gap-3">
-                <p className="condensed text-balance text-3xl">Ask a question about Indian law</p>
-                <p lang="hi" className="-mt-1 text-muted">
-                  आप हिंदी में भी पूछ सकते हैं।
-                </p>
-                <p role="note" className="measure text-sm text-muted">
-                  {DISCLAIMER}
-                </p>
-              </div>
-            }
           />
         </main>
       </div>

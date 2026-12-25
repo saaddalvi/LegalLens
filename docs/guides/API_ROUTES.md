@@ -364,9 +364,7 @@ All calls from the browser send the Clerk token; the `/law` reads are made by th
 
 | Frontend file (under `frontend/src/`) | Calls |
 |---|---|
-| `app/chat/conversation.tsx` (through `app/ask/ask-view.tsx`) | `GET /ask/conversations/{cid}` for a saved conversation, `POST /ask/stream` |
-| `app/ask/law-conversations.ts` | `GET /ask/conversations` |
-| `app/chat/confirm-delete.tsx` | `DELETE /ask/conversations/{cid}` (through `app/chat/conversation-list.tsx`); a 404 counts as already deleted |
+| `lib/law-conversation-requests.ts` | `POST /ask/stream`, `GET /ask/conversations`, `GET` and `DELETE /ask/conversations/{cid}` (a 404 to a `DELETE` counts as already deleted). After a 401 it sends the request once more, if Clerk gives it a different token |
 | `lib/law-api.ts` | `GET /acts`, `GET /acts/{act}`, `GET /provision/{act}/{number}` (server-side, cached for hours; a 404 is treated as "not found" and any other failure throws, uncached) |
 
 The stream is read with `fetch` and `readEvents` in `lib/sse.ts`, not `EventSource`, which cannot send a POST or an `Authorization` header.
