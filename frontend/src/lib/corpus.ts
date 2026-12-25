@@ -57,8 +57,50 @@ export const REPLACED_BY: Partial<Record<(typeof CORPUS_ACTS)[number], string>> 
 // repeal_date). Other repealed Provisions have other dates, so none is given for them.
 export const repealDate = (act: string): string | null => (act in REPLACED_BY ? "1 July 2024" : null);
 
+// The longest Query the backend accepts.
+export const MAX_QUERY = 2000;
+
+// A Hindi letter takes nine characters in an address, and a server turns down one that is too
+// long. Past this length a Query is packed, at under three characters a letter, unless it is
+// shorter as it is.
+const LONG_ADDRESS = 2000;
+
+// Two bytes a letter, in the characters an address carries unchanged (base64url).
+function pack(q: string): string {
+  let bytes = "";
+  for (let i = 0; i < q.length; i++) {
+    const code = q.charCodeAt(i);
+    bytes += String.fromCharCode(code >> 8, code & 0xff);
+  }
+  return btoa(bytes).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+}
+
+function unpack(packed: string): string {
+  let q = "";
+  try {
+    const bytes = atob(packed.replaceAll("-", "+").replaceAll("_", "/"));
+    for (let i = 0; i + 1 < bytes.length; i += 2)
+      q += String.fromCharCode((bytes.charCodeAt(i) << 8) | bytes.charCodeAt(i + 1));
+  } catch {
+    // Not base64, so there is no Query to ask. One only cut short still decodes, to a shorter
+    // Query, as a cut-short ?q= would.
+  }
+  return q;
+}
+
 // The address that starts an answer to a Query on the asking screen.
-export const askHref = (q: string) => `/ask?${new URLSearchParams({ q })}`;
+export function askHref(q: string): string {
+  const plain = `/ask?${new URLSearchParams({ q })}`;
+  if (plain.length <= LONG_ADDRESS) return plain;
+  const packed = `/ask?packed=${pack(q)}`;
+  return packed.length < plain.length ? packed : plain;
+}
+
+// The Query in such an address, if it has one.
+export function queryOf(search: URLSearchParams): string | undefined {
+  const packed = search.get("packed");
+  return (packed === null ? search.get("q") : unpack(packed))?.trim() || undefined;
+}
 
 // The page that shows an Act's Provisions, or one Provision in full. Names go in
 // the address as they are written in the Corpus, encoded.

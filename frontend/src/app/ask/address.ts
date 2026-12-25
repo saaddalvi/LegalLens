@@ -1,8 +1,9 @@
-// Which Law conversation Ask shows is told by its address: /ask for a new question, with ?q= when
-// a link asks one, and /ask/{id} for a saved one.
+// Which Law conversation Ask shows is told by its address: /ask for a new question, with ?q= (or
+// ?packed= for a long one) when a link asks one, and /ask/{id} for a saved one.
 import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { flushSync } from "react-dom";
+import { queryOf } from "@/lib/corpus";
 
 export const NEW_HREF = "/ask";
 export const conversationHref = (conversationId: string) => `/ask/${encodeURIComponent(conversationId)}`;
@@ -15,7 +16,7 @@ function targetOf(pathname: string, search: URLSearchParams): Target | undefined
   const [ask, id, more] = pathname.split("/").slice(1);
   if (ask !== "ask" || more) return undefined;
   if (id) return { id: decodeURIComponent(id) };
-  return { id: null, q: search.get("q")?.trim() || undefined };
+  return { id: null, q: queryOf(search) };
 }
 
 type Open = Target & {

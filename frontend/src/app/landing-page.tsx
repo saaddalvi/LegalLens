@@ -1,6 +1,7 @@
 import Link from "next/link";
 import AccountNav from "./account-nav";
 import AskBox from "./ask-box";
+import AskLink from "./ask-link";
 import Stamp from "./stamp";
 import ThemeToggle from "./theme-toggle";
 import {
@@ -102,7 +103,7 @@ const SUMMARY =
 // bare-act page, with the repealed IPC section struck through.
 function Specimen() {
   return (
-    <Link
+    <AskLink
       href={askHref(SPECIMEN.query)}
       aria-label={`See the full answer to: ${SPECIMEN.query}`}
       className="group block border-t-2 border-ink pt-4"
@@ -136,7 +137,7 @@ function Specimen() {
       <p className="mt-6 text-sm font-medium underline decoration-rule underline-offset-4 group-hover:decoration-ink">
         See the full answer
       </p>
-    </Link>
+    </AskLink>
   );
 }
 
@@ -147,12 +148,12 @@ export default function LandingPage() {
         <header className="flex items-center justify-between gap-4 border-b border-rule py-3">
           <span className="condensed text-2xl">LegalLens</span>
           <div className="flex items-center gap-4 sm:gap-6">
-            <Link
+            <AskLink
               href="/ask"
               className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4"
             >
               Ask a question
-            </Link>
+            </AskLink>
             <AccountNav />
             <ThemeToggle />
           </div>
@@ -190,23 +191,23 @@ export default function LandingPage() {
             <ul className="grid max-w-3xl gap-x-10 sm:grid-cols-2">
               {EXAMPLE_QUERIES.en.map((q) => (
                 <li key={q} className="border-b border-rule">
-                  <Link
+                  <AskLink
                     href={askHref(q)}
                     className="block py-3 hover:underline hover:decoration-ink hover:underline-offset-4"
                   >
                     {q}
-                  </Link>
+                  </AskLink>
                 </li>
               ))}
               {EXAMPLE_QUERIES.hi.map((q) => (
                 <li key={q} className="border-b border-rule">
-                  <Link
+                  <AskLink
                     href={askHref(q)}
                     lang="hi"
                     className="block py-3 hover:underline hover:decoration-ink hover:underline-offset-4"
                   >
                     {q}
-                  </Link>
+                  </AskLink>
                 </li>
               ))}
             </ul>
@@ -281,12 +282,12 @@ export default function LandingPage() {
       <footer className="border-t border-rule px-4 py-6 text-center text-sm text-muted">
         <p>
           LegalLens answers from Indian statute text.{" "}
-          <Link
+          <AskLink
             href="/ask"
             className="inline-flex min-h-11 items-center underline underline-offset-4"
           >
             Ask a question
-          </Link>
+          </AskLink>
         </p>
       </footer>
     </>

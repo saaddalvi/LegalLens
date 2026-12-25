@@ -10,10 +10,12 @@ const anekLatin = Anek_Latin({
   axes: ["wdth"],
 });
 
+// No Hindi is set condensed, and the width axis would nearly triple the file. It is not preloaded,
+// so only a page with Hindi in this face fetches it: those under /law have none.
 const anekDevanagari = Anek_Devanagari({
   variable: "--font-anek-devanagari",
   subsets: ["devanagari"],
-  axes: ["wdth"],
+  preload: false,
 });
 
 // The law: answers, statute text and Citations, in English and Hindi alike.

@@ -9,13 +9,10 @@ import Sidebar, { MenuButton, useSidebar } from "../chat/sidebar";
 import SiteHeader from "../site-header";
 import { DISCLAIMER } from "@/lib/answer-text";
 import { errorMessage } from "@/lib/ask-stream";
-import { askHref } from "@/lib/corpus";
+import { askHref, MAX_QUERY } from "@/lib/corpus";
 import { retryAfterSeconds } from "@/lib/retry-after";
 import { conversationHref, NEW_HREF, useOpenConversation } from "./address";
 import { useLawConversations } from "./law-conversations";
-
-// The longest Query the backend accepts.
-const MAX_QUERY = 2000;
 
 const refusedMessage = (res: Response) => errorMessage(res.status, retryAfterSeconds(res));
 // A saved conversation under the API's address: read and deleted there.

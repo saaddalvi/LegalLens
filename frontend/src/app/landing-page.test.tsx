@@ -1,8 +1,8 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import LandingPage from "./landing-page";
-import { CORPUS_ACTS, askHref, EXAMPLE_QUERIES, lawHref, REPEAL_NOTE, SPECIMEN } from "@/lib/corpus";
+import { CORPUS_ACTS, askHref, EXAMPLE_QUERIES, lawHref, queryOf, REPEAL_NOTE, SPECIMEN } from "@/lib/corpus";
 import { TRUST_EXPLANATION, TRUST_TEXT, type TrustLabel } from "@/lib/trust-labels";
 
 const push = vi.fn();
@@ -44,6 +44,27 @@ describe("LandingPage", () => {
     await user.type(box, "Can I record a call?");
     await user.click(screen.getByRole("button", { name: "Ask" }));
     expect(push).toHaveBeenCalledWith("/ask?q=Can+I+record+a+call%3F");
+  });
+
+  it("sends the longest Hindi Query whole, in an address a server takes", async () => {
+    const user = userEvent.setup();
+    render(<LandingPage />);
+    const q = "क".repeat(2000);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: q } });
+    await user.click(screen.getByRole("button", { name: "Ask" }));
+    const href: string = push.mock.calls[0][0];
+    expect(href.length).toBeLessThan(5500);
+    expect(queryOf(new URLSearchParams(href.split("?")[1]))).toBe(q);
+  });
+
+  it("stops at the longest Query and counts down near it, as the Ask page does", () => {
+    render(<LandingPage />);
+    const box = screen.getByRole("textbox");
+    expect(box).toHaveAttribute("maxlength", "2000");
+    expect(screen.queryByText(/characters left/)).not.toBeInTheDocument();
+    fireEvent.change(box, { target: { value: "a".repeat(1900) } });
+    expect(screen.getByText("100 characters left")).toBeInTheDocument();
+    expect(box).toHaveAccessibleDescription(/100 characters left/);
   });
 
   it("lists every Act in the Corpus and the repeal note", () => {

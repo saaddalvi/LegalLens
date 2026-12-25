@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useId, useState } from "react";
+import { Fragment, memo, useEffect, useId, useState } from "react";
 import { flushSync } from "react-dom";
 import { BUTTON_CLASS } from "./ask-box";
 import CitationCard, { cardId } from "./citation-card";
@@ -63,12 +63,12 @@ function useReveal(text: string, shownAtOnce = false) {
   const count = paragraphsOf(text).reduce((n, p) => n + wordsOf(p).length, 0);
   const delay = Math.min(WORD_DELAY_MS, (MAX_REVEAL_MS - FADE_MS) / Math.max(count - 1, 1));
   const total = Math.max(count - 1, 0) * delay + FADE_MS;
+  const instant = reduced || skipped || shownAtOnce;
   useEffect(() => {
-    if (reduced) return;
+    if (instant) return;
     const t = setTimeout(() => setFinished(true), total);
     return () => clearTimeout(t);
-  }, [reduced, total]);
-  const instant = reduced || skipped || shownAtOnce;
+  }, [instant, total]);
   // Escape ends the reveal for keyboard readers, as a click does for pointers.
   useEffect(() => {
     if (instant || finished) return;
@@ -340,7 +340,8 @@ function sourceCounts(citations: number, web: number): string {
 // `instant` shows an answer already read (a saved one, or one returned to) with no reveal.
 // `scope` is a prefix for the element ids of this answer's sources.
 // `foldSources` keeps what the answer rests on behind one button until it is asked for.
-export function Answer({
+// Remembered, so that typing the next Query does not draw every answer of a conversation again.
+export const Answer = memo(function Answer({
   result,
   query,
   instant: shownAtOnce = false,
@@ -534,7 +535,7 @@ export function Answer({
       )}
     </section>
   );
-}
+});
 
 // `instant` shows a refusal already read, with no reveal. `onSuggestion` asks the suggested
 // question straight away.
