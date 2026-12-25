@@ -46,8 +46,8 @@ export default function QuestionBox({
   }
 
   return (
-    <div className="shrink-0 px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-      {/* The whole box reads as the field, so it carries the focus ring and takes the click. */}
+    <div className="shrink-0 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-[max(1.75rem,env(safe-area-inset-bottom))]">
+      {/* The whole box reads as the field, so its border shows the focus and it takes the click. */}
       <form
         ref={formRef}
         onSubmit={(e) => {
@@ -57,7 +57,7 @@ export default function QuestionBox({
         onClick={(e) => {
           if (e.target === e.currentTarget) boxRef.current?.focus();
         }}
-        className="mx-auto flex w-full max-w-2xl cursor-text items-end gap-2 rounded-md border border-muted bg-ledger py-1.5 pr-1.5 pl-5 focus-within:border-ink has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-offset-2 has-[textarea:focus-visible]:outline-stamp"
+        className="mx-auto flex w-full max-w-2xl cursor-text items-end gap-2 rounded-md border border-muted/70 bg-ledger py-[5px] pr-[5px] pl-4 transition-colors has-[textarea:focus]:border-ink"
       >
         <label htmlFor={id} className="sr-only">
           {label}
@@ -73,18 +73,19 @@ export default function QuestionBox({
           enterKeyHint="send"
           aria-describedby={count ? `${keysId} ${countId}` : keysId}
           placeholder="Ask in English or Hindi"
-          className="scroll-area block max-h-40 min-h-11 min-w-0 flex-1 resize-none border-0 bg-transparent py-1.5 font-serif text-lg leading-relaxed text-ink placeholder:text-muted focus-visible:outline-hidden!"
+          className="scroll-area block max-h-40 min-h-9 min-w-0 flex-1 resize-none border-0 bg-transparent py-1.5 text-base text-ink placeholder:text-muted focus-visible:outline-hidden!"
         />
         <p id={keysId} className="sr-only">
           Enter sends. Shift and Enter add a new line.
         </p>
-        {/* Round while it only sends; spelt out while it would also cancel an answer. */}
+        {/* An arrow while it only sends; spelt out while it would also cancel an answer. Filled once
+            there is something to send. 36px to look at; the ::after keeps the 44px tap area. */}
         <button
           type="submit"
           aria-label={busy ? undefined : "Ask"}
           title={busy ? undefined : "Ask"}
           aria-disabled={!value.trim() || undefined}
-          className={`${BUTTON_CLASS} ${DIMMED_BUTTON_CLASS} aria-disabled:bg-rule! inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-sm! ${busy ? "px-4! text-sm!" : "w-11 px-0!"}`}
+          className={`${BUTTON_CLASS} ${DIMMED_BUTTON_CLASS} relative inline-flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-sm! after:absolute after:-inset-1 ${busy ? "px-3! text-sm!" : "w-9 px-0!"}`}
         >
           {busy ? (
             "Ask this instead"
