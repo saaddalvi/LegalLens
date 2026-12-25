@@ -159,6 +159,6 @@ it("keeps each Point's Marker when a Point's text holds a blank line", async () 
   - Remove `foldSources`, `level`, `Level`, `HEADING` and the card's `heading`. Keep what those props choose today: `h3` headings at `text-xl`, `h4` cards, folded sources, `gap-5`, `-mt-2`, `gap-2`.
 - [x] **Step 4:** Delete `markers.ts` and its test. Run `grep -rn "lib/markers\|foldSources" src`. Expected: nothing.
 - [x] **Step 5:** Run the four checks. Expected: all pass.
-- [x] **Step 6: Look at it.** Run the app and open a saved conversation: one answer with Markers, one with a web source, one refusal. Compare with `main`. Then copy an answer and check that its numbers match the screen.
+- [x] **Step 6: Look at it.** Run the app and open a saved conversation: one answer with Markers, one with a web source, one refusal. Compare with `main`. Then copy an answer and check that its numbers match the screen. *(Done with made-up answers on a temporary page, drawn by both versions of the code, as saved conversations need the user's sign-in. No saved conversation was opened.)*
 - [x] **Step 7: Docs.** In `FRONTEND.md`, Markers and "Order on screen" now describe `readAnswer`. Remove `foldSources` as an option, and update the test table and file tree.
 - [x] **Step 8:** Commit: `Draw and copy an answer from the same reading`
