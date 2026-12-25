@@ -1,4 +1,5 @@
-import type { Stage } from "@/lib/ask-types";
+import { WORDS } from "@/lib/answer-words";
+import type { Language, Stage } from "@/lib/ask-types";
 
 // The Stages of a request as they happen: done, the one in progress, and the one that
 // failed.
@@ -11,11 +12,13 @@ export default function StageList({
   stages: Stage[];
   loading: boolean;
   failedStage: string | null;
-  lang: string;
+  // The language of the Query, which the Stages are named in.
+  lang: Language;
 }) {
+  const words = WORDS[lang];
   return (
-    <div role="status" aria-label="Progress">
-      {stages.length === 0 && <p className="text-muted">Starting…</p>}
+    <div role="status" aria-label={words.progress} lang={lang}>
+      {stages.length === 0 && <p className="text-muted">{words.starting}</p>}
       <ol className="flex flex-col gap-2.5 border-l border-rule">
         {stages.map((stage, i) => {
           const last = i === stages.length - 1;
@@ -35,9 +38,9 @@ export default function StageList({
                   failed ? "bg-redtape" : active ? "stage-pulse bg-ink" : "bg-stamp"
                 }`}
               />
-              <span lang={lang}>{stage.label}</span>
-              <span className="sr-only"> ({failed ? "failed" : active ? "in progress" : "done"})</span>
-              {failed && <span aria-hidden="true" className="text-sm">failed</span>}
+              <span>{stage.label}</span>
+              <span className="sr-only"> ({failed ? words.stageFailed : active ? words.stageRunning : words.stageDone})</span>
+              {failed && <span aria-hidden="true" className="text-sm">{words.stageFailed}</span>}
             </li>
           );
         })}

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import AskLink from "../ask-link";
-import { ProvisionNotes, ReplacesNote, STATUS_TEXT } from "../provision-notes";
+import { ProvisionNotes, ReplacesNote } from "../provision-notes";
+import { WORDS } from "@/lib/answer-words";
 import type { Provision } from "@/lib/ask-types";
 import { askAboutProvision, askHref, lawHref } from "@/lib/corpus";
 import { provisionName } from "@/lib/provision-names";
@@ -27,7 +28,7 @@ export default function ProvisionView({ provision: p }: { provision: Provision }
           </span>
         </h1>
         <p className="text-muted">
-          {p.chapter}, {STATUS_TEXT[p.status]}
+          {p.chapter}, {WORDS.en.status[p.status]}
         </p>
       </header>
 

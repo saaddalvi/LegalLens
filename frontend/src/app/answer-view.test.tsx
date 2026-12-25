@@ -51,7 +51,7 @@ describe("an answer already read", () => {
   it("waits for no reveal, as it has none", () => {
     vi.stubGlobal("matchMedia", () => ({ matches: false })); // motion is allowed
     vi.useFakeTimers();
-    render(<Answer result={result} query="What is bail?" instant />);
+    render(<Answer result={result} query="What is bail?" instant turn="bail" onSources={() => {}} />);
     render(<Refusal result={{ ...result, response_type: "refusal" }} onSuggestion={() => {}} instant />);
     expect(vi.getTimerCount()).toBe(0);
   });

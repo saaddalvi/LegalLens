@@ -114,6 +114,13 @@ body {
   line-height: 1.02;
 }
 
+/* Hindi is never condensed, and its vowel signs need room above and below the line. */
+.condensed:lang(hi) {
+  font-stretch: normal;
+  letter-spacing: normal;
+  line-height: 1.35;
+}
+
 /*
  * The longest a line of running text gets. `ch` is the width of "0", which in both faces is
  * wider than the average letter: 54ch holds about 65 to 75 characters.

@@ -1,15 +1,21 @@
 // The numbers that tie a Point to its sources: a Marker at the end of the Point, and the same
 // number beside the source. Violet means checked against the Corpus, so only a Provision's is
-// violet; a web source's is in ink.
+// violet; a web source's is in ink. The source being read has its number filled in, in both places.
 
-function NumberBox({ n, checked }: { n: number; checked: boolean }) {
+// The element id of a web source in the sources panel.
+export const webSourceId = (n: number) => `web-source-${n}`;
+
+function NumberBox({ n, checked, active }: { n: number; checked: boolean; active: boolean }) {
+  const ink = checked
+    ? active
+      ? "border-stamp bg-stamp text-paper"
+      : "border-stamp/60 text-stamp group-hover/marker:border-stamp group-hover/marker:bg-ledger"
+    : active
+      ? "border-ink bg-ink text-paper"
+      : "border-muted/60 text-ink group-hover/marker:border-ink group-hover/marker:bg-ledger";
   return (
     <span
-      className={`inline-flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-sm border px-1 font-sans text-xs leading-none font-semibold no-underline ${
-        checked
-          ? "border-stamp/60 text-stamp group-hover/marker:border-stamp"
-          : "border-muted/60 text-ink group-hover/marker:border-ink"
-      } group-hover/marker:bg-ledger`}
+      className={`inline-flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-sm border px-1 font-sans text-xs leading-none font-semibold no-underline ${ink}`}
     >
       {n}
     </span>
@@ -17,27 +23,43 @@ function NumberBox({ n, checked }: { n: number; checked: boolean }) {
 }
 
 // The number beside a source. Screen readers skip it: a Marker already gives them the name.
-export function SourceNumber({ n, checked = false }: { n: number; checked?: boolean }) {
+export function SourceNumber({
+  n,
+  checked = false,
+  active = false,
+}: {
+  n: number;
+  checked?: boolean;
+  active?: boolean;
+}) {
   return (
     <span aria-hidden="true" className="mr-2 shrink-0">
-      <NumberBox n={n} checked={checked} />
+      <NumberBox n={n} checked={checked} active={active} />
     </span>
   );
 }
 
-// `checked` says the source is a Provision.
-export type MarkerSource = { n: number; name: string; checked: boolean; onPress: () => void };
+// `checked` says the source is a Provision, and `active` that it is the one being read. `onPress`
+// is given the Marker, which is where the reader comes back to.
+export type MarkerSource = {
+  n: number;
+  // What a screen reader calls the Marker.
+  label: string;
+  checked: boolean;
+  active: boolean;
+  onPress: (from: HTMLElement) => void;
+};
 
-function Marker({ source: { n, name, checked, onPress } }: { source: MarkerSource }) {
+function Marker({ source: { n, label, checked, active, onPress } }: { source: MarkerSource }) {
   return (
     <button
       type="button"
-      lang="en"
-      aria-label={`Source ${n}: ${name}`}
-      onClick={onPress}
+      aria-label={label}
+      aria-current={active || undefined}
+      onClick={(e) => onPress(e.currentTarget)}
       className="group/marker inline-flex min-h-6 min-w-6 cursor-pointer items-center justify-center align-middle focus-visible:outline-offset-0!"
     >
-      <NumberBox n={n} checked={checked} />
+      <NumberBox n={n} checked={checked} active={active} />
     </button>
   );
 }
