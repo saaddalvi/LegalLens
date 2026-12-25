@@ -20,8 +20,10 @@ def tavily(responder):
     return TavilyFallback("key", client=client), sent
 
 
-def result(url="https://rti.gov.in/fees", content="The fee is Rs 10."):
-    return {"title": "RTI fees", "url": url, "content": content}
+def result(
+    url="https://rti.gov.in/fees", content="The fee is Rs 10.", title="RTI fees"
+):
+    return {"title": title, "url": url, "content": content}
 
 
 def test_official_sites_are_searched_first():
@@ -92,3 +94,18 @@ def test_the_api_key_is_sent_as_a_bearer_token():
     client = httpx.Client(transport=httpx.MockTransport(handle))
     TavilyFallback("secret-key", client=client).search("q")
     assert seen["auth"] == "Bearer secret-key"
+
+
+@pytest.mark.parametrize(
+    ("title", "shown"),
+    [
+        ("<u>RIGHT TO INFORMATION ACT</u>", "RIGHT TO INFORMATION ACT"),
+        ('The <b class="x">RTI</b> Act', "The RTI Act"),
+        ("Relief for income < 5 lakh and age > 60", None),
+        ("SEBI | RTI ACT, 2005", None),
+    ],
+)
+def test_a_title_is_shown_without_its_html_tags(title, shown):
+    # A search once returned the first of these, and the reader was shown its tags.
+    fallback, _ = tavily(lambda body: [result(title=title)])
+    assert fallback.search("q")[0].title == (shown or title)

@@ -1,4 +1,5 @@
 import os
+import re
 from typing import Protocol
 
 import httpx
@@ -31,6 +32,12 @@ def _clip(text: str) -> str:
     if len(text) <= MAX_SNIPPET_CHARS:
         return text
     return text[: MAX_SNIPPET_CHARS - 1] + "…"
+
+
+def _without_tags(title: str) -> str:
+    """A page's title can come with HTML tags in it, which the reader would see as text. A "<"
+    that starts no tag, as in "income < 5 lakh", is kept."""
+    return re.sub(r"</?[a-zA-Z][^<>]*>", "", title).strip()
 
 
 class TavilyFallback:
@@ -75,7 +82,11 @@ class TavilyFallback:
         )
         r.raise_for_status()
         return [
-            FallbackSource(title=x["title"], url=x["url"], snippet=_clip(x["content"]))
+            FallbackSource(
+                title=_without_tags(x["title"]),
+                url=x["url"],
+                snippet=_clip(x["content"]),
+            )
             for x in r.json().get("results", [])
         ]
 
