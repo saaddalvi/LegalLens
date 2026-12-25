@@ -226,7 +226,7 @@
 
 ## Retrieval evaluation
 
-Run on 2026-12-18 with the embedding model voyage-4-large. Categories: english, hindi, repealed_code, remedies. Cases measured: 30. Excluded: 0. Selected but not measured (they have no expected Provisions or expect a refusal): 11.
+Run on 2026-12-25 with the embedding model voyage-4-large. Categories: english, hindi, repealed_code, remedies. Cases measured: 30. Excluded: 0. Selected but not measured (they have no expected Provisions or expect a refusal): 11.
 
 The app's own retrieval is run on each Query, with no LLM call. A rank is a position in the list it returns: Provisions named in the Query, then the semantic matches with superseded ones behind, then any Superseding provisions pulled in. Recall@k is the share of a case's expected Provisions in the first k, hit@k whether at least one is there, and MRR 1 divided by the rank of the first one (0 if none is retrieved). Each is averaged over cases. Every listed expected Provision counts as wanted, so where a case lists alternatives, recall reads lower than hit@k.
 
@@ -261,7 +261,7 @@ The app's own retrieval is run on each Query, with no LLM call. A rank is a posi
 | hi-wages | 10 | Code on Wages 17: 2 |
 | hi-bns-murder | 10 | Bharatiya Nyaya Sanhita 103: 1 |
 | rep-ipc-302 | 16 | Indian Penal Code 302: 1; Bharatiya Nyaya Sanhita 103: 12 |
-| rep-ipc-420 | 13 | Indian Penal Code 420: 1; Bharatiya Nyaya Sanhita 318: 2 |
+| rep-ipc-420 | 11 | Indian Penal Code 420: 1; Bharatiya Nyaya Sanhita 318: 2 |
 | rep-ipc-498a | 13 | Indian Penal Code 498A: 1; Bharatiya Nyaya Sanhita 85: 2 |
 | rep-crpc-154 | 14 | Code of Criminal Procedure 154: 1; Bharatiya Nagarik Suraksha Sanhita 173: 2 |
 | rep-crpc-41 | 10 | Code of Criminal Procedure 41: 1; Bharatiya Nagarik Suraksha Sanhita 35: 2 |
@@ -275,7 +275,7 @@ The app's own retrieval is run on each Query, with no LLM call. A rank is a posi
 
 ## Grader evaluation
 
-Run on 2026-12-18 with the embedding model voyage-4-large and the Gemini model gemini-3.5-flash-lite, with gemini-3.1-flash-lite as its fallback (a call the first cannot serve goes to it, so one run can mix the two). Categories: english, hindi, repealed_code, remedies, poor_retrieval. Cases graded: 35 (30 answerable, 5 uncovered, 0 retrieval miss). Excluded: 0. Selected but not graded (they are out of scope, expect a refusal, or have no expected Provisions): 6.
+Run on 2026-12-25 with the embedding model voyage-4-large and the Gemini model gemini-3.5-flash-lite, with gemini-3.1-flash-lite as its fallback (a call the first cannot serve goes to it, so one run can mix the two). Categories: english, hindi, repealed_code, remedies, poor_retrieval. Cases graded: 35 (30 answerable, 5 uncovered, 0 retrieval miss). Excluded: 0. Selected but not graded (they are out of scope, expect a refusal, or have no expected Provisions): 6.
 
 The Grader scores the Provisions the app retrieves for each Query, and the app's thresholds turn the score into a Verdict: correct at 0.7 or more, incorrect at 0.3 or less, otherwise ambiguous. The scope check, query rewriter, Fallback, generation and Citation check do not run. A case is answerable when at least one expected Provision was retrieved (the right Verdict is correct), uncovered when it is a poor-retrieval case (the right Verdict is ambiguous or incorrect, either of which triggers the Fallback), and a retrieval miss when no expected Provision was retrieved (listed, but in no rate). Grader accuracy is the share of answerable and uncovered cases with a right Verdict, the false Fallback rate the share of answerable cases whose Verdict is not correct, and the false pass rate the share of uncovered cases whose Verdict is correct. Answerable is a proxy: a retrieved expected Provision may not be enough to answer.
 
@@ -313,7 +313,7 @@ Scores are shown to two decimals; each Verdict comes from the unrounded score.
 | en-ss-gratuity | answerable | 1.00 | correct |
 | en-ir-strike | answerable | 1.00 | correct |
 | hi-const-arrest | answerable | 1.00 | correct |
-| hi-mta-deposit | answerable | 1.00 | correct |
+| hi-mta-deposit | answerable | 0.80 | correct |
 | hi-cpa-complaint | answerable | 1.00 | correct |
 | hi-wages | answerable | 1.00 | correct |
 | hi-bns-murder | answerable | 1.00 | correct |
