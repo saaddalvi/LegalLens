@@ -195,7 +195,7 @@ export function shortProvisionName(p: ProvisionKey): string; // from corpus.ts
 export function parseRefs(value: string | null): ProvisionKey[]; // from refs.ts
 ```
 
-- [ ] **Step 1: Write the failing test.**
+- [x] **Step 1: Write the failing test.**
 
 ```python
 # backend/tests/law/test_frontend_names.py
@@ -206,13 +206,13 @@ def test_the_frontends_acts_and_aliases_match_the_backends():
     assert copy == {act: list(aliases) for act, aliases in ACT_ALIASES.items()}
 ```
 
-- [ ] **Step 2:** Run it. Expected: FAIL, `FileNotFoundError`.
-- [ ] **Step 3:** Write `act-names.json`: an object from each Act to its aliases, with the Acts in the order of today's `CORPUS_ACTS`, which the landing page and `/law` show. Run the test. Expected: PASS.
-- [ ] **Step 4:** Create `provision-names.ts` from the moved functions and update the imports. `CORPUS_ACTS` in `corpus.ts` becomes `Object.keys(actNames) as ActName[]`. `mentions.ts` keeps its patterns and `splitMentions`, and imports the aliases. `ProvisionRef` in the frontend goes; `ProvisionKey` replaces it. `askAboutProvision` uses `CONSTITUTION`.
-- [ ] **Step 5:** In `frontend/`, run `npx vitest run`, `npx tsc --noEmit`, `npx eslint` and `npm run build`. Expected: all pass, with test changes limited to import paths and the rename.
-- [ ] **Step 6:** Change one alias in the JSON, run the backend test, see it FAIL, and put the alias back.
-- [ ] **Step 7: Docs.** `INGESTION.md` step 6 becomes: update `frontend/src/lib/act-names.json`; `test_frontend_names.py` fails until it matches. Update the lines in `FRONTEND.md`.
-- [ ] **Step 8:** Commit: `Keep the frontend's Act names in one file that a test compares`
+- [x] **Step 2:** Run it. Expected: FAIL, `FileNotFoundError`.
+- [x] **Step 3:** Write `act-names.json`: an object from each Act to its aliases, with the Acts in the order of today's `CORPUS_ACTS`, which the landing page and `/law` show. Run the test. Expected: PASS.
+- [x] **Step 4:** Create `provision-names.ts` from the moved functions and update the imports. `CORPUS_ACTS` in `corpus.ts` becomes `Object.keys(actNames) as ActName[]`. `mentions.ts` keeps its patterns and `splitMentions`, and imports the aliases. `ProvisionRef` in the frontend goes; `ProvisionKey` replaces it. `askAboutProvision` uses `CONSTITUTION`.
+- [x] **Step 5:** In `frontend/`, run `npx vitest run`, `npx tsc --noEmit`, `npx eslint` and `npm run build`. Expected: all pass, with test changes limited to import paths and the rename.
+- [x] **Step 6:** Change one alias in the JSON, run the backend test, see it FAIL, and put the alias back.
+- [x] **Step 7: Docs.** `INGESTION.md` step 6 becomes: update `frontend/src/lib/act-names.json`; `test_frontend_names.py` fails until it matches. Update the lines in `FRONTEND.md`.
+- [x] **Step 8:** Commit: `Keep the frontend's Act names in one file that a test compares`
 
 ### After merging
 

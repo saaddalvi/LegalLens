@@ -2,7 +2,7 @@
 // Provisions and web sources.
 
 import type { Point } from "./ask-types";
-import { provisionKey, type ProvisionKey } from "./mentions";
+import { provisionKey, type ProvisionKey } from "./provision-names";
 
 export const citationKey = (c: ProvisionKey) => `provision|${provisionKey(c)}`;
 export const webKey = (url: string) => `web|${url}`;

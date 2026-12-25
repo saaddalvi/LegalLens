@@ -287,7 +287,7 @@ Markers come from the Points. The links on Provision names inside the text do no
 2. **Only Provisions in this answer's own Citation list match** (plus the repealed ones those Citations point back to), so every chip has somewhere to go and nothing unverified is turned into a link. The number is compared without regard to letter case, and the card's own spelling is used.
 3. Overlaps are resolved by keeping the earlier, longer match.
 
-The Act aliases are copied from `ACT_ALIASES` in `backend/src/legallens/law/refs.py` (the frontend adds "constitution of india"). A new Act needs both lists updated, and `CORPUS_ACTS` in `lib/corpus.ts`.
+The Acts and their aliases are in `lib/act-names.json`, a copy of `ACT_ALIASES` in `backend/src/legallens/law/refs.py`: the two apps are deployed apart. A backend test (`tests/law/test_frontend_names.py`) fails when they differ. The file's order is also the order in which the landing page and `/law` list the Acts.
 
 Each match is drawn as:
 
@@ -403,7 +403,7 @@ npm run typecheck   # tsc --noEmit
 | `app/ask-link.test.tsx` | Which links are prefetched, by sign-in state |
 | `app/answer-view.test.tsx` | Answers already read are not drawn again or timed |
 | `proxy.test.ts`, `lib/protected-routes.test.ts` | Which paths need sign-in |
-| `lib/answer-text.test.ts`, `corpus.test.ts` (addresses that carry a Query), `markers.test.ts`, `mentions.test.ts`, `provision-text.test.ts`, `refs.test.ts` | Pure functions |
+| `lib/answer-text.test.ts`, `corpus.test.ts` (addresses that carry a Query), `markers.test.ts`, `mentions.test.ts`, `provision-text.test.ts`, `provision-names.test.ts` | Pure functions |
 
 Two helpers support the chat tests: `chat/fake-address.ts` (a `usePathname` and `useSearchParams` that follow `history` writes) and `ask/fake-backend.ts` (an in-memory `/ask` API with hand-driven SSE streams).
 
@@ -462,10 +462,11 @@ frontend/
    │  ├─ ask-types.ts             /ask and law response shapes
    │  ├─ conversation-types.ts    saved conversation shapes
    │  ├─ law-api.ts               cached server reads of the law
-   │  ├─ corpus.ts                Act names, repeal date, example Queries, address helpers
+   │  ├─ act-names.json           each Act and its aliases, checked against the backend
+   │  ├─ provision-names.ts       how a Provision is named, parse "<Act> <number>" references
+   │  ├─ corpus.ts                the list of Acts, repeal date, example Queries, address helpers
    │  ├─ markers.ts               the number of each source
    │  ├─ mentions.ts              Provision mentions in answer text
-   │  ├─ refs.ts                  parse "<Act> <number>" references
    │  ├─ provision-text.ts        tidy a Provision's line breaks
    │  ├─ answer-text.ts           copy as text, disclaimer
    │  ├─ trust-labels.ts          Trust label wording

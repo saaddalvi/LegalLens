@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { lawHref } from "./corpus";
-import { parseRefs } from "./refs";
+import { parseRefs } from "./provision-names";
 
 describe("parseRefs", () => {
   it("reads one reference", () => {

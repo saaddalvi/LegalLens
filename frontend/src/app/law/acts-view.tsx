@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ActSummary } from "@/lib/ask-types";
-import { CORPUS_ACTS, REPLACED_BY, lawHref } from "@/lib/corpus";
+import { REPLACED_BY, lawHref } from "@/lib/corpus";
+import type { ActName } from "@/lib/provision-names";
 
 // Every Act in the Corpus with how many Provisions it has.
 export default function ActsView({ acts }: { acts: ActSummary[] }) {
@@ -15,7 +16,7 @@ export default function ActsView({ acts }: { acts: ActSummary[] }) {
       </header>
       <ul>
         {acts.map(({ act, provisions }) => {
-          const now = REPLACED_BY[act as (typeof CORPUS_ACTS)[number]];
+          const now = REPLACED_BY[act as ActName];
           return (
             <li key={act} className="border-b border-rule">
               <Link

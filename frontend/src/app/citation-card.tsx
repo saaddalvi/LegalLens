@@ -2,7 +2,8 @@ import Link from "next/link";
 import { SourceNumber } from "./marker";
 import { ProvisionNotes, ReplacesNote, STATUS_TEXT } from "./provision-notes";
 import type { Citation } from "@/lib/ask-types";
-import { lawHref, provisionName } from "@/lib/corpus";
+import { lawHref } from "@/lib/corpus";
+import { provisionName } from "@/lib/provision-names";
 import { provisionText } from "@/lib/provision-text";
 
 // `scope` keeps the ids of two cards for one Provision apart (two answers in a conversation can

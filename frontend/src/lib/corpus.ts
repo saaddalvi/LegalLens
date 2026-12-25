@@ -1,21 +1,8 @@
-// The Acts in the Corpus, by name (mirrors the backend's ingestion).
-export const CORPUS_ACTS = [
-  "Constitution of India",
-  "Bharatiya Nyaya Sanhita",
-  "Bharatiya Nagarik Suraksha Sanhita",
-  "Bharatiya Sakshya Adhiniyam",
-  "Indian Penal Code",
-  "Code of Criminal Procedure",
-  "Indian Evidence Act",
-  "Indian Contract Act",
-  "Consumer Protection Act",
-  "Transfer of Property Act",
-  "Model Tenancy Act",
-  "Code on Wages",
-  "Industrial Relations Code",
-  "Code on Social Security",
-  "Occupational Safety, Health and Working Conditions Code",
-] as const;
+import actNames from "./act-names.json";
+import { CONSTITUTION, type ActName } from "./provision-names";
+
+// The Acts in the Corpus, by name, in the order they are shown.
+export const CORPUS_ACTS = Object.keys(actNames) as ActName[];
 
 export const REPEAL_NOTE =
   "The Indian Penal Code, Code of Criminal Procedure and Indian Evidence Act are repealed. Their Provisions point to the replacements in the Bharatiya Nyaya Sanhita (BNS), Bharatiya Nagarik Suraksha Sanhita (BNSS) and Bharatiya Sakshya Adhiniyam (BSA), so you can still ask about an old section number.";
@@ -47,7 +34,7 @@ export const SPECIMEN = {
 };
 
 // Short names of the current Acts that replace a repealed one, by Act.
-export const REPLACED_BY: Partial<Record<(typeof CORPUS_ACTS)[number], string>> = {
+export const REPLACED_BY: Partial<Record<ActName, string>> = {
   "Indian Penal Code": "BNS",
   "Code of Criminal Procedure": "BNSS",
   "Indian Evidence Act": "BSA",
@@ -107,21 +94,6 @@ export function queryOf(search: URLSearchParams): string | undefined {
 export const lawHref = (act: string, number?: string) =>
   `/law/${encodeURIComponent(act)}${number === undefined ? "" : `/${encodeURIComponent(number)}`}`;
 
-// A Provision's name as a Citation gives it: "Indian Contract Act, Section 74". The
-// Constitution is numbered in Articles.
-export const provisionName = (p: { act: string; number: string }) =>
-  `${p.act}, ${p.act === "Constitution of India" ? "Article" : "Section"} ${p.number}`;
-
-const SHORT_NAMES: Record<string, string> = {
-  "Bharatiya Nyaya Sanhita": "BNS",
-  "Bharatiya Nagarik Suraksha Sanhita": "BNSS",
-  "Bharatiya Sakshya Adhiniyam": "BSA",
-};
-
-// A Provision's name short enough to sit inside a sentence: "BNS 318".
-export const shortProvisionName = (p: { act: string; number: string }) =>
-  SHORT_NAMES[p.act] ? `${SHORT_NAMES[p.act]} ${p.number}` : provisionName(p);
-
 // Route params arrive from the address, so they may still be encoded; decoding a decoded
 // Act name or number changes nothing, as neither contains a "%".
 export function decodeParam(value: string): string {
@@ -134,7 +106,7 @@ export function decodeParam(value: string): string {
 
 // A Query that asks about one Provision, for the "ask about this" link on its page.
 export function askAboutProvision(act: string, number: string): string {
-  return act === "Constitution of India"
+  return act === CONSTITUTION
     ? `What does Article ${number} of the Constitution of India say?`
     : `What does ${act} ${number} say?`;
 }
