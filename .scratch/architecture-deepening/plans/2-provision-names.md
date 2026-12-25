@@ -86,7 +86,7 @@ def test_the_schema_gemini_fills_in_for_a_provision_is_unchanged():
 - Consumes: `CONSTITUTION`, `provision_name` (Task 1); `legallens.ask.retrieval.retrieve` (change 1)
 - Produces: `find_references(query: str) -> list[tuple[str, str]]`, same signature; `ACT_ALIASES` with a first entry `"Constitution of India": ("constitution of india", "constitution")`
 
-- [ ] **Step 1: Write the tests.** In `test_refs.py`, replace the row that expects `[]` for "Article 21 of the Constitution", and add:
+- [x] **Step 1: Write the tests.** In `test_refs.py`, replace the row that expects `[]` for "Article 21 of the Constitution", and add:
 
 ```python
 @pytest.mark.parametrize(("query", "number"), [
@@ -142,8 +142,8 @@ def test_the_apps_own_link_to_an_article_finds_it_by_name(make_corpus):
     assert (found[0].act, found[0].number) == ("Constitution of India", "21")
 ```
 
-- [ ] **Step 2:** Run both files. Expected: the Article, read-back and retrieval tests FAIL.
-- [ ] **Step 3: Implement in `refs.py`.** These patterns were tried against every case above:
+- [x] **Step 2:** Run both files. Expected: the Article, read-back and retrieval tests FAIL.
+- [x] **Step 3: Implement in `refs.py`.** These patterns were tried against every case above:
 
 ```python
 _ARTICLE = r"(?:articles?|art\.?|अनुच्छेद)"
@@ -166,11 +166,11 @@ All four ignore case. Apply them in this order:
 2. Keep an `_ACT_COMMA` match only if it overlaps none of those. Otherwise the comma of a list would tie the first Act to the second number.
 3. Keep a `_BARE_ARTICLE` match only if it overlaps nothing kept so far.
 
-- [ ] **Step 4:** In `evaluation/answer.py`, delete `_CONSTITUTION` and `_ARTICLE`; `_provisions_named` uses `find_references` alone. `_ADDED` and `_COMMA` stay, as they undo the judge's habits and not a user's.
-- [ ] **Step 5:** Run `.venv/bin/python -m pytest -q`. Expected: all pass, none skipped, including the 27 spellings in `test_evaluation.py`.
-- [ ] **Step 6: Compare the evaluation's Queries before and after.** Write a throwaway script in the scratchpad that prints `find_references` for every `query` in `golden_set.json` and `follow_up` in `follow_up_cases.json`. Run it on `main` and on this branch. Expected: one difference, "And what does Article 19 say?". Any other difference: stop.
-- [ ] **Step 7: Docs.** In `pipeline.md`, add Articles to the forms found by name. Replace the "Only some references are recognised" limit with: only the first of "Articles 14 and 21" is found, and an Article written after an Act outside the Corpus ("Limitation Act Article 65") is taken for the Constitution's.
-- [ ] **Step 8:** Commit: `Find an Article by its number`
+- [x] **Step 4:** In `evaluation/answer.py`, delete `_CONSTITUTION` and `_ARTICLE`; `_provisions_named` uses `find_references` alone. `_ADDED` and `_COMMA` stay, as they undo the judge's habits and not a user's.
+- [x] **Step 5:** Run `.venv/bin/python -m pytest -q`. Expected: all pass, none skipped, including the 27 spellings in `test_evaluation.py`.
+- [x] **Step 6: Compare the evaluation's Queries before and after.** Write a throwaway script in the scratchpad that prints `find_references` for every `query` in `golden_set.json` and `follow_up` in `follow_up_cases.json`. Run it on `main` and on this branch. Expected: one difference, "And what does Article 19 say?". Any other difference: stop.
+- [x] **Step 7: Docs.** In `pipeline.md`, add Articles to the forms found by name. Replace the "Only some references are recognised" limit with: only the first of "Articles 14 and 21" is found, and an Article written after an Act outside the Corpus ("Limitation Act Article 65") is taken for the Constitution's.
+- [x] **Step 8:** Commit: `Find an Article by its number`
 
 ### Task 3: One frontend copy, checked against the backend
 

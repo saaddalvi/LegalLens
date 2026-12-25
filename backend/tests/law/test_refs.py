@@ -1,6 +1,11 @@
 import pytest
 
-from legallens.law.refs import find_references, provision_name, split_refs
+from legallens.law.refs import (
+    ACT_ALIASES,
+    find_references,
+    provision_name,
+    split_refs,
+)
 
 IPC = "Indian Penal Code"
 BNS = "Bharatiya Nyaya Sanhita"
@@ -17,7 +22,7 @@ BNS = "Bharatiya Nyaya Sanhita"
         ("IPC 100 BNS 101", [(IPC, "100"), (BNS, "101")]),
         ("in 2023 BNS 103", [(BNS, "103")]),
         ("what is the punishment for murder", []),
-        ("Article 21 of the Constitution", []),
+        ("Article 21 of the Constitution", [("Constitution of India", "21")]),
     ],
 )
 def test_find_references(query, expected):
@@ -57,3 +62,60 @@ def test_split_refs_round_trips_multiple_references():
 )
 def test_find_references_to_everyday_acts(query, expected):
     assert find_references(query) == expected
+
+
+@pytest.mark.parametrize(
+    ("query", "number"),
+    [
+        ("What does Article 21 of the Constitution of India say?", "21"),
+        ("Article 21", "21"),
+        ("Art. 21", "21"),
+        ("Article 19(1)(a) of the Constitution", "19"),
+        ("Article 21 of India's Constitution", "21"),
+        ("Constitution 21", "21"),
+        ("अनुच्छेद 21 क्या है", "21"),
+    ],
+)
+def test_find_references_to_articles(query, number):
+    assert find_references(query) == [("Constitution of India", number)]
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "Article 137 of the Limitation Act",
+        "Article 65 Limitation Act",
+        "Article 14 of the GDPR",
+        "Article 5 of my rent agreement",
+        "Part 5",
+        "Under the BNS, 47 people",
+    ],
+)
+def test_an_article_of_something_else_is_not_the_constitutions(query):
+    assert find_references(query) == []
+
+
+def test_an_article_bound_to_an_act_is_that_acts_only():
+    assert find_references("IPC article 302") == [(IPC, "302")]
+
+
+@pytest.mark.parametrize(
+    ("query", "expected"),
+    [
+        ("section 302 IPC, section 103 BNS", [(IPC, "302"), (BNS, "103")]),
+        (
+            "Section 302 IPC, Article 21",
+            [(IPC, "302"), ("Constitution of India", "21")],
+        ),
+        ("Under the Constitution, section 377 IPC", [(IPC, "377")]),
+        ("Section 302 IPC 376", [(IPC, "302"), (IPC, "376")]),
+        ("BNS, section 103", [(BNS, "103")]),
+    ],
+)
+def test_the_comma_of_a_list_does_not_tie_an_act_to_the_next_number(query, expected):
+    assert find_references(query) == expected
+
+
+@pytest.mark.parametrize("act", ACT_ALIASES)
+def test_a_name_the_app_writes_is_read_back(act):
+    assert find_references(provision_name(act, "21")) == [(act, "21")]

@@ -205,12 +205,6 @@ def _named(point: Point) -> str:
     return "; ".join(format_ref(c.act, c.number) for c in point.citations)
 
 
-_CONSTITUTION = "Constitution of India"
-# find_references knows no name for the Constitution. Only it has Articles.
-_ARTICLE = re.compile(
-    r"\b(?:articles?|art\.?|constitution(?: of india)?)\s*(\d+[a-z]{0,3})\b",
-    re.IGNORECASE,
-)
 # What a judge may add to a Provision's name: "(1)" or "(IPC)", the Act's year, and a comma
 # beside a number or before "Section".
 _ADDED = re.compile(r"\s*\([^)]*\)|,?\s+(?:1[89]|20)\d\d\b")
@@ -224,7 +218,6 @@ def _provisions_named(text: str) -> list[str]:
         return []
     plain = _COMMA.sub(" ", _ADDED.sub("", text))
     named = [format_ref(act, number) for act, number in find_references(plain)]
-    named += [format_ref(_CONSTITUTION, n.upper()) for n in _ARTICLE.findall(plain)]
     if not named:
         log.warning("cannot tell which Provision the judge means: %s", text.strip())
     return named
