@@ -136,7 +136,7 @@ Refusal({ result, onSuggestion, instant? })
 CitationCard({ c, open, onToggle, scope, n? })
 ```
 
-- [ ] **Step 1: Change the tests first.**
+- [x] **Step 1: Change the tests first.**
   - `ask-view.test.tsx`: take the row "whose points do not match its paragraphs" out of the `it.each`. In "shows no Marker for a source that is not on the page", the label becomes `"Source 1: Bharatiya Nyaya Sanhita, Section 103"`, and its comment becomes "It takes no number, on the page or in the copied text."
   - `ask-view.test.tsx`, new, beside the other Marker tests:
 
@@ -150,15 +150,15 @@ it("keeps each Point's Marker when a Point's text holds a blank line", async () 
 
   - `answer-text.test.ts`, new: a Point naming a Provision that is not in `citations` is copied as its text alone, with no `[1]` after it.
   - `answer-view.test.tsx`: before `mockClear()`, add `expect(splitMentions).toHaveBeenCalled()`, so the guard cannot pass because the mock is no longer reached.
-- [ ] **Step 2:** Run those three files. Expected: the changed label, the blank-line test and the copied-text test FAIL. The rest pass.
-- [ ] **Step 3: Implement.**
+- [x] **Step 2:** Run those three files. Expected: the changed label, the blank-line test and the copied-text test FAIL. The rest pass.
+- [x] **Step 3: Implement.**
   - `useReveal` and `RevealedParagraphs` take `paragraphs: string[]` in place of `text`. `Refusal` passes `paragraphsOf(reason)`.
   - `Answer` calls `readAnswer(result)` and maps each `PointSource` to a `MarkerSource`. Element ids stay `cardId(c, scope)` and `` `${scope}source-${n}` ``.
   - Mentions are read only once the text has settled, as today.
   - `answerAsText` joins the paragraphs with a blank line, each followed by its numbers.
   - Remove `foldSources`, `level`, `Level`, `HEADING` and the card's `heading`. Keep what those props choose today: `h3` headings at `text-xl`, `h4` cards, folded sources, `gap-5`, `-mt-2`, `gap-2`.
-- [ ] **Step 4:** Delete `markers.ts` and its test. Run `grep -rn "lib/markers\|foldSources" src`. Expected: nothing.
-- [ ] **Step 5:** Run the four checks. Expected: all pass.
-- [ ] **Step 6: Look at it.** Run the app and open a saved conversation: one answer with Markers, one with a web source, one refusal. Compare with `main`. Then copy an answer and check that its numbers match the screen.
-- [ ] **Step 7: Docs.** In `FRONTEND.md`, Markers and "Order on screen" now describe `readAnswer`. Remove `foldSources` as an option, and update the test table and file tree.
-- [ ] **Step 8:** Commit: `Draw and copy an answer from the same reading`
+- [x] **Step 4:** Delete `markers.ts` and its test. Run `grep -rn "lib/markers\|foldSources" src`. Expected: nothing.
+- [x] **Step 5:** Run the four checks. Expected: all pass.
+- [x] **Step 6: Look at it.** Run the app and open a saved conversation: one answer with Markers, one with a web source, one refusal. Compare with `main`. Then copy an answer and check that its numbers match the screen.
+- [x] **Step 7: Docs.** In `FRONTEND.md`, Markers and "Order on screen" now describe `readAnswer`. Remove `foldSources` as an option, and update the test table and file tree.
+- [x] **Step 8:** Commit: `Draw and copy an answer from the same reading`

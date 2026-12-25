@@ -40,6 +40,7 @@ describe("an answer already read", () => {
     visit("/ask/bail");
     render(<AskView />);
     await screen.findByText("Someone who vouches.");
+    expect(splitMentions).toHaveBeenCalled(); // or the count below would prove nothing
     vi.mocked(splitMentions).mockClear();
     const box = screen.getByRole("textbox", { name: "Ask a question about Indian law" });
     fireEvent.change(box, { target: { value: "What is" } });
