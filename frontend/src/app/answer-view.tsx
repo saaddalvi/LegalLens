@@ -10,17 +10,9 @@ import { TRUST_EXPLANATION, TRUST_NEEDS_EXPLANATION } from "@/lib/trust-labels";
 import { answerAsText, DISCLAIMER } from "@/lib/answer-text";
 import { detectedLang } from "@/lib/ask-stream";
 import type { AskResponse, Citation } from "@/lib/ask-types";
-import { citationKey, markerNumbers, numberedFirst, pointKeys, webKey } from "@/lib/markers";
-import { repealedProvisions, splitMentions, type Repealed } from "@/lib/mentions";
+import { paragraphsOf, readAnswer, readMentions, type PointSource } from "@/lib/answer-reading";
+import type { Repealed } from "@/lib/mentions";
 import { provisionKey, provisionName, shortProvisionName, type ProvisionKey } from "@/lib/provision-names";
-
-// The level of an answer's own headings: 2 under a page's h1, 3 under a section's h2. The
-// lower level is also set smaller than the heading above it.
-type Level = 2 | 3;
-const HEADING = {
-  2: { tag: "h2", card: "h3", size: "text-2xl" },
-  3: { tag: "h3", card: "h4", size: "text-xl" },
-} as const;
 
 function siteOf(url: string): string {
   try {
@@ -48,18 +40,14 @@ function wordsOf(paragraph: string): string[] {
   return paragraph.match(/\S+\s*/g) ?? [];
 }
 
-function paragraphsOf(text: string): string[] {
-  return text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
-}
-
 // Drives one reveal: `settled` once the text is fully shown (so the rest can
 // appear), `instant` when nothing should animate (reduced motion, or the
 // reader clicked to skip).
-function useReveal(text: string, shownAtOnce = false) {
+function useReveal(paragraphs: string[], shownAtOnce = false) {
   const [reduced] = useState(prefersReducedMotion);
   const [finished, setFinished] = useState(false);
   const [skipped, setSkipped] = useState(false);
-  const count = paragraphsOf(text).reduce((n, p) => n + wordsOf(p).length, 0);
+  const count = paragraphs.reduce((n, p) => n + wordsOf(p).length, 0);
   const delay = Math.min(WORD_DELAY_MS, (MAX_REVEAL_MS - FADE_MS) / Math.max(count - 1, 1));
   const total = Math.max(count - 1, 0) * delay + FADE_MS;
   const instant = reduced || skipped || shownAtOnce;
@@ -205,7 +193,7 @@ function useWordsWritten(animate: boolean, delay: number): number {
 // no room until its turn, so the text grows down the page as it is written.
 // All the text is in the page from the start, so screen readers get it whole.
 function RevealedParagraphs({
-  text,
+  paragraphs,
   animate,
   delay,
   citations = [],
@@ -213,7 +201,7 @@ function RevealedParagraphs({
   onMention,
   markers = [],
 }: {
-  text: string;
+  paragraphs: string[];
   animate: boolean;
   delay: number;
   // When the text has settled, mentions of these Provisions become chips, and mentions of
@@ -226,19 +214,9 @@ function RevealedParagraphs({
 }) {
   const written = useWordsWritten(animate, delay);
   const cited = new Set(citations.map(provisionKey));
-  const repealed = repealedProvisions(citations);
-  const named = [...citations, ...repealed.values()];
-  // Split ahead of drawing, to know where each repealed Provision is named first.
-  const paragraphs = paragraphsOf(text).map((para) => ({
-    para,
-    segments: onMention && !animate ? splitMentions(para, named) : [],
-  }));
-  const firstNamed = new Map<string, object>();
-  for (const seg of paragraphs.flatMap((p) => p.segments)) {
-    if ("act" in seg && !firstNamed.has(provisionKey(seg))) firstNamed.set(provisionKey(seg), seg);
-  }
-  const counts = paragraphs.map(({ para }) => wordsOf(para).length);
-  return paragraphs.map(({ para, segments }, i) => {
+  const mentions = onMention && !animate ? readMentions(paragraphs, citations) : [];
+  const counts = paragraphs.map((para) => wordsOf(para).length);
+  return paragraphs.map((para, i) => {
     const words = wordsOf(para);
     const start = counts.slice(0, i).reduce((n, c) => n + c, 0); // words in the paragraphs before
     return (
@@ -256,15 +234,14 @@ function RevealedParagraphs({
               </span>
             ))
           : onMention
-            ? segments.map((seg, j) => {
+            ? mentions[i].map((seg, j) => {
                 if (!("act" in seg)) return seg.text;
-                const struck = repealed.get(provisionKey(seg));
-                return struck ? (
+                return seg.repealed ? (
                   <RepealedMention
                     key={j}
                     text={seg.text}
-                    provision={struck}
-                    note={firstNamed.get(provisionKey(seg)) === seg}
+                    provision={seg.repealed}
+                    note={seg.first}
                     language={language}
                     cited={cited}
                     onMention={onMention}
@@ -338,26 +315,23 @@ function sourceCounts(citations: number, web: number): string {
 
 // `instant` shows an answer already read (a saved one, or one returned to) with no reveal.
 // `scope` is a prefix for the element ids of this answer's sources.
-// `foldSources` keeps what the answer rests on behind one button until it is asked for.
+// What the answer rests on is kept behind one button until it is asked for.
 // Remembered, so that typing the next Query does not draw every answer of a conversation again.
 export const Answer = memo(function Answer({
   result,
   query,
   instant: shownAtOnce = false,
   scope = "",
-  level = 2,
-  foldSources = false,
 }: {
   result: AskResponse;
   // The Query this answers, which is copied with it.
   query: string;
   instant?: boolean;
   scope?: string;
-  level?: Level;
-  foldSources?: boolean;
 }) {
-  const { tag: Heading, card: cardHeading, size } = HEADING[level];
-  const { delay, instant, settled, skip } = useReveal(result.answer, shownAtOnce);
+  const { paragraphs, citations, web } = readAnswer(result);
+  const text = paragraphs.map((p) => p.text);
+  const { delay, instant, settled, skip } = useReveal(text, shownAtOnce);
   const fade = instant ? "" : "reveal-in";
   const [opened, setOpened] = useState<Set<string>>(new Set());
   const [unfolded, setUnfolded] = useState(false);
@@ -382,28 +356,11 @@ export const Answer = memo(function Answer({
   };
   const goToCitation: OnMention = (m) => goToSource(cardId(m, scope), m);
 
-  // Points and paragraphs are matched by position. If they do not line up, no source is
-  // numbered, rather than some Points wrongly.
-  const points = result.points?.length === paragraphsOf(result.answer).length ? result.points : [];
-  const numbers = markerNumbers(points);
-  const sourceId = (n: number) => `${scope}source-${n}`;
-  const marked = (key: string) => {
-    const n = numbers.get(key);
-    return n === undefined ? undefined : { n, id: sourceId(n) };
-  };
-  const citations = numberedFirst(result.citations, citationKey, numbers);
-  const webSources = numberedFirst(result.fallback_sources, (s) => webKey(s.url), numbers);
-  // Built from the sources on the page, so that no Marker leads nowhere.
-  const sources = new Map<string, MarkerSource>();
-  const addSource = (key: string, name: string, provision?: ProvisionKey) => {
-    const n = numbers.get(key);
-    if (n === undefined) return;
-    const id = provision ? cardId(provision, scope) : sourceId(n);
-    sources.set(key, { n, name, checked: !!provision, onPress: () => goToSource(id, provision) });
-  };
-  for (const c of citations) addSource(citationKey(c), provisionName(c), c);
-  for (const s of webSources) addSource(webKey(s.url), s.title);
-  const markers = points.map((p) => pointKeys(p).flatMap((key) => sources.get(key) ?? []));
+  const webId = (n: number) => `${scope}source-${n}`;
+  const markerOf = (s: PointSource): MarkerSource =>
+    s.kind === "provision"
+      ? { n: s.n, name: provisionName(s.item), checked: true, onPress: () => goToCitation(s.item) }
+      : { n: s.n, name: s.item.title, checked: false, onPress: () => goToSource(webId(s.n)) };
 
   const toggle = (key: string) =>
     setOpened((o) => {
@@ -412,8 +369,8 @@ export const Answer = memo(function Answer({
       return next;
     });
   return (
-    <section className={`flex flex-col ${foldSources ? "gap-5" : "gap-8"}`} aria-label="Answer">
-      <Heading className="sr-only">Answer</Heading>
+    <section className="flex flex-col gap-5" aria-label="Answer">
+      <h3 className="sr-only">Answer</h3>
       {/* The Trust label leads: it is known when the answer arrives, and a
           reader should learn how far to trust the text before reading it. */}
       <div className="flex flex-col items-start gap-2">
@@ -439,24 +396,24 @@ export const Answer = memo(function Answer({
         className="flex measure flex-col gap-5 break-words font-serif text-lg leading-[1.7]"
       >
         <RevealedParagraphs
-          text={result.answer}
+          paragraphs={text}
           animate={!settled}
           delay={delay}
           citations={result.citations}
           language={result.answer_language}
           onMention={goToCitation}
-          markers={markers}
+          markers={paragraphs.map((p) => p.sources.map(markerOf))}
         />
       </div>
 
       {/* Held close to the answer it qualifies. */}
-      <div className={`${foldSources ? "-mt-2" : "-mt-4"} flex flex-col items-start ${foldSources ? "gap-2" : "gap-1"}`}>
+      <div className="-mt-2 flex flex-col items-start gap-2">
         <p role="note" className="measure text-sm text-muted">
           {DISCLAIMER}
         </p>
         {settled && (
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            {foldSources && counts && (
+            {counts && (
               <button
                 type="button"
                 aria-expanded={unfolded}
@@ -486,19 +443,18 @@ export const Answer = memo(function Answer({
       </div>
 
       {settled && (
-        <div id={sourcesId} hidden={foldSources && !unfolded} className={foldSources && !unfolded ? "" : "contents"}>
+        <div id={sourcesId} hidden={!unfolded} className={unfolded ? "contents" : ""}>
           {result.citations.length > 0 && (
             <div className={`${fade} flex flex-col gap-5 border-t border-rule pt-6`}>
-              <Heading className={`condensed ${size}`}>Citations</Heading>
-              {citations.map((c) => (
+              <h3 className="condensed text-xl">Citations</h3>
+              {citations.map(({ item: c, n }) => (
                 <CitationCard
                   key={`${c.act}-${c.number}`}
                   c={c}
                   open={opened.has(provisionKey(c))}
                   onToggle={() => toggle(provisionKey(c))}
                   scope={scope}
-                  heading={cardHeading}
-                  n={numbers.get(citationKey(c))}
+                  n={n}
                 />
               ))}
             </div>
@@ -506,27 +462,24 @@ export const Answer = memo(function Answer({
 
           {result.fallback_sources.length > 0 && (
             <div className={`${fade} flex flex-col gap-3 border-t border-rule pt-6`}>
-              <Heading className={`condensed ${size}`}>Web sources</Heading>
+              <h3 className="condensed text-xl">Web sources</h3>
               <ul className="flex flex-col break-words">
-                {webSources.map((s) => {
-                  const mark = marked(webKey(s.url));
-                  return (
-                    <li key={s.url} className="flex items-baseline border-b border-rule pb-2 last:border-b-0">
-                      {mark && <SourceNumber n={mark.n} />}
-                      <div className="flex min-w-0 flex-col items-start">
-                        <a
-                          id={mark?.id}
-                          href={s.url}
-                          className="measure inline-flex min-h-11 scroll-mt-4 items-center underline decoration-rule underline-offset-4 hover:decoration-ink"
-                        >
-                          {s.title}
-                        </a>
-                        {/* The site, so a reader can judge it before opening it. */}
-                        <span className="text-sm text-muted">{siteOf(s.url)}</span>
-                      </div>
-                    </li>
-                  );
-                })}
+                {web.map(({ item: s, n }) => (
+                  <li key={s.url} className="flex items-baseline border-b border-rule pb-2 last:border-b-0">
+                    {n !== undefined && <SourceNumber n={n} />}
+                    <div className="flex min-w-0 flex-col items-start">
+                      <a
+                        id={n === undefined ? undefined : webId(n)}
+                        href={s.url}
+                        className="measure inline-flex min-h-11 scroll-mt-4 items-center underline decoration-rule underline-offset-4 hover:decoration-ink"
+                      >
+                        {s.title}
+                      </a>
+                      {/* The site, so a reader can judge it before opening it. */}
+                      <span className="text-sm text-muted">{siteOf(s.url)}</span>
+                    </div>
+                  </li>
+                ))}
               </ul>
             </div>
           )}
@@ -542,15 +495,12 @@ export function Refusal({
   result,
   onSuggestion,
   instant: shownAtOnce = false,
-  level = 2,
 }: {
   result: AskResponse;
   onSuggestion: (q: string) => void;
   instant?: boolean;
-  level?: Level;
 }) {
-  const { tag: Heading, size } = HEADING[level];
-  const reason = result.refusal_reason ?? result.answer;
+  const reason = paragraphsOf(result.refusal_reason ?? result.answer);
   const { delay, instant, settled, skip } = useReveal(reason, shownAtOnce);
   const suggestion = result.suggested_reformulation;
   const suggestionId = useId();
@@ -561,13 +511,13 @@ export function Refusal({
       aria-label="Refusal"
       className="flex flex-col gap-3 border border-rule bg-ledger px-4 py-4"
     >
-      <Heading className={`condensed ${size}`}>LegalLens can&apos;t help with that question</Heading>
+      <h3 className="condensed text-xl">LegalLens can&apos;t help with that question</h3>
       <div
         lang={result.answer_language}
         onClick={skip}
         className="flex measure flex-col gap-3 font-serif text-lg leading-[1.7]"
       >
-        <RevealedParagraphs text={reason} animate={!settled} delay={delay} />
+        <RevealedParagraphs paragraphs={reason} animate={!settled} delay={delay} />
       </div>
       {settled &&
         suggestion && (

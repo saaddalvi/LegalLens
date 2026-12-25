@@ -127,6 +127,14 @@ describe("answerAsText", () => {
     expect(text).toContain("Web sources:\n[2] Used (https://u.test)\n- Unused (https://unused.test)");
   });
 
+  it("gives no number to a source that is not on the lists", () => {
+    const text = asText({
+      ...answer,
+      points: [{ text: "Damages are owed.", citations: [{ act: "Indian Contract Act", number: "74" }], web: [] }],
+    });
+    expect(text).toContain("\n\nDamages are owed.\n\n");
+  });
+
   it("gives the answer as it is when it has an empty list of Points", () => {
     expect(asText({ ...answer, points: [] })).toBe(asText(answer));
   });

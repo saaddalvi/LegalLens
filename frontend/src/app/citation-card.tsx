@@ -35,20 +35,18 @@ export default function CitationCard({
   open,
   onToggle,
   scope,
-  heading: Heading,
   n,
 }: {
   c: Citation;
   open: boolean;
   onToggle: () => void;
   scope: string;
-  heading: "h3" | "h4";
   n?: number;
 }) {
   const panelId = `${cardId(c, scope)}-text`;
   return (
     <article id={cardId(c, scope)} className={`flex scroll-mt-4 flex-col gap-1 border-l-2 ${citationRule(c)} pl-4`}>
-      <Heading>
+      <h4>
         <button
           type="button"
           aria-expanded={open}
@@ -64,7 +62,7 @@ export default function CitationCard({
             {open ? "Hide text" : "Show text"}
           </span>
         </button>
-      </Heading>
+      </h4>
       <ProvisionNotes provision={c} />
       <Link
         href={lawHref(c.act, c.number)}

@@ -1308,6 +1308,12 @@ describe("Markers", () => {
     expect(within(paragraph("Speak to")).queryByRole("button")).not.toBeInTheDocument();
   });
 
+  it("keeps each Point's Marker when a Point's text holds a blank line", async () => {
+    await answered(pointed([point("One.\n\nStill one."), point("Two.", names(bns103))]));
+    expect(markers()).toHaveLength(1);
+    expect(within(paragraph("Two.")).getByRole("button")).toBe(markers()[0]);
+  });
+
   it("shows no Marker until the text has settled", async () => {
     vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
     mockFetch({ ok: true, status: 200, body: pointed([point("Murder is punished with death.", names(bns103))]) });
@@ -1321,7 +1327,6 @@ describe("Markers", () => {
   it.each([
     ["without points", undefined],
     ["with an empty list of them", []],
-    ["whose points do not match its paragraphs", [point("One", names(bns103)), point("Two", names(bns103))]],
   ])("shows an answer %s as before", async (_, points) => {
     await answered({ ...base, points });
     await unfold();
@@ -1337,8 +1342,8 @@ describe("Markers", () => {
         point("Two.", names(bns103)),
       ]),
     );
-    // Its number is not given to another, so the page and the copied text agree.
-    expect(labels(markers())).toEqual(["Source 3: Bharatiya Nyaya Sanhita, Section 103"]);
+    // It takes no number, on the page or in the copied text.
+    expect(labels(markers())).toEqual(["Source 1: Bharatiya Nyaya Sanhita, Section 103"]);
   });
 
   it("opens the card when the Point's number differs in case", async () => {

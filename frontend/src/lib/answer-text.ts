@@ -1,6 +1,6 @@
+import { readAnswer } from "./answer-reading";
 import type { AskResponse, Citation } from "./ask-types";
 import { lawHref, repealDate } from "./corpus";
-import { citationKey, markerNumbers, numberedFirst, pointKeys, webKey } from "./markers";
 import { parseRefs, provisionName } from "./provision-names";
 import { provisionText } from "./provision-text";
 import { TRUST_EXPLANATION, TRUST_NEEDS_EXPLANATION, TRUST_TEXT } from "./trust-labels";
@@ -54,31 +54,21 @@ export function answerAsText(
   { query, origin }: { query: string; origin: string },
 ): string {
   const label = TRUST_TEXT[result.trust_label];
-  const numbers = markerNumbers(result.points);
-  const mark = (key: string) => bullet(numbers.get(key));
-  // An answer without Points, saved before they were recorded or with none to record, is
-  // copied whole.
-  const body = result.points?.length
-    ? result.points
-        .map((p) => [p.text.trim(), ...pointKeys(p).map(mark)].join(" "))
-        .join("\n\n")
-    : result.answer.trim();
+  const { paragraphs, citations, web } = readAnswer(result);
   const parts = [
     `Question: ${query}`,
     TRUST_NEEDS_EXPLANATION.has(result.trust_label)
       ? `${label}\n${TRUST_EXPLANATION[result.trust_label]}`
       : label,
-    body,
+    ...paragraphs.map((p) => [p.text, ...p.sources.map((s) => bullet(s.n))].join(" ")),
   ];
-  const citations = numberedFirst(result.citations, citationKey, numbers);
   if (citations.length > 0)
     parts.push(
-      ["Citations:", ...citations.map((c) => citationBlock(c, mark(citationKey(c)), origin))].join("\n"),
+      ["Citations:", ...citations.map(({ item, n }) => citationBlock(item, bullet(n), origin))].join("\n"),
     );
-  const sources = numberedFirst(result.fallback_sources, (s) => webKey(s.url), numbers);
-  if (sources.length > 0)
+  if (web.length > 0)
     parts.push(
-      ["Web sources:", ...sources.map((s) => `${mark(webKey(s.url))} ${s.title} (${s.url})`)].join("\n"),
+      ["Web sources:", ...web.map(({ item, n }) => `${bullet(n)} ${item.title} (${item.url})`)].join("\n"),
     );
   parts.push(DISCLAIMER);
   return parts.join("\n\n");

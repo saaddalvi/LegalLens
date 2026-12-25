@@ -251,16 +251,16 @@ A new Query aborts one still being answered, and so does leaving; the backend th
 
 ## 7. Rendering an answer
 
-`Answer` and `Refusal` (`app/answer-view.tsx`) draw what came back.
+`Answer` and `Refusal` (`app/answer-view.tsx`) draw what came back. `readAnswer` (`lib/answer-reading.ts`) first works out an answer's paragraphs, the sources each one rests on, their numbers and the order of the lists. The screen and the copied text both present that one reading, so they cannot disagree.
 
 ### Order on screen
 
 1. Trust label (`Stamp`), the number of Citations checked against the statute text, and an explanation for the weaker labels (`TRUST_NEEDS_EXPLANATION`). The wording lives in `lib/trust-labels.ts`.
-2. The answer text, split into paragraphs on blank lines, with `lang` set from `answer_language`. Each paragraph is a Point, and ends with its Markers.
+2. The answer text, with `lang` set from `answer_language`. Each paragraph is a Point, and ends with its Markers. An answer without Points is split into paragraphs on blank lines instead.
 3. The disclaimer and "Copy answer".
 4. Citations, then web sources (title and site name). In each group the numbered sources come first, in order, then those no Point names.
 
-`foldSources` hides item 4 behind a "Sources: 2 Citations" button, which also says how many are repealed. Pressing a Marker or a Provision mention opens it.
+Item 4 is hidden behind a "Sources: 2 Citations" button, which also says how many are repealed. Pressing a Marker or a Provision mention opens it.
 
 ### The reveal
 
@@ -268,20 +268,20 @@ A fresh answer fades in word by word (`useReveal`), about one word every 30 ms, 
 
 ### Markers
 
-A Marker is the small outlined number at the end of a Point that leads to one of its sources. It means the model says the Point rests on that source, not that the source proves it. `lib/markers.ts` gives out the numbers and `app/marker.tsx` draws them.
+A Marker is the small outlined number at the end of a Point that leads to one of its sources. It means the model says the Point rests on that source, not that the source proves it. `readAnswer` gives out the numbers and `app/marker.tsx` draws them.
 
-- **One series.** `markerNumbers` counts from 1 in order of first appearance, across Provisions and web sources. A source keeps its number throughout the answer. Hindi answers use the same digits.
-- **Order within a Point.** `pointKeys` lists its Provisions, then its web sources. A Point that names an earlier source again can therefore end with 2 before 1.
+- **One series.** Numbers count from 1 in order of first appearance, across Provisions and web sources. A source keeps its number throughout the answer. Hindi answers use the same digits.
+- **Order within a Point.** Its Provisions come first, then its web sources. A Point that names an earlier source again can therefore end with 2 before 1.
 - **Colour.** Violet means checked against the Corpus, so only a Provision's Marker is violet. A web source's is in ink.
 - **Pressing one** (`goToSource`) unfolds the sources, scrolls to the source and moves focus there. A Provision's card is opened first. A web source's Marker leads to its link in the list, not to the site.
 - **Wrapping.** A word joiner holds the first Marker to the Point's last word. The rest may wrap, so a long run fits a phone.
 - **Screen readers** hear "Source 2:" and the source's name. The number beside the source itself is hidden from them.
 
-A source no Point names has no number: a Superseding provision LegalLens added, or a web source that was found but not used. Refusals and "cannot answer" messages have no `points`, and nor do answers saved before Points were recorded, so they show no Markers. Points and paragraphs are matched by position; if their counts differ, nothing is numbered rather than some Points wrongly.
+A source no Point names has no number: a Superseding provision LegalLens added, or a web source that was found but not used. Refusals and "cannot answer" messages have no `points`, and nor do answers saved before Points were recorded, so they show no Markers. A source that a Point names but that is not on the answer's lists gets no number either, so no Marker leads nowhere.
 
 ### Linking Provision mentions to Citation cards
 
-Markers come from the Points. The links on Provision names inside the text do not: the frontend finds those mentions itself (`lib/mentions.ts`):
+Markers come from the Points. The links on Provision names inside the text do not: the frontend finds those mentions itself. `readMentions` (`lib/answer-reading.ts`) does it for a whole answer, paragraph by paragraph, with `lib/mentions.ts`:
 
 1. `splitMentions` runs three regular expressions: Act then number ("IPC 302", "BNS section 103", "Indian Contract Act, Section 74"), number then Act ("section 103 of the BNS", "धारा 103 BNS"), and Articles ("Article 21", "अनुच्छेद 21", always the Constitution).
 2. **Only Provisions in this answer's own Citation list match** (plus the repealed ones those Citations point back to), so every chip has somewhere to go and nothing unverified is turned into a link. The number is compared without regard to letter case, and the card's own spelling is used.
@@ -292,7 +292,7 @@ The Acts and their aliases are in `lib/act-names.json`, a copy of `ACT_ALIASES` 
 Each match is drawn as:
 
 - **An in-force or model Provision:** a violet chip (a `span` with `role="button"`, because a real button cannot wrap across lines).
-- **A repealed Provision:** struck through in red. The first time it is named, a note in the answer's language follows with the replacement ("repealed, now BNS 103"). `repealedProvisions` builds this from `superseded_by` on repealed Citations and `supersedes` on in-force ones. A repealed Provision that is not itself cited is struck through but not clickable.
+- **A repealed Provision:** struck through in red. The first time the answer names it, a note in the answer's language follows with the replacement ("repealed, now BNS 103"). `repealedProvisions` builds this from `superseded_by` on repealed Citations and `supersedes` on in-force ones. A repealed Provision that is not itself cited is struck through but not clickable.
 
 Pressing a chip (`goToCitation`, which calls `goToSource`) opens that card, scrolls it to the top and focuses it. `flushSync` makes the card open before the scroll is measured. Card ids come from `cardId(citation, scope)`; the `scope` prefix (`turn-3-`) keeps two cards for one Provision apart on the same page.
 
@@ -403,7 +403,7 @@ npm run typecheck   # tsc --noEmit
 | `app/ask-link.test.tsx` | Which links are prefetched, by sign-in state |
 | `app/answer-view.test.tsx` | Answers already read are not drawn again or timed |
 | `proxy.test.ts`, `lib/protected-routes.test.ts` | Which paths need sign-in |
-| `lib/answer-text.test.ts`, `corpus.test.ts` (addresses that carry a Query), `markers.test.ts`, `mentions.test.ts`, `provision-text.test.ts`, `provision-names.test.ts` | Pure functions |
+| `lib/answer-reading.test.ts` (an answer's Points, source numbers and first mentions), `answer-text.test.ts`, `corpus.test.ts` (addresses that carry a Query), `mentions.test.ts`, `provision-text.test.ts`, `provision-names.test.ts` | Pure functions |
 
 Two helpers support the chat tests: `chat/fake-address.ts` (a `usePathname` and `useSearchParams` that follow `history` writes) and `ask/fake-backend.ts` (an in-memory `/ask` API with hand-driven SSE streams).
 
@@ -465,7 +465,7 @@ frontend/
    │  ├─ act-names.json           each Act and its aliases, checked against the backend
    │  ├─ provision-names.ts       how a Provision is named, parse "<Act> <number>" references
    │  ├─ corpus.ts                the list of Acts, repeal date, example Queries, address helpers
-   │  ├─ markers.ts               the number of each source
+   │  ├─ answer-reading.ts        an answer's paragraphs, sources and their numbers
    │  ├─ mentions.ts              Provision mentions in answer text
    │  ├─ provision-text.ts        tidy a Provision's line breaks
    │  ├─ answer-text.ts           copy as text, disclaimer

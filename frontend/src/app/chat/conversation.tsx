@@ -370,10 +370,9 @@ export default function Conversation({
                     result={t.response}
                     onSuggestion={askSuggestion}
                     instant={!t.fresh || t.seen}
-                    level={3}
                   />
                 ) : (
-                  <Answer result={t.response} query={t.query} instant={!t.fresh || t.seen} scope={`turn-${i}-`} level={3} foldSources />
+                  <Answer result={t.response} query={t.query} instant={!t.fresh || t.seen} scope={`turn-${i}-`} />
                 )}
               </Turn>
             )),
