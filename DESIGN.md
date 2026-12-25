@@ -188,6 +188,7 @@ The chat on Ask has its own softer shapes: the Query bubble (24px, its lower rig
 ### Buttons
 - **Shape:** 4px radius.
 - **Primary:** ink fill, paper text, 10px 24px, semibold; 50% opacity when disabled.
+- **Compact:** the primary at 8px 16px and 0.875rem, 36px tall with a 44px tap area. The landing page's Ask button uses it.
 - **Secondary / link:** underlined text with `underline-offset-4`; muted, darkening to ink on hover.
 
 ### Inputs / Fields
