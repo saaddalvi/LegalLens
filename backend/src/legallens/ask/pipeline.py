@@ -162,9 +162,7 @@ class Pipeline:
         """The Follow-up rewritten to stand on its own, or the Query as asked when the
         rewrite fails: a vaguer search is better than no answer."""
         try:
-            rewritten = self._llm.standalone_law_query(
-                self._query, self._history, self._language
-            )
+            rewritten = self._llm.standalone_law_query(self._query, self._history)
         except Exception:
             log.exception("follow-up rewrite failed")
             self._report.rewrite_failed = True

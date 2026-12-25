@@ -102,10 +102,10 @@ class RewritingLLM(FakeLLM):
     def __init__(self, rewrites=None):
         super().__init__()
         self.rewrites = rewrites or {}
-        self.asked: list[tuple[str, list[str], str]] = []
+        self.asked: list[tuple[str, list[str]]] = []
 
-    def standalone_law_query(self, query, history, language):
-        self.asked.append((query, [t.query for t in history], language))
+    def standalone_law_query(self, query, history):
+        self.asked.append((query, [t.query for t in history]))
         return self.rewrites.get(query, query)
 
 
@@ -130,7 +130,7 @@ def test_a_rewrite_that_recovers_a_provision_the_raw_query_misses(make_corpus):
     assert result.overall.raw.recall_at_10 == 0
 
 
-def test_the_rewrite_is_made_from_the_pinned_history_in_the_follow_ups_language(
+def test_the_rewrite_is_made_from_the_pinned_history(
     make_corpus,
 ):
     llm = RewritingLLM()
@@ -140,8 +140,8 @@ def test_the_rewrite_is_made_from_the_pinned_history_in_the_follow_ups_language(
         llm=llm,
     )
     assert llm.asked == [
-        ("alpha", ["alpha first"], "en"),
-        ("अल्फा क्या है", ["alpha first"], "hi"),
+        ("alpha", ["alpha first"]),
+        ("अल्फा क्या है", ["alpha first"]),
     ]
 
 
@@ -194,11 +194,11 @@ class FlakyLLM(RewritingLLM):
         super().__init__(rewrites)
         self.failures = failures
 
-    def standalone_law_query(self, query, history, language):
+    def standalone_law_query(self, query, history):
         if self.failures:
             self.failures -= 1
             raise RuntimeError("503")
-        return super().standalone_law_query(query, history, language)
+        return super().standalone_law_query(query, history)
 
 
 def test_a_failed_rewrite_call_is_retried(make_corpus, monkeypatch):
@@ -250,8 +250,8 @@ class DriftingLLM(RewritingLLM):
         self.script = list(rewrites)
         self.generate_failures = generate_failures
 
-    def standalone_law_query(self, query, history, language):
-        super().standalone_law_query(query, history, language)
+    def standalone_law_query(self, query, history):
+        super().standalone_law_query(query, history)
         rewrite = self.script.pop(0) if len(self.script) > 1 else self.script[0]
         if rewrite is None:
             raise RuntimeError("503")

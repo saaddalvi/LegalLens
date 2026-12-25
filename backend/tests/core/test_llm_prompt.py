@@ -359,9 +359,7 @@ EARLIER = [
 
 FOLLOW_UP_CALLS = {
     "scope check": lambda llm, history: llm.classify("For a minor?", history),
-    "rewrite": lambda llm, history: llm.standalone_law_query(
-        "For a minor?", history, "en"
-    ),
+    "rewrite": lambda llm, history: llm.standalone_law_query("For a minor?", history),
     "generation": lambda llm, history: llm.generate(
         "For a minor?", [provision("in_force")], [], history=history
     ),

@@ -124,11 +124,11 @@ This was tried on the installed versions: the hook ran once per request the serv
 **Interfaces:**
 - Produces: `LLM.standalone_law_query(self, query: str, history: Sequence[LawTurn]) -> str`: "rewritten in English, whatever its language, so that it can be understood without the earlier turns"
 
-- [ ] **Step 1:** Before changing anything, save the rewrite prompt for one English and one Hindi Follow-up to the scratchpad, using the prompt-recording fake chat of `test_llm_prompt.py`.
-- [ ] **Step 2:** Drop the argument in the protocol, in `GeminiLLM`, in the pipeline and in every fake. In `test_followup_evaluation.py`, the language recorded in `asked` goes, with any assertion on it.
-- [ ] **Step 3:** Compare the two prompts with the saved ones. Expected: identical.
-- [ ] **Step 4:** Run `.venv/bin/python -m pytest -q`. Expected: all pass, none skipped.
-- [ ] **Step 5:** Commit: `Stop promising a rewrite in a language the prompt never used`
+- [x] **Step 1:** Before changing anything, save the rewrite prompt for one English and one Hindi Follow-up to the scratchpad, using the prompt-recording fake chat of `test_llm_prompt.py`.
+- [x] **Step 2:** Drop the argument in the protocol, in `GeminiLLM`, in the pipeline and in every fake. In `test_followup_evaluation.py`, the language recorded in `asked` goes, with any assertion on it.
+- [x] **Step 3:** Compare the two prompts with the saved ones. Expected: identical.
+- [x] **Step 4:** Run `.venv/bin/python -m pytest -q`. Expected: all pass, none skipped.
+- [x] **Step 5:** Commit: `Stop promising a rewrite in a language the prompt never used`
 
 ### After merging
 

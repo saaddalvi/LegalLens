@@ -133,11 +133,9 @@ class LLM(Protocol):
         read with `history`, the earlier turns of its Law conversation."""
         ...
 
-    def standalone_law_query(
-        self, query: str, history: Sequence[LawTurn], language: Language
-    ) -> str:
-        """A Follow-up in a Law conversation rewritten, in `language`, so that it can be
-        understood without the earlier turns."""
+    def standalone_law_query(self, query: str, history: Sequence[LawTurn]) -> str:
+        """A Follow-up in a Law conversation rewritten in English, whatever its language, so
+        that it can be understood without the earlier turns."""
         ...
 
     def grade(self, query: str, provisions: list[Provision]) -> float:
@@ -379,13 +377,10 @@ class GeminiLLM:
             ),
         )
 
-    def standalone_law_query(
-        self, query: str, history: Sequence[LawTurn], language: Language
-    ) -> str:
+    def standalone_law_query(self, query: str, history: Sequence[LawTurn]) -> str:
         return self._gemini.ask(
             RewrittenQuery,
             _LAW_FOLLOW_UP_PROMPT.format(
-                language_name=LANGUAGE_NAMES[language],
                 history=self._format_history(history),
                 query=query,
             ),

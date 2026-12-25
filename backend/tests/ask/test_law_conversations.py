@@ -317,7 +317,7 @@ def test_a_conversation_deleted_while_answering_is_an_error_and_saves_nothing(
                     conn.execute("DELETE FROM law_conversations")
             return super().classify(query, history)
 
-        def standalone_law_query(self, query, history, language):
+        def standalone_law_query(self, query, history):
             return query
 
     client = make_client(llm=DeletesIt())
@@ -391,13 +391,13 @@ class FollowUpLLM(FakeLLM):
 
     def __init__(self, score: float = 1.0):
         super().__init__(score)
-        self.rewrites: list[tuple[str, list[str], str]] = []
+        self.rewrites: list[tuple[str, list[str]]] = []
         self.graded: list[str] = []
         self.web_rewrites: list[str] = []
         self.generated: list[tuple[str, list[str]]] = []
 
-    def standalone_law_query(self, query, history, language):
-        self.rewrites.append((query, [t.query for t in history], language))
+    def standalone_law_query(self, query, history):
+        self.rewrites.append((query, [t.query for t in history]))
         return STANDALONE
 
     def grade(self, query, provisions):
@@ -427,7 +427,7 @@ def test_a_follow_up_is_searched_for_as_a_standalone_query(make_client):
 
     answer = parse_sse(r.text)[-1][1]
     assert stages(r)[:3] == ["scope_check", "follow_up", "retrieval"]
-    assert llm.rewrites == [(FOLLOW_UP, [QUERY], "en")]
+    assert llm.rewrites == [(FOLLOW_UP, [QUERY])]
     assert answer["citations"][0]["number"] == "302"  # the Provision the rewrite names
     assert llm.graded[-1] == STANDALONE
     assert llm.web_rewrites == web.queries == [STANDALONE]
@@ -456,7 +456,7 @@ def test_a_hindi_follow_up_is_rewritten_and_answered_in_hindi(make_client):
 
     r = ask(client, hindi, conversation["id"])
 
-    assert llm.rewrites == [(hindi, [QUERY], "hi")]
+    assert llm.rewrites == [(hindi, [QUERY])]
     assert parse_sse(r.text)[-1][1]["answer_language"] == "hi"
     labels = {d["id"]: d["label"] for n, d in parse_sse(r.text) if n == "stage"}
     assert labels["follow_up"] == "आपका अगला प्रश्न समझा जा रहा है"
@@ -467,7 +467,7 @@ def test_a_follow_up_whose_rewrite_gives_nothing_is_answered_as_asked(
     make_client, rewrite
 ):
     class NoRewriteLLM(FollowUpLLM):
-        def standalone_law_query(self, query, history, language):
+        def standalone_law_query(self, query, history):
             if rewrite == "fails":
                 raise RuntimeError("gemini 503")
             return "  "

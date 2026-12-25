@@ -924,7 +924,7 @@ EARLIER = [
 
 
 class FollowUpLLM(FakeLLM):
-    def standalone_law_query(self, query, history, language):
+    def standalone_law_query(self, query, history):
         return STANDALONE
 
 
@@ -965,7 +965,7 @@ def test_only_a_rewrite_call_that_errors_is_reported_as_failed(
     make_answerer, rewrite, failed
 ):
     class NoRewriteLLM(FakeLLM):
-        def standalone_law_query(self, query, history, language):
+        def standalone_law_query(self, query, history):
             if isinstance(rewrite, Exception):
                 raise rewrite
             return rewrite
@@ -977,7 +977,7 @@ def test_only_a_rewrite_call_that_errors_is_reported_as_failed(
 
 def test_a_failure_after_retrieval_still_carries_the_report(make_answerer):
     class FailsToWrite(GenerationFailsLLM):
-        def standalone_law_query(self, query, history, language):
+        def standalone_law_query(self, query, history):
             return STANDALONE
 
     with pytest.raises(StageFailed) as caught:
