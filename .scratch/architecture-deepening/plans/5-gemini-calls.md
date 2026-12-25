@@ -55,7 +55,7 @@ class GeminiLLM:
 
 `fallback_model_name` is None with `single_model`, and when it equals `model_name`. `pace` is called before every HTTP request. `chat_factory` is for tests: it is given the model's name only.
 
-- [ ] **Step 1: Write the tests** in `test_gemini.py`.
+- [x] **Step 1: Write the tests** in `test_gemini.py`.
   - Move there from `test_llm_prompt.py`: `FakeChat`, `llm_with` and the tests of the secondary model and of retries, except `test_a_failed_answering_call_is_one_kind_of_error...`, which stays. They now build `Gemini` and call `ask(RelevanceScore, "p").score`, with the same assertions.
   - New: `test_a_single_model_ignores_the_secondary_from_the_environment`: with `GEMINI_FALLBACK_MODEL` set, `Gemini("primary", single_model=True, ...)` has `fallback_model_name is None`, and a primary failure is raised.
   - New: `test_each_timeout_has_a_model_of_its_own`: record what `ChatGoogleGenerativeAI` is made with. Asking with 30, 60 and 30 makes two models, with timeouts 30 and 60.
@@ -80,8 +80,8 @@ def test_waiting_for_a_turn_does_not_use_up_the_timeout(gemini_server):
     assert gemini.ask(RelevanceScore, "p", timeout=1).score == 0.5
 ```
 
-- [ ] **Step 2:** Run `.venv/bin/python -m pytest -q tests/core/test_gemini.py`. Expected: a collection error, no module `legallens.core.gemini`.
-- [ ] **Step 3: Implement.** Pacing is one argument to `ChatGoogleGenerativeAI`, given only when there is a `pace`:
+- [x] **Step 2:** Run `.venv/bin/python -m pytest -q tests/core/test_gemini.py`. Expected: a collection error, no module `legallens.core.gemini`.
+- [x] **Step 3: Implement.** Pacing is one argument to `ChatGoogleGenerativeAI`, given only when there is a `pace`:
 
 ```python
 client_args={"event_hooks": {"request": [lambda _request: pace()]}}
@@ -89,9 +89,9 @@ client_args={"event_hooks": {"request": [lambda _request: pace()]}}
 
 This was tried on the installed versions: the hook ran once per request the server received, retries included. Chat models are kept per (name, timeout). LangChain is still imported on first use, so starting the app does not load it.
 
-- [ ] **Step 4:** `GeminiLLM` calls `self._gemini.ask(...)`, and loses `_chat`, `_structured` and `_gemini_chat`. `model_name` and `fallback_model_name` pass through, as the runner prints them. `generate` still turns any failure of the call into `AnsweringCallFailed`, with the cause kept. In the tests, `GeminiLLM("m", chat_factory=f)` becomes `GeminiLLM(Gemini("m", chat_factory=f))`.
-- [ ] **Step 5:** Run `.venv/bin/python -m pytest -q`. Expected: all pass, none skipped.
-- [ ] **Step 6:** Commit: `Call Gemini through one module`
+- [x] **Step 4:** `GeminiLLM` calls `self._gemini.ask(...)`, and loses `_chat`, `_structured` and `_gemini_chat`. `model_name` and `fallback_model_name` pass through, as the runner prints them. `generate` still turns any failure of the call into `AnsweringCallFailed`, with the cause kept. In the tests, `GeminiLLM("m", chat_factory=f)` becomes `GeminiLLM(Gemini("m", chat_factory=f))`.
+- [x] **Step 5:** Run `.venv/bin/python -m pytest -q`. Expected: all pass, none skipped.
+- [x] **Step 6:** Commit: `Call Gemini through one module`
 
 ### Task 2: The judge and the evaluation use it
 
@@ -104,16 +104,16 @@ This was tried on the installed versions: the hook ran once per request the serv
 - Consumes: `Gemini` from Task 1
 - Produces: `GeminiJudge(gemini: Gemini | None = None, *, show_citations: bool = False)`, where None means `judging_gemini()`; `judging_gemini(pace: Callable[[], None] | None = None) -> Gemini`, which is `Gemini(single_model=True, max_retries=1, pace=pace)`, in `evaluation/answer.py`
 
-- [ ] **Step 1: Write the tests.**
+- [x] **Step 1: Write the tests.**
   - `test_the_injection_check_...` stops patching LangChain: it gives `GeminiJudge` a `Gemini("fake", single_model=True, chat_factory=...)`, with the same assertions.
   - New in `test_evaluation.py`: `test_the_judge_never_uses_the_backup_model`: with `GEMINI_FALLBACK_MODEL` set, `judging_gemini().fallback_model_name is None`.
   - New in `test_evaluation.py`: `test_the_faithfulness_judge_is_given_a_minute`: a stub with `ask(schema, prompt, *, timeout=30)` records its timeouts. `verdict` gives 30 and `faithfulness` gives 60.
   - New in `test_followup_evaluation.py`: `test_the_answers_and_the_judge_share_one_pace`: fakes for `GeminiLLM` and `GeminiJudge` keep the `Gemini` they are given, `Gemini` is replaced in both modules by a recorder of its keyword arguments, and after `run_followups` both have the same `pace`, not None.
-- [ ] **Step 2:** Run the evaluation tests. Expected: the new and changed tests FAIL.
-- [ ] **Step 3: Implement.** The runner makes one `RateLimiter(args.per_minute)` per run and passes `limiter.wait` as `pace` to both. Delete `ThrottledLLM` and `ThrottledJudge`; `RateLimiter` stays. In the tests, the stand-ins for `GeminiLLM` and `GeminiJudge` now accept the `Gemini` they are given (`FakeGemini.__init__(self, gemini=None)`, `FakeModel.__init__(self, *args, **kw)`, `lambda gemini, **kw`).
-- [ ] **Step 4:** Run `grep -rnE "Throttled|ChatGoogleGenerativeAI" src`. Expected: only `core/gemini.py`. Then run `.venv/bin/python -m pytest -q`. Expected: all pass, none skipped.
-- [ ] **Step 5: Docs.** `--per-minute`: "Spaces every request to Gemini, retries and calls to the backup model included." Point `pipeline.md` and `INTERVIEW_GUIDE.md` at `core/gemini.py`.
-- [ ] **Step 6:** Commit: `Judge through the same module, and pace every request`
+- [x] **Step 2:** Run the evaluation tests. Expected: the new and changed tests FAIL.
+- [x] **Step 3: Implement.** The runner makes one `RateLimiter(args.per_minute)` per run and passes `limiter.wait` as `pace` to both. Delete `ThrottledLLM` and `ThrottledJudge`; `RateLimiter` stays. In the tests, the stand-ins for `GeminiLLM` and `GeminiJudge` now accept the `Gemini` they are given (`FakeGemini.__init__(self, gemini=None)`, `FakeModel.__init__(self, *args, **kw)`, `lambda gemini, **kw`).
+- [x] **Step 4:** Run `grep -rnE "Throttled|ChatGoogleGenerativeAI" src`. Expected: only `core/gemini.py`. Then run `.venv/bin/python -m pytest -q`. Expected: all pass, none skipped.
+- [x] **Step 5: Docs.** `--per-minute`: "Spaces every request to Gemini, retries and calls to the backup model included." Point `pipeline.md` and `INTERVIEW_GUIDE.md` at `core/gemini.py`.
+- [x] **Step 6:** Commit: `Judge through the same module, and pace every request`
 
 ### Task 3: A Follow-up rewrite takes no language
 
@@ -124,11 +124,11 @@ This was tried on the installed versions: the hook ran once per request the serv
 **Interfaces:**
 - Produces: `LLM.standalone_law_query(self, query: str, history: Sequence[LawTurn]) -> str`: "rewritten in English, whatever its language, so that it can be understood without the earlier turns"
 
-- [ ] **Step 1:** Before changing anything, save the rewrite prompt for one English and one Hindi Follow-up to the scratchpad, using the prompt-recording fake chat of `test_llm_prompt.py`.
-- [ ] **Step 2:** Drop the argument in the protocol, in `GeminiLLM`, in the pipeline and in every fake. In `test_followup_evaluation.py`, the language recorded in `asked` goes, with any assertion on it.
-- [ ] **Step 3:** Compare the two prompts with the saved ones. Expected: identical.
-- [ ] **Step 4:** Run `.venv/bin/python -m pytest -q`. Expected: all pass, none skipped.
-- [ ] **Step 5:** Commit: `Stop promising a rewrite in a language the prompt never used`
+- [x] **Step 1:** Before changing anything, save the rewrite prompt for one English and one Hindi Follow-up to the scratchpad, using the prompt-recording fake chat of `test_llm_prompt.py`.
+- [x] **Step 2:** Drop the argument in the protocol, in `GeminiLLM`, in the pipeline and in every fake. In `test_followup_evaluation.py`, the language recorded in `asked` goes, with any assertion on it.
+- [x] **Step 3:** Compare the two prompts with the saved ones. Expected: identical.
+- [x] **Step 4:** Run `.venv/bin/python -m pytest -q`. Expected: all pass, none skipped.
+- [x] **Step 5:** Commit: `Stop promising a rewrite in a language the prompt never used`
 
 ### After merging
 

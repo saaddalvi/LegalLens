@@ -31,6 +31,7 @@ from langchain_core.runnables import RunnableLambda
 from legallens.ask.answer_cache import AnswerCache
 from legallens.ask.answering import HISTORY_TURNS, Answered, Cancelled, StageFailed
 from legallens.ask.retrieval import TOP_K
+from legallens.core.gemini import Gemini
 from legallens.core.llm import (
     GeminiLLM,
     Generation,
@@ -669,7 +670,7 @@ CUT_SHORT = OutputParserException("Invalid json output", llm_output='{"points": 
 
 
 def gemini(chat) -> GeminiLLM:
-    return GeminiLLM("m", chat_factory=lambda name: chat)
+    return GeminiLLM(Gemini("m", chat_factory=lambda name: chat))
 
 
 @pytest.mark.parametrize("error", [TIMEOUT, CUT_SHORT], ids=["timeout", "cut_short"])
@@ -923,7 +924,7 @@ EARLIER = [
 
 
 class FollowUpLLM(FakeLLM):
-    def standalone_law_query(self, query, history, language):
+    def standalone_law_query(self, query, history):
         return STANDALONE
 
 
@@ -964,7 +965,7 @@ def test_only_a_rewrite_call_that_errors_is_reported_as_failed(
     make_answerer, rewrite, failed
 ):
     class NoRewriteLLM(FakeLLM):
-        def standalone_law_query(self, query, history, language):
+        def standalone_law_query(self, query, history):
             if isinstance(rewrite, Exception):
                 raise rewrite
             return rewrite
@@ -976,7 +977,7 @@ def test_only_a_rewrite_call_that_errors_is_reported_as_failed(
 
 def test_a_failure_after_retrieval_still_carries_the_report(make_answerer):
     class FailsToWrite(GenerationFailsLLM):
-        def standalone_law_query(self, query, history, language):
+        def standalone_law_query(self, query, history):
             return STANDALONE
 
     with pytest.raises(StageFailed) as caught:

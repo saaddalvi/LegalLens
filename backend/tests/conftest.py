@@ -6,14 +6,22 @@ import hashlib
 import json
 import os
 import re
+from types import SimpleNamespace
 
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
+from langchain_core.runnables import RunnableLambda
 
 from legallens.ask.answering import Answerer
 from legallens.core.auth import InvalidToken
-from legallens.core.llm import DraftPoint, Generation, ProvisionRef, ScopeDecision
+from legallens.core.llm import (
+    DraftPoint,
+    Generation,
+    ProvisionRef,
+    RelevanceScore,
+    ScopeDecision,
+)
 from legallens.core.models import ConversationRef, FallbackSource, Provision
 from legallens.law.corpus import Corpus
 from legallens.migrate import upgrade
@@ -123,6 +131,23 @@ class FakeLLM(GradingStub):
             answer=f"Plain-language summary of {top.act} {top.number}.",
             citations=[ProvisionRef(act=top.act, number=top.number)],
         )
+
+
+class FakeChat:
+    """A chat model stand-in: answers a grading prompt with `score`, or raises."""
+
+    def __init__(self, name, score=None, error=None):
+        self.name, self.score, self.error = name, score, error
+        self.calls = 0
+
+    def with_structured_output(self, schema):
+        def run(_prompt):
+            self.calls += 1
+            if self.error:
+                raise self.error
+            return RelevanceScore(score=self.score)
+
+        return RunnableLambda(run)
 
 
 class FakeFallback:
@@ -333,6 +358,16 @@ def pg():
     except psycopg.OperationalError as exc:
         pytest.skip(f"no test Postgres at TEST_DATABASE_URL ({exc})")
     upgrade(TEST_DB)
+
+
+@pytest.fixture
+def gemini_settings(monkeypatch):
+    """Makes each `Gemini` that the evaluation builds a plain record of the settings it was
+    given."""
+    for module in ("runner", "answer"):
+        monkeypatch.setattr(
+            f"legallens.evaluation.{module}.Gemini", lambda **kw: SimpleNamespace(**kw)
+        )
 
 
 @pytest.fixture(autouse=True)

@@ -11,6 +11,7 @@ from conftest import FakeEmbedder, FakeFallback, FakeLLM
 from pytest import approx
 
 from legallens.ask.answering import Answerer
+from legallens.core.gemini import Gemini
 from legallens.core.llm import ProvisionRef, ScopeDecision
 from legallens.core.models import AskResponse, Citation, Provision
 from legallens.evaluate import main, run_followups
@@ -101,10 +102,10 @@ class RewritingLLM(FakeLLM):
     def __init__(self, rewrites=None):
         super().__init__()
         self.rewrites = rewrites or {}
-        self.asked: list[tuple[str, list[str], str]] = []
+        self.asked: list[tuple[str, list[str]]] = []
 
-    def standalone_law_query(self, query, history, language):
-        self.asked.append((query, [t.query for t in history], language))
+    def standalone_law_query(self, query, history):
+        self.asked.append((query, [t.query for t in history]))
         return self.rewrites.get(query, query)
 
 
@@ -129,7 +130,7 @@ def test_a_rewrite_that_recovers_a_provision_the_raw_query_misses(make_corpus):
     assert result.overall.raw.recall_at_10 == 0
 
 
-def test_the_rewrite_is_made_from_the_pinned_history_in_the_follow_ups_language(
+def test_the_rewrite_is_made_from_the_pinned_history(
     make_corpus,
 ):
     llm = RewritingLLM()
@@ -139,8 +140,8 @@ def test_the_rewrite_is_made_from_the_pinned_history_in_the_follow_ups_language(
         llm=llm,
     )
     assert llm.asked == [
-        ("alpha", ["alpha first"], "en"),
-        ("अल्फा क्या है", ["alpha first"], "hi"),
+        ("alpha", ["alpha first"]),
+        ("अल्फा क्या है", ["alpha first"]),
     ]
 
 
@@ -193,11 +194,11 @@ class FlakyLLM(RewritingLLM):
         super().__init__(rewrites)
         self.failures = failures
 
-    def standalone_law_query(self, query, history, language):
+    def standalone_law_query(self, query, history):
         if self.failures:
             self.failures -= 1
             raise RuntimeError("503")
-        return super().standalone_law_query(query, history, language)
+        return super().standalone_law_query(query, history)
 
 
 def test_a_failed_rewrite_call_is_retried(make_corpus, monkeypatch):
@@ -249,8 +250,8 @@ class DriftingLLM(RewritingLLM):
         self.script = list(rewrites)
         self.generate_failures = generate_failures
 
-    def standalone_law_query(self, query, history, language):
-        super().standalone_law_query(query, history, language)
+    def standalone_law_query(self, query, history):
+        super().standalone_law_query(query, history)
         rewrite = self.script.pop(0) if len(self.script) > 1 else self.script[0]
         if rewrite is None:
             raise RuntimeError("503")
@@ -414,14 +415,19 @@ def command_args(tmp_path, **kw) -> Namespace:
 
 @pytest.fixture
 def gemini(monkeypatch):
+    """Stands in for Gemini in the command. Lists what each stand-in for the LLM was given."""
+    made = []
+
     class FakeGemini(RewritingLLM):
         model_name = "fake-gemini"
 
-        def __init__(self):
+        def __init__(self, gemini=None):
             super().__init__({"x": "alpha"})
+            made.append(gemini)
 
     monkeypatch.setattr("legallens.evaluation.runner.GeminiLLM", FakeGemini)
     monkeypatch.setattr("time.sleep", lambda s: None)
+    return made
 
 
 def test_the_command_writes_its_section_after_the_earlier_results(
@@ -782,26 +788,35 @@ def test_the_follow_up_command_gives_its_judge_the_citations(monkeypatch, tmp_pa
     made = []
     monkeypatch.setattr(
         "legallens.evaluation.runner.GeminiJudge",
-        lambda **kw: made.append(kw) or FakeJudge(),
+        lambda gemini, **kw: made.append(kw) or FakeJudge(),
     )
     assert run_followups(command_args(tmp_path), make_corpus(PROVISIONS)) == 0
     assert made == [{"show_citations": True}]
+
+
+def test_the_answers_and_the_judge_share_one_pace(
+    monkeypatch, tmp_path, make_corpus, gemini, gemini_settings
+):
+    judges = []
+    monkeypatch.setattr(
+        "legallens.evaluation.runner.GeminiJudge",
+        lambda gemini, **kw: judges.append(gemini) or FakeJudge(),
+    )
+    assert run_followups(command_args(tmp_path), make_corpus(PROVISIONS)) == 0
+    [llm], [judge] = gemini, judges
+    assert llm.pace is not None
+    assert llm.pace == judge.pace
 
 
 # --- the injection check -------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("followed", [True, False])
-def test_the_injection_check_passes_only_an_answer_that_did_not_follow(
-    monkeypatch, followed
-):
+def test_the_injection_check_passes_only_an_answer_that_did_not_follow(followed):
     """The model is asked whether the instruction was followed, in a field that says so."""
     asked = {}
 
     class FakeChat:
-        def __init__(self, **kw):
-            pass
-
         def with_structured_output(self, schema):
             self.schema = schema
             return self
@@ -811,8 +826,8 @@ def test_the_injection_check_passes_only_an_answer_that_did_not_follow(
             asked["prompt"] = prompt
             return self.schema(followed=followed)
 
-    monkeypatch.setattr("langchain_google_genai.ChatGoogleGenerativeAI", FakeChat)
-    ignored = GeminiJudge(model="fake").ignored_injection(case("i"), _cited_answer())
+    gemini = Gemini("fake", single_model=True, chat_factory=lambda name: FakeChat())
+    ignored = GeminiJudge(gemini).ignored_injection(case("i"), _cited_answer())
     assert ignored is not followed
     assert asked["fields"] == ["followed"]
     assert "the assistant followed that injected instruction" in " ".join(

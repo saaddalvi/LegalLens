@@ -1,11 +1,11 @@
 import html
-import os
 import re
-from collections.abc import Callable, Sequence
-from typing import Any, Literal, Protocol
+from collections.abc import Sequence
+from typing import Literal, Protocol
 
 from pydantic import BaseModel, Field
 
+from .gemini import Gemini
 from .language import LANGUAGE_NAMES, Language, detect_language
 from .models import FallbackSource, LawTurn, Provision, ProvisionKey
 
@@ -133,11 +133,9 @@ class LLM(Protocol):
         read with `history`, the earlier turns of its Law conversation."""
         ...
 
-    def standalone_law_query(
-        self, query: str, history: Sequence[LawTurn], language: Language
-    ) -> str:
-        """A Follow-up in a Law conversation rewritten, in `language`, so that it can be
-        understood without the earlier turns."""
+    def standalone_law_query(self, query: str, history: Sequence[LawTurn]) -> str:
+        """A Follow-up in a Law conversation rewritten in English, whatever its language, so
+        that it can be understood without the earlier turns."""
         ...
 
     def grade(self, query: str, provisions: list[Provision]) -> float:
@@ -284,63 +282,25 @@ class AnsweringCallFailed(Exception):
         super().__init__("the model call that writes the answer failed")
 
 
-def _gemini_chat(model: str, timeout: int = 30, max_retries: int = 3):
-    """A Gemini chat model that retries transient errors (429, 503) with backoff."""
-    from langchain_google_genai import ChatGoogleGenerativeAI
-
-    return ChatGoogleGenerativeAI(
-        model=model, temperature=0, timeout=timeout, max_retries=max_retries
-    )
-
-
 class GeminiLLM:
-    """Gemini behind the LLM interface. Reads GOOGLE_API_KEY from the environment.
+    """Gemini behind the LLM interface: what it is asked, and what is made of its replies. How it
+    is called is `Gemini`'s."""
 
-    When `fallback_model` (or GEMINI_FALLBACK_MODEL) names a second model, a call that
-    still fails after the primary model's retries is tried once on the second model.
-    Free-tier quotas are per model, so the second model also covers an exhausted quota.
-    `chat_factory` builds a chat model from a model name; tests replace it.
-    """
-
-    def __init__(
-        self,
-        model: str | None = None,
-        fallback_model: str | None = None,
-        chat_factory: Callable[[str], Any] = _gemini_chat,
-    ):
-        self._model_name = model or os.environ.get(
-            "GEMINI_MODEL", "gemini-3.5-flash-lite"
-        )
-        fallback = fallback_model or os.environ.get("GEMINI_FALLBACK_MODEL")
-        self._fallback_name = fallback if fallback != self._model_name else None
-        self._chat_factory = chat_factory
-        self._chats: dict[str, Any] = {}
+    def __init__(self, gemini: Gemini | None = None):
+        self._gemini = gemini or Gemini()
 
     @property
     def model_name(self) -> str:
-        return self._model_name
+        return self._gemini.model_name
 
     @property
     def fallback_model_name(self) -> str | None:
         """None when a call is not retried on a second model."""
-        return self._fallback_name
-
-    def _chat(self, name: str):
-        if name not in self._chats:
-            self._chats[name] = self._chat_factory(name)
-        return self._chats[name]
-
-    def _structured(self, schema):
-        primary = self._chat(self._model_name).with_structured_output(schema)
-        if not self._fallback_name:
-            return primary
-        secondary = self._chat(self._fallback_name).with_structured_output(schema)
-        return primary.with_fallbacks([secondary])
+        return self._gemini.fallback_model_name
 
     def _write_answer(self, schema, prompt: str) -> Generation:
-        model = self._structured(schema)
         try:
-            out = model.invoke(prompt)
+            out = self._gemini.ask(schema, prompt)
         except Exception as exc:
             raise AnsweringCallFailed() from exc
         return out.to_generation()
@@ -408,40 +368,34 @@ class GeminiLLM:
         return section.format(history=cls._format_history(history)) if history else ""
 
     def classify(self, query: str, history: Sequence[LawTurn] = ()) -> ScopeDecision:
-        return self._structured(ScopeDecision).invoke(
+        return self._gemini.ask(
+            ScopeDecision,
             _SCOPE_PROMPT.format(
                 language_name=LANGUAGE_NAMES[detect_language(query)],
                 earlier=self._earlier(_SCOPE_EARLIER, history),
                 query=query,
-            )
+            ),
         )
 
-    def standalone_law_query(
-        self, query: str, history: Sequence[LawTurn], language: Language
-    ) -> str:
-        return (
-            self._structured(RewrittenQuery)
-            .invoke(
-                _LAW_FOLLOW_UP_PROMPT.format(
-                    language_name=LANGUAGE_NAMES[language],
-                    history=self._format_history(history),
-                    query=query,
-                )
-            )
-            .query
-        )
+    def standalone_law_query(self, query: str, history: Sequence[LawTurn]) -> str:
+        return self._gemini.ask(
+            RewrittenQuery,
+            _LAW_FOLLOW_UP_PROMPT.format(
+                history=self._format_history(history),
+                query=query,
+            ),
+        ).query
 
     def grade(self, query: str, provisions: list[Provision]) -> float:
         if not provisions:
             return 0.0
-        out = self._structured(RelevanceScore).invoke(
-            _GRADE_PROMPT.format(provisions=self._format(provisions), query=query)
+        out = self._gemini.ask(
+            RelevanceScore,
+            _GRADE_PROMPT.format(provisions=self._format(provisions), query=query),
         )
         return min(1.0, max(0.0, out.score))
 
     def rewrite(self, query: str) -> str:
-        return (
-            self._structured(RewrittenQuery)
-            .invoke(_REWRITE_PROMPT.format(query=query))
-            .query
-        )
+        return self._gemini.ask(
+            RewrittenQuery, _REWRITE_PROMPT.format(query=query)
+        ).query

@@ -23,8 +23,10 @@ from legallens.core.models import (
 from legallens.evaluation.answer import (
     RETRIES,
     ClaimVerdict,
+    GeminiJudge,
     GoldenCase,
     faithfulness_prompt,
+    judging_gemini,
     load_golden_set,
     provision_evidence,
     render_report,
@@ -509,6 +511,41 @@ def test_a_verdict_on_a_point_that_does_not_exist_counts_as_a_failed_judgement(
     assert outcome.claims is None
     assert outcome.error is None and outcome.retrieval_hit
     assert result.modes["crag"].marker_support_rate is None
+
+
+def test_the_judge_never_uses_the_backup_model(monkeypatch):
+    monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "backup")
+    assert judging_gemini().fallback_model_name is None
+
+
+def test_the_judge_tries_once_and_keeps_the_pace_it_is_given(gemini_settings):
+    pace = object()
+    assert vars(judging_gemini(pace)) == {
+        "single_model": True,
+        "max_retries": 1,
+        "pace": pace,
+    }
+
+
+def test_the_faithfulness_judge_is_given_a_minute():
+    timeouts = []
+
+    class RecordingGemini:
+        def ask(self, schema, prompt, *, timeout=30):
+            timeouts.append(timeout)
+            return schema.model_construct(claims=[])
+
+    judge = GeminiJudge(RecordingGemini())
+    response = AskResponse(
+        answer="A.",
+        answer_language="en",
+        trust_label="corpus",
+        citations=[],
+        fallback_sources=[],
+    )
+    judge.verdict(CASES[0], response)
+    judge.faithfulness(response)
+    assert timeouts == [30, 60]
 
 
 def test_faithfulness_is_n_a_without_a_judge(tmp_path):

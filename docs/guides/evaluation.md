@@ -71,7 +71,7 @@ All commands run from `backend/` and, except `--score-labels`, need a built Corp
 | Option | Default | Effect |
 |---|---|---|
 | `--category NAME` (repeatable) | all | Runs only those golden-set categories. |
-| `--per-minute N` | 15 | Spaces Gemini calls, for the free-tier quota. |
+| `--per-minute N` | 15 | Spaces every request to Gemini, retries and calls to the backup model included, for the free-tier quota. |
 | `--golden PATH` | `evaluation/golden_set.json` | Golden set. |
 | `--report PATH` | `evaluation/report.md` | Report to update. The label files are written and read beside it. |
 | `--follow-up-cases PATH` | `evaluation/follow_up_cases.json` | Follow-up cases, for `--follow-ups`. |
