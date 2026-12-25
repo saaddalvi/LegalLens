@@ -2,6 +2,8 @@
 
 import re
 
+CONSTITUTION = "Constitution of India"  # the only Act whose Provisions are Articles
+
 # Aliases people use for each Act, longest first so "code of criminal procedure" beats "crpc".
 ACT_ALIASES: dict[str, tuple[str, ...]] = {
     "Indian Penal Code": ("indian penal code", "i.p.c.", "ipc"),
@@ -44,7 +46,14 @@ _NUMBER_FIRST = (
 )
 
 
+def provision_name(act: str, number: str) -> str:
+    """A Provision as a reader sees it: "Constitution of India, Article 21"."""
+    kind = "Article" if act == CONSTITUTION else "Section"
+    return f"{act}, {kind} {number}"
+
+
 def format_ref(act: str, number: str) -> str:
+    """A Provision as the Corpus stores a reference to it: "Constitution of India 21"."""
     return f"{act} {number}"
 
 

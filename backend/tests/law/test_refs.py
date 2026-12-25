@@ -1,6 +1,6 @@
 import pytest
 
-from legallens.law.refs import find_references, split_refs
+from legallens.law.refs import find_references, provision_name, split_refs
 
 IPC = "Indian Penal Code"
 BNS = "Bharatiya Nyaya Sanhita"
@@ -22,6 +22,14 @@ BNS = "Bharatiya Nyaya Sanhita"
 )
 def test_find_references(query, expected):
     assert find_references(query) == expected
+
+
+def test_a_provision_is_named_as_the_app_writes_it():
+    assert (
+        provision_name("Constitution of India", "21A")
+        == "Constitution of India, Article 21A"
+    )
+    assert provision_name(BNS, "103") == "Bharatiya Nyaya Sanhita, Section 103"
 
 
 def test_split_refs_round_trips_multiple_references():

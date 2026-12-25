@@ -41,7 +41,7 @@ No behaviour changes in this task.
 - Produces, in `legallens.law.refs`: `CONSTITUTION = "Constitution of India"` and `provision_name(act: str, number: str) -> str`
 - Produces, in `legallens.core.llm`: `class ProvisionRef(ProvisionKey)`, with the same two described fields
 
-- [ ] **Step 1: Write the tests.**
+- [x] **Step 1: Write the tests.**
 
 ```python
 # test_refs.py
@@ -66,14 +66,14 @@ def test_the_schema_gemini_fills_in_for_a_provision_is_unchanged():
     }
 ```
 
-- [ ] **Step 2:** Run both files. Expected: FAIL, on the missing `provision_name` and on `issubclass`.
-- [ ] **Step 3: Implement.**
+- [x] **Step 2:** Run both files. Expected: FAIL, on the missing `provision_name` and on `issubclass`.
+- [x] **Step 3: Implement.**
   - `ProvisionRef` gets no docstring, because pydantic would put it in the schema. Say why it exists in a comment above it.
   - `constitution.py` uses `from ..refs import CONSTITUTION as ACT`.
   - `labels._law` uses `provision_name`.
   - In `evaluation/`, `expected_provisions`, `ExpectedRank.provision` and similar fields become `ProvisionKey`. The one exception is the list built for `check_citations` in `_evaluate_case`, which stays `ProvisionRef` because `CitationCheckResult` validates that type.
-- [ ] **Step 4:** Run `.venv/bin/python -m pytest -q`. Expected: all pass, none skipped.
-- [ ] **Step 5:** Commit: `Name a Provision in one place in the backend`
+- [x] **Step 4:** Run `.venv/bin/python -m pytest -q`. Expected: all pass, none skipped.
+- [x] **Step 5:** Commit: `Name a Provision in one place in the backend`
 
 ### Task 2: Read Articles
 

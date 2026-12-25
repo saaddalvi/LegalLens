@@ -20,7 +20,7 @@ from ..ask.answering import Answered, Answerer
 from ..ask.citation_check import check_citations
 from ..ask.fallback import WebFallback
 from ..core.llm import LLM, ProvisionRef
-from ..core.models import AskResponse, Citation, Point, repeal_date
+from ..core.models import AskResponse, Citation, Point, ProvisionKey, repeal_date
 from ..law.corpus import Corpus
 from ..law.refs import find_references, format_ref, split_refs
 
@@ -36,7 +36,7 @@ class GoldenCase(BaseModel):
     category: Category
     query: str
     # Retrieval is a hit when the response cites at least one of these Provisions.
-    expected_provisions: list[ProvisionRef] = []
+    expected_provisions: list[ProvisionKey] = []
     # Key points a correct answer states; the judge compares the answer with this.
     reference: str = ""
     expect_refusal: bool = False

@@ -15,6 +15,7 @@ from typing import NamedTuple, get_args
 from pydantic import BaseModel
 
 from ..core.models import Citation
+from ..law.refs import provision_name
 from .answer import CaseOutcome, JudgedClaim, Support, provision_evidence
 
 SUPPORTS: tuple[Support, ...] = get_args(Support)
@@ -42,8 +43,7 @@ class JudgedClaims(BaseModel):
 
 
 def _law(c: Citation) -> str:
-    kind = "Article" if c.act == "Constitution of India" else "Section"
-    return f"{c.act}, {kind} {c.number}\n{provision_evidence(c)}"
+    return f"{provision_name(c.act, c.number)}\n{provision_evidence(c)}"
 
 
 def draw_claims(
