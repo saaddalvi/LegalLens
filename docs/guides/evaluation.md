@@ -84,7 +84,7 @@ All commands run from `backend/` and, except `--score-labels`, need a built Corp
 - **Retries.** A failed call is tried 4 times in all, waiting 5, 10 and 15 seconds. What still fails is reported and left out of the metrics.
 - **Report sections.** The report holds the `/ask` results, then a delimited section each for the retrieval, Grader and Follow-up evaluations. A run replaces only what it measured.
 - **A partial run replaces the whole section.** With `--category`, the section written covers only those categories and overwrites the fuller earlier one. This includes the `/ask` results. `--kind` does the same to the Follow-up section.
-- **The `/ask` results carry no date or model name.** The README records them. The other sections state their run date.
+- **The `/ask` results carry no date or model name.** Section 4.2 records them. The other sections state their run date.
 - **Models.** `GEMINI_MODEL` (default `gemini-3.5-flash-lite`) is used by the app and by the judge. `GEMINI_FALLBACK_MODEL`, when set, serves a call the first model cannot; the judge does not use it. Changing `GEMINI_MODEL` therefore changes the answers and the judge together.
 - **`gemini-3.5-flash-lite` ignores the temperature setting.** The client warns that it "uses fixed sampling defaults; the sampling parameter(s) temperature will be ignored", so neither its answers nor its verdicts are fixed by `temperature=0`.
 
@@ -255,7 +255,7 @@ If the run used `--report`, give the same `--report` when scoring; the file show
 | R12 | 2026-12-23 | `gemini-3.5-flash-lite`, fallback `gemini-3.1-flash-lite` | 41 | 0 (39 503 errors recovered) | Same `/ask` code as R11; the baseline for Points | not committed |
 | R13 | 2026-12-24 | `gemini-3.5-flash-lite`, fallback `gemini-3.1-flash-lite` | 41 | 0 (14 503 errors recovered) | Answers written as Points, each naming its own sources | `8c58bb3`; `report.md` |
 
-All runs used the Tavily Fallback and, from R2 on as recorded in the README, a Corpus of 3,501 Chunks. **R6 is the latest two-mode run on the 36-Query set.** R8 and R9 (section 4.5), R10 (section 4.7), R11 (section 4.8) and R12 and R13 (section 4.9) are the two-mode runs on the 41-Query set; R13 is what `report.md` holds. Models differ between runs, so only R4 and R6 share a model across the Fallback change, and R8 to R13 differ from R1 to R6 in having 41 Queries and Voyage retrieval, so they are not in the tables below.
+All runs used the Tavily Fallback and, from R2 on as the README recorded at the time, a Corpus of 3,501 Chunks. **R6 is the latest two-mode run on the 36-Query set.** R8 and R9 (section 4.5), R10 (section 4.7), R11 (section 4.8) and R12 and R13 (section 4.9) are the two-mode runs on the 41-Query set; R13 is what `report.md` holds. Models differ between runs, so only R4 and R6 share a model across the Fallback change, and R8 to R13 differ from R1 to R6 in having 41 Queries and Voyage retrieval, so they are not in the tables below.
 
 Each cell below is **plain RAG / CRAG**.
 
@@ -423,7 +423,7 @@ Per case, with the Trust label in brackets:
 
 ### 4.4 CRAG-only run on all 41 Queries (2026-11-26)
 
-Run after the scope check began answering "What can I do?", with `gemini-3.1-flash-lite`, by a one-off script to fit the daily quota. Only the README records it: there is no per-case table and the script is not in the repo.
+Run after the scope check began answering "What can I do?", with `gemini-3.1-flash-lite`, by a one-off script to fit the daily quota. This section is the only record of it: there is no per-case table and the script is not in the repo.
 
 | Measure | Result |
 |---|---|

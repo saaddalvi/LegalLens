@@ -4,7 +4,7 @@ A study guide so you can explain the project clearly. Read sections 1–3 first 
 
 Deeper reading, one topic each: [pipeline.md](pipeline.md) (the `/ask` loop), [AUTH_AND_DATABASE.md](AUTH_AND_DATABASE.md), [FRONTEND.md](FRONTEND.md), [DATA_FLOW.md](DATA_FLOW.md), [API_ROUTES.md](API_ROUTES.md), [INGESTION.md](INGESTION.md).
 
-**Say this correctly:** the app is **not deployed yet**. It runs locally, and the deployment code exists (section 4).
+**Say this correctly:** the app is **live** at <https://legal-lens-lake.vercel.app> since 25 December 2026, as a demo on small hosting plans (section 4). Do not claim real users or traffic.
 
 ---
 
@@ -63,9 +63,9 @@ The stream sends each **Stage** to the browser as a server-sent event.
 - **Backend:** Python 3.14, FastAPI, ChromaDB, Voyage embeddings over HTTP, LangChain with Gemini (default `gemini-3.5-flash-lite`), Tavily, pydantic, pytest.
 - **Accounts and data:** Clerk, PyJWT, Svix (webhook signatures), Postgres on Neon, SQLAlchemy 2 (async), psycopg 3, Alembic, pypdf.
 - **Frontend:** Next.js 16, React 19, TypeScript, Tailwind 4, `@clerk/nextjs`, Vitest.
-- **Deploy (planned, not live):** frontend on Vercel, backend on Railway as a Docker image, database on Neon.
+- **Deploy (live):** frontend on Vercel, backend on Railway as a Docker image, database on Neon.
 
-**Deployment status, honestly:** nothing is live. The plan was a Hugging Face Docker Space, but creating one returned HTTP 402 (it now needs a paid plan; [ticket notes](../../.scratch/launch-readiness/issues/07-deploy-to-vercel-and-hugging-face.md)). On 20 December 2026 the image was run locally under Render's free memory limit: a law question succeeded, with sign-in faked and a throwaway database. Since 25 December 2026 the planned backend host is Railway, whose Free plan allows about the same memory (0.5 GB) and more CPU (1 vCPU against 0.1).
+**Deployment status, honestly:** live since 25 December 2026, with the full Corpus of 3,693 Provisions. The first plan was a Hugging Face Docker Space, but creating one returned HTTP 402 (it now needs a paid plan; [ticket notes](../../.scratch/launch-readiness/issues/07-deploy-to-vercel-and-hugging-face.md)). Render was next: on 20 December 2026 the image was run locally under its free memory limit. The backend went to Railway instead, whose Free plan allows about the same memory (0.5 GB) and more CPU (1 vCPU against 0.1). A push to GitHub redeploys the frontend but not the backend, which needs a new image.
 
 ## 5. How requests flow
 
@@ -333,7 +333,7 @@ It can try, since Fallback snippets are outside text. They are cut short, fenced
 Conversations are visible only to their owner and stay until the user deletes them or the account. The request log holds the Query's length and language, never its text. But be candid: Queries **are** sent to Google's Gemini and to Voyage, a rewrite may go to Tavily, and on the free tiers those services may use them. The text is stored unencrypted at the application level.
 
 **Q: Is it deployed?**
-Not yet. The deployment scripts and Docker image exist and were checked locally; the free host I planned on now needs a paid plan, and a 512 MB tier was too small for the local embedding model. The embeddings have since moved to APIs (ADR 0007), and the new image started and searched under a 512 MB limit (peak 422 MiB).
+Yes, at <https://legal-lens-lake.vercel.app>: the frontend on Vercel, the backend on Railway as a Docker image, and the database on Neon. Getting there took some changes: the first free host I planned on now needs a paid plan, and a 512 MB tier was too small for the local embedding model. Moving the embeddings to an API (ADR 0007) fixed the memory problem: the new image started and searched under a 512 MB limit (peak 422 MiB).
 
 ## 11. Limitations (be candid)
 
@@ -345,13 +345,13 @@ Not yet. The deployment scripts and Docker image exist and were checked locally;
 - No state laws or case law in the Corpus.
 - Queries go to Gemini and Voyage, and a rewrite of them may go to Tavily, under those services' terms.
 - In-memory cache and rate limit are per process and reset on restart.
-- Not deployed, no CI.
+- No CI, and the backend is released by hand. The hosting is small: the backend sleeps when idle, so the first request can be slow.
 
 ## 12. What would you do next?
 
 1. Repeat the two-mode runs to see the spread; calibrate the Grader thresholds from logged scores.
 2. Label claims by hand to check the faithfulness judge.
-3. Add CI, then deploy (Railway for the backend, Vercel for the frontend).
+3. Add CI, and release the backend from it.
 4. Later: Redis for shared limits and cache, hybrid search or a re-ranker, state laws and case law.
 
 ## 13. A suggested 3-minute walkthrough

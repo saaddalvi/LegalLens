@@ -1,86 +1,214 @@
 # LegalLens
 
-Indian-law assistant using Corrective RAG. See `GLOSSARY.md` and `docs/adr/`.
+LegalLens answers laypeople's questions about Indian law, in English or Hindi. Its answers are grounded in the text
+of the law, and each one links to the exact Sections and Articles it cites so the reader can check it.
 
-Demo: not deployed yet. [Deploy](#deploy) explains how, and this line gets the link once it is live.
+**It is for information only and is not legal advice.**
 
-LegalLens is for information only and is not legal advice.
+**Live demo:** <https://legal-lens-lake.vercel.app>. Reading the law needs no account; asking a question needs you to sign in.
+The first request after a quiet spell can be slow, or fail once, while the backend wakes up.
 
-## Architecture
+**Contents:** [What it does](#what-it-does) · [How it works](#how-it-works) · [What law it covers](#what-law-it-covers) ·
+[Tech stack](#tech-stack) · [Setup](#setup) · [Settings](#settings) · [API](#api) · [Tests](#tests) · [Logs](#logs) ·
+[Deploy](#deploy) · [Evaluation](#evaluation) · [Limits](#limits) · [Repository layout](#repository-layout) ·
+[Documentation](#documentation)
+
+## What it does
+
+- **Answers questions with sources.** Ask "What is the punishment for theft?" or the same in Hindi. Each paragraph of the
+  answer ends with small numbers that lead to the sources it rests on, with the law's verbatim English text.
+- **Checks its citations.** An answer that cites a Section or Article that does not exist in its collection of law is
+  rewritten once, and blocked if the rewrite fails too.
+- **Says where the support came from.** Every answer is labelled as resting on the stored law, on a web search, on both,
+  or on nothing.
+- **Handles replaced laws.** Ask about IPC 302 and it also brings in BNS 103, which replaced it.
+- **Remembers the conversation.** Signed-in users can ask follow-up questions, and conversations are saved until they
+  delete them.
+- **Refuses to make decisions for people.** "What can I do if my wages are not paid?" gets the law and the remedies.
+  "Should I sue?" is refused, with a suggested rewording.
+- **Lets anyone read the law.** `/law` lists every Act and its text, without signing in.
+
+The code and documents use a fixed vocabulary, defined in [GLOSSARY.md](GLOSSARY.md). The terms used most below: the
+**Corpus** is the stored law, a **Provision** is one Section or Article, a **Query** is a user's question, and the
+**Fallback** is the web search.
+
+## How it works
+
+LegalLens uses Corrective RAG (CRAG): it retrieves Provisions, has a model grade whether they answer the Query, and
+searches the web only when they do not.
 
 ```mermaid
-flowchart LR
-    B[Browser] -->|"POST /ask/stream (SSE)"| F[Next.js frontend<br/>Vercel]
-    F --> API[FastAPI backend<br/>Railway]
-    API --> RL[Rate limit and<br/>answer cache]
-    RL --> S{Scope check<br/>Gemini}
+flowchart TD
+    B[Browser<br/>Next.js app on Vercel] -->|"POST /ask/stream, answered over SSE"| API[FastAPI backend on Railway<br/>Clerk token, rate limit, answer cache]
+    API --> S{Scope check<br/>Gemini}
     S -->|out of scope| R[Refusal]
-    S -->|in scope| RET[Retrieve top 10<br/>Chroma + Voyage embeddings]
+    S -->|in scope| FU[Follow-ups only: rewrite<br/>to stand alone, Gemini]
+    FU --> RET[Retrieve top 10<br/>Chroma + Voyage embeddings]
     RET --> G{Grader<br/>Gemini}
     G -->|correct| GEN[Generate<br/>Gemini]
-    G -->|ambiguous / incorrect| W[Web Fallback<br/>Tavily]
+    G -->|ambiguous: keep Provisions, add web| W[Web Fallback<br/>Tavily]
+    G -->|incorrect: web only| W
     W --> GEN
     GEN --> CC{Citation check<br/>against the Corpus}
     CC -->|valid| A[Answer + Trust label<br/>+ verified Citations]
-    CC -->|hallucinated or not shown| GEN
+    CC -->|"invalid: one rewrite"| GEN
+    CC -->|still hallucinated| X[Blocked:<br/>cannot answer reliably]
+    A --> DB[(Postgres<br/>Law conversations)]
 ```
 
 An answer is a list of Points, each naming the sources it rests on. The Citation check regenerates once
 when a Point names a Provision that is not in the Corpus, then blocks the answer. A Provision or web source
 that was not shown to the model also causes one rewrite, then is dropped as a source and the answer is kept.
 Answers reach the browser only after that check. On screen each Point ends with Markers, small numbers that
-lead to its sources. A Marker means the model says the Point rests on that source. See `docs/adr/` for why.
+lead to its sources. A Marker means the model says the Point rests on that source, not that the source proves it.
 
-## Backend setup
+[docs/guides/pipeline.md](docs/guides/pipeline.md) follows a Query through every step, and
+[docs/adr/](docs/adr/) records why it is built this way.
 
-Requires **Python 3.14** (recorded in `backend/pyproject.toml`). All dependencies install from prebuilt wheels on 3.14.
+## What law it covers
+
+3,693 Provisions from 15 Acts:
+
+| Area | Acts (Provisions) |
+|---|---|
+| Constitution | Constitution of India (499) |
+| Criminal law in force | Bharatiya Nyaya Sanhita (358), Bharatiya Nagarik Suraksha Sanhita (531), Bharatiya Sakshya Adhiniyam (170) |
+| Criminal law, repealed | Indian Penal Code (575), Code of Criminal Procedure (535), Indian Evidence Act (185), linked to their replacements where there is one |
+| Contracts and consumers | Indian Contract Act (192), Consumer Protection Act (107) |
+| Renting | Transfer of Property Act, Chapter V on leases only (14); Model Tenancy Act (47), a template that States may adopt, not law in force by itself |
+| Work | Code on Wages (69), Industrial Relations Code (104), Code on Social Security (164), Occupational Safety, Health and Working Conditions Code (143) |
+
+Other topics, such as RTI, divorce or GST, are not in the Corpus and go to the web Fallback, which tries official domains first.
+Some texts are unofficial prints, and several Acts are the text as enacted, without later amendments.
+[docs/guides/INGESTION.md](docs/guides/INGESTION.md) lists each source and how it was checked.
+
+## Tech stack
+
+| Part | Built with |
+|---|---|
+| Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 |
+| Backend | Python 3.14, FastAPI, Pydantic, SQLAlchemy, Alembic |
+| Language model | Google Gemini (`gemini-3.5-flash-lite` by default), through `langchain-google-genai` |
+| Search of the Corpus | Chroma, with Voyage `voyage-4-large` embeddings |
+| Web Fallback | Tavily |
+| Sign-in | Clerk |
+| Database | Postgres (Neon) |
+| Hosting | Vercel (frontend) and Railway (backend, as a Docker image) |
+
+## Setup
+
+You need **Python 3.14**, **Node.js 20.9 or later**, and accounts with these services:
+
+| Service | What for |
+|---|---|
+| [Google AI Studio](https://aistudio.google.com/) | Gemini: every step that uses a language model |
+| [Voyage AI](https://www.voyageai.com/) | Embeds the Corpus and every search of it |
+| [Tavily](https://tavily.com/) | The web Fallback |
+| [Clerk](https://clerk.com) | Sign-in. Without it every `/ask` route refuses every request |
+| [Neon](https://neon.com/), or any Postgres with pgvector | Users and saved conversations. The web app's Ask page needs it |
+
+Get the code. Every command block below starts from the repository root unless it says otherwise:
+
+```bash
+git clone https://github.com/saaddalvi/LegalLens.git
+cd LegalLens
+```
+
+### Backend setup
 
 ```bash
 cd backend
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
-pytest
+cp .env.example .env
 ```
 
-No embedding model is downloaded or run locally (ADR 0007): the Corpus is embedded by Voyage, over HTTP. A Corpus built with
-another embedding model must be rebuilt (`python -m legallens.build_corpus`, which needs `VOYAGE_API_KEY`); vectors from
-different models do not mix.
+All dependencies install from prebuilt wheels on 3.14, and no embedding model is downloaded or run locally (ADR 0007).
 
-## Build the Corpus
+In `backend/.env`, set `GOOGLE_API_KEY`, `VOYAGE_API_KEY`, `WEB_SEARCH_API_KEY` (the Tavily key), `CLERK_ISSUER` and
+`DATABASE_URL`. The rest are optional and listed under [Settings](#settings).
+
+Only the server is told to read `.env`. The other commands read the environment, so this README runs them through
+`dotenv`, which is installed with the backend.
+
+### Create the database tables
+
+From `backend/`, with the virtualenv active:
 
 ```bash
-cd backend && python -m legallens.build_corpus
+dotenv -f .env run -- python -m legallens.migrate
 ```
 
-Downloads the Constitution dataset pinned in `ingestion/sources.py` (hash-checked), applies the
-corrections recorded in `backend/sources/constitution_patches.json`, prints Chunk counts per Act
-and exits non-zero if a count or Chunk looks wrong. The vector store is rebuilt from scratch at
-`CHROMA_PATH` (default `backend/data/chroma`).
+Run it again after pulling a new migration. The pgvector extension must be available: nothing uses it now, but the
+older migrations do.
 
-To re-verify the text against the official Constitution of India PDF (Ministry of Law and Justice,
-as on May 2022, hosted on the India Code CDN):
+LegalLens used to explain uploaded Contracts too. That was removed (ADR 0009), and migration `0007` drops those tables
+**with everything in them**. If your database holds Contracts you want to keep, copy them out before migrating. The git
+tag `with-contracts` marks the last version with the feature.
+
+### Build the Corpus
+
+The built Corpus is not in the repository, and **neither are the 17 PDFs it is built from**. Only the Constitution is
+downloaded for you. To build it from a fresh clone:
+
+1. Find the PDFs listed in [INGESTION.md, section 1.2](docs/guides/INGESTION.md#12-statutes-pdfs-pinned-by-hash) and put
+   them in `backend/data/raw/criminal/` (9 files) and `backend/data/raw/everyday/` (8 files), under the file names
+   given there. That section names each source but has no download links. Three more files it marks as used only to check
+   others are not needed to build. Each PDF is pinned by hash in `backend/src/legallens/law/ingestion/sources.py`, so
+   a different edition or print of the same Act is refused.
+2. Build, from `backend/` with the virtualenv active:
+
+   ```bash
+   dotenv -f .env run -- python -m legallens.build_corpus
+   ```
+
+The build applies the recorded corrections, prints Chunk counts per Act, and exits non-zero if a count or Chunk looks
+wrong, leaving any existing Corpus as it was. Otherwise it replaces the store at `CHROMA_PATH` (default
+`backend/data/chroma`). On a Voyage account without a payment method it takes about 80 minutes. Vectors from different
+embedding models do not mix, so changing the model means building again.
+
+**Without the PDFs** the app still runs: with no Corpus built, it fills the store with a 3-Provision sample on the first
+question. That is enough to try the interface, but most Queries will go to the web Fallback.
+
+To re-verify the Constitution against the official PDF (Ministry of Law and Justice, as on May 2022, hosted on the India
+Code CDN), run `python scripts/verify_constitution.py path/to/official.pdf` from `backend/`.
+
+### Frontend setup
+
+Create `frontend/.env.local`:
 
 ```bash
-cd backend && python scripts/verify_constitution.py path/to/official.pdf
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
+CLERK_SECRET_KEY=sk_test_...
+NEXT_PUBLIC_API_URL=http://localhost:8000
 ```
 
-## Run locally
-
-Secrets come from environment variables only. Copy `backend/.env.example` to `backend/.env`
-and set `GOOGLE_API_KEY`, `VOYAGE_API_KEY` (embeds the Corpus) and `WEB_SEARCH_API_KEY` (a Tavily key for the web Fallback). The other settings are optional; the table below lists them.
+Then, from the repository root:
 
 ```bash
-# backend (http://localhost:8000); uses the built Corpus; seeds a small fixture Corpus on first question if none is built
+cd frontend
+npm install
+```
+
+### Run locally
+
+In two terminals, each from the repository root:
+
+```bash
+# backend, http://localhost:8000
 cd backend && .venv/bin/uvicorn legallens.main:app --env-file .env
 
-# frontend (http://localhost:3000); set NEXT_PUBLIC_API_URL if the backend is elsewhere
-cd frontend && npm install && npm run dev
+# frontend, http://localhost:3000
+cd frontend && npm run dev
 ```
 
-### Settings
+`http://localhost:8000/ready` shows whether the Corpus loaded, how many Provisions it has, and whether it is only the
+sample (`"fixture": true`).
 
-These are environment variables for the backend (`backend/.env.example` has them with their defaults). The frontend's are in the second table.
+## Settings
+
+Environment variables for the backend (`backend/.env.example` has most of them, with their defaults):
 
 | Variable | Default | What it does |
 |---|---|---|
@@ -89,7 +217,7 @@ These are environment variables for the backend (`backend/.env.example` has them
 | `GEMINI_FALLBACK_MODEL` | none | A second model tried once when the first still fails after 3 retries (503, spent quota). |
 | `CORS_ORIGINS` | `http://localhost:3000` | Comma-separated frontend addresses allowed to call the backend. |
 | `CHROMA_PATH` | `backend/data/chroma` | Where the built Corpus is. |
-| `CLERK_ISSUER` | none | Your Clerk instance's Frontend API URL (for example `https://example.clerk.accounts.dev`). The backend verifies session tokens against its JWKS and checks this issuer. Without it `/ask` and `/ask/stream` refuse every request. |
+| `CLERK_ISSUER` | none | Your Clerk instance's Frontend API URL (for example `https://example.clerk.accounts.dev`). The backend verifies session tokens against its JWKS and checks this issuer. Without it every `/ask` route refuses every request. |
 | `CLERK_AUTHORIZED_PARTIES` | `http://localhost:3000` | Comma-separated frontend origins whose tokens are accepted (the token's `azp` claim). |
 | `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_PER_DAY` | 5 and 50 | Per signed-in user, on `/ask` and `/ask/stream`; over the limit gets HTTP 429 with `Retry-After`. Set both to 0 to turn it off, for example for local work. |
 | `ANSWER_CACHE_SIZE`, `ANSWER_CACHE_TTL_SECONDS` | 500 and 86400 | Answers to repeated Queries are remembered in memory. Size 0 turns it off. An answer labelled `none` (such as a "cannot answer") is never remembered; a refusal is. |
@@ -98,7 +226,7 @@ These are environment variables for the backend (`backend/.env.example` has them
 | `REQUIRE_CORPUS` | off | Set to `1` to fail, instead of seeding the 3-Provision sample Corpus, when the store is empty. |
 | `WARM_START` | off | Set to `1` to load the Corpus and make one embedding request at startup instead of on the first question. |
 
-Sign-in uses [Clerk](https://clerk.com). `/ask` and `/ask/stream` need a Clerk session token as a bearer token (the frontend sends it); `/health`, `/ready` and the `/law` data endpoints (`/acts`, `/provision`) need none. In the frontend (`frontend/.env.local`):
+For the frontend (`frontend/.env.local`):
 
 | Variable | What it does |
 |---|---|
@@ -106,36 +234,42 @@ Sign-in uses [Clerk](https://clerk.com). `/ask` and `/ask/stream` need a Clerk s
 | `CLERK_SECRET_KEY` | Your Clerk instance's secret key, used by the frontend server. A secret. |
 | `NEXT_PUBLIC_API_URL` | The backend's address (default `http://localhost:8000`). |
 
-Signed-out visitors to `/ask` are sent to Clerk's sign-in and come back to it; `/` and `/law` stay public.
+## API
 
-`GET /health` says the process is up. `GET /ready` says the Corpus loads, how many Provisions it has,
-and whether it is only the sample (`"fixture": true`). Use `/ready` as a deployment health probe.
+| Route | Sign-in | What it does |
+|---|---|---|
+| `POST /ask/stream` | yes | Answers a Query, streaming each Stage and then the answer, and saves it to a Law conversation. The web app uses this |
+| `POST /ask` | yes | Answers one Query as plain JSON and saves nothing |
+| `GET /ask/conversations` | yes | Lists the user's Law conversations |
+| `GET`, `DELETE /ask/conversations/{id}` | yes | Reads or deletes one |
+| `GET /acts`, `/acts/{act}`, `/provision/{act}/{number}` | no | Reads the Corpus |
+| `POST /webhooks/clerk` | signed by Clerk | Deletes a user's data when their account is deleted |
+| `GET /health`, `/ready` | no | Whether the process is up, and whether the Corpus loads. Use `/ready` as a deployment health probe |
 
-### Database and tests
+Signed-in routes take a Clerk session token as a bearer token. The running backend serves interactive docs at `/docs`, and
+[docs/guides/API_ROUTES.md](docs/guides/API_ROUTES.md) has every field and error.
 
-Users and Law conversations live in Postgres. The pgvector extension must be available: nothing uses it now, but the
-older migrations do. Create a Neon project, copy its connection string into `DATABASE_URL`, then create the tables:
+On the website, `/` and `/law` are public. Signed-out visitors to `/ask` are sent to Clerk's sign-in and come back to it.
+
+## Tests
+
+From the repository root:
 
 ```bash
-cd backend && .venv/bin/python -m legallens.migrate   # needs DATABASE_URL in the environment
+(cd backend && .venv/bin/python -m pytest)
+(cd frontend && npm test && npm run typecheck && npm run lint)
 ```
 
-The database tests need a Postgres with pgvector, **and they drop and recreate its `public` schema**, so never
-point them at a real database. Locally, use Docker (or a throwaway Neon branch via `TEST_DATABASE_URL`):
+The backend's database tests need a Postgres with pgvector, **and they drop and recreate its `public` schema**, so never
+point them at a real database. Without a reachable test database they are skipped. Locally, use Docker (or a throwaway
+Neon branch via `TEST_DATABASE_URL`):
 
 ```bash
 docker run -d --name legallens-test-pg -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=legallens_test \
-  -p 54329:5432 pgvector/pgvector:pg17
-cd backend && .venv/bin/python -m pytest   # default TEST_DATABASE_URL points at that container
+  -p 54329:5432 pgvector/pgvector:pg17   # the default TEST_DATABASE_URL points at this container
 ```
 
-Without a reachable test database, those tests are skipped.
-
-LegalLens used to explain uploaded Contracts too. That was removed (ADR 0009), and migration `0007` drops those tables
-**with everything in them**. If your database holds Contracts you want to keep, copy them out before migrating. The git
-tag `with-contracts` marks the last version with the feature.
-
-### Logs
+## Logs
 
 Each question writes one JSON line to the server's log (Railway shows it in the deployment's logs), for seeing where
 time and Gemini quota go:
@@ -176,7 +310,7 @@ Use a Clerk **development** instance while the site is on a `*.vercel.app` addre
 
 What it does, if you would rather do it by hand:
 
-1. **Build the Corpus** locally (`python -m legallens.build_corpus`).
+1. **Build the Corpus** locally ([Build the Corpus](#build-the-corpus)).
 2. **Run the migrations** (`DATABASE_URL=... python -m legallens.migrate`, from your machine), and again before
    any release that adds one. Migration `0007` permanently deletes every Contract stored by an earlier version (ADR 0009).
 3. **Build and push the image**, with a new tag each time:
@@ -232,211 +366,93 @@ docker run --rm -p 7860:7860 --env-file backend/.env legallens-api   # then: cur
 
 ## Evaluation
 
-Compares plain RAG (retrieve and generate, no Grader, no Fallback) with CRAG on a golden set of
-41 Queries in `backend/evaluation/golden_set.json`: English (15, across every Act in the Corpus),
-Hindi (5), repealed-code (6), remedies (4, "What can I do?" in English and Hindi, which must be
-answered), out-of-scope (6) and poor-retrieval (5, topics the Corpus does not cover). Every case goes through the real `/ask` endpoint against the built Corpus.
+The evaluation compares CRAG with plain RAG (retrieve and generate, with no Grader and no Fallback) on 41 hand-written
+Queries: English, Hindi, repealed codes, remedies, out-of-scope, and topics the Corpus does not cover.
 
-```bash
-cd backend && python -m legallens.evaluate   # needs GOOGLE_API_KEY, WEB_SEARCH_API_KEY and a built Corpus
-```
-
-It writes its results into `backend/evaluation/report.md`. Requests are throttled to 15 per minute (`--per-minute`)
-for the Gemini free tier, so a full run takes about 30 to 40 minutes and uses roughly 330 to 400 requests, retries included.
-
-- **Retrieval hit-rate**: the response cites at least one of the case's expected Provisions (cases with expected Provisions only).
-- **Answer accuracy**: a Gemini judge compares the answer with the case's reference points. Out-of-scope cases are correct only when refused, and Hindi cases only when answered in Hindi.
-- **Citation validity (guard: 100% by construction)**: no Citation in the response fails the Hallucinated-citation check against the Corpus. This is a guard, not a measurement: the Answerer drops or blocks a Citation it cannot verify.
-- **Hallucinated citations before blocking**: the share of generated answers whose first generation cited a Provision missing from the Corpus. It counts only generations that had Provisions to cite, so CRAG answers from web sources alone are not in it.
-- **Faithfulness**: a Gemini judge checks each claim against the Provisions its own Point names. The judge has not been checked against human labels.
-
-[docs/guides/evaluation.md](docs/guides/evaluation.md) defines every figure and says how to label claims by hand to check the judge.
-
-The report shows case counts per mode, because a mode that hit Gemini errors on different cases is scored on different cases.
-
-### Results
-
-**Latest two-mode runs (2026-12-23 and 2026-12-24), all 41 Queries, Corpus embedded with `voyage-4-large`.** They compare the app before and after answers were written as Points with their own sources; `report.md` holds the second.
-
-| Model and run | Mode | Retrieval hit-rate | Answer accuracy | Hallucinated citations before blocking |
-|---|---|---|---|---|
-| `gemini-3.5-flash-lite` (fallback `gemini-3.1-flash-lite`), 2026-12-24, after answers were written as Points | Plain RAG | 97% | 83% (34 of 41) | 0% |
-| | CRAG | 100% | 93% (38 of 41) | 0% |
-| The same model, 2026-12-23, just before that change | Plain RAG | 97% | 71% (29 of 41) | 0% |
-| | CRAG | 97% | 78% (32 of 41) | 0% |
-
-No case was excluded and no answer was blocked in either run. **The change did not make answers worse, but this does not show that it made them better:** each is a single run, and CRAG on this model has scored 68% to 93% on the same 41 Queries. [docs/guides/evaluation.md](docs/guides/evaluation.md) has every case.
-
-**Two-mode runs of 2026-12-02, all 41 Queries, Corpus embedded with `voyage-4-large`** (the first two-mode runs on the 41-Query set and on Voyage retrieval). Both models were run once, with the Tavily Fallback. The 36-Query runs below are not directly comparable, because the set has grown by 5 Queries and the retrieval model changed.
-
-| Model | Mode | Retrieval hit-rate | Answer accuracy | Hallucinated citations before blocking |
-|---|---|---|---|---|
-| `gemini-3.5-flash-lite` (fallback `gemini-3.1-flash-lite`) | Plain RAG | 93% | 73% (30 of 41) | 0% |
-| | CRAG | 90% | 73% (30 of 41) | 3% |
-| `gemini-3.1-flash-lite` (no fallback model) | Plain RAG | 93% | 83% (34 of 41) | 0% |
-| | CRAG | 97% | 95% (39 of 41) | 0% |
-
-Citation validity was 100% in all four, as it is by construction. No case was excluded in either run.
-
-- **The two models disagree by 9 cases for CRAG** (73% against 95%). Single-case flips between runs are common here (the 3.5 run's CRAG got six English, Hindi and repealed-code Queries wrong that the 3.1 run's got right: `en-bns-theft`, `en-bsa-electronic`, `en-mta-deposit`, `hi-const-arrest`, `rep-ipc-420`, `rep-iea-65b`), so this is one run per model and does not show that 3.1 is the better model.
-- **CRAG's advantage is on poor-retrieval Queries,** as before: 40% (3.5) and 100% (3.1) for CRAG, 0% for plain RAG in both runs.
-- **3.1 Flash Lite was unreliable:** about 50 Gemini 503 and 504 errors in the run, all recovered by the retry, which stretched it from about 30 to about 68 minutes.
-- **The 3.5 run's one hallucinated citation before blocking** was a Hindi CRAG case; the Citation check blocked it.
-- The 3.5 run's model fallback is `gemini-3.1-flash-lite`, so some of its calls may have run on 3.1; the 3.1 run had no fallback model.
-- The Voyage switch did not change `/ask` accuracy overall: the 3.1 run's CRAG 95% compares with 94% before (Qwen3, 36 Queries). Its effect is on retrieval (ADR 0007).
-
-CRAG only, all 41 Queries, after the scope check began answering "What can I do?" (2026-11-26,
-`gemini-3.1-flash-lite`, run by a one-off script to fit the daily quota, so `report.md` is not from it):
-answer accuracy 93% (38 of 41), retrieval hit-rate 90%, citation validity 100%, hallucinated citations
-before blocking 0%. All 6 out-of-scope Queries were refused. All 4 remedies Queries were answered, 3
-accurately: the Hindi unpaid-wages one cited neither expected Provision. On the 36 earlier Queries it is
-34 of 36, the same count as below; the two wrong cases are `en-ir-strike` and `en-wages-overtime`.
-
-The tables below are the 2026-11-18 two-mode run, on the 36 earlier Queries, the earlier scope check and
-Qwen3 retrieval. `report.md` now holds the 2026-12-24 run above.
-
-Latest run (2026-11-18, `gemini-3.1-flash-lite`, Tavily Fallback searching official domains first, full Corpus of 3,501 Chunks embedded with `Qwen/Qwen3-Embedding-0.6B`, retrieval top 10).
-This is the same model as the previous run (2026-11-17), so it is the like-for-like comparison with the Fallback change.
-All 72 case runs completed: both modes are scored on all 36 cases. Two Gemini errors (one 429, one 503) were recovered by the retry, so nothing is excluded.
-The 2026-11-17 run scored CRAG on 33 cases (three failed on Gemini 503s), so the case sets differ slightly. With so few cases per category, one case moves a figure by 7 to 25 points.
+**Answers** (2026-12-24, `gemini-3.5-flash-lite` with `gemini-3.1-flash-lite` as fallback):
 
 | Metric | Plain RAG | CRAG |
 |---|---|---|
-| Retrieval hit-rate | 96% | 92% |
-| Answer accuracy | 86% | 94% |
-| Citation validity (guard: 100% by construction) | 100% | 100% |
+| Answer accuracy | 83% (34 of 41) | **93%** (38 of 41) |
+| Accuracy on topics the Corpus does not cover | 0% (0 of 5) | **80%** (4 of 5) |
+| Answers citing an expected Provision (retrieval hit-rate) | 97% | 100% |
 | Hallucinated citations before blocking | 0% | 0% |
+| Claims fully supported by their Marker | 87% | 85% |
+| Answers with an unsupported claim | 35% | 56% |
 
-| Category (answer accuracy) | Cases (plain / CRAG) | Plain RAG | CRAG |
-|---|---|---|---|
-| English | 15 / 15 | 100% | 93% |
-| Hindi | 5 / 5 | 100% | 100% |
-| Repealed-code | 6 / 6 | 100% | 100% |
-| Out-of-scope | 5 / 5 | 100% | 100% |
-| Poor-retrieval | 5 / 5 | 0% | 80% |
+**Parts of the pipeline** (2026-12-18, not rerun since answers began to be written as Points):
 
-Does CRAG beat plain RAG?
-
-- **Ahead:** poor-retrieval Queries (0% to 80%, 4 of 5), where the Fallback to web sources answers what the Corpus cannot. This is the only clear difference.
-- **Behind on English (100% to 93%, one case):** `en-ir-strike`. Its Grader sent it to the web Fallback (a Corpus hit for plain RAG) and the web answer was scored wrong. In the previous run the same case went to the Fallback and was correct. This is the one place the official-sources-first change may have hurt, but it is a single case and the judge's reason is not in the report, so it is not established.
-- **Effect of the Fallback change on poor-retrieval:** 80%, as before, but the wrong case moved: `poor-rti` is now correct (it was the one wrong case) and `poor-drunk-driving` is now wrong (it was correct in the previous run on this model; its Verdict is now `corpus_and_fallback`, so ambiguous, rather than Fallback alone). One case each way, so no net change, but both flips are on the Fallback path.
-- **Expectation not fully met:** the other categories were expected to stay at 100% and English CRAG is 93%, because of `en-ir-strike`. Hindi, repealed-code and out-of-scope stayed at 100%.
-- Overall CRAG accuracy is 94% (34 of 36), against 97% (32 of 33) before. The two wrong cases are `en-ir-strike` and `poor-drunk-driving`, both on the Fallback path; the earlier run's `en-wages-overtime` and `rep-ipc-302` and `en-mta-deposit` were excluded then and are correct now.
-- Retrieval hit-rate CRAG 92% against 96%: the same `en-ir-strike` (the Grader sent it to the Fallback, so the answer cited no expected Provision).
-
-Also run on `gemini-3.5-flash-lite` the same day (commit `8e2e665` has its report): plain RAG 92% hit-rate and 81% accuracy, CRAG 92% and 92%; poor-retrieval CRAG 80%; English and Hindi CRAG 93% and 80%, on `en-wages-overtime` and `hi-mta-deposit`. Model choice moves single cases both ways, so differences of one case between the two models are noise at this size.
-
-Other notes:
-
-- Retrieval with Qwen3-Embedding-0.6B puts the expected Provision in the top 10 for 23 of the 26 retrieval cases (20 with `multilingual-e5-small`; ADR 0003). The report's hit-rate counts what the response cites, so it can differ from this retrieval count.
-- Hallucinated-citation rate before blocking is 0% in both modes: nothing was blocked in this run. CRAG answers that rely on web sources alone are not in this rate.
-
-Per-case detail is in `backend/evaluation/report.md`.
-
-### Retrieval evaluation
-
-Measures the app's retrieval on its own: where it ranks each golden case's expected Provisions. No
-scope check, Grader, generation or Fallback runs, so it needs a built Corpus but no Gemini or web search
-key, uses no quota, and can be rerun after any change to retrieval or embeddings. An option adds the
-Grader (see Grader evaluation below).
-
-```bash
-cd backend && python -m legallens.evaluate --retrieval   # --category limits the cases
-```
-
-It measures the cases that have expected Provisions and don't expect a refusal (30 of the 41: English,
-Hindi, repealed-code and remedies) and replaces the "Retrieval evaluation" section of
-`backend/evaluation/report.md`, which lists the rank of every expected Provision. A case that expects a
-Provision the Corpus does not hold is reported as a golden-set error and left out of every figure.
-
-A rank is a position in the list the app retrieves: Provisions the Query names, then semantic matches from a
-top-10 search with superseded ones behind, then any Superseding provisions pulled in, so the list can be
-longer than 10.
-
-- **Recall@k**: the share of a case's expected Provisions in the first k retrieved.
-- **Recall over all retrieved**: the same share over the whole list, which is what the Grader and the generator are given.
-- **Hit@k**: whether at least one expected Provision is in the first k.
-- **MRR**: 1 divided by the rank of the first expected Provision, or 0 if none is retrieved.
-
-Each is averaged over cases, so a case with three expected Provisions weighs the same as a case with one.
-
-Run of 2026-12-01 (`Qwen/Qwen3-Embedding-0.6B`, built Corpus of 3,693 Provisions); a second run the same
-day gave the same figures:
-
-| Category | Cases | Recall@5 | Recall@10 | Recall (all retrieved) | Hit@5 | Hit@10 | MRR |
-|---|---|---|---|---|---|---|---|
-| Overall | 30 | 79% | 84% | 91% | 87% | 93% | 0.75 |
-| English | 15 | 100% | 100% | 100% | 100% | 100% | 0.86 |
-| Hindi | 5 | 67% | 67% | 73% | 80% | 80% | 0.47 |
-| Repealed-code | 6 | 75% | 75% | 100% | 100% | 100% | 1.00 |
-| Remedies | 4 | 25% | 62% | 62% | 25% | 75% | 0.31 |
-
-- Every English case has all its expected Provisions in the first five.
-- Hindi and remedies Queries retrieve worse. Two cases retrieve none of their expected Provisions: `hi-mta-deposit` and `rem-wages-hi`. The English `rem-wages` finds Code on Wages 17 only at rank 10 and misses 45.
-- Repealed-code recall rises from 75% at 10 to 100% over all retrieved because in three cases the Superseding provision is pulled in after the tenth place (rank 11 or 12).
-
-Limits:
-
-- The set is small. One case moves the overall hit figures by about 3 points, and the Hindi or remedies ones by 20 to 25.
-- Every listed expected Provision counts as wanted. Where a case lists alternatives, recall reads lower than hit@k.
-- All six repealed-code Queries name a section, which is found by direct lookup (hence MRR 1.00), so that category says little about the embeddings.
-- These figures are not comparable with the retrieval hit-rate above (which counts what the answer cites) or with the embedding comparison's 23 of 26 (which ranks Provisions in its own way, on 26 cases).
-
-### Grader evaluation
-
-Measures the Grader on its own: how often the Verdict on the retrieved Provisions is the one the golden
-case calls for. The Provisions are the ones the retrieval evaluation measures, and the score becomes a
-Verdict through the app's own thresholds (correct at 0.7 or more, incorrect at 0.3 or less, otherwise
-ambiguous). The scope check, query rewriter, Fallback, generation and Citation check don't run.
-
-```bash
-cd backend && python -m legallens.evaluate --retrieval --grader   # needs GOOGLE_API_KEY and a built Corpus
-```
-
-It grades the retrieval cases and the 5 poor-retrieval ones (35 of the 41; out-of-scope cases are never
-graded), one Gemini call each, throttled by `--per-minute`. It replaces the "Grader evaluation" section of
-`backend/evaluation/report.md`, which lists each case's label, score and Verdict. A failed call is
-retried, then reported and left out of the Grader figures. A run without `--grader` leaves that section as
-it is, as does a run in which no case could be graded.
-
-Each case gets a label from the golden set and what was retrieved, with no hand labelling:
-
-| Label | Cases | A right Verdict |
+| Evaluation | Cases | Result |
 |---|---|---|
-| answerable | at least one expected Provision retrieved | correct |
-| uncovered | poor-retrieval (topics the Corpus doesn't cover) | ambiguous or incorrect (either triggers the Fallback) |
-| retrieval miss | expected Provisions, none retrieved | not scored; listed with its Verdict |
+| Retrieval | 30 | Recall@5 90%, Recall@10 95%, MRR 0.83 |
+| Grader | 35 | 94% right Verdicts; 7% of answerable Queries sent to the Fallback needlessly; no uncovered Query passed |
+| Follow-ups | 20 | 100% right scope decisions; Recall@10 94% with the rewrite against 44% without; answer accuracy 50% (8 of 16) |
 
-- **Grader accuracy**: the share of answerable and uncovered cases with a right Verdict.
-- **False Fallback rate**: answerable cases whose Verdict is not correct, split into ambiguous (the Provisions are kept and web results added) and incorrect (the Provisions are set aside).
-- **False pass rate**: uncovered cases whose Verdict is correct.
+How to read these:
 
-Run of 2026-12-01 (`gemini-3.5-flash-lite`, fallback `gemini-3.1-flash-lite`,
-`Qwen/Qwen3-Embedding-0.6B`, built Corpus of 3,693 Provisions). All 35 cases were graded: 28 answerable,
-5 uncovered, 2 retrieval misses.
+- **CRAG's clear advantage is on topics the Corpus does not cover.** Elsewhere neither mode is reliably ahead.
+- **Do not read much into one run.** CRAG has scored 68% to 93% on this model and these Queries.
+- **A Gemini model is the judge, and it has not been checked against human labels.** Its claim-support figures are
+  probably too harsh: another AI model labelled 30 of the claims and disagreed with all 15 the judge had not called
+  supported. The 50% for Follow-ups is probably too low: on a read-through, five of the eight wrong answers were judge errors.
 
-| Metric | Result |
+To run them, from `backend/` with the virtualenv active and a built Corpus:
+
+| Command (after `dotenv -f .env run --`) | Measures | Keys it needs |
+|---|---|---|
+| `python -m legallens.evaluate` | Answers, both modes. About 30 to 40 minutes and 330 to 400 Gemini requests | Gemini, Voyage, Tavily |
+| `python -m legallens.evaluate --retrieval` | Retrieval | Voyage |
+| `python -m legallens.evaluate --retrieval --grader` | Retrieval and the Grader | Gemini, Voyage |
+| `python -m legallens.evaluate --follow-ups` | Follow-ups | Gemini, Voyage |
+
+Each run replaces its own section of [backend/evaluation/report.md](backend/evaluation/report.md), which has every case.
+[docs/guides/evaluation.md](docs/guides/evaluation.md) defines each figure and holds the history of runs, the limits, and how to
+label claims by hand to check the judge.
+
+## Limits
+
+- The Corpus holds only the Acts above, with no case law or State amendments.
+- Answers on topics outside the Corpus rest on web pages, which are listed as sources but not checked as Citations are.
+- "What can I do?" Queries are the weakest: retrieval finds 75% of their expected Provisions, and CRAG got 2 of 4 right
+  in the latest run.
+- Queries go to Gemini and Voyage, and to Tavily (rewritten as a search) when the Fallback runs.
+  Voyage's terms allow training on what it is sent unless the account opts out.
+  [docs/guides/DATA_FLOW.md](docs/guides/DATA_FLOW.md) says what is sent and stored where.
+
+## Repository layout
+
+```text
+backend/
+  src/legallens/
+    ask/           answering a Query: pipeline, Citation check, Fallback, answer cache, routes
+    law/           the Corpus: search, building it from the sources, routes to read it
+    core/          shared: Gemini, embeddings, sign-in, rate limit, database
+    evaluation/    the evaluations
+    migrations/    database migrations
+  evaluation/      test Queries, the latest report and claims to label
+  scripts/         checks of the source texts, and the Docker image build
+  sources/         corrections to the source texts and where they came from
+  tests/
+frontend/src/
+  app/             pages and components: / (landing), /ask, /law
+  lib/             streaming client, API types and helpers
+docs/
+  guides/          how each part works
+  adr/             design decisions
+scripts/           the deploy wizard
+```
+
+## Documentation
+
+| Read | For |
 |---|---|
-| Grader accuracy | 94% (31 of 33) |
-| False Fallback rate | 7% (2 of 28): ambiguous 2, incorrect 0 |
-| False pass rate | 0% (0 of 5) |
-
-| Label | Correct | Ambiguous | Incorrect |
-|---|---|---|---|
-| answerable | 26 | 2 | 0 |
-| uncovered | 0 | 0 | 5 |
-| retrieval miss | 1 | 0 | 1 |
-
-Spot check (there were no false passes):
-
-- Both false Fallbacks are "What can I do?" cases scored 0.50, and in both the label is doubtful: an ambiguous Verdict is defensible.
-  - `rem-wages`: of the two expected Provisions only Code on Wages 17 (when wages are due) was retrieved, at rank 10. Section 45, which says where to claim and by when, was not.
-  - `rem-deposit`: Model Tenancy Act 11 was retrieved first and says when the deposit is due back, but not where to complain, and it comes from a model Act.
-- One retrieval miss looks too generous a pass, and no rate counts it. `hi-mta-deposit` scored 1.00 without Model Tenancy Act 11, which sets the deposit limit and the refund rule. The nearest retrieved text covers deductions from the deposit for repairs (section 15) and the refund of advance payments when a landlord recovers possession (section 24). The other miss, `rem-wages-hi`, scored 0.00.
-
-Limits:
-
-- "Answerable" is a proxy. A retrieved expected Provision may not be enough to answer, and where a case expects several, one may be only part.
-- Only 5 cases are uncovered, so one moves the false pass rate by 20 points. One answerable case moves the false Fallback rate by about 4.
-- A single run. A call the primary Gemini model cannot serve goes to the fallback model, so one run can mix the two, and the report doesn't say which served a call.
-- The 0.7 and 0.3 thresholds are untuned, and this run cannot tune them: every score was 0.00, 0.50 or 1.00, so none came near either one.
+| [GLOSSARY.md](GLOSSARY.md) | What each term means |
+| [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md) | Who it is for, product rules and visual design |
+| [docs/adr/](docs/adr/) | Why it is built this way |
+| [pipeline.md](docs/guides/pipeline.md) | How a Query is answered, step by step |
+| [INGESTION.md](docs/guides/INGESTION.md) | Where the law's text comes from and how the Corpus is built |
+| [API_ROUTES.md](docs/guides/API_ROUTES.md) | The backend's HTTP API |
+| [FRONTEND.md](docs/guides/FRONTEND.md) | How the web app works |
+| [AUTH_AND_DATABASE.md](docs/guides/AUTH_AND_DATABASE.md) | Sign-in, storage, deletion and limits on use |
+| [DATA_FLOW.md](docs/guides/DATA_FLOW.md) | What data goes where |
+| [evaluation.md](docs/guides/evaluation.md) | Every evaluation, its results and its limits |

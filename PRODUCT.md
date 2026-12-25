@@ -32,7 +32,7 @@ Corrective RAG pipeline: scope check, retrieval (Chroma + Voyage embeddings), Gr
 
 ## Evidence on Hand
 
-Real Corpus text, ADRs and the evaluation results in `backend/evaluation/report.md`. No testimonials, usage numbers, or customer proof exist; the demo is not yet deployed. Future work must not fabricate any of these.
+Real Corpus text, ADRs and the evaluation results in `backend/evaluation/report.md`. No testimonials, usage numbers, or customer proof exist; the demo is live at <https://legal-lens-lake.vercel.app> (since 25 December 2026). Future work must not fabricate any of these.
 
 ## Product Principles
 

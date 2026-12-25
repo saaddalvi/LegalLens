@@ -421,7 +421,7 @@ Found by reading the code. None of these was reproduced against a running servic
 - Isolation rests on every query being written correctly: there is no row-level security as a second line.
 - Stored answer JSON is re-validated against the current Pydantic models on read, with no version field. An incompatible model change would break old rows unless a migration rewrites them.
 - `backend/constraints.txt` pins none of the sign-in or database libraries, so a deployment may run newer versions than the ones tested.
-- Some text lags behind the code: `.env.example`, the `auth.py` startup warning and `README.md` describe sign-in or limits as covering only `/ask` and `/ask/stream`.
+- Some text lags behind the code: `.env.example` and the `auth.py` startup warning describe sign-in or limits as covering only `/ask` and `/ask/stream`.
 
 ---
 
