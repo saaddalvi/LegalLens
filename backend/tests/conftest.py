@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import re
+from types import SimpleNamespace
 
 import psycopg
 import pytest
@@ -357,6 +358,16 @@ def pg():
     except psycopg.OperationalError as exc:
         pytest.skip(f"no test Postgres at TEST_DATABASE_URL ({exc})")
     upgrade(TEST_DB)
+
+
+@pytest.fixture
+def gemini_settings(monkeypatch):
+    """Makes each `Gemini` that the evaluation builds a plain record of the settings it was
+    given."""
+    for module in ("runner", "answer"):
+        monkeypatch.setattr(
+            f"legallens.evaluation.{module}.Gemini", lambda **kw: SimpleNamespace(**kw)
+        )
 
 
 @pytest.fixture(autouse=True)

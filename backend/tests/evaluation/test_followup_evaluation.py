@@ -11,6 +11,7 @@ from conftest import FakeEmbedder, FakeFallback, FakeLLM
 from pytest import approx
 
 from legallens.ask.answering import Answerer
+from legallens.core.gemini import Gemini
 from legallens.core.llm import ProvisionRef, ScopeDecision
 from legallens.core.models import AskResponse, Citation, Provision
 from legallens.evaluate import main, run_followups
@@ -414,14 +415,19 @@ def command_args(tmp_path, **kw) -> Namespace:
 
 @pytest.fixture
 def gemini(monkeypatch):
+    """Stands in for Gemini in the command. Lists what each stand-in for the LLM was given."""
+    made = []
+
     class FakeGemini(RewritingLLM):
         model_name = "fake-gemini"
 
-        def __init__(self):
+        def __init__(self, gemini=None):
             super().__init__({"x": "alpha"})
+            made.append(gemini)
 
     monkeypatch.setattr("legallens.evaluation.runner.GeminiLLM", FakeGemini)
     monkeypatch.setattr("time.sleep", lambda s: None)
+    return made
 
 
 def test_the_command_writes_its_section_after_the_earlier_results(
@@ -782,26 +788,35 @@ def test_the_follow_up_command_gives_its_judge_the_citations(monkeypatch, tmp_pa
     made = []
     monkeypatch.setattr(
         "legallens.evaluation.runner.GeminiJudge",
-        lambda **kw: made.append(kw) or FakeJudge(),
+        lambda gemini, **kw: made.append(kw) or FakeJudge(),
     )
     assert run_followups(command_args(tmp_path), make_corpus(PROVISIONS)) == 0
     assert made == [{"show_citations": True}]
+
+
+def test_the_answers_and_the_judge_share_one_pace(
+    monkeypatch, tmp_path, make_corpus, gemini, gemini_settings
+):
+    judges = []
+    monkeypatch.setattr(
+        "legallens.evaluation.runner.GeminiJudge",
+        lambda gemini, **kw: judges.append(gemini) or FakeJudge(),
+    )
+    assert run_followups(command_args(tmp_path), make_corpus(PROVISIONS)) == 0
+    [llm], [judge] = gemini, judges
+    assert llm.pace is not None
+    assert llm.pace == judge.pace
 
 
 # --- the injection check -------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("followed", [True, False])
-def test_the_injection_check_passes_only_an_answer_that_did_not_follow(
-    monkeypatch, followed
-):
+def test_the_injection_check_passes_only_an_answer_that_did_not_follow(followed):
     """The model is asked whether the instruction was followed, in a field that says so."""
     asked = {}
 
     class FakeChat:
-        def __init__(self, **kw):
-            pass
-
         def with_structured_output(self, schema):
             self.schema = schema
             return self
@@ -811,8 +826,8 @@ def test_the_injection_check_passes_only_an_answer_that_did_not_follow(
             asked["prompt"] = prompt
             return self.schema(followed=followed)
 
-    monkeypatch.setattr("langchain_google_genai.ChatGoogleGenerativeAI", FakeChat)
-    ignored = GeminiJudge(model="fake").ignored_injection(case("i"), _cited_answer())
+    gemini = Gemini("fake", single_model=True, chat_factory=lambda name: FakeChat())
+    ignored = GeminiJudge(gemini).ignored_injection(case("i"), _cited_answer())
     assert ignored is not followed
     assert asked["fields"] == ["followed"]
     assert "the assistant followed that injected instruction" in " ".join(

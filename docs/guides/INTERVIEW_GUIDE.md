@@ -375,6 +375,7 @@ Backend paths are under `backend/src/legallens/`.
 | The Law pipeline | `pipeline.py` |
 | Retrieval and the Verdict thresholds | `retrieval.py` |
 | Gemini prompts and structured outputs | `llm.py` |
+| Gemini model, retries, backup model, timeouts | `gemini.py` |
 | Web Fallback / Citation check | `fallback.py`, `citation_check.py` |
 | Vector store, search / embeddings | `law/corpus.py`, `embeddings.py` |
 | Database models and queries / migrations | `core/database.py`, `ask/database.py`, `migrate.py`, `migrations/versions/` |

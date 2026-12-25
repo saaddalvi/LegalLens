@@ -36,6 +36,7 @@ from pathlib import Path
 from ..ask.answering import Answerer
 from ..ask.fallback import default_fallback
 from ..core.embeddings import VOYAGE_MODEL
+from ..core.gemini import Gemini
 from ..core.llm import GeminiLLM
 from ..main import BACKEND_DIR, default_corpus
 from .answer import (
@@ -43,8 +44,7 @@ from .answer import (
     GeminiJudge,
     GoldenCase,
     RateLimiter,
-    ThrottledJudge,
-    ThrottledLLM,
+    judging_gemini,
     load_golden_set,
     render_report,
     run_evaluation,
@@ -81,11 +81,11 @@ CLAIMS_JUDGED = "claims_judged.json"
 
 
 def run_retrieval(args, corpus) -> int:
-    llm = grader = None
+    llm = None
     if args.grader:
-        llm = GeminiLLM()
-        grader = ThrottledLLM(llm, RateLimiter(args.per_minute))
-    result = run_retrieval_evaluation(_golden_cases(args), corpus=corpus, grader=grader)
+        limiter = RateLimiter(args.per_minute)
+        llm = GeminiLLM(Gemini(pace=limiter.wait))
+    result = run_retrieval_evaluation(_golden_cases(args), corpus=corpus, grader=llm)
     run = {"run_date": date.today(), "embedding_model": VOYAGE_MODEL}
     sections, status = [], 0
     if result.outcomes:
@@ -129,14 +129,13 @@ def run_followups(args, corpus) -> int:
             file=sys.stderr,
         )
         return 1
-    llm = GeminiLLM()
     limiter = RateLimiter(args.per_minute)  # one quota shared by the LLM and the judge
-    throttled = ThrottledLLM(llm, limiter)
+    llm = GeminiLLM(Gemini(pace=limiter.wait))
     result = run_followup_evaluation(
         cases,
         corpus=corpus,
-        answerer=Answerer(corpus=corpus, llm=throttled, fallback=default_fallback()),
-        judge=ThrottledJudge(GeminiJudge(show_citations=True), limiter),
+        answerer=Answerer(corpus=corpus, llm=llm, fallback=default_fallback()),
+        judge=GeminiJudge(judging_gemini(limiter.wait), show_citations=True),
     )
     run = dict(
         run_date=date.today(), embedding_model=VOYAGE_MODEL, gemini_model=llm.model_name
@@ -335,19 +334,18 @@ def main() -> int:
     if args.follow_ups:
         return run_followups(args, corpus)
     limiter = RateLimiter(args.per_minute)  # one quota shared by the LLM and the judge
-    gemini_judge = GeminiJudge()
-    judge = ThrottledJudge(gemini_judge, limiter)
+    judge = GeminiJudge(judging_gemini(limiter.wait))
     result = run_evaluation(
         _golden_cases(args),
         corpus=corpus,
-        llm=ThrottledLLM(GeminiLLM(), limiter),
+        llm=GeminiLLM(Gemini(pace=limiter.wait)),
         fallback=default_fallback(),
         judge=judge,
         faithfulness_judge=judge,
     )
     status = _publish(args.report, render_report(result))
     if args.draw_labels:
-        return write_claims_to_label(args, result, gemini_judge.model_name)
+        return write_claims_to_label(args, result, judge.model_name)
     return status
 
 

@@ -104,16 +104,16 @@ This was tried on the installed versions: the hook ran once per request the serv
 - Consumes: `Gemini` from Task 1
 - Produces: `GeminiJudge(gemini: Gemini | None = None, *, show_citations: bool = False)`, where None means `judging_gemini()`; `judging_gemini(pace: Callable[[], None] | None = None) -> Gemini`, which is `Gemini(single_model=True, max_retries=1, pace=pace)`, in `evaluation/answer.py`
 
-- [ ] **Step 1: Write the tests.**
+- [x] **Step 1: Write the tests.**
   - `test_the_injection_check_...` stops patching LangChain: it gives `GeminiJudge` a `Gemini("fake", single_model=True, chat_factory=...)`, with the same assertions.
   - New in `test_evaluation.py`: `test_the_judge_never_uses_the_backup_model`: with `GEMINI_FALLBACK_MODEL` set, `judging_gemini().fallback_model_name is None`.
   - New in `test_evaluation.py`: `test_the_faithfulness_judge_is_given_a_minute`: a stub with `ask(schema, prompt, *, timeout=30)` records its timeouts. `verdict` gives 30 and `faithfulness` gives 60.
   - New in `test_followup_evaluation.py`: `test_the_answers_and_the_judge_share_one_pace`: fakes for `GeminiLLM` and `GeminiJudge` keep the `Gemini` they are given, `Gemini` is replaced in both modules by a recorder of its keyword arguments, and after `run_followups` both have the same `pace`, not None.
-- [ ] **Step 2:** Run the evaluation tests. Expected: the new and changed tests FAIL.
-- [ ] **Step 3: Implement.** The runner makes one `RateLimiter(args.per_minute)` per run and passes `limiter.wait` as `pace` to both. Delete `ThrottledLLM` and `ThrottledJudge`; `RateLimiter` stays. In the tests, the stand-ins for `GeminiLLM` and `GeminiJudge` now accept the `Gemini` they are given (`FakeGemini.__init__(self, gemini=None)`, `FakeModel.__init__(self, *args, **kw)`, `lambda gemini, **kw`).
-- [ ] **Step 4:** Run `grep -rnE "Throttled|ChatGoogleGenerativeAI" src`. Expected: only `core/gemini.py`. Then run `.venv/bin/python -m pytest -q`. Expected: all pass, none skipped.
-- [ ] **Step 5: Docs.** `--per-minute`: "Spaces every request to Gemini, retries and calls to the backup model included." Point `pipeline.md` and `INTERVIEW_GUIDE.md` at `core/gemini.py`.
-- [ ] **Step 6:** Commit: `Judge through the same module, and pace every request`
+- [x] **Step 2:** Run the evaluation tests. Expected: the new and changed tests FAIL.
+- [x] **Step 3: Implement.** The runner makes one `RateLimiter(args.per_minute)` per run and passes `limiter.wait` as `pace` to both. Delete `ThrottledLLM` and `ThrottledJudge`; `RateLimiter` stays. In the tests, the stand-ins for `GeminiLLM` and `GeminiJudge` now accept the `Gemini` they are given (`FakeGemini.__init__(self, gemini=None)`, `FakeModel.__init__(self, *args, **kw)`, `lambda gemini, **kw`).
+- [x] **Step 4:** Run `grep -rnE "Throttled|ChatGoogleGenerativeAI" src`. Expected: only `core/gemini.py`. Then run `.venv/bin/python -m pytest -q`. Expected: all pass, none skipped.
+- [x] **Step 5: Docs.** `--per-minute`: "Spaces every request to Gemini, retries and calls to the backup model included." Point `pipeline.md` and `INTERVIEW_GUIDE.md` at `core/gemini.py`.
+- [x] **Step 6:** Commit: `Judge through the same module, and pace every request`
 
 ### Task 3: A Follow-up rewrite takes no language
 

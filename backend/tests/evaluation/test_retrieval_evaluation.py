@@ -611,6 +611,10 @@ def gemini(monkeypatch):
         model_name, fallback_model_name = "fake-gemini", "fake-fallback"
         down = False
 
+        def __init__(self, gemini=None):
+            super().__init__()
+            FakeGemini.given = gemini
+
         def grade(self, query, provisions):
             if FakeGemini.down:
                 raise RuntimeError("503")
@@ -636,6 +640,12 @@ def test_the_command_with_the_grader_writes_both_sections(
     args.grader = False
     assert run_retrieval(args, make_corpus(TWELVE)) == 0
     assert args.report.read_text().endswith(section)
+
+
+def test_the_command_paces_the_grader(tmp_path, make_corpus, gemini, gemini_settings):
+    args = command_args(tmp_path, grader=True)
+    assert run_retrieval(args, make_corpus(TWELVE)) == 0
+    assert gemini.given.pace is not None
 
 
 def test_the_command_can_grade_cases_that_have_nothing_to_measure(

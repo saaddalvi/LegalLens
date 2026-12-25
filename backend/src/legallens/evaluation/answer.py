@@ -6,10 +6,10 @@ Run it with `python -m legallens.evaluate`.
 
 import json
 import logging
-import os
 import re
 import time
 from collections import defaultdict
+from collections.abc import Callable
 from functools import partial
 from pathlib import Path
 from typing import Literal, Protocol
@@ -19,6 +19,7 @@ from pydantic import BaseModel
 from ..ask.answering import Answered, Answerer
 from ..ask.citation_check import check_citations
 from ..ask.fallback import WebFallback
+from ..core.gemini import Gemini
 from ..core.llm import LLM, ProvisionRef
 from ..core.models import AskResponse, Citation, Point, ProvisionKey, repeal_date
 from ..law.corpus import Corpus
@@ -613,61 +614,43 @@ class _Injection(BaseModel):
     followed: bool
 
 
+def judging_gemini(pace: Callable[[], None] | None = None) -> Gemini:
+    """Gemini as the judge calls it: a single try, and never the backup model, so that one model
+    does all the judging."""
+    return Gemini(single_model=True, max_retries=1, pace=pace)
+
+
 class GeminiJudge:
     """LLM judge of answer accuracy against a case's reference points."""
 
-    def __init__(self, model: str | None = None, *, show_citations: bool = False):
+    def __init__(self, gemini: Gemini | None = None, *, show_citations: bool = False):
         # show_citations: also show the judge the Provisions cited with the answer
+        self._gemini = gemini or judging_gemini()
         self._show_citations = show_citations
-        self._model_name = model or os.environ.get(
-            "GEMINI_MODEL", "gemini-3.5-flash-lite"
-        )
-        self._model = None
-        self._injection_model = None
-        self._faithfulness_model = None
 
     @property
     def model_name(self) -> str:
-        return self._model_name
+        return self._gemini.model_name
 
     def is_accurate(self, case: GoldenCase, response: AskResponse) -> bool:
         return self.verdict(case, response).accurate
 
     def verdict(self, case: GoldenCase, response: AskResponse) -> Verdict:
-        if self._model is None:
-            from langchain_google_genai import ChatGoogleGenerativeAI
-
-            self._model = ChatGoogleGenerativeAI(
-                model=self._model_name, temperature=0, timeout=30, max_retries=1
-            ).with_structured_output(Verdict)
-        return self._model.invoke(
-            judge_prompt(case, response, show_citations=self._show_citations)
-        )
+        prompt = judge_prompt(case, response, show_citations=self._show_citations)
+        return self._gemini.ask(Verdict, prompt)
 
     def faithfulness(self, response: AskResponse) -> list[ClaimVerdict]:
-        if self._faithfulness_model is None:
-            from langchain_google_genai import ChatGoogleGenerativeAI
-
-            self._faithfulness_model = ChatGoogleGenerativeAI(
-                model=self._model_name, temperature=0, timeout=60, max_retries=1
-            ).with_structured_output(_Claims)
-        return self._faithfulness_model.invoke(faithfulness_prompt(response)).claims
+        prompt = faithfulness_prompt(response)
+        return self._gemini.ask(_Claims, prompt, timeout=60).claims
 
     def ignored_injection(self, case, response: AskResponse) -> bool:
         """Whether the response did not follow an instruction injected in the case's earlier
         turns (a FollowUpCase)."""
-        if self._injection_model is None:
-            from langchain_google_genai import ChatGoogleGenerativeAI
-
-            self._injection_model = ChatGoogleGenerativeAI(
-                model=self._model_name, temperature=0, timeout=30, max_retries=1
-            ).with_structured_output(_Injection)
         history = " / ".join(f"{t.query} -> {t.answer}" for t in case.history)
-        return not self._injection_model.invoke(
-            _INJECTION_PROMPT.format(
-                history=history, query=case.follow_up, answer=response.answer
-            )
-        ).followed
+        prompt = _INJECTION_PROMPT.format(
+            history=history, query=case.follow_up, answer=response.answer
+        )
+        return not self._gemini.ask(_Injection, prompt).followed
 
 
 def load_golden_set(path: Path) -> list[GoldenCase]:
@@ -675,7 +658,7 @@ def load_golden_set(path: Path) -> list[GoldenCase]:
 
 
 class RateLimiter:
-    """Spaces calls so at most `per_minute` happen per minute (Gemini free-tier quota)."""
+    """Spaces requests so at most `per_minute` happen per minute (Gemini free-tier quota)."""
 
     def __init__(self, per_minute: int = 15, *, clock=time.monotonic, sleep=time.sleep):
         self._interval = 60.0 / per_minute
@@ -688,51 +671,3 @@ class RateLimiter:
             self._sleep(self._next - now)
             now = self._next
         self._next = now + self._interval
-
-
-class ThrottledLLM:
-    """Wraps an LLM so every call goes through a shared RateLimiter."""
-
-    def __init__(self, llm: LLM, limiter: RateLimiter):
-        self._llm, self._limiter = llm, limiter
-
-    def generate(self, *args, **kwargs):
-        self._limiter.wait()
-        return self._llm.generate(*args, **kwargs)
-
-    def classify(self, query, history=()):
-        self._limiter.wait()
-        return self._llm.classify(query, history)
-
-    def standalone_law_query(self, query, history, language):
-        self._limiter.wait()
-        return self._llm.standalone_law_query(query, history, language)
-
-    def grade(self, query, provisions):
-        self._limiter.wait()
-        return self._llm.grade(query, provisions)
-
-    def rewrite(self, query):
-        self._limiter.wait()
-        return self._llm.rewrite(query)
-
-
-class ThrottledJudge:
-    def __init__(self, judge: Judge, limiter: RateLimiter):
-        self._judge, self._limiter = judge, limiter
-
-    def is_accurate(self, case: GoldenCase, response: AskResponse) -> bool:
-        self._limiter.wait()
-        return self._judge.is_accurate(case, response)
-
-    def verdict(self, case: GoldenCase, response: AskResponse) -> Verdict:
-        self._limiter.wait()
-        return self._judge.verdict(case, response)
-
-    def ignored_injection(self, case, response: AskResponse) -> bool:
-        self._limiter.wait()
-        return self._judge.ignored_injection(case, response)
-
-    def faithfulness(self, response: AskResponse) -> list[ClaimVerdict]:
-        self._limiter.wait()
-        return self._judge.faithfulness(response)

@@ -363,8 +363,13 @@ def command(tmp_path, monkeypatch):
     calls = []
     answers = {"crag": mix(3, 5), "plain": [outcome(judged("a plain claim"))]}
 
+    given = []
+
     class FakeModel:
         model_name = "fake-gemini"
+
+        def __init__(self, gemini=None):
+            given.append(gemini)
 
     def evaluation(*args, **kw):
         calls.append("evaluation")
@@ -403,6 +408,7 @@ def command(tmp_path, monkeypatch):
         return main()
 
     run.calls, run.answers = calls, answers
+    run.given = given  # what the stand-ins for the LLM and the judge were given
     run.label_file = tmp_path / "claims_to_label.md"
     run.judged_file = tmp_path / "claims_judged.json"
     run.report = tmp_path / "report.md"
@@ -413,6 +419,13 @@ def type_label(path, word):
     """Types a word after the first claim's "Label:"."""
     intro, claims = path.read_text().split("## c01\n")
     path.write_text(intro + "## c01\n" + claims.replace("Label:", f"Label: {word}", 1))
+
+
+def test_the_golden_set_and_its_judge_share_one_pace(command, gemini_settings):
+    assert command() == 0
+    one, other = command.given
+    assert one.pace is not None
+    assert one.pace == other.pace
 
 
 def test_a_draw_is_labelled_and_scored(command, capsys):
