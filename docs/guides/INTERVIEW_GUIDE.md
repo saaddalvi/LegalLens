@@ -71,7 +71,7 @@ The stream sends each **Stage** to the browser as a server-sent event.
 
 ### 5a. An `/ask` Query (logic in `pipeline.py`, run by the `Answerer` in `answering.py`)
 
-`/ask`, `/ask/stream` and the evaluation answer through one `Answerer`, which owns the answer cache, the Stage labels, cancellation and the request log line; `pipeline.py` holds the order of the steps, and `shared.py` the steps themselves. The routes are thin adapters. Both routes first require a valid Clerk token and pass the per-user rate limit.
+`/ask`, `/ask/stream` and the evaluation answer through one `Answerer`, which owns the answer cache, the Stage labels, cancellation and the request log line; `pipeline.py` holds the steps in the order they run, and `retrieval.py` retrieval and the Verdict thresholds. The routes are thin adapters. Both routes first require a valid Clerk token and pass the per-user rate limit.
 
 1. **Language detection** (Hindi if most letters are Devanagari, else English).
 2. **Scope check:** Gemini classifies the Query as *in scope*, *not about Indian law*, or *personal advice* ("should I sue?"). The last two are politely refused with a suggested rephrasing. "What can I do?" is in scope: it gets the law and the remedies, never a choice among them.
@@ -373,7 +373,7 @@ Backend paths are under `backend/src/legallens/`.
 | API endpoints, SSE streaming, auth dependency, webhook | `main.py` |
 | Answering an `/ask` Query (cache, Stages, cancellation, log line) | `answering.py` |
 | The Law pipeline | `pipeline.py` |
-| The steps the pipeline is built from (run, Corpus part, check loop, Trust label) | `shared.py` |
+| Retrieval and the Verdict thresholds | `retrieval.py` |
 | Gemini prompts and structured outputs | `llm.py` |
 | Web Fallback / Citation check | `fallback.py`, `citation_check.py` |
 | Vector store, search / embeddings | `law/corpus.py`, `embeddings.py` |

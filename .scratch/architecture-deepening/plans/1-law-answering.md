@@ -66,7 +66,7 @@ class Pipeline:
 
 - Produces, in `legallens.ask.answering`: `HISTORY_TURNS`, `Stage`, `Answered`, `StageFailed` and `Answerer`, defined here and as they are today
 
-- [ ] **Step 1: Pin what no test covers without Postgres.** Add to `test_answering.py`, where `EARLIER`, `FOLLOW_UP`, `ask` and `AnswerCache` are already in scope:
+- [x] **Step 1: Pin what no test covers without Postgres.** Add to `test_answering.py`, where `EARLIER`, `FOLLOW_UP`, `ask` and `AnswerCache` are already in scope:
 
 ```python
 def cannot_save(_response):
@@ -121,8 +121,8 @@ def test_only_the_last_turns_reach_the_model(make_answerer):
 
 Import `HISTORY_TURNS` from `legallens.ask.answering`.
 
-- [ ] **Step 2:** Run them with `-k "swallowed or saved or last_turns"`. Expected: PASS on the old code, because they record today's behaviour.
-- [ ] **Step 3: Write `Pipeline`.** `answer()` reads in Stage order: scope check, Follow-up rewrite, the Corpus, generation and check. Move the existing code into private methods:
+- [x] **Step 2:** Run them with `-k "swallowed or saved or last_turns"`. Expected: PASS on the old code, because they record today's behaviour.
+- [x] **Step 3: Write `Pipeline`.** `answer()` reads in Stage order: scope check, Follow-up rewrite, the Corpus, generation and check. Move the existing code into private methods:
 
 | Today | Becomes |
 |---|---|
@@ -140,8 +140,8 @@ Three points the move leaves open:
   - In `_standalone_query` and `_search_web`, the `try` holds only the model and web calls. No Stage is named inside it, so `Cancelled` cannot be raised there, and both `except Cancelled: raise` guards go.
   - `rewritten.strip() or query` stays outside the `try`. `report.rewrite_failed` is set in the `except`.
 
-- [ ] **Step 4: Write the run into `Answerer.answer`.** The body of `shared.run`, with `work` replaced by: use the cache hit, or run `Pipeline(...).answer()` and then `cache.put`. `history` is cut to `HISTORY_TURNS` once, before the `Pipeline` is made. The failed-save log line stays type-only.
-- [ ] **Step 5:** Delete `shared.py`. In `request_log.py`, replace the `TYPE_CHECKING` block with `from .pipeline import Decisions`.
-- [ ] **Step 6:** Run `grep -rnE "shared\b" src/legallens/ask src/legallens/evaluation`. Expected: no reference to the module. Then run `.venv/bin/python -m pytest -q`. Expected: all pass, none skipped.
-- [ ] **Step 7: Docs.** In `pipeline.md`, replace each mention of `ask/shared.py`, `run()`, `answer_query(...)`, `consult_corpus()`, `search_fallback()`, `generate_checked()` and `_standalone_or_original()` with the new name and file. In `INTERVIEW_GUIDE.md`, the `shared.py` row becomes `retrieval.py`: "Retrieval and the Verdict thresholds". Check with `grep -rnE "shared\.py|answer_query|generate_checked|consult_corpus" docs/guides README.md`; expected: nothing.
-- [ ] **Step 8:** Commit: `Fold the shared answering steps into Law answering`
+- [x] **Step 4: Write the run into `Answerer.answer`.** The body of `shared.run`, with `work` replaced by: use the cache hit, or run `Pipeline(...).answer()` and then `cache.put`. `history` is cut to `HISTORY_TURNS` once, before the `Pipeline` is made. The failed-save log line stays type-only.
+- [x] **Step 5:** Delete `shared.py`. In `request_log.py`, replace the `TYPE_CHECKING` block with `from .pipeline import Decisions`.
+- [x] **Step 6:** Run `grep -rnE "shared\b" src/legallens/ask src/legallens/evaluation`. Expected: no reference to the module. Then run `.venv/bin/python -m pytest -q`. Expected: all pass, none skipped.
+- [x] **Step 7: Docs.** In `pipeline.md`, replace each mention of `ask/shared.py`, `run()`, `answer_query(...)`, `consult_corpus()`, `search_fallback()`, `generate_checked()` and `_standalone_or_original()` with the new name and file. In `INTERVIEW_GUIDE.md`, the `shared.py` row becomes `retrieval.py`: "Retrieval and the Verdict thresholds". Check with `grep -rnE "shared\.py|answer_query|generate_checked|consult_corpus" docs/guides README.md`; expected: nothing.
+- [x] **Step 8:** Commit: `Fold the shared answering steps into Law answering`

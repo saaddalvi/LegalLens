@@ -66,7 +66,7 @@ A first Query makes **at most 5 Gemini calls** in this loop, and a Follow-up one
 
 ## 2. Two ways in, one Answerer
 
-The frontend (Next.js) calls the FastAPI backend. There are two `/ask` endpoints, both defined in `ask/router.py`. Neither runs the pipeline itself: both call `Answerer.answer()` in `ask/answering.py`, which in turn calls `answer_query()` in `ask/pipeline.py`. The steps that pipeline is built from (the run, the Corpus part, the check loop and the Trust label) are in `ask/shared.py`.
+The frontend (Next.js) calls the FastAPI backend. There are two `/ask` endpoints, both defined in `ask/router.py`. Neither runs the pipeline itself: both call `Answerer.answer()` in `ask/answering.py`, which in turn makes a `Pipeline` (`ask/pipeline.py`) for the Query and calls its `answer()`. Retrieval and the Verdict thresholds are in `ask/retrieval.py`.
 
 | Endpoint | Returns | Used by |
 |---|---|---|
@@ -99,7 +99,7 @@ Its purpose is to protect the Gemini free tier on a public demo.
 
 ### 2.4 The Answerer
 
-An `Answerer` is the one object that owns everything around the corrective loop. The history, Stages, cancellation, request log and error rows are done by `run()` in `ask/shared.py`:
+An `Answerer` is the one object that owns everything around the corrective loop. `Answerer.answer()` in `ask/answering.py` does all of it:
 
 | It owns | How |
 |---|---|
@@ -111,7 +111,7 @@ An `Answerer` is the one object that owns everything around the corrective loop.
 | The request log | One line however the Query ends (section 5) |
 | Errors | Anything other than `Cancelled` becomes `StageFailed(stage)` |
 
-It returns `Answered(response, decisions, report)`; `report` is what the pipeline searched for and retrieved, or None on a cache hit. `pipeline.answer_query()` is its implementation, not a second way in.
+It returns `Answered(response, decisions, report)`; `report` is what the pipeline searched for and retrieved, or None on a cache hit. `Pipeline` is its implementation, not a second way in.
 
 `create_app()` builds the Corpus, LLM, Fallback and `Answerer` lazily, on the first request that needs them (or at startup with `WARM_START=1`). If that fails, the request gets HTTP 503, and for `/ask/stream` this happens before any stream starts.
 
@@ -138,7 +138,7 @@ It returns `Answered(response, decisions, report)`; `report` is what the pipelin
 
 ## 3. The pipeline, Stage by Stage
 
-`answer_query(query, *, history=(), corpus, llm, fallback, crag=True, on_stage=None, decisions, report)` in `ask/pipeline.py`. `history` is the earlier turns of the Law conversation, oldest first; empty for a first Query. The `on_stage` callback is how Stages are reported. `decisions` is a `Decisions` dataclass the pipeline fills in: `grader_score`, `verdict`, `fallback_sources`, `citation_recheck`, `unshown_recheck`, `citation_blocked`. A field left unset means that decision was never reached. `report` is a `SearchReport`, filled in likewise with what was searched for (`search_query`), the `provisions` retrieval returned and whether the Follow-up rewrite failed (`rewrite_failed`); the evaluation reads it, and it is never logged.
+`Pipeline(query, *, history, corpus, llm, fallback, crag, stage, decisions, report)` in `ask/pipeline.py`, one per Query. Its `answer()` reads in the order of the Stages below. `history` is the earlier turns of the Law conversation, oldest first; empty for a first Query. The `stage` callback names each Stage as it starts, and is where cancellation is noticed. `decisions` is a `Decisions` dataclass the pipeline fills in: `grader_score`, `verdict`, `fallback_sources`, `citation_recheck`, `unshown_recheck`, `citation_blocked`. A field left unset means that decision was never reached. `report` is a `SearchReport`, filled in likewise with what was searched for (`search_query`), the `provisions` retrieval returned and whether the Follow-up rewrite failed (`rewrite_failed`); the evaluation reads it, and it is never logged.
 
 | Stage id | English label | When it runs |
 |---|---|---|
@@ -175,7 +175,7 @@ If the category is anything but `in_scope`, the pipeline **stops here**. It retu
 
 ### Stage `follow_up` (LLM call), Follow-ups only
 
-`_standalone_or_original()` in `ask/pipeline.py`, using `GeminiLLM.standalone_law_query()`. Gemini rewrites the Query, from it and the earlier turns, into a **standalone Query** in English, whatever the Query's language (the Corpus is English, and a Hindi rewrite sometimes came out garbled): "what about for a minor?" becomes a question naming the offence and, where the earlier turns say which, the Provision (in the English form `retrieve()` can match by name).
+`Pipeline._standalone_query()` in `ask/pipeline.py`, using `GeminiLLM.standalone_law_query()`. Gemini rewrites the Query, from it and the earlier turns, into a **standalone Query** in English, whatever the Query's language (the Corpus is English, and a Hindi rewrite sometimes came out garbled): "what about for a minor?" becomes a question naming the offence and, where the earlier turns say which, the Provision (in the English form `retrieve()` can match by name).
 
 The standalone Query drives retrieval, the Grader and the Fallback. Generation, the saved turn and the screen keep the user's own words. If the call fails or returns nothing, the Query is searched for as asked.
 
@@ -227,7 +227,7 @@ A notable design choice: the Verdict is made by the LLM on the *whole retrieved 
 
 ### Stage `fallback` (LLM call + web search), only when the Verdict is not `correct`
 
-`consult_corpus()` (retrieval, grading and this step) and `search_fallback()` in `ask/shared.py`, `TavilyFallback` in `ask/fallback.py`.
+`Pipeline._consult_corpus()` (retrieval, grading and this step) and `Pipeline._search_web()` in `ask/pipeline.py`, `TavilyFallback` in `ask/fallback.py`.
 
 **First, rewrite.** `GeminiLLM.rewrite()` turns the user's question (which may be in Hindi, or conversational) into a concise **English web-search query using precise legal terms** and naming the relevant statute if clear. The search provider receives this rewrite, not the raw Query.
 
@@ -238,7 +238,7 @@ A notable design choice: the Verdict is made by the LLM on the *whole retrieved 
 
 Up to **5 results** are returned per search. Each becomes a `FallbackSource(title, url, snippet)` with the snippet clipped to **1,000 characters**. (This amendment to ADR 0004 was made after an open-web search for an RTI fee returned a YouTube video and a Facebook post among the top five.)
 
-**Failure handling.** `search_fallback` wraps the rewrite and the search in `try/except`. Any failure (Gemini error, HTTP error, the 10 second timeout, bad response) is logged and yields **no sources** rather than failing the request; only `Cancelled` is let through. A failed official-sites search is not retried on the open web. With no `WEB_SEARCH_API_KEY` configured, `NoFallback` is used and always returns no sources (the rewrite call is still made first). The number of sources found is recorded in `Decisions.fallback_sources`.
+**Failure handling.** `_search_web()` wraps the rewrite and the search in `try/except`. Any failure (Gemini error, HTTP error, the 10 second timeout, bad response) is logged and yields **no sources** rather than failing the request. No Stage starts inside it, so a cancellation is noticed at the next one. A failed official-sites search is not retried on the open web. With no `WEB_SEARCH_API_KEY` configured, `NoFallback` is used and always returns no sources (the rewrite call is still made first). The number of sources found is recorded in `Decisions.fallback_sources`.
 
 ### Branching on the Verdict
 
@@ -254,7 +254,7 @@ After the Fallback, the pipeline takes one of these paths:
 
 So the degradation is graceful: an ambiguous Verdict with a failed web search still answers from the Corpus, while an incorrect Verdict with a failed web search says it cannot answer instead of guessing from irrelevant statute text.
 
-The "cannot answer, no sources" message (`CANNOT_ANSWER_NO_SOURCES`, in English and Hindi) says the Corpus does not cover the question and the web search could not supply reliable sources, and asks the user to rephrase. It is built by the `refusal()` helper in `ask/shared.py`, but despite the name its `response_type` is `answer`, not `refusal`.
+The "cannot answer, no sources" message (`CANNOT_ANSWER_NO_SOURCES`, in English and Hindi) says the Corpus does not cover the question and the web search could not supply reliable sources, and asks the user to rephrase. It is built by the `refusal()` helper in `ask/pipeline.py`, but despite the name its `response_type` is `answer`, not `refusal`.
 
 ### Stage `generation` (LLM call)
 
@@ -279,7 +279,7 @@ Key instructions in the prompt:
 
 ### Stages `citation_check` (local) and `citation_recheck`
 
-`_answer()` in `ask/pipeline.py`, the regenerate-once loop `generate_checked()` in `ask/shared.py` and `check_points()` in `ask/citation_check.py`.
+`Pipeline._answer_from()` and the regenerate-once step `Pipeline._generate_checked()` in `ask/pipeline.py`, and `check_points()` in `ask/citation_check.py`.
 
 For each source a Point names:
 
@@ -340,7 +340,7 @@ points[]                 text, citations (act, number), web (urls)
 | `fallback` | Web sources only, no Citations | Verdict `incorrect` with sources found, or `ambiguous` with sources found and nothing cited |
 | `none` | No source supports it | A refusal; a "cannot answer" (no sources); a blocked answer (unverifiable citations); or an answer with no Citation and no web sources (every source it named may have been dropped) |
 
-The Corpus counts only when the answer has a Citation. Web sources count whenever they were given to the model, since their use cannot be checked. `trust_label()` in `ask/shared.py` decides this for both kinds of Conversation. Because web answers rest on less reliable sources (ADR 0001 accepted this for broader recall), the label is always shown to the user. How the screen renders it is in [FRONTEND.md](FRONTEND.md).
+The Corpus counts only when the answer has a Citation. Web sources count whenever they were given to the model, since their use cannot be checked. `trust_label()` in `ask/pipeline.py` decides this. Because web answers rest on less reliable sources (ADR 0001 accepted this for broader recall), the label is always shown to the user. How the screen renders it is in [FRONTEND.md](FRONTEND.md).
 
 ### 4.3 Where each outcome comes from
 

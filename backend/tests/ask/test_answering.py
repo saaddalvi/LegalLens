@@ -29,7 +29,7 @@ from langchain_core.exceptions import OutputParserException
 from langchain_core.runnables import RunnableLambda
 
 from legallens.ask.answer_cache import AnswerCache
-from legallens.ask.answering import Answered, Cancelled, StageFailed
+from legallens.ask.answering import HISTORY_TURNS, Answered, Cancelled, StageFailed
 from legallens.ask.retrieval import TOP_K
 from legallens.core.llm import (
     GeminiLLM,
@@ -995,3 +995,64 @@ def test_a_cache_hit_has_no_report(make_answerer):
     answerer = make_answerer(FakeLLM(), cache=AnswerCache())
     assert ask(answerer).report
     assert ask(answerer).report is None
+
+
+# ── What saving, caching and leaving do to each other ──────────────────────
+
+
+def cannot_save(_response):
+    raise RuntimeError("database down")
+
+
+def test_a_cancel_during_the_follow_up_rewrite_is_not_swallowed(make_answerer):
+    cancel, seen = threading.Event(), []
+
+    class LeavesWhileRewriting(FakeLLM):
+        def standalone_law_query(self, *args):
+            cancel.set()
+            raise RuntimeError("provider down")
+
+    with pytest.raises(Cancelled):
+        ask(
+            make_answerer(LeavesWhileRewriting()),
+            FOLLOW_UP,
+            history=EARLIER,
+            cancel=cancel,
+            on_stage=lambda s: seen.append(s.id),
+        )
+    assert seen == ["scope_check", "follow_up"]
+
+
+def test_a_cached_answer_is_saved_and_a_failed_save_fails_it(make_answerer):
+    answerer = make_answerer(FakeLLM(), cache=AnswerCache())
+    first, saved = ask(answerer).response, []
+    assert ask(answerer, save=saved.append).response == first
+    assert saved == [first]
+    with pytest.raises(StageFailed) as caught:
+        ask(answerer, save=cannot_save)
+    assert (caught.value.stage, caught.value.report) == (None, None)
+
+
+def test_an_answer_that_could_not_be_saved_is_still_cached(make_answerer):
+    cache = AnswerCache()
+    with pytest.raises(StageFailed) as caught:
+        ask(make_answerer(FakeLLM(), cache=cache), save=cannot_save)
+    assert caught.value.stage == "citation_check"
+    assert caught.value.report.provisions
+    assert cache.get(QUERY) is not None
+
+
+def test_only_the_last_turns_reach_the_model(make_answerer):
+    got = []
+
+    class Listening(FollowUpLLM):
+        def classify(self, query, history=()):
+            got.extend(t.query for t in history)
+            return super().classify(query, history)
+
+    turns = [
+        LawTurn(query=str(n), response=EARLIER[0].response)
+        for n in range(HISTORY_TURNS + 2)
+    ]
+    ask(make_answerer(Listening()), history=turns)
+    assert got == [str(n) for n in range(2, HISTORY_TURNS + 2)]
