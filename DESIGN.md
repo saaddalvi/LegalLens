@@ -52,7 +52,7 @@ rounded:
   row: "8px"
   tail: "6px"
   bubble: "24px"
-  composer: "28px"
+  composer: "6px"
   pill: "999px"
 spacing:
   xs: "8px"
@@ -87,16 +87,16 @@ components:
   composer:
     backgroundColor: "{colors.ledger}"
     textColor: "{colors.ink}"
-    typography: "{typography.law}"
+    typography: "{typography.body}"
     rounded: "{rounded.composer}"
-    padding: "6px 6px 6px 20px"
+    padding: "5px 5px 5px 16px"
   button-send:
     backgroundColor: "{colors.ink}"
     textColor: "{colors.paper}"
-    rounded: "{rounded.pill}"
-    size: "44px"
+    rounded: "{rounded.sm}"
+    size: "36px"
   button-send-disabled:
-    backgroundColor: "{colors.rule}"
+    backgroundColor: "{colors.ledger}"
     textColor: "{colors.muted}"
   chip:
     backgroundColor: "{colors.paper}"
@@ -155,7 +155,7 @@ Cool paper, blue-black ink, one ink-pad violet, and one brick red.
 - **Display** (700, 3rem to 4.5rem, 1.02, font-stretch 78%): landing headline and the specimen's section number.
 - **Headline** (700, 1.5rem, 1.02, condensed): section headings such as "Citations" and marginal notes.
 - **Body** (400, 1rem, 1.5): interface copy, muted secondary at 1.125rem for lead text.
-- **Law** (400, 1.125rem, 1.7, `measure`, serif): answers, quoted Provision text, the Query field and composer.
+- **Law** (400, 1.125rem, 1.7, `measure`, serif): answers, quoted Provision text, the landing page's Query field.
 - **Label** (500, 0.875rem): stamps, captions.
 
 ### Named Rules
@@ -165,7 +165,7 @@ Cool paper, blue-black ink, one ink-pad violet, and one brick red.
 
 Single column inside a `max-w-6xl` container with 16px side gutters (32px from `sm`). The landing hero is a 7/5 grid at `lg`; screens stack on phones. The signature structure is the **margin grid**: a 10rem right-aligned heading column with a vertical rule beside the content, stacking with a bottom rule under 40rem. Rhythm uses 8, 12, 16 and 32px steps, with 48 to 80px between major sections.
 
-Ask is the exception: it fills the window (`100dvh`) and the document itself does not scroll. A compact site header sits over two columns. On the left, from `lg`, an 18rem ledger sidebar lists the conversations; below `lg` it is a drawer. On the right are the title bar and, under it, the messages, scrolling on their own with a thin rule-coloured scrollbar. Messages and composer share a centred 42rem column. The composer stays at the foot of the chat.
+Ask is the exception: it fills the window (`100dvh`) and the document itself does not scroll. A compact site header sits over two columns. On the left, from `lg`, an 18rem ledger sidebar lists the conversations; below `lg` it is a drawer. On the right are the title bar and, under it, the messages, scrolling on their own with a thin rule-coloured scrollbar. Messages and composer share a centred 42rem column. The composer stays at the foot of the chat, 28px above the window's edge (16px on phones).
 
 ## Elevation & Depth
 
@@ -178,10 +178,10 @@ Flat. Depth comes from tonal ledger insets, hairline rules, and 2px ink borders 
 
 Mostly square and ruled. Buttons and fields use a small 4px radius (the field rounds only its top corners over a heavy bottom border). Quotes and cards are marked by a 2px left border instead of a box. The stamp is the one oval with a double outline, like an ink impression.
 
-The chat on Ask has its own softer shapes: the Query bubble (24px, its lower right corner 6px), the composer (28px), chips (24px), conversation rows (8px), and round (999px) send and "New question" buttons.
+The chat on Ask has its own softer shapes: the Query bubble (24px, its lower right corner 6px), the composer (6px), chips (24px), conversation rows (8px), the send button (4px), and a round (999px) "New question" button.
 
 ### Named Rules
-**The Chat-Only Curve Rule.** Rounded bubbles, chips and the pill composer belong to the chat. Elsewhere, buttons and fields keep the 4px radius. Buttons that confirm or retry keep it inside the chat too.
+**The Chat-Only Curve Rule.** Rounded bubbles, chips and the composer's 6px corners belong to the chat. Elsewhere, buttons and fields keep the 4px radius. Buttons that confirm or retry keep it inside the chat too.
 
 ## Components
 
@@ -203,7 +203,7 @@ The chat on Ask has its own softer shapes: the Query bubble (24px, its lower rig
 ### Chat
 - **Query bubble:** the user's own words on the right, ledger fill, sans, at most 85% of the column, line breaks kept.
 - **Answer:** on the left with no bubble or box: Trust stamp, serif text, disclaimer, then the actions.
-- **Composer:** ledger pill with a 1px muted border that turns ink on focus; the whole pill carries the 2px violet focus outline. The textarea is serif, grows to 10rem, then scrolls. The send button is a round ink arrow, rule-coloured while the box is empty; while an answer is being written it reads "Ask this instead".
+- **Composer:** a 48px ledger box with 6px corners and a 1px border, muted at 70%, that turns ink on focus. That border is the only focus mark: no outline around it. The textarea is sans, as the Query bubble it becomes is, grows to 10rem, then scrolls. The send button is a 36px arrow with a 44px tap area, bare while the box is empty and filled with ink once there is something to send; while an answer is being written it reads "Ask this instead".
 - **Chips:** the "Sources" button, outlined in rule, ink border on hover. "Sources" counts what an answer rests on, turns its chevron when open, and states a repealed count in Red Tape.
 
 ### Trust stamp (signature)

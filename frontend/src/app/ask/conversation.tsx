@@ -78,8 +78,8 @@ function Turn({
 // The scrolling window onto the conversation, with its column of messages.
 function Messages({ scroller, children }: { scroller?: React.Ref<HTMLDivElement>; children: React.ReactNode }) {
   return (
-    <div ref={scroller} className="scroll-area @container-size relative min-h-0 flex-1">
-      <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col px-4 py-6">{children}</div>
+    <div ref={scroller} className="scroll-area @container-size relative min-h-0 flex-1 px-4">
+      <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col py-6">{children}</div>
     </div>
   );
 }
