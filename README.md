@@ -214,7 +214,7 @@ Environment variables for the backend (`backend/.env.example` has most of them, 
 |---|---|---|
 | `GOOGLE_API_KEY`, `VOYAGE_API_KEY`, `WEB_SEARCH_API_KEY` | none | Gemini (generation), Voyage (Corpus embeddings and every search of it), and Tavily for the web Fallback. Secrets. Without a payment method Voyage allows 3 requests a minute, and `VOYAGE_BATCH_CHARS` (default 12,000) can be raised once it has one. |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | The Gemini model. Free-tier quotas are per model. |
-| `GEMINI_FALLBACK_MODEL` | none | A second model tried once when the first still fails after 3 retries (503, spent quota). |
+| `GEMINI_FALLBACK_MODEL` | none | A second model used when a call to the first has failed 3 tries (503, spent quota). It gets 3 tries too. |
 | `CORS_ORIGINS` | `http://localhost:3000` | Comma-separated frontend addresses allowed to call the backend. |
 | `CHROMA_PATH` | `backend/data/chroma` | Where the built Corpus is. |
 | `CLERK_ISSUER` | none | Your Clerk instance's Frontend API URL (for example `https://example.clerk.accounts.dev`). The backend verifies session tokens against its JWKS and checks this issuer. Without it every `/ask` route refuses every request. |
@@ -380,7 +380,7 @@ Queries: English, Hindi, repealed codes, remedies, out-of-scope, and topics the 
 | Claims fully supported by their Marker | 87% | 85% |
 | Answers with an unsupported claim | 35% | 56% |
 
-**Parts of the pipeline** (2026-12-18, not rerun since answers began to be written as Points):
+**Parts of the pipeline** (retrieval and Grader 2026-12-25; Follow-ups 2026-12-18, not rerun since answers began to be written as Points):
 
 | Evaluation | Cases | Result |
 |---|---|---|

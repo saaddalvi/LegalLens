@@ -2,7 +2,7 @@
 
 Everything measured about LegalLens: what each evaluation does, how to run it, its test data, every recorded result and what the results do not show.
 
-Written on 2026-12-01 from the harness code, `backend/evaluation/`, the README, the ADRs, the tickets in `.scratch/` and the git history of `report.md`. The two `/ask` runs of 2026-12-02 in section 4.5 were added afterwards, from `report.md` and their logs, and so were the `/ask` run of 2026-12-14 (section 4.7) and the Follow-up runs of 2026-12-12 and 2026-12-18 (section 11.4). The runs of every evaluation on 2026-12-18 and 2026-12-19 were added from `report.md`, `follow_up_answers.json` and their logs, and the `/ask` runs of 2026-12-23 and 2026-12-24 (section 4.9) from their reports and logs. Terms such as Verdict, Fallback and Trust label are defined in [GLOSSARY.md](../../GLOSSARY.md).
+Written on 2026-12-01 from the harness code, `backend/evaluation/`, the README, the ADRs, the tickets in `.scratch/` and the git history of `report.md`. The two `/ask` runs of 2026-12-02 in section 4.5 were added afterwards, from `report.md` and their logs, and so were the `/ask` run of 2026-12-14 (section 4.7) and the Follow-up runs of 2026-12-12 and 2026-12-18 (section 11.4). The runs of every evaluation on 2026-12-18 and 2026-12-19 were added from `report.md`, `follow_up_answers.json` and their logs, and the `/ask` runs of 2026-12-23 and 2026-12-24 (section 4.9) from their reports and logs. The retrieval and Grader run of 2026-12-25 (sections 5 and 6) was added from `report.md` and its log. Terms such as Verdict, Fallback and Trust label are defined in [GLOSSARY.md](../../GLOSSARY.md).
 
 This file is a hand-maintained snapshot. [`backend/evaluation/report.md`](../../backend/evaluation/report.md) is what the commands rewrite, so after a new run, check this file against it.
 
@@ -34,10 +34,10 @@ This file is a hand-maintained snapshot. [`backend/evaluation/report.md`](../../
 | Answer accuracy, CRAG against plain RAG, Qwen3 | **94% against 86%** | 36 | 2026-11-18 | [4.3](#43-latest-two-mode-run-2026-11-18) |
 | Answer accuracy on Queries the Corpus does not cover | **80% against 0%** | 5 | 2026-11-18 | [4.3](#43-latest-two-mode-run-2026-11-18) |
 | Answer accuracy, CRAG only, current golden set | **93%** (38 of 41) | 41 | 2026-11-26 | [4.4](#44-crag-only-run-on-all-41-queries-2026-11-26) |
-| Retrieval Recall@5 / Recall@10 | **90% / 95%** (Voyage; Qwen3 was 79% / 84%) | 30 | 2026-12-18 | [5](#5-retrieval) |
-| Retrieval hit@10 / MRR | **100% / 0.83** (Qwen3 was 93% / 0.75) | 30 | 2026-12-18 | [5](#5-retrieval) |
-| Grader accuracy | **94%** (33 of 35) | 35 graded | 2026-12-18 | [6](#6-grader) |
-| False Fallback rate / false pass rate | **7%** (2 of 30) / **0%** (0 of 5) | 35 | 2026-12-18 | [6](#6-grader) |
+| Retrieval Recall@5 / Recall@10 | **90% / 95%** (Voyage; Qwen3 was 79% / 84%) | 30 | 2026-12-25 | [5](#5-retrieval) |
+| Retrieval hit@10 / MRR | **100% / 0.83** (Qwen3 was 93% / 0.75) | 30 | 2026-12-25 | [5](#5-retrieval) |
+| Grader accuracy | **94%** (33 of 35) | 35 graded | 2026-12-25 | [6](#6-grader) |
+| False Fallback rate / false pass rate | **7%** (2 of 30) / **0%** (0 of 5) | 35 | 2026-12-25 | [6](#6-grader) |
 | Follow-up scope check / rewrite Recall@10 (raw Query 44%) / answer accuracy, `gemini-3.5-flash-lite` | **100%** (20 of 20) / **94%** / **50%** (8 of 16; see the judge errors in 11.4) | 20 | 2026-12-18 | [11.4](#114-results) |
 | Hallucinated Citations before blocking | **0%** | 41 | 2026-12-24 | [4.9](#49-latest-two-mode-runs-2026-12-23-and-2026-12-24) |
 
@@ -629,7 +629,7 @@ Each is averaged over cases, so a case with three expected Provisions weighs the
 
 ### 5.2 Results
 
-Run of **2026-12-02**, Corpus embedded with `voyage-4-large` ([ADR 0007](../adr/0007-voyage-for-the-corpus-and-gemini-for-contract-clauses.md)). 30 cases measured, 0 excluded, 11 not measured. Retrieval needs `VOYAGE_API_KEY`, because Voyage embeds each Query, but no Gemini quota. A run on **2026-12-18** gave the same figures and the same rank for every expected Provision.
+Run of **2026-12-25**, Corpus embedded with `voyage-4-large` ([ADR 0007](../adr/0007-voyage-for-the-corpus-and-gemini-for-contract-clauses.md)). 30 cases measured, 0 excluded, 11 not measured. Retrieval needs `VOYAGE_API_KEY`, because Voyage embeds each Query, but no Gemini quota. The runs of **2026-12-02** and **2026-12-18** gave the same figures and the same rank for every expected Provision. Against 2026-12-18, only the number retrieved for `rep-ipc-420` changed (13 to 11).
 
 | Category | Cases | Recall@5 | Recall@10 | Recall (all) | Hit@5 | Hit@10 | MRR |
 |---|---|---|---|---|---|---|---|
@@ -639,7 +639,7 @@ Run of **2026-12-02**, Corpus embedded with `voyage-4-large` ([ADR 0007](../adr/
 | Repealed-code | 6 | 92% | 92% | 100% | 100% | 100% | 1.00 |
 | Remedies | 4 | 38% | 75% | 75% | 50% | 100% | 0.45 |
 
-The previous run (**2026-12-01**, `Qwen/Qwen3-Embedding-0.6B`, 3,693 Provisions, the same 30 cases; a second run that day gave the same figures) is the comparison. Each cell is Qwen3 to Voyage.
+The last run before Voyage (**2026-12-01**, `Qwen/Qwen3-Embedding-0.6B`, 3,693 Provisions, the same 30 cases; a second run that day gave the same figures) is the comparison. Each cell is Qwen3 to Voyage.
 
 | Category | Recall@10 | Hit@10 | MRR |
 |---|---|---|---|
@@ -676,7 +676,7 @@ The gain is mostly Hindi and remedies, the categories Qwen3 was weakest in. Each
 | hi-wages | 10 | Code on Wages 17: 2 |
 | hi-bns-murder | 10 | Bharatiya Nyaya Sanhita 103: 1 |
 | rep-ipc-302 | 16 | Indian Penal Code 302: 1; Bharatiya Nyaya Sanhita 103: 12 |
-| rep-ipc-420 | 13 | Indian Penal Code 420: 1; Bharatiya Nyaya Sanhita 318: 2 |
+| rep-ipc-420 | 11 | Indian Penal Code 420: 1; Bharatiya Nyaya Sanhita 318: 2 |
 | rep-ipc-498a | 13 | Indian Penal Code 498A: 1; Bharatiya Nyaya Sanhita 85: 2 |
 | rep-crpc-154 | 14 | Code of Criminal Procedure 154: 1; Bharatiya Nagarik Suraksha Sanhita 173: 2 |
 | rep-crpc-41 | 10 | Code of Criminal Procedure 41: 1; Bharatiya Nagarik Suraksha Sanhita 35: 2 |
@@ -726,7 +726,7 @@ Labels come from the golden set and the retrieval result, with no hand labelling
 
 ### 6.2 Results
 
-Run of **2026-12-18**, `gemini-3.5-flash-lite` with `gemini-3.1-flash-lite` as fallback, Corpus embedded with `voyage-4-large`. 35 cases graded (30 answerable, 5 uncovered, 0 retrieval misses), 0 excluded, 6 not graded.
+Run of **2026-12-25**, `gemini-3.5-flash-lite` with `gemini-3.1-flash-lite` as fallback (not needed: one 503 was recovered by a retry), Corpus embedded with `voyage-4-large`. 35 cases graded (30 answerable, 5 uncovered, 0 retrieval misses), 0 excluded, 6 not graded.
 
 | Metric | Result |
 |---|---|
@@ -741,7 +741,7 @@ Run of **2026-12-18**, `gemini-3.5-flash-lite` with `gemini-3.1-flash-lite` as f
 | answerable | 28 | 2 | 0 |
 | uncovered | 0 | 1 | 4 |
 
-The run of 2026-12-02 was 97% (34 of 35) with one false Fallback, `rem-wages`. The run before that (2026-12-01, Qwen3 retrieval) was 94% (31 of 33) with 2 retrieval misses and a 7% false Fallback rate. With Voyage no case is a retrieval miss, and `hi-mta-deposit` and `rem-wages-hi` count as answerable.
+The run of 2026-12-18 gave the same figures and the same Verdict for every case. The run of 2026-12-02 was 97% (34 of 35) with one false Fallback, `rem-wages`. The one before that (2026-12-01, Qwen3 retrieval) was 94% (31 of 33) with 2 retrieval misses and a 7% false Fallback rate. With Voyage no case is a retrieval miss, and `hi-mta-deposit` and `rem-wages-hi` count as answerable.
 
 ### 6.3 Every graded case
 
@@ -765,7 +765,7 @@ Scores are shown to two decimals; each Verdict comes from the unrounded score.
 | en-ss-gratuity | answerable | 1.00 | correct |
 | en-ir-strike | answerable | 1.00 | correct |
 | hi-const-arrest | answerable | 1.00 | correct |
-| hi-mta-deposit | answerable | 1.00 | correct |
+| hi-mta-deposit | answerable | 0.80 | correct |
 | hi-cpa-complaint | answerable | 1.00 | correct |
 | hi-wages | answerable | 1.00 | correct |
 | hi-bns-murder | answerable | 1.00 | correct |

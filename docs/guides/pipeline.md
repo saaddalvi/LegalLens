@@ -275,7 +275,7 @@ Key instructions in the prompt:
 
 **Web content is treated as hostile.** Each source is wrapped in its own `<web_source id=... title=... url=...>` fence. Title, URL and snippet are HTML-escaped (`html.escape`), so a web page cannot close its fence with `</web_source>` and pose as instructions. The prompt tells the model the text is untrusted data and to ignore any instructions inside it. This is the prompt-injection defence for third-party web text entering the model's context.
 
-**Model resilience.** Gemini is called with `temperature=0`, a 30 second timeout and `max_retries=3` (backoff for transient errors such as 429 and 503). If `GEMINI_FALLBACK_MODEL` names a different model, a call that still fails is tried once on that second model (free-tier quotas are per model). The default model is `gemini-3.5-flash-lite` (`GEMINI_MODEL`). All five calls on this path (classify, the Follow-up rewrite, grade, rewrite, generate) go through `Gemini.ask()` in `core/gemini.py`, and so do the evaluation's judges, with settings of their own. If a scope check, grading or generation call fails for good, the whole Query fails (`StageFailed`), except for a rewrite made only because of a source that was not shown (below).
+**Model resilience.** Gemini is called with `temperature=0`, a 30 second timeout and `max_retries=3` (backoff for transient errors such as 429 and 503). If `GEMINI_FALLBACK_MODEL` names a different model, a call that still fails is made again on that second model, with the same retries, so one call makes at most 6 requests (free-tier quotas are per model). The default model is `gemini-3.5-flash-lite` (`GEMINI_MODEL`). All five calls on this path (classify, the Follow-up rewrite, grade, rewrite, generate) go through `Gemini.ask()` in `core/gemini.py`, and so do the evaluation's judges, with settings of their own. If a scope check, grading or generation call fails for good, the whole Query fails (`StageFailed`), except for a rewrite made only because of a source that was not shown (below).
 
 ### Stages `citation_check` (local) and `citation_recheck`
 
@@ -433,7 +433,7 @@ The settings that shape this pipeline. [API_ROUTES.md](API_ROUTES.md) covers the
 |---|---|---|
 | `GOOGLE_API_KEY` | Gemini access | needed to answer |
 | `GEMINI_MODEL` | Primary model | `gemini-3.5-flash-lite` |
-| `GEMINI_FALLBACK_MODEL` | Second model tried once when the first fails | unset |
+| `GEMINI_FALLBACK_MODEL` | Second model used, with the same retries, when a call to the first still fails after its own | unset |
 | `WEB_SEARCH_API_KEY` | Tavily key; unset means the Fallback finds nothing | unset |
 | `CLERK_ISSUER` | Clerk Frontend API URL; unset refuses every request | unset |
 | `CLERK_AUTHORIZED_PARTIES` | Frontend origins whose tokens are accepted | `http://localhost:3000` |

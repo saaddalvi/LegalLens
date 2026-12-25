@@ -16,8 +16,9 @@ class Gemini:
 
     A request that fails for a passing reason (429, 503) is tried up to `max_retries` times in
     all, with backoff. When `fallback_model` (or GEMINI_FALLBACK_MODEL) names a second model, a
-    call that still fails is tried once more on that one. Free-tier quotas are per model, so the
-    second model also covers an exhausted quota. With `single_model` there is never a second.
+    call that still fails is made again on that one, with as many tries of its own. Free-tier
+    quotas are per model, so the second model also covers an exhausted quota. With
+    `single_model` there is never a second.
 
     `pace` is called before every HTTP request, retries and the second model's included, and may
     wait: the timeout does not start until it returns. `chat_factory` is for tests: it builds a
