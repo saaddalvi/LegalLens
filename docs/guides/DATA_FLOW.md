@@ -74,7 +74,7 @@ Where the files live:
 | Data | Where | Lifetime |
 |---|---|---|
 | Clerk user id | `users` table (written on the first signed-in request when a database is configured, `/ask` included) and process memory | Until Clerk's `user.deleted` webhook |
-| An `/ask` **Query** (up to 2,000 characters) | Backend memory while the request runs, as the answer cache's key, and in `law_messages` (through `/ask/stream`). A link that carries one has it in the page address (`/ask?q=...`) until it is answered | See the rows below |
+| An `/ask` **Query** (up to 2,000 characters) | Backend memory while the request runs, as the answer cache's key, and in `law_messages` (through `/ask/stream`). A link that carries one has it in the page address (`/ask?q=...` or `/ask?packed=...`) until it is answered | See the rows below |
 | An `/ask` answer | In-memory answer cache (500 entries, 24 hours by default), shared by all users and keyed on the Query with case and spacing ignored. An answer labelled `none` is never cached; a refusal is | Cleared on restart |
 | Law conversations | `law_conversations` (title: the first Query, shortened) and `law_messages` (each Query and its whole answer, with Citation text and web snippets) | Until the user deletes the conversation, or is deleted |
 | Per-minute and per-day rate-limit windows | In memory, per signed-in user | Cleared on restart |

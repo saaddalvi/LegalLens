@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
-import { askHref } from "@/lib/corpus";
+import { askHref, MAX_QUERY } from "@/lib/corpus";
 
 // Shared with the other forms and buttons, so they look and read the same.
 export const FIELD_CLASS =
@@ -15,11 +15,22 @@ export const DIMMED_BUTTON_CLASS =
   "aria-disabled:bg-ledger aria-disabled:text-muted aria-disabled:hover:bg-ledger";
 export const BUSY_BUTTON_CLASS = `aria-disabled:cursor-progress ${DIMMED_BUTTON_CLASS}`;
 
+// How close to the longest Query the count of what is left shows.
+const COUNT_FROM = 200;
+
+// "150 characters left", or nothing while there is plenty of room.
+export function charactersLeft(value: string, maxLength: number): string {
+  const left = maxLength - value.length;
+  return left <= COUNT_FROM ? `${left} ${left === 1 ? "character" : "characters"} left` : "";
+}
+
 export default function AskBox() {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [missing, setMissing] = useState(false);
   const hintId = useId();
+  const countId = useId();
+  const count = charactersLeft(query, MAX_QUERY);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -44,9 +55,10 @@ export default function AskBox() {
           setMissing(false);
         }}
         rows={3}
+        maxLength={MAX_QUERY}
         aria-required="true"
         aria-invalid={missing || undefined}
-        aria-describedby={hintId}
+        aria-describedby={count ? `${hintId} ${countId}` : hintId}
         placeholder="In English or Hindi"
         className={FIELD_CLASS}
       />
@@ -58,6 +70,11 @@ export default function AskBox() {
         <p id={hintId} role="status" aria-live="polite" className="font-medium">
           {missing ? "Type your question first, in English or Hindi." : ""}
         </p>
+        {count && (
+          <p id={countId} className="ml-auto text-sm text-muted tabular-nums">
+            {count}
+          </p>
+        )}
       </div>
     </form>
   );

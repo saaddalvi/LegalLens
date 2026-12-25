@@ -1,4 +1,5 @@
 import Link from "next/link";
+import AskLink from "../ask-link";
 import { ProvisionNotes, ReplacesNote, STATUS_TEXT } from "../provision-notes";
 import type { Provision } from "@/lib/ask-types";
 import { askAboutProvision, askHref, lawHref, provisionName } from "@/lib/corpus";
@@ -41,12 +42,12 @@ export default function ProvisionView({ provision: p }: { provision: Provision }
       </blockquote>
 
       <p>
-        <Link
+        <AskLink
           href={askHref(askAboutProvision(p.act, p.number))}
           className="underline underline-offset-4"
         >
           Ask LegalLens about this Provision
-        </Link>
+        </AskLink>
       </p>
     </article>
   );

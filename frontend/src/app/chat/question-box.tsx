@@ -1,8 +1,5 @@
 import { useId, useLayoutEffect } from "react";
-import { BUTTON_CLASS, DIMMED_BUTTON_CLASS } from "../ask-box";
-
-// How close to the longest Query the count of what is left shows.
-const COUNT_FROM = 200;
+import { BUTTON_CLASS, charactersLeft, DIMMED_BUTTON_CLASS } from "../ask-box";
 
 // The box for the next Query, at the foot of the conversation. Enter sends and Shift+Enter adds
 // a new line. It grows with what is typed, up to a few lines.
@@ -31,8 +28,7 @@ export default function QuestionBox({
   const id = useId();
   const keysId = useId();
   const countId = useId();
-  const left = maxLength === undefined ? null : maxLength - value.length;
-  const count = left !== null && left <= COUNT_FROM ? `${left} ${left === 1 ? "character" : "characters"} left` : "";
+  const count = maxLength === undefined ? "" : charactersLeft(value, maxLength);
   useLayoutEffect(() => {
     const box = boxRef.current;
     if (!box) return;

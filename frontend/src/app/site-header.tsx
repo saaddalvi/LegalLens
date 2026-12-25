@@ -1,5 +1,6 @@
 import Link from "next/link";
 import AccountNav from "./account-nav";
+import AskLink from "./ask-link";
 import ThemeToggle from "./theme-toggle";
 import { isModifiedClick } from "@/lib/modified-click";
 
@@ -36,25 +37,28 @@ export default function SiteHeader({
           aria-label="Main"
           className={`order-last w-full flex-wrap gap-x-2.5 text-sm min-[22.5rem]:gap-x-5 sm:order-none sm:flex sm:w-auto ${compact ? "hidden" : "flex"}`}
         >
-          {LINKS.map((l) => (
-            <Link
-              key={l.section}
-              href={l.href}
-              aria-current={l.section === current ? "true" : undefined}
-              onClick={
-                l.section === current && onCurrent
-                  ? (e) => {
-                      if (isModifiedClick(e)) return;
-                      e.preventDefault();
-                      onCurrent();
-                    }
-                  : undefined
-              }
-              className="inline-flex min-h-11 items-center whitespace-nowrap underline decoration-rule underline-offset-4 hover:decoration-ink aria-[current]:font-semibold aria-[current]:decoration-ink aria-[current]:decoration-2"
-            >
-              {l.label}
-            </Link>
-          ))}
+          {LINKS.map((l) => {
+            const SectionLink = l.section === "ask" ? AskLink : Link;
+            return (
+              <SectionLink
+                key={l.section}
+                href={l.href}
+                aria-current={l.section === current ? "true" : undefined}
+                onClick={
+                  l.section === current && onCurrent
+                    ? (e) => {
+                        if (isModifiedClick(e)) return;
+                        e.preventDefault();
+                        onCurrent();
+                      }
+                    : undefined
+                }
+                className="inline-flex min-h-11 items-center whitespace-nowrap underline decoration-rule underline-offset-4 hover:decoration-ink aria-[current]:font-semibold aria-[current]:decoration-ink aria-[current]:decoration-2"
+              >
+                {l.label}
+              </SectionLink>
+            );
+          })}
         </nav>
         <div className="flex items-center gap-4">
           <AccountNav />

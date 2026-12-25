@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Activity } from "react";
 import { visit } from "../chat/fake-address";
 import AskView from "./ask-view";
+import { askHref } from "@/lib/corpus";
 
 vi.mock("next/navigation", async () => {
   const { usePathname, useSearchParams } = await import("../chat/fake-address");
@@ -623,6 +624,14 @@ describe("an answer on Ask", () => {
     expect(within(alert).getByRole("button", { name: "Sign in again" })).toBeInTheDocument();
     expect(within(alert).queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
     expect(within(alert).getByTestId("sign-in")).toHaveAttribute("data-return", "/ask?q=What+is+Article+14%3F");
+  });
+
+  it("asks a long Query that came packed in the address, whole", async () => {
+    const fn = mockFetch({ ok: true, status: 200, body: base });
+    const q = "क".repeat(2000);
+    open(askHref(q));
+    await waitFor(() => expect(fn).toHaveBeenCalledTimes(1));
+    expect(sent(fn).query).toBe(q);
   });
 
   it("stops at the longest Query and counts down near it", () => {

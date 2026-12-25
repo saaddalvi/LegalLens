@@ -65,7 +65,7 @@ What follows from them, and from Next 16:
 |---|---|
 | **Cache Components.** Data is fetched per request unless a function opts in with `"use cache"`. Next prerenders a static shell and streams the rest into `<Suspense>` boundaries. | `lib/law-api.ts`, the `/law` pages |
 | **Route params and search params are only known per request,** so they are read inside `<Suspense>`. | `app/ask/layout.tsx`, `app/law/[act]/...` |
-| **Partial Prefetching.** A `<Link>` prefetches the reusable static shell of its route, not the content that depends on the address. | All links |
+| **Partial Prefetching.** A `<Link>` prefetches the reusable static shell of its route, not the content that depends on the address. | All links, except that those to `/ask` wait until the reader is signed in (`ask-link.tsx`) |
 | **Pages you leave are kept, not unmounted.** Next hides them with React's `<Activity>` (the bundled docs say up to 3 routes). State and DOM survive; effects are cleaned up on hide and run again on show. | `ask/address.ts`, `chat/conversation.tsx` |
 | **Middleware is now called Proxy.** | `proxy.ts` |
 | **`window.history.pushState` / `replaceState` are integrated with the router,** so `usePathname` updates without loading anything from the server. | `ask/address.ts` |
@@ -80,7 +80,7 @@ The "pages you leave are kept" row explains a lot of otherwise odd code: effects
 | Address | Access | Rendering | What it shows |
 |---|---|---|---|
 | `/` | public | Server Component with client islands | Landing page: ask box, specimen answer, example Queries, how it works, Acts, Trust labels |
-| `/ask`, `/ask?q=…` | signed in | Client `AskView`, drawn by the layout | A new question; with `q`, asks it at once |
+| `/ask`, `/ask?q=…`, `/ask?packed=…` | signed in | Client `AskView`, drawn by the layout | A new question; with a Query in the address, asks it at once |
 | `/ask/[id]` | signed in | Same screen | One Law conversation |
 | `/law` | public | Server, cached | Every Act with its Provision count |
 | `/law/[act]` | public | Server, cached | One Act's Provisions grouped by chapter |
@@ -125,6 +125,7 @@ Shared pieces in `app/`:
 | File | Component | Used by |
 |---|---|---|
 | `site-header.tsx` | `SiteHeader`: wordmark, section links, `AccountNav`, `ThemeToggle`. `compact` is the one-row version of the full-window Ask page, whose links move into the drawer on phones | All screens except the landing page |
+| `ask-link.tsx` | `AskLink`: a link to `/ask` that is prefetched only once the reader is signed in. Without a session the prefetch would be redirected to Clerk's site, where the browser blocks it | Landing page, `SiteHeader`, `/law` Provision pages |
 | `account-nav.tsx` | `AccountNav`: "Sign in" or Clerk's user button | Headers |
 | `theme-toggle.tsx` | `ThemeToggle` | Headers |
 | `ask-box.tsx` | `AskBox` (landing page form) and the shared button and field class names | Landing; the classes everywhere |
@@ -201,6 +202,7 @@ sequenceDiagram
 |---|---|
 | `/ask` | An empty new question: heading, Hindi offer and disclaimer |
 | `/ask?q=…` | Asks `q` at once (once Clerk has loaded) as a new conversation |
+| `/ask?packed=…` | The same, for a long Query |
 | `/ask/{id}` | Loads that conversation and scrolls to its latest question |
 | First answer | The `conversation` event gives the id; `replaceState` to `/ask/{id}`, **without** remounting, so a reload shows the conversation and asks nothing |
 | "New question", or the "Ask a question" link | `pushState` to `/ask` (or, already there, starts it afresh); focus goes to the box |
@@ -217,9 +219,11 @@ sequenceDiagram
 ### Where a Query comes from
 
 - The question box (Enter sends, Shift+Enter adds a line). It stops at 2,000 characters and counts down for the last 200.
-- The landing page's `AskBox`, example links and specimen, which navigate to `/ask?q=…` (`askHref`).
+- The landing page's `AskBox`, example links and specimen, which navigate to `/ask?q=…` (`askHref`). `AskBox` stops at 2,000 characters and counts down in the same way.
 - "Ask LegalLens about this Provision" on a `/law` page (`askAboutProvision`).
 - A suggested question on a refusal ("Ask this instead"), which is asked in the same conversation.
+
+**Long Queries.** A Hindi letter takes nine characters in an address, so 2,000 of them came to about 18,000, which servers refuse: Vercel takes 14 KB, and Node 16 KB with all the headers. When the address would pass 2,000 characters, `askHref` (`lib/corpus.ts`) writes `?packed=` instead: two bytes a letter in base64url, at most about 5,350 characters for the longest Query. `queryOf` reads both forms. One that cannot be decoded opens an empty new question; one cut short asks what is left, as `?q=` does.
 
 A new Query aborts one still being answered, and so does leaving; the backend then saves nothing. A `?q=` Query interrupted by leaving starts again on return.
 
@@ -260,7 +264,7 @@ A new Query aborts one still being answered, and so does leaving; the backend th
 
 ### The reveal
 
-A fresh answer fades in word by word (`useReveal`), about one word every 30 ms, and faster for a long answer so that it finishes within 6 seconds. Words split only on whitespace, so Hindi graphemes stay whole, and the full text is in the DOM from the start. The sources, the Markers and the links appear once it has "settled". Clicking the text (unless selecting it) or pressing Escape skips the reveal. It is off for answers already read (`instant`) and under `prefers-reduced-motion`.
+A fresh answer fades in word by word (`useReveal`), about one word every 30 ms, and faster for a long answer so that it finishes within 6 seconds. Words split only on whitespace, so Hindi graphemes stay whole, and the full text is in the DOM from the start. The sources, the Markers and the links appear once it has "settled". Clicking the text (unless selecting it) or pressing Escape skips the reveal. `Answer` is wrapped in `memo`, so typing the next Query does not draw every answer above it again; what `Conversation` passes to it has to stay the same between renders for that to hold. It is off for answers already read (`instant`) and under `prefers-reduced-motion`.
 
 ### Markers
 
@@ -358,7 +362,7 @@ The app never stores a token. It asks Clerk each time, and Clerk returns a cache
 | React state in kept pages | A Query being typed, loaded conversations, opened cards | | On reload, or when Next drops the page |
 | History state and the address | The open conversation id; `/ask?q=<Query>` | Navigation | Browser history |
 
-No Query or answer is written to `localStorage` or `sessionStorage` by the app. A link that carries a Query (`/ask?q=…`) puts it in browser history until the address is replaced, and sends it to the Next.js server with the page request. The wider privacy picture is in [DATA_FLOW.md](DATA_FLOW.md).
+No Query or answer is written to `localStorage` or `sessionStorage` by the app. A link that carries a Query (`/ask?q=…`, or `/ask?packed=…`, which is shorter but hides nothing) puts it in browser history until the address is replaced, and sends it to the Next.js server with the page request. The wider privacy picture is in [DATA_FLOW.md](DATA_FLOW.md).
 
 ---
 
@@ -373,7 +377,7 @@ Theme selection:
 3. An inline script in `<head>` applies a saved choice before first paint, so there is no flash (`suppressHydrationWarning` on `<html>` allows the difference from the server's HTML).
 4. `ThemeToggle` reads the current theme with `useSyncExternalStore`, watching the attribute and the media query. The server renders it as light.
 
-Fonts are loaded with `next/font` as CSS variables: Anek for the interface, Tiro for law and quotations, both covering Devanagari.
+Fonts are loaded with `next/font` as CSS variables: Anek for the interface, Tiro for law and quotations, both covering Devanagari. Only Anek Latin has the width axis that condensed headings use. Anek Devanagari is not preloaded, so a page without Hindi in the interface, such as those under `/law`, does not fetch it.
 
 ---
 
@@ -396,8 +400,10 @@ npm run typecheck   # tsc --noEmit
 | `app/ask/conversations.test.tsx` | Saved conversations and their addresses, switching, deleting, the drawer |
 | `app/law/law-views.test.tsx` | The three view components |
 | `app/landing-page.test.tsx`, `app/account-nav.test.tsx` | Landing page, sign-in states |
+| `app/ask-link.test.tsx` | Which links are prefetched, by sign-in state |
+| `app/answer-view.test.tsx` | Answers already read are not drawn again or timed |
 | `proxy.test.ts`, `lib/protected-routes.test.ts` | Which paths need sign-in |
-| `lib/answer-text.test.ts`, `markers.test.ts`, `mentions.test.ts`, `provision-text.test.ts`, `refs.test.ts` | Pure functions |
+| `lib/answer-text.test.ts`, `corpus.test.ts` (addresses that carry a Query), `markers.test.ts`, `mentions.test.ts`, `provision-text.test.ts`, `refs.test.ts` | Pure functions |
 
 Two helpers support the chat tests: `chat/fake-address.ts` (a `usePathname` and `useSearchParams` that follow `history` writes) and `ask/fake-backend.ts` (an in-memory `/ask` API with hand-driven SSE streams).
 
@@ -425,7 +431,6 @@ Put these in `frontend/.env.local` (git-ignored):
 
 ## 14. Limitations and surprising behaviour
 
-- **Not every Query box enforces 2,000 characters.** The landing `AskBox` sets no `maxLength`; a longer Query gets a 422 and a general message.
 - **401 handling is uneven.** `/ask` retries without `skipCache`, unlike delete.
 - **A lost connection after the answer is saved is not noticed.** Try again asks a second time, which can leave a duplicate turn or a second conversation that appears after a reload.
 - **A link to `/ask?q=…` sends the Query as soon as it opens,** which counts against the rate limit.

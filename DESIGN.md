@@ -146,7 +146,7 @@ Cool paper, blue-black ink, one ink-pad violet, and one brick red.
 
 ## Typography
 
-**Interface Font:** Anek Latin + Anek Devanagari (variable width axis), system-ui fallback
+**Interface Font:** Anek Latin (variable width axis) + Anek Devanagari (normal width only, as no Hindi is set condensed), system-ui fallback
 **Law Font:** Tiro Devanagari Hindi (Latin + Devanagari), Georgia fallback
 
 **Character:** A modern Indic-aware sans carries the interface; a bookish serif carries everything that is law or quoted from it. Both cover Devanagari so English and Hindi sit together.
