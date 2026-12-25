@@ -11,13 +11,10 @@ import json
 import logging
 import time
 from collections.abc import Callable
-from typing import TYPE_CHECKING
 
 from ..core.language import detect_language
 from ..core.models import AskResponse
-
-if TYPE_CHECKING:
-    from .shared import Decisions  # shared.py writes these log lines
+from .pipeline import Decisions
 
 LOGGER_NAME = "legallens.request"
 

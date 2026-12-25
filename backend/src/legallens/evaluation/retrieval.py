@@ -15,7 +15,7 @@ from typing import Literal, Protocol, get_args
 
 from pydantic import BaseModel
 
-from ..ask.pipeline import (
+from ..ask.retrieval import (
     CORRECT_THRESHOLD,
     INCORRECT_THRESHOLD,
     Verdict,
