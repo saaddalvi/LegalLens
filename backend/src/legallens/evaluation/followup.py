@@ -20,7 +20,7 @@ from typing import Literal, Protocol
 from pydantic import BaseModel
 
 from ..ask.answering import Answered, Answerer, SearchReport, StageFailed
-from ..ask.pipeline import retrieve
+from ..ask.retrieval import retrieve
 from ..core.language import detect_language
 from ..core.llm import ProvisionRef
 from ..core.models import AskResponse, LawTurn

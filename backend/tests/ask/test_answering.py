@@ -30,7 +30,7 @@ from langchain_core.runnables import RunnableLambda
 
 from legallens.ask.answer_cache import AnswerCache
 from legallens.ask.answering import Answered, Cancelled, StageFailed
-from legallens.ask.pipeline import TOP_K
+from legallens.ask.retrieval import TOP_K
 from legallens.core.llm import (
     GeminiLLM,
     Generation,

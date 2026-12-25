@@ -36,12 +36,12 @@
 **Interfaces:**
 - Produces, in `legallens.ask.retrieval`: `TOP_K: int`, `CORRECT_THRESHOLD: float`, `INCORRECT_THRESHOLD: float`, `Verdict`, `verdict_for(score: float) -> Verdict`, `retrieve(query: str, corpus: Corpus) -> list[Provision]`
 
-- [ ] **Step 1:** In `test_answering.py`, change line 33 to `from legallens.ask.retrieval import TOP_K`.
-- [ ] **Step 2:** Run `cd backend && .venv/bin/python -m pytest -q tests/ask/test_answering.py`. Expected: a collection error, `No module named 'legallens.ask.retrieval'`.
-- [ ] **Step 3:** Move the six names above and the private `_ids` out of `shared.py`, unchanged, comments included. `shared.py` and `pipeline.py` import what they use. Delete `pipeline.py`'s `__all__`. Point both evaluation modules at `..ask.retrieval`.
-- [ ] **Step 4:** In `pipeline.md`, change `ask/shared.py` to `ask/retrieval.py` where it locates `retrieve()` and the three constants.
-- [ ] **Step 5:** Run `.venv/bin/python -m pytest -q`. Expected: all pass, none skipped.
-- [ ] **Step 6:** Commit: `Give retrieval and the Verdict a module of their own`
+- [x] **Step 1:** In `test_answering.py`, change line 33 to `from legallens.ask.retrieval import TOP_K`.
+- [x] **Step 2:** Run `cd backend && .venv/bin/python -m pytest -q tests/ask/test_answering.py`. Expected: a collection error, `No module named 'legallens.ask.retrieval'`.
+- [x] **Step 3:** Move the six names above and the private `_ids` out of `shared.py`, unchanged, comments included. `shared.py` and `pipeline.py` import what they use. Delete `pipeline.py`'s `__all__`. Point both evaluation modules at `..ask.retrieval`.
+- [x] **Step 4:** In `pipeline.md`, change `ask/shared.py` to `ask/retrieval.py` where it locates `retrieve()` and the three constants.
+- [x] **Step 5:** Run `.venv/bin/python -m pytest -q`. Expected: all pass, none skipped.
+- [x] **Step 6:** Commit: `Give retrieval and the Verdict a module of their own`
 
 ### Task 2: Fold the rest of `shared.py` into its owners
 

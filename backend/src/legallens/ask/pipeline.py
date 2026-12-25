@@ -9,38 +9,20 @@ from ..core.models import AskResponse, FallbackSource, LawTurn, Provision
 from ..law.corpus import Corpus
 from .citation_check import CheckedPoints, check_points
 from .fallback import WebFallback
+from .retrieval import retrieve
 from .shared import (
     CANNOT_ANSWER_RELIABLY,
-    CORRECT_THRESHOLD,
-    INCORRECT_THRESHOLD,
-    TOP_K,
-    Cancelled,
     CheckOutcome,
     Decisions,
     SearchReport,
     StageCallback,
-    Verdict,
     consult_corpus,
     generate_checked,
     refusal,
-    retrieve,
     rewrite_follow_up,
     trust_label,
-    verdict_for,
     with_superseding,
 )
-
-__all__ = [
-    "CORRECT_THRESHOLD",
-    "INCORRECT_THRESHOLD",
-    "TOP_K",
-    "Cancelled",
-    "Decisions",
-    "Verdict",
-    "answer_query",
-    "retrieve",
-    "verdict_for",
-]
 
 CANNOT_ANSWER_NO_SOURCES: dict[Language, str] = {
     "en": (
