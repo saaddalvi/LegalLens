@@ -1,4 +1,4 @@
-"""Build the backend's Docker image, and optionally push it to a registry for Render to run.
+"""Build the backend's Docker image, and optionally push it to a registry for Railway to run.
 
     python scripts/deploy_image.py IMAGE          # only build, touch nothing remote
     python scripts/deploy_image.py IMAGE --push   # also push it (needs `docker login`)
@@ -19,7 +19,7 @@ from pathlib import Path
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND_DIR / "src"))
 
-# Render runs x86; without this an Apple Silicon machine would build an image it cannot run.
+# Railway runs x86; without this an Apple Silicon machine would build an image it cannot run.
 PLATFORM = "linux/amd64"
 
 

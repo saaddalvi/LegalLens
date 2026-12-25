@@ -200,17 +200,17 @@ finish() {
 
 run_wizard() {
 
-TOTAL_STAGES=10
+TOTAL_STAGES=11
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # Values live in their own gitignored file, apart from backend/.env (the app's secrets).
 ENV_FILE="$ROOT/.deploy.env"
 PYTHON="$ROOT/backend/.venv/bin/python"
 
-banner "Deploy LegalLens: backend on Render (as a Docker image), frontend on Vercel"
+banner "Deploy LegalLens: backend on Railway (as a Docker image), frontend on Vercel"
 
 stage "GitHub registry: image name and sign-in"
-say "Render cannot build the backend from GitHub, because the Corpus is not in Git."
+say "Railway cannot build the backend from GitHub, because the Corpus is not in Git."
 say "So the image is built on this machine and pushed to GitHub's registry (ghcr.io)."
 if [[ ! -x "$PYTHON" ]]; then
   warn "No backend virtualenv at $PYTHON"
@@ -306,11 +306,11 @@ fi
 pause "Press Enter for the next stage."
 
 stage "Build and push the backend image"
-# A new tag each time, so Render never runs a cached older image under the same name.
+# A new tag each time, so Railway never runs a cached older image under the same name.
 IMAGE="$IMAGE_REPO:$(date +%Y%m%d-%H%M%S)"
 say "This builds $IMAGE"
 say "with the backend code and the built Corpus (about 66 MB), and pushes it."
-say "No keys or secrets are in the image: you add those in the next stage."
+say "No keys or secrets are in the image: you add those in Railway."
 if confirm "Build and push now?"; then
   if ! "$PYTHON" "$ROOT/backend/scripts/deploy_image.py" "$IMAGE" --push; then
     warn "The image was not pushed, so there is nothing new to deploy."
@@ -326,34 +326,50 @@ else
   say "Keeping the last pushed image: $IMAGE"
 fi
 say ""
-say "A new package on ghcr.io is private, and Render must be able to pull it."
+say "A new package on ghcr.io is private, and Railway must be able to pull it."
 open_url "https://github.com/users/$GITHUB_USER/packages/container/legallens-api/settings"
 step "Under 'Danger Zone', choose 'Change visibility' and make the package Public."
 note "Anyone can then pull the code and the law text in it, and GitHub cannot make it private again."
-note "To keep it private instead, add a registry credential in Render (a token with read:packages)."
+note "Railway pulls private images only on its paid Pro plan."
 pause "Press Enter for the next stage."
 
-stage "Render: the backend service"
-open_url "https://dashboard.render.com"
+stage "Railway: a verified account"
+say "New accounts get a 30-day trial with \$5 of usage. The Free plan after it gives \$5 a month."
+say "Neither needs a credit card."
+open_url "https://railway.com/verify"
+step "Sign in with GitHub and finish the verification."
+note "It may open your Plans page instead. Check there that you are not on a 'Limited Trial'."
+warn "An unverified trial has restricted outbound network access, which the backend needs."
+note "It calls Gemini, Voyage, Tavily, Clerk and Neon."
+warn "When the trial ends, Railway stops the backend. It does not move to the Free plan by itself."
+note "Then choose the Free plan at https://railway.com/workspace/plans and redeploy the service."
+pause "Account verified?"
+
+stage "Railway: the backend service"
+open_url "https://railway.com/dashboard"
 if [[ -n "$(_existing BACKEND_URL || true)" ]]; then
-  say "If the service already exists, open it, set 'Image URL' in Settings and deploy:"
+  say "If the service already exists, open its Settings, find 'Service Source', set the image to"
   say "      $IMAGE"
-  say "Its environment variables stay as they are. Otherwise, create it as follows."
+  say "and click 'Deploy'. Its variables and address stay as they are. Otherwise, create it as follows."
 fi
-step "Click 'New', then 'Web Service', then 'Existing Image'."
-say "      Image URL: $IMAGE"
-step "Choose the region nearest your Neon database, and the Free instance type."
-step "Set the Health Check Path to /ready."
-step "Add these environment variables, with the values from backend/.env and without quotes:"
-say "      GOOGLE_API_KEY, VOYAGE_API_KEY, WEB_SEARCH_API_KEY"
+step "Click 'New Project', then 'Empty project', then 'Add a Service', then 'Docker Image'."
+say "      Image name: $IMAGE"
+step "Before deploying, open the service's 'Variables' tab and add these, without quotes:"
+say "      GOOGLE_API_KEY, VOYAGE_API_KEY, WEB_SEARCH_API_KEY, from backend/.env"
 say "      GEMINI_MODEL and GEMINI_FALLBACK_MODEL, if backend/.env sets them"
-note "This wizard deliberately does not ask for the three keys, so they never pass through it."
-step "Add DATABASE_URL: the connection string from the Neon stage, without quotes."
+say "      DATABASE_URL = the connection string from the Neon stage"
 say "      CLERK_ISSUER = $CLERK_ISSUER"
-step "Create the service. When it is live, copy its address (https://NAME.onrender.com)."
+note "Do not paste the whole of backend/.env: its DATABASE_URL may be your development database."
+note "This wizard deliberately does not ask for the three keys, so they never pass through it."
+step "In the service's 'Settings', add an HTTP healthcheck with the path /ready."
+step "Click 'Deploy' and wait until the deployment is live."
+step "In 'Settings', under 'Networking' and 'Public Networking', click 'Generate Domain'."
+step "Copy the address (NAME.up.railway.app)."
 while true; do
   ask BACKEND_URL "Paste the service address:"
   BACKEND_URL="${BACKEND_URL%/}"
+  # A generated domain may be copied without its scheme.
+  [[ -z "$BACKEND_URL" || "$BACKEND_URL" == *://* ]] || BACKEND_URL="https://$BACKEND_URL"
   [[ "$BACKEND_URL" =~ ^https://[A-Za-z0-9.-]+$ ]] && break
   warn "Give the whole address, like https://name.example.app, with no path."
 done
@@ -367,8 +383,9 @@ step "Click 'Add Endpoint' (skip this stage if the endpoint already exists)."
 say "      Endpoint URL: $BACKEND_URL/webhooks/clerk"
 step "Subscribe to the user.deleted event only, then create the endpoint."
 step "Copy its Signing Secret (it starts whsec_)."
-step "In the Render service, open 'Environment', add CLERK_WEBHOOK_SECRET with that value and save."
-pause "Secret saved?"
+step "In the Railway service, open 'Variables' and add CLERK_WEBHOOK_SECRET with that value."
+step "Click 'Deploy': a changed variable does nothing until it is deployed."
+pause "Secret deployed?"
 
 stage "GitHub: push the code Vercel will build"
 say "Vercel builds the frontend from GitHub, so the commits must be pushed."
@@ -414,18 +431,18 @@ while true; do
 done
 write_env FRONTEND_URL "$FRONTEND_URL"
 
-stage "Render: allow the frontend's address"
+stage "Railway: allow the frontend's address"
 say "The backend only accepts browser requests, and sign-ins, from addresses it is told about."
-open_url "https://dashboard.render.com"
-step "In the service, open 'Environment' and add two variables:"
+open_url "https://railway.com/dashboard"
+step "In the service, open 'Variables' and add two:"
 say "      CORS_ORIGINS = $FRONTEND_URL"
 say "      CLERK_AUTHORIZED_PARTIES = $FRONTEND_URL"
 note "No trailing slash, no path."
-step "Save and let it redeploy, which takes a few minutes."
-pause "Both variables saved?"
+step "Click 'Deploy' and wait until the new deployment is live."
+pause "Both variables deployed?"
 
 stage "Check the live deployment"
-say "Waiting for the backend at $BACKEND_URL (a sleeping service takes a minute or two to wake)..."
+say "Waiting for the backend at $BACKEND_URL (a sleeping service may refuse the first request)..."
 READY=""
 for _ in $(seq 1 60); do
   if READY="$(curl -fsS --max-time 10 "$BACKEND_URL/ready" 2>/dev/null)"; then break; fi
@@ -436,7 +453,7 @@ done
 printf '\n'
 if [[ -z "$READY" ]]; then
   warn "The backend did not report ready in 10 minutes."
-  SKIPPED+=("Backend not ready: read the service's Logs in the Render dashboard")
+  SKIPPED+=("Backend not ready: open the deployment in the Railway service and read its logs")
 else
   say "/ready says: $READY"
   if [[ "$READY" == *'"fixture":false'* ]]; then
@@ -461,7 +478,7 @@ else
   if [[ "$HOOK" == 400 ]]; then
     say "✓ The Clerk webhook is configured."
   else
-    SKIPPED+=("Webhook check returned HTTP $HOOK, not 400: check the CLERK_WEBHOOK_SECRET and DATABASE_URL secrets")
+    SKIPPED+=("Webhook check returned HTTP $HOOK, not 400: check CLERK_WEBHOOK_SECRET and DATABASE_URL in Railway")
     warn "The Clerk webhook is not configured yet."
   fi
 fi
@@ -471,10 +488,10 @@ step "Sign in, then ask: What is the punishment for murder?"
 step "You should see the Stages, then the answer, the Trust label and Citations."
 step "Check the disclaimer is visible and that 'Copy answer' works."
 step "Ask a follow-up, then delete the conversation from the list."
-note "Refused while signed in? Check CLERK_ISSUER and CLERK_AUTHORIZED_PARTIES in Render."
-note "A free Render service sleeps after 15 idle minutes, so the first question after a quiet spell is slow."
+note "Refused while signed in? Check CLERK_ISSUER and CLERK_AUTHORIZED_PARTIES in Railway."
+note "On the Free plan the backend sleeps after 5 to 10 idle minutes. The first request after that may fail: try again."
 if ! confirm "Did all of that work?"; then
-  SKIPPED+=("The manual check of the live site: read the service's Logs in Render, fix, and check again")
+  SKIPPED+=("The manual check of the live site: read the deployment's logs in Railway, fix, and check again")
 fi
 
 finish

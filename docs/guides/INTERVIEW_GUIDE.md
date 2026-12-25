@@ -63,9 +63,9 @@ The stream sends each **Stage** to the browser as a server-sent event.
 - **Backend:** Python 3.14, FastAPI, ChromaDB, Voyage embeddings over HTTP, LangChain with Gemini (default `gemini-3.5-flash-lite`), Tavily, pydantic, pytest.
 - **Accounts and data:** Clerk, PyJWT, Svix (webhook signatures), Postgres on Neon, SQLAlchemy 2 (async), psycopg 3, Alembic, pypdf.
 - **Frontend:** Next.js 16, React 19, TypeScript, Tailwind 4, `@clerk/nextjs`, Vitest.
-- **Deploy (planned, not live):** frontend on Vercel, backend on Render as a Docker image, database on Neon.
+- **Deploy (planned, not live):** frontend on Vercel, backend on Railway as a Docker image, database on Neon.
 
-**Deployment status, honestly:** nothing is live. The plan was a Hugging Face Docker Space, but creating one returned HTTP 402 (it now needs a paid plan; [ticket notes](../../.scratch/launch-readiness/issues/07-deploy-to-vercel-and-hugging-face.md)). On 20 December 2026 the image was run locally under Render's free memory limit: a law question succeeded, with sign-in faked and a throwaway database.
+**Deployment status, honestly:** nothing is live. The plan was a Hugging Face Docker Space, but creating one returned HTTP 402 (it now needs a paid plan; [ticket notes](../../.scratch/launch-readiness/issues/07-deploy-to-vercel-and-hugging-face.md)). On 20 December 2026 the image was run locally under Render's free memory limit: a law question succeeded, with sign-in faked and a throwaway database. Since 25 December 2026 the planned backend host is Railway, whose Free plan allows about the same memory (0.5 GB) and more CPU (1 vCPU against 0.1).
 
 ## 5. How requests flow
 
@@ -351,7 +351,7 @@ Not yet. The deployment scripts and Docker image exist and were checked locally;
 
 1. Repeat the two-mode runs to see the spread; calibrate the Grader thresholds from logged scores.
 2. Label claims by hand to check the faithfulness judge.
-3. Add CI, then pick a host and deploy.
+3. Add CI, then deploy (Railway for the backend, Vercel for the frontend).
 4. Later: Redis for shared limits and cache, hybrid search or a re-ranker, state laws and case law.
 
 ## 13. A suggested 3-minute walkthrough

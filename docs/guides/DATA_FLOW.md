@@ -92,9 +92,9 @@ Where the files live:
 | Clerk (sign-in) | The user's sign-in details, directly from the browser. The backend reads the user id from the token, fetches Clerk's signing keys, and receives its webhook | `CLERK_ISSUER`, `CLERK_AUTHORIZED_PARTIES`, `CLERK_WEBHOOK_SECRET` (secret); frontend: `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` (secret) |
 | Voyage AI | Provision pieces when the Corpus is built; every Query that searches the Corpus. Voyage's terms allow training on it unless the organisation opts out, which needs a payment method and has not been done | `VOYAGE_API_KEY` (secret) |
 | Postgres (Neon) | Everything in section 4 | `DATABASE_URL` (secret). Unset means `/ask/stream` and `/ask/conversations` answer 503; `POST /ask` still works |
-| Render, GitHub's registry | Nothing from the app's code. Render may host the backend; `ghcr.io` holds its image (code and Corpus, no secrets) | none |
+| Railway, GitHub's registry | Nothing from the app's code. Railway may host the backend; `ghcr.io` holds its image (code and Corpus, no secrets) | none |
 
-The deployment scripts target Render (running a Docker image) for the backend and Vercel for the frontend (`backend/scripts/deploy_image.py`, `scripts/deploy-wizard.sh`). A host sees whatever passes through it. What each outside service retains is set by its own terms, not by this code.
+The deployment scripts target Railway (running a Docker image) for the backend and Vercel for the frontend (`backend/scripts/deploy_image.py`, `scripts/deploy-wizard.sh`). A host sees whatever passes through it. What each outside service retains is set by its own terms, not by this code.
 
 Vector search over the Corpus, reference checking, caching and rate limiting run in the backend process.
 

@@ -356,7 +356,7 @@ The frontend needs `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` and `
 
 - **Clerk keys.** It asks for the publishable key and derives `CLERK_ISSUER` by base64-decoding the host inside it, then checks that the JWKS answers.
 - **Neon.** It asks for a connection string for a database used only by the live site, and offers to run the migrations before anything is deployed.
-- **Render settings.** You add `DATABASE_URL`, `CLERK_WEBHOOK_SECRET`, `CLERK_ISSUER`, `CLERK_AUTHORIZED_PARTIES` and `CORS_ORIGINS` as environment variables of the service.
+- **Railway variables.** You add `DATABASE_URL`, `CLERK_WEBHOOK_SECRET`, `CLERK_ISSUER`, `CLERK_AUTHORIZED_PARTIES` and `CORS_ORIGINS` as variables of the service. Railway applies them only when you click **Deploy**.
 - **Webhook.** An endpoint at `<backend>/webhooks/clerk` subscribed to `user.deleted` only.
 - **Final check.** An unsigned POST to the webhook must return 400 (503 means not configured). This proves a secret and a database URL are set, **not** that the secret is the right one or the database reachable.
 
@@ -403,7 +403,7 @@ Found by reading the code. None of these was reproduced against a running servic
 **Abuse and cost**
 
 - **Bodies are read before sign-in is checked.** FastAPI reads a request's body before running dependencies, and the app sets no request size limit, so a large unauthenticated request is received in full before the 401.
-- The per-minute limiter lives in memory: a restart (including a sleeping Render service waking) clears it, and several instances would each count separately.
+- The per-minute limiter lives in memory: a restart (including a sleeping Railway service waking) clears it, and several instances would each count separately.
 
 **Accounts and deletion**
 

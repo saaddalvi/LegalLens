@@ -1,4 +1,4 @@
-# LegalLens backend, for a Docker host such as Render (it runs anywhere else Docker does).
+# LegalLens backend, for a Docker host such as Railway (it runs anywhere else Docker does).
 #
 # The build context is `backend/` with a built Corpus at `data/chroma/`. That is gitignored, so
 # a host cannot build this from the repository: `scripts/deploy_image.py` builds it here and
@@ -36,5 +36,5 @@ ENV PYTHONPATH=/home/user/app/src \
 EXPOSE 7860
 # --proxy-headers makes the client address the real one behind the host's proxy, which the
 # rate limit counts by.
-# The port is Render's PORT, or 7860 where none is given.
+# The port is Railway's PORT, or 7860 where none is given.
 CMD ["sh", "-c", "exec uvicorn legallens.main:app --host 0.0.0.0 --port ${PORT:-7860} --proxy-headers --forwarded-allow-ips '*'"]

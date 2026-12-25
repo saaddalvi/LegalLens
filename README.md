@@ -11,7 +11,7 @@ LegalLens is for information only and is not legal advice.
 ```mermaid
 flowchart LR
     B[Browser] -->|"POST /ask/stream (SSE)"| F[Next.js frontend<br/>Vercel]
-    F --> API[FastAPI backend<br/>Render]
+    F --> API[FastAPI backend<br/>Railway]
     API --> RL[Rate limit and<br/>answer cache]
     RL --> S{Scope check<br/>Gemini}
     S -->|out of scope| R[Refusal]
@@ -137,7 +137,7 @@ tag `with-contracts` marks the last version with the feature.
 
 ### Logs
 
-Each question writes one JSON line to the server's log (Render's Logs page shows it), for seeing where
+Each question writes one JSON line to the server's log (Railway shows it in the deployment's logs), for seeing where
 time and Gemini quota go:
 
 ```json
@@ -154,12 +154,12 @@ language, because Queries can describe people's personal situations.
 
 ## Deploy
 
-The frontend goes on Vercel and the backend on Render, as a Docker image. Render does not build the image from
+The frontend goes on Vercel and the backend on Railway, as a Docker image. Railway does not build the image from
 this repository: the built Corpus is gitignored, so a build from a clone fails. You build the image on your
-machine, push it to GitHub's container registry (`ghcr.io`) and have Render run it. Secrets live in the hosts'
+machine, push it to GitHub's container registry (`ghcr.io`) and have Railway run it. Secrets live in the hosts'
 settings and are never committed or put in the image.
 
-You need Docker running, the backend virtualenv, a built Corpus, and accounts on GitHub, Render, Vercel, Clerk
+You need Docker running, the backend virtualenv, a built Corpus, and accounts on GitHub, Railway, Vercel, Clerk
 and Neon.
 
 ```bash
@@ -167,7 +167,7 @@ and Neon.
 ```
 
 The wizard walks through the steps only you can do (registry token, Clerk keys and webhook, the Neon database,
-the Render service, the Vercel project, the allowed frontend address), runs the migrations and builds and pushes
+the Railway service, the Vercel project, the allowed frontend address), runs the migrations and builds and pushes
 the image for you after asking, and finishes by checking the live `/ready`, CORS and the webhook. It stores its
 values, including the database connection string, in `.deploy.env`, which is gitignored, and can be re-run.
 
@@ -188,26 +188,37 @@ What it does, if you would rather do it by hand:
 
    It builds for `linux/amd64` and refuses to ship an empty Corpus or the sample. The image installs the versions
    pinned in `backend/constraints.txt`, because a Chroma store is only guaranteed to load under the version that
-   wrote it. It contains no embedding model. A new package on `ghcr.io` is private: make it public, or give
-   Render a registry credential.
-4. **Create the Render service** as a Web Service from an **Existing Image**, with the health check path `/ready`.
-   Set `GOOGLE_API_KEY`, `VOYAGE_API_KEY`, `WEB_SEARCH_API_KEY`, `DATABASE_URL`, `CLERK_ISSUER` and, if you use
-   them, `GEMINI_MODEL` and `GEMINI_FALLBACK_MODEL`. No port setting is needed. In Clerk, add a webhook endpoint
-   `https://<service>.onrender.com/webhooks/clerk` subscribed to `user.deleted`, and set its signing secret as
-   `CLERK_WEBHOOK_SECRET`.
-5. **Deploy the frontend** on Vercel with root directory `frontend`, `NEXT_PUBLIC_API_URL` set to the Render
+   wrote it. It contains no embedding model. A new package on `ghcr.io` is private: make it public, because
+   Railway pulls private images only on its Pro plan. Anyone can then download the code and the Corpus in it.
+4. **Create the Railway service.** Verify your account at [railway.com/verify](https://railway.com/verify) first: an
+   unverified trial has restricted outbound network access, which the backend needs. Then make an empty project and
+   add a service from a **Docker Image**, with the image name from step 3.
+   - Set `GOOGLE_API_KEY`, `VOYAGE_API_KEY`, `WEB_SEARCH_API_KEY`, `DATABASE_URL`, `CLERK_ISSUER` and, if you use
+     them, `GEMINI_MODEL` and `GEMINI_FALLBACK_MODEL`. No port setting is needed.
+   - In Settings, add an HTTP healthcheck on `/ready`. Deploy, then generate a domain under Public Networking.
+   - In Clerk, add a webhook endpoint `https://<service>.up.railway.app/webhooks/clerk` subscribed to `user.deleted`,
+     and set its signing secret as `CLERK_WEBHOOK_SECRET`.
+
+   Railway holds changed variables back until you click **Deploy**.
+5. **Deploy the frontend** on Vercel with root directory `frontend`, `NEXT_PUBLIC_API_URL` set to the Railway
    address, and `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` from Clerk. The `NEXT_PUBLIC_` ones
    are read at build time, so changing them needs a redeploy.
-6. **Allow the frontend.** Set `CORS_ORIGINS` and `CLERK_AUTHORIZED_PARTIES` on Render to the Vercel address.
+6. **Allow the frontend.** Set `CORS_ORIGINS` and `CLERK_AUTHORIZED_PARTIES` on Railway to the Vercel address.
    Vercel preview addresses are not in the list, so previews cannot use the backend.
 
 A push to GitHub redeploys the frontend but not the backend. To release the backend, push a new image (step 3,
-or re-run the wizard) and set the service's Image URL to the new tag.
+or re-run the wizard) and set the image in the service's settings to the new tag.
 
-Limits of Render's [free instance](https://render.com/docs/free) (512 MB, 0.1 CPU):
+Limits of Railway's [Free plan](https://docs.railway.com/pricing/free-plan) (1 vCPU and 0.5 GB of memory per
+service, no credit card):
 
-- It sleeps after 15 idle minutes and takes a minute or more to wake. The `/law` pages give up after 15 seconds,
-  so the first visit after a quiet spell can show an error until the backend is awake.
+- New accounts start on a 30-day trial with a one-time $5. **When it ends, the backend stops** until you choose the Free
+  plan on Railway's [Plans page](https://railway.com/workspace/plans) and redeploy.
+- The Free plan gives $5 of usage a month, which does not roll over. If it runs out, the backend stops until the next
+  billing cycle. In a local test the backend used about 280 MB, which is about $2.80 a month if it never slept, plus CPU.
+- It sleeps 5 to 10 minutes after its last outbound traffic. The first request after that is slower and may get a 502, so
+  a page can show an error until it is reloaded.
+- You cannot choose the region.
 - The rate limit and answer cache are in memory, so they start empty after each wake.
 
 The streaming endpoint sends `X-Accel-Buffering: no` so proxies do not hold back Stage updates.

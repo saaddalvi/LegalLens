@@ -20,7 +20,7 @@ Every answer is checked against the statute Corpus before it reaches the browser
 
 ## Operating Context
 
-Corrective RAG pipeline: scope check, retrieval (Chroma + Voyage embeddings), Grader Verdict, Tavily Fallback, generation, Citation check. Stages are shown to the user while they wait. Answers stream over SSE. Frontend is Next.js on Vercel with Clerk auth; backend is FastAPI on Render. Users have a per-minute and a daily limit on Queries. Domain vocabulary lives in `GLOSSARY.md` and decisions in `docs/adr/`.
+Corrective RAG pipeline: scope check, retrieval (Chroma + Voyage embeddings), Grader Verdict, Tavily Fallback, generation, Citation check. Stages are shown to the user while they wait. Answers stream over SSE. Frontend is Next.js on Vercel with Clerk auth; backend is FastAPI on Railway. Users have a per-minute and a daily limit on Queries. Domain vocabulary lives in `GLOSSARY.md` and decisions in `docs/adr/`.
 
 ## Capabilities and Constraints
 
