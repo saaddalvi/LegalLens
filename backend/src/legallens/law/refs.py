@@ -48,9 +48,16 @@ _NUMBER_FIRST = re.compile(
     rf"(?<!\w){_WORD}\s*{_NUMBER}\s+(?:of\s+(?:the\s+)?)?({_ALIAS})(?!\w)",
     re.IGNORECASE,
 )
-# "BNS, section 103", as the app writes it. "Under the BNS, 47 people" is not a name.
+# "BNS, section 103", as the app writes it. "Under the BNS, 47 people" is not a name, and in
+# "the IPC, section 66 of the IT Act" the section is another Act's.
 _ACT_COMMA = re.compile(
-    rf"(?<!\w)({_ALIAS})\s*,\s*{_SECTION}\s*{_NUMBER}\b", re.IGNORECASE
+    rf"(?<!\w)({_ALIAS})\s*,\s*{_SECTION}\s*{_NUMBER}\b(?!(?:\s*\([^)]*\))*\s+of\b)",
+    re.IGNORECASE,
+)
+# What stands before an Act that belongs to an earlier number, so not to the one after its
+# comma: "Section 376(2) " in "Section 376(2) IPC, Section 64 BNS". Four digits are a year.
+_AFTER_NUMBER = re.compile(
+    r"(?<!\d)\d{1,3}[a-z]{0,3}(?:\s*\([^)]*\))*\s+(?:of\s+(?:the\s+)?)?$", re.IGNORECASE
 )
 # An Article with no Act beside it is the Constitution's, unless it is "of" something else.
 _BARE_ARTICLE = re.compile(
@@ -58,6 +65,10 @@ _BARE_ARTICLE = re.compile(
     r"of\s+(?!(?:the\s+|our\s+)?(?:indian\s+|india['’]s\s+)?constitution)"
     r"|(?:the\s+)?limitation\s+act))",
     re.IGNORECASE,
+)
+# "Article 300-A" is Article 300A, not 300. Sections keep the reading they have always had.
+_ARTICLE_HYPHEN = re.compile(
+    rf"(?<!\w)({_ARTICLE}\s*\d+)[-–]([a-z]{{1,2}})\b", re.IGNORECASE
 )
 
 
@@ -86,6 +97,7 @@ def split_refs(value: str | None) -> list[tuple[str, str]]:
 def find_references(query: str) -> list[tuple[str, str]]:
     """(act, number) pairs a Query names explicitly, such as "IPC 302" or "Article 21", in order
     of appearance. Only the first of a list such as "Articles 14 and 21" is found."""
+    query = _ARTICLE_HYPHEN.sub(r"\1\2", query)
     found: list[tuple[int, int, str, str]] = []  # start, end, act, number
 
     def overlaps(m: re.Match) -> bool:
@@ -101,7 +113,7 @@ def find_references(query: str) -> list[tuple[str, str]]:
     # These two read less from the text, so they give way to what is already found: in "section
     # 302 IPC, section 103 BNS" the comma does not make an IPC 103.
     for m in _ACT_COMMA.finditer(query):
-        if not overlaps(m):
+        if not overlaps(m) and not _AFTER_NUMBER.search(query, 0, m.start()):
             keep(m, _ALIAS_TO_ACT[m.group(1).lower()], m.group(2))
     for m in _BARE_ARTICLE.finditer(query):
         if not overlaps(m):

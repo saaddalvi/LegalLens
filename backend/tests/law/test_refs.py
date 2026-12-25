@@ -119,3 +119,36 @@ def test_the_comma_of_a_list_does_not_tie_an_act_to_the_next_number(query, expec
 @pytest.mark.parametrize("act", ACT_ALIASES)
 def test_a_name_the_app_writes_is_read_back(act):
     assert find_references(provision_name(act, "21")) == [(act, "21")]
+
+
+@pytest.mark.parametrize(
+    ("query", "expected"),
+    [
+        ("Section 376(2) IPC, Section 64(2) BNS", []),
+        ("Section 302(1) of the IPC, section 103(1) BNS", []),
+        ("sections 498A and 406 IPC, section 4 Dowry Prohibition Act", []),
+        ("FIR under sections 302, 34 IPC, section 25 Arms Act", []),
+        ("offences under the IPC, section 66 of the IT Act", []),
+        (
+            "Article 19(2) of the Constitution, section 69A of the IT Act",
+            [("Constitution of India", "19")],
+        ),
+        ("in 2023 BNS, section 103", [(BNS, "103")]),  # a year, not a Section
+    ],
+)
+def test_a_charge_list_does_not_lend_an_act_to_the_next_section(query, expected):
+    assert find_references(query) == expected
+
+
+@pytest.mark.parametrize(
+    ("query", "number"),
+    [
+        ("What is Article 300-A?", "300A"),
+        ("Article 21-A of the Constitution", "21A"),
+        ("Constitution of India Article 243-ZG", "243ZG"),
+        ("अनुच्छेद 51-A", "51A"),
+        ("Articles 14-18", "14"),
+    ],
+)
+def test_an_articles_letter_may_follow_a_hyphen(query, number):
+    assert find_references(query) == [("Constitution of India", number)]

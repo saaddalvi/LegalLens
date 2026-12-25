@@ -1,7 +1,7 @@
 import actNames from "./act-names.json";
 import { CONSTITUTION, type ActName } from "./provision-names";
 
-// The Acts in the Corpus, by name, in the order they are shown.
+// The Acts in the Corpus, by name.
 export const CORPUS_ACTS = Object.keys(actNames) as ActName[];
 
 export const REPEAL_NOTE =

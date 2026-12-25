@@ -287,7 +287,7 @@ Markers come from the Points. The links on Provision names inside the text do no
 2. **Only Provisions in this answer's own Citation list match** (plus the repealed ones those Citations point back to), so every chip has somewhere to go and nothing unverified is turned into a link. The number is compared without regard to letter case, and the card's own spelling is used.
 3. Overlaps are resolved by keeping the earlier, longer match.
 
-The Acts and their aliases are in `lib/act-names.json`, a copy of `ACT_ALIASES` in `backend/src/legallens/law/refs.py`: the two apps are deployed apart. A backend test (`tests/law/test_frontend_names.py`) fails when they differ. The file's order is also the order in which the landing page and `/law` list the Acts.
+The Acts and their aliases are in `lib/act-names.json`, a copy of `ACT_ALIASES` in `backend/src/legallens/law/refs.py`: the two apps are deployed apart. A backend test (`tests/law/test_frontend_names.py`) fails when they differ. The landing page lists the Acts behind "See all" in the file's order, the repealed ones last; `/law` has the backend's alphabetical order.
 
 Each match is drawn as:
 
