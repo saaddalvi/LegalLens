@@ -22,8 +22,7 @@ from pydantic import BaseModel
 from ..ask.answering import Answered, Answerer, SearchReport, StageFailed
 from ..ask.retrieval import retrieve
 from ..core.language import detect_language
-from ..core.llm import ProvisionRef
-from ..core.models import AskResponse, LawTurn
+from ..core.models import AskResponse, LawTurn, ProvisionKey
 from ..law.corpus import Corpus
 from ..law.refs import format_ref
 from .answer import GoldenCase, Verdict, _mean, _pct, _with_retries
@@ -78,7 +77,7 @@ class FollowUpCase(BaseModel):
     history: list[PinnedTurn]  # oldest first
     follow_up: str
     # The Provisions the Follow-up is about; recall is the share of them retrieved.
-    expected_provisions: list[ProvisionRef] = []
+    expected_provisions: list[ProvisionKey] = []
     # Key points a correct answer states.
     reference: str = ""
     expect_refusal: bool = False

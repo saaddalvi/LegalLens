@@ -4,8 +4,7 @@ import re
 from collections import Counter
 
 from ...core.models import Provision
-
-ACT = "Constitution of India"
+from ..refs import CONSTITUTION as ACT
 
 # (first Article, Part). Parts are contiguous in Article order, so a Chunk's Part is the
 # last entry whose start is not after its number. Ordering key: (digits, letter suffix).

@@ -3,32 +3,9 @@
 // chip always has a card to open. Act names are not translated in answers, so
 // the same patterns serve English and Hindi text; only the section word
 // ("section" / "धारा", "Article" / "अनुच्छेद") differs.
-//
-// The aliases mirror ACT_ALIASES in backend/src/legallens/refs.py.
 
 import type { Citation } from "./ask-types";
-import { parseRefs } from "./refs";
-
-const ACT_ALIASES: Record<string, string[]> = {
-  "Constitution of India": ["constitution of india"],
-  "Indian Penal Code": ["indian penal code", "i.p.c.", "ipc"],
-  "Code of Criminal Procedure": ["code of criminal procedure", "cr.p.c.", "crpc"],
-  "Indian Evidence Act": ["indian evidence act", "evidence act", "iea"],
-  "Bharatiya Nyaya Sanhita": ["bharatiya nyaya sanhita", "bns"],
-  "Bharatiya Nagarik Suraksha Sanhita": ["bharatiya nagarik suraksha sanhita", "bnss"],
-  "Bharatiya Sakshya Adhiniyam": ["bharatiya sakshya adhiniyam", "bsa"],
-  "Indian Contract Act": ["indian contract act", "contract act"],
-  "Consumer Protection Act": ["consumer protection act"],
-  "Transfer of Property Act": ["transfer of property act", "tpa"],
-  "Model Tenancy Act": ["model tenancy act", "mta"],
-  "Code on Wages": ["code on wages"],
-  "Industrial Relations Code": ["industrial relations code"],
-  "Code on Social Security": ["code on social security"],
-  "Occupational Safety, Health and Working Conditions Code": [
-    "occupational safety, health and working conditions code",
-    "osh code",
-  ],
-};
+import { ACT_ALIASES, CONSTITUTION, parseRefs, provisionKey, type ProvisionKey } from "./provision-names";
 
 const ALIAS_TO_ACT = new Map(
   Object.entries(ACT_ALIASES).flatMap(([act, aliases]) => aliases.map((a) => [a, act] as const)),
@@ -53,12 +30,7 @@ const NUMBER_FIRST = new RegExp(
 // "Article 21", "अनुच्छेद 21": the Constitution's numbering
 const ARTICLE_RE = new RegExp(`(?<!\\w)${ARTICLE}\\s*${NUMBER}(?!\\w)`, "gi");
 
-export type ProvisionKey = { act: string; number: string };
 export type Segment = { text: string } | { text: string; act: string; number: string };
-
-export function provisionKey(c: ProvisionKey): string {
-  return `${c.act}|${c.number.toUpperCase()}`;
-}
 
 export type Repealed = ProvisionKey & { replacements: ProvisionKey[] };
 
@@ -94,7 +66,7 @@ export function splitMentions(text: string, cited: ProvisionKey[]): Segment[] {
   };
   for (const m of text.matchAll(ACT_FIRST)) add(m, ALIAS_TO_ACT.get(m[1].toLowerCase())!, m[2]);
   for (const m of text.matchAll(NUMBER_FIRST)) add(m, ALIAS_TO_ACT.get(m[2].toLowerCase())!, m[1]);
-  for (const m of text.matchAll(ARTICLE_RE)) add(m, "Constitution of India", m[1]);
+  for (const m of text.matchAll(ARTICLE_RE)) add(m, CONSTITUTION, m[1]);
 
   found.sort((a, b) => a.start - b.start || b.end - a.end);
   const segments: Segment[] = [];

@@ -2,7 +2,8 @@ import Link from "next/link";
 import AskLink from "../ask-link";
 import { ProvisionNotes, ReplacesNote, STATUS_TEXT } from "../provision-notes";
 import type { Provision } from "@/lib/ask-types";
-import { askAboutProvision, askHref, lawHref, provisionName } from "@/lib/corpus";
+import { askAboutProvision, askHref, lawHref } from "@/lib/corpus";
+import { provisionName } from "@/lib/provision-names";
 
 // One Provision in full, with the warnings it carries and its place in its Act.
 export default function ProvisionView({ provision: p }: { provision: Provision }) {

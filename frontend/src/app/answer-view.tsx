@@ -8,12 +8,11 @@ import { Markers, SourceNumber, type MarkerSource } from "./marker";
 import Stamp from "./stamp";
 import { TRUST_EXPLANATION, TRUST_NEEDS_EXPLANATION } from "@/lib/trust-labels";
 import { answerAsText, DISCLAIMER } from "@/lib/answer-text";
-import { provisionName, shortProvisionName } from "@/lib/corpus";
 import { detectedLang } from "@/lib/ask-stream";
 import type { AskResponse, Citation } from "@/lib/ask-types";
 import { citationKey, markerNumbers, numberedFirst, pointKeys, webKey } from "@/lib/markers";
-import { provisionKey, repealedProvisions, splitMentions } from "@/lib/mentions";
-import type { ProvisionKey, Repealed } from "@/lib/mentions";
+import { repealedProvisions, splitMentions, type Repealed } from "@/lib/mentions";
+import { provisionKey, provisionName, shortProvisionName, type ProvisionKey } from "@/lib/provision-names";
 
 // The level of an answer's own headings: 2 under a page's h1, 3 under a section's h2. The
 // lower level is also set smaller than the heading above it.

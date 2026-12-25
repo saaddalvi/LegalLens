@@ -41,7 +41,7 @@ No behaviour changes in this task.
 - Produces, in `legallens.law.refs`: `CONSTITUTION = "Constitution of India"` and `provision_name(act: str, number: str) -> str`
 - Produces, in `legallens.core.llm`: `class ProvisionRef(ProvisionKey)`, with the same two described fields
 
-- [ ] **Step 1: Write the tests.**
+- [x] **Step 1: Write the tests.**
 
 ```python
 # test_refs.py
@@ -66,14 +66,14 @@ def test_the_schema_gemini_fills_in_for_a_provision_is_unchanged():
     }
 ```
 
-- [ ] **Step 2:** Run both files. Expected: FAIL, on the missing `provision_name` and on `issubclass`.
-- [ ] **Step 3: Implement.**
+- [x] **Step 2:** Run both files. Expected: FAIL, on the missing `provision_name` and on `issubclass`.
+- [x] **Step 3: Implement.**
   - `ProvisionRef` gets no docstring, because pydantic would put it in the schema. Say why it exists in a comment above it.
   - `constitution.py` uses `from ..refs import CONSTITUTION as ACT`.
   - `labels._law` uses `provision_name`.
   - In `evaluation/`, `expected_provisions`, `ExpectedRank.provision` and similar fields become `ProvisionKey`. The one exception is the list built for `check_citations` in `_evaluate_case`, which stays `ProvisionRef` because `CitationCheckResult` validates that type.
-- [ ] **Step 4:** Run `.venv/bin/python -m pytest -q`. Expected: all pass, none skipped.
-- [ ] **Step 5:** Commit: `Name a Provision in one place in the backend`
+- [x] **Step 4:** Run `.venv/bin/python -m pytest -q`. Expected: all pass, none skipped.
+- [x] **Step 5:** Commit: `Name a Provision in one place in the backend`
 
 ### Task 2: Read Articles
 
@@ -86,7 +86,7 @@ def test_the_schema_gemini_fills_in_for_a_provision_is_unchanged():
 - Consumes: `CONSTITUTION`, `provision_name` (Task 1); `legallens.ask.retrieval.retrieve` (change 1)
 - Produces: `find_references(query: str) -> list[tuple[str, str]]`, same signature; `ACT_ALIASES` with a first entry `"Constitution of India": ("constitution of india", "constitution")`
 
-- [ ] **Step 1: Write the tests.** In `test_refs.py`, replace the row that expects `[]` for "Article 21 of the Constitution", and add:
+- [x] **Step 1: Write the tests.** In `test_refs.py`, replace the row that expects `[]` for "Article 21 of the Constitution", and add:
 
 ```python
 @pytest.mark.parametrize(("query", "number"), [
@@ -142,8 +142,8 @@ def test_the_apps_own_link_to_an_article_finds_it_by_name(make_corpus):
     assert (found[0].act, found[0].number) == ("Constitution of India", "21")
 ```
 
-- [ ] **Step 2:** Run both files. Expected: the Article, read-back and retrieval tests FAIL.
-- [ ] **Step 3: Implement in `refs.py`.** These patterns were tried against every case above:
+- [x] **Step 2:** Run both files. Expected: the Article, read-back and retrieval tests FAIL.
+- [x] **Step 3: Implement in `refs.py`.** These patterns were tried against every case above:
 
 ```python
 _ARTICLE = r"(?:articles?|art\.?|अनुच्छेद)"
@@ -166,11 +166,11 @@ All four ignore case. Apply them in this order:
 2. Keep an `_ACT_COMMA` match only if it overlaps none of those. Otherwise the comma of a list would tie the first Act to the second number.
 3. Keep a `_BARE_ARTICLE` match only if it overlaps nothing kept so far.
 
-- [ ] **Step 4:** In `evaluation/answer.py`, delete `_CONSTITUTION` and `_ARTICLE`; `_provisions_named` uses `find_references` alone. `_ADDED` and `_COMMA` stay, as they undo the judge's habits and not a user's.
-- [ ] **Step 5:** Run `.venv/bin/python -m pytest -q`. Expected: all pass, none skipped, including the 27 spellings in `test_evaluation.py`.
-- [ ] **Step 6: Compare the evaluation's Queries before and after.** Write a throwaway script in the scratchpad that prints `find_references` for every `query` in `golden_set.json` and `follow_up` in `follow_up_cases.json`. Run it on `main` and on this branch. Expected: one difference, "And what does Article 19 say?". Any other difference: stop.
-- [ ] **Step 7: Docs.** In `pipeline.md`, add Articles to the forms found by name. Replace the "Only some references are recognised" limit with: only the first of "Articles 14 and 21" is found, and an Article written after an Act outside the Corpus ("Limitation Act Article 65") is taken for the Constitution's.
-- [ ] **Step 8:** Commit: `Find an Article by its number`
+- [x] **Step 4:** In `evaluation/answer.py`, delete `_CONSTITUTION` and `_ARTICLE`; `_provisions_named` uses `find_references` alone. `_ADDED` and `_COMMA` stay, as they undo the judge's habits and not a user's.
+- [x] **Step 5:** Run `.venv/bin/python -m pytest -q`. Expected: all pass, none skipped, including the 27 spellings in `test_evaluation.py`.
+- [x] **Step 6: Compare the evaluation's Queries before and after.** Write a throwaway script in the scratchpad that prints `find_references` for every `query` in `golden_set.json` and `follow_up` in `follow_up_cases.json`. Run it on `main` and on this branch. Expected: one difference, "And what does Article 19 say?". Any other difference: stop.
+- [x] **Step 7: Docs.** In `pipeline.md`, add Articles to the forms found by name. Replace the "Only some references are recognised" limit with: only the first of "Articles 14 and 21" is found, and an Article written after an Act outside the Corpus ("Limitation Act Article 65") is taken for the Constitution's.
+- [x] **Step 8:** Commit: `Find an Article by its number`
 
 ### Task 3: One frontend copy, checked against the backend
 
@@ -195,7 +195,7 @@ export function shortProvisionName(p: ProvisionKey): string; // from corpus.ts
 export function parseRefs(value: string | null): ProvisionKey[]; // from refs.ts
 ```
 
-- [ ] **Step 1: Write the failing test.**
+- [x] **Step 1: Write the failing test.**
 
 ```python
 # backend/tests/law/test_frontend_names.py
@@ -206,13 +206,13 @@ def test_the_frontends_acts_and_aliases_match_the_backends():
     assert copy == {act: list(aliases) for act, aliases in ACT_ALIASES.items()}
 ```
 
-- [ ] **Step 2:** Run it. Expected: FAIL, `FileNotFoundError`.
-- [ ] **Step 3:** Write `act-names.json`: an object from each Act to its aliases, with the Acts in the order of today's `CORPUS_ACTS`, which the landing page and `/law` show. Run the test. Expected: PASS.
-- [ ] **Step 4:** Create `provision-names.ts` from the moved functions and update the imports. `CORPUS_ACTS` in `corpus.ts` becomes `Object.keys(actNames) as ActName[]`. `mentions.ts` keeps its patterns and `splitMentions`, and imports the aliases. `ProvisionRef` in the frontend goes; `ProvisionKey` replaces it. `askAboutProvision` uses `CONSTITUTION`.
-- [ ] **Step 5:** In `frontend/`, run `npx vitest run`, `npx tsc --noEmit`, `npx eslint` and `npm run build`. Expected: all pass, with test changes limited to import paths and the rename.
-- [ ] **Step 6:** Change one alias in the JSON, run the backend test, see it FAIL, and put the alias back.
-- [ ] **Step 7: Docs.** `INGESTION.md` step 6 becomes: update `frontend/src/lib/act-names.json`; `test_frontend_names.py` fails until it matches. Update the lines in `FRONTEND.md`.
-- [ ] **Step 8:** Commit: `Keep the frontend's Act names in one file that a test compares`
+- [x] **Step 2:** Run it. Expected: FAIL, `FileNotFoundError`.
+- [x] **Step 3:** Write `act-names.json`: an object from each Act to its aliases, with the Acts in the order of today's `CORPUS_ACTS`, which the landing page and `/law` show. Run the test. Expected: PASS.
+- [x] **Step 4:** Create `provision-names.ts` from the moved functions and update the imports. `CORPUS_ACTS` in `corpus.ts` becomes `Object.keys(actNames) as ActName[]`. `mentions.ts` keeps its patterns and `splitMentions`, and imports the aliases. `ProvisionRef` in the frontend goes; `ProvisionKey` replaces it. `askAboutProvision` uses `CONSTITUTION`.
+- [x] **Step 5:** In `frontend/`, run `npx vitest run`, `npx tsc --noEmit`, `npx eslint` and `npm run build`. Expected: all pass, with test changes limited to import paths and the rename.
+- [x] **Step 6:** Change one alias in the JSON, run the backend test, see it FAIL, and put the alias back.
+- [x] **Step 7: Docs.** `INGESTION.md` step 6 becomes: update `frontend/src/lib/act-names.json`; `test_frontend_names.py` fails until it matches. Update the lines in `FRONTEND.md`.
+- [x] **Step 8:** Commit: `Keep the frontend's Act names in one file that a test compares`
 
 ### After merging
 

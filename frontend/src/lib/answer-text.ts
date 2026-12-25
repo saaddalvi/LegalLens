@@ -1,8 +1,8 @@
 import type { AskResponse, Citation } from "./ask-types";
-import { lawHref, provisionName, repealDate } from "./corpus";
+import { lawHref, repealDate } from "./corpus";
 import { citationKey, markerNumbers, numberedFirst, pointKeys, webKey } from "./markers";
+import { parseRefs, provisionName } from "./provision-names";
 import { provisionText } from "./provision-text";
-import { parseRefs } from "./refs";
 import { TRUST_EXPLANATION, TRUST_NEEDS_EXPLANATION, TRUST_TEXT } from "./trust-labels";
 
 // Shown with every answer and carried along when one is copied, so the caveat travels

@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Fragment } from "react";
 import type { Provision } from "@/lib/ask-types";
-import { lawHref, provisionName, repealDate } from "@/lib/corpus";
-import { parseRefs } from "@/lib/refs";
+import { lawHref, repealDate } from "@/lib/corpus";
+import { parseRefs, provisionName } from "@/lib/provision-names";
 
 export const STATUS_TEXT: Record<Provision["status"], string> = {
   in_force: "in force",

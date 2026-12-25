@@ -13,6 +13,7 @@ import {
   REPLACED_BY,
   SPECIMEN,
 } from "@/lib/corpus";
+import type { ActName } from "@/lib/provision-names";
 import { TRUST_EXPLANATION, type TrustLabel } from "@/lib/trust-labels";
 
 const STEPS = [
@@ -33,9 +34,8 @@ const STEPS = [
 // From the strongest support to none.
 const TRUST_LABELS: TrustLabel[] = ["corpus", "corpus_and_fallback", "fallback", "none"];
 
-type Act = (typeof CORPUS_ACTS)[number];
 // Six Acts up front; the rest, with the repealed ones last, behind "See all 15".
-const FEATURED_ACTS: Act[] = [
+const FEATURED_ACTS: ActName[] = [
   "Constitution of India",
   "Bharatiya Nyaya Sanhita",
   "Bharatiya Nagarik Suraksha Sanhita",
@@ -43,13 +43,13 @@ const FEATURED_ACTS: Act[] = [
   "Indian Contract Act",
   "Consumer Protection Act",
 ];
-const isRepealed = (act: Act) => Boolean(REPLACED_BY[act]);
-const MORE_ACTS: Act[] = [
+const isRepealed = (act: ActName) => Boolean(REPLACED_BY[act]);
+const MORE_ACTS: ActName[] = [
   ...CORPUS_ACTS.filter((a) => !FEATURED_ACTS.includes(a) && !isRepealed(a)),
   ...CORPUS_ACTS.filter(isRepealed),
 ];
 
-function ActList({ acts }: { acts: Act[] }) {
+function ActList({ acts }: { acts: ActName[] }) {
   return (
     <ul className="grid gap-x-10 sm:grid-cols-2">
       {acts.map((act) => (

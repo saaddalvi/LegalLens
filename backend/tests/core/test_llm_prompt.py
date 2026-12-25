@@ -7,12 +7,19 @@ from legallens.core.llm import (
     _PROMPT,
     AnsweringCallFailed,
     GeminiLLM,
+    ProvisionRef,
     RelevanceScore,
     RewrittenQuery,
     ScopeDecision,
     _LawOut,
 )
-from legallens.core.models import AskResponse, LawTurn, Provision, repeal_date
+from legallens.core.models import (
+    AskResponse,
+    LawTurn,
+    Provision,
+    ProvisionKey,
+    repeal_date,
+)
 
 
 def provision(status):
@@ -50,11 +57,32 @@ def test_prompt_tells_the_llm_to_answer_from_web_sources_when_there_are_no_provi
 def test_citation_schema_tells_the_llm_to_give_act_name_and_number_separately():
     # Hindi answers once came back with "Consumer Protection Act 35" in the act field,
     # which the Hallucinated-citation check rightly rejected.
-    from legallens.core.llm import ProvisionRef
-
     fields = ProvisionRef.model_fields
     assert "without the number" in (fields["act"].description or "")
     assert "one" in (fields["number"].description or "")
+
+
+def test_the_schema_gemini_fills_in_for_a_provision_is_unchanged():
+    assert issubclass(ProvisionRef, ProvisionKey)
+    assert ProvisionRef.model_json_schema() == {
+        "title": "ProvisionRef",
+        "type": "object",
+        "required": ["act", "number"],
+        "properties": {
+            "act": {
+                "title": "Act",
+                "type": "string",
+                "description": "The Act name exactly as listed after 'Act:', without the "
+                "number",
+            },
+            "number": {
+                "title": "Number",
+                "type": "string",
+                "description": "Exactly one Provision number as listed after 'Section:' "
+                "(e.g. 35 or 498A); one Citation per Provision, never a list",
+            },
+        },
+    }
 
 
 class FakeChat:

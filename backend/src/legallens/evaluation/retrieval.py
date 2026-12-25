@@ -22,8 +22,7 @@ from ..ask.retrieval import (
     retrieve,
     verdict_for,
 )
-from ..core.llm import ProvisionRef
-from ..core.models import Provision
+from ..core.models import Provision, ProvisionKey
 from ..law.corpus import Corpus
 from ..law.refs import format_ref
 from .answer import Category, GoldenCase, _mean, _pct, _with_retries
@@ -45,7 +44,7 @@ Label = Literal["answerable", "uncovered", "retrieval_miss"]
 
 
 class ExpectedRank(BaseModel):
-    provision: ProvisionRef
+    provision: ProvisionKey
     rank: int | None  # position in the retrieved list, from 1; None: not retrieved
 
 

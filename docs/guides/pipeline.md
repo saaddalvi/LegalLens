@@ -185,7 +185,7 @@ The rewrite also reaches the web search, so what the earlier turns said can end 
 
 `retrieve()` in `ask/retrieval.py`, using `Corpus.search()` and `Corpus.get()` in `law/corpus.py`. Retrieval combines three things. All of it runs locally.
 
-**(a) Explicitly named Provisions.** `refs.find_references()` scans the Query with regular expressions for things like `IPC 302`, `section 302 of the IPC`, `BNS 103`, `धारा 302 IPC`. A table of aliases (`ACT_ALIASES`) maps each spelling (`ipc`, `i.p.c.`, `indian penal code`, ...) to the exact Act name. Each match is fetched **directly by key**, `Corpus.get(act, number)`; a number that does not exist is dropped. This matters because embeddings are poor at matching a bare section number (ADR 0003 reports that cases depending on naming a section, such as IPC 302 and IEA 65B, were missed by the long-input models it compared).
+**(a) Explicitly named Provisions.** `refs.find_references()` scans the Query with regular expressions for things like `IPC 302`, `section 302 of the IPC`, `BNS 103`, `धारा 302 IPC`, `BNS, section 103`, and for the Constitution `Article 21`, `Art. 21`, `अनुच्छेद 21` or `Article 19(1)(a) of the Constitution`. "Article 300-A" is read as 300A. An Article with no Act beside it is the Constitution's, unless it is "of" something else ("Article 14 of the GDPR"). A table of aliases (`ACT_ALIASES`) maps each spelling (`ipc`, `i.p.c.`, `indian penal code`, ...) to the exact Act name. Each match is fetched **directly by key**, `Corpus.get(act, number)`; a number that does not exist is dropped. This matters because embeddings are poor at matching a bare section number (ADR 0003 reports that cases depending on naming a section, such as IPC 302 and IEA 65B, were missed by the long-input models it compared). Finding Articles this way is newer than the evaluation runs on record, so its effect on real retrieval has not been measured.
 
 **(b) Semantic search.** `Corpus.search(query, 10)`:
 
@@ -417,7 +417,8 @@ These are small samples (for example, 5 poor-retrieval cases), so treat single-c
 - **The recheck is a plain retry.** Generation runs at temperature 0 with identical inputs, so the second attempt may reproduce the first.
 - **The grade is one number for the whole retrieved set.** A single irrelevant Provision cannot be dropped; only the set as a whole is judged.
 - **Verdict thresholds (0.7 and 0.3) are hand-set** and rest on a small golden set.
-- **Only some references are recognised in a Query.** `ACT_ALIASES` has no entry for the Constitution, so "Article 21" relies on semantic search.
+- **Only the first of a list of numbers is found by name.** "Articles 14 and 21" fetches Article 14, and "sections 302 and 304 of the IPC" fetches neither; the rest relies on semantic search.
+- **An Article of an Act outside the Corpus can be taken for the Constitution's.** "Article 65 of the Limitation Act" is not, but "Limitation Act Article 65" and "Article 65, Limitation Act" are, so Article 65 of the Constitution is put before the search results.
 - **A degraded answer can be cached.** If the Verdict is `ambiguous` and the web search fails, a Corpus-only answer with a Citation carries label `corpus` and is served from the cache for up to 24 hours.
 - **Web-only answers carry no Citations**, so their claims cannot be verified against the Corpus. The check only confirms that each web source a Point names was shown to the model. The Trust label and the source links are the other safeguards.
 - **Citation matching is exact** on the Act name and number as stored, so the prompt tells the model to copy both exactly.

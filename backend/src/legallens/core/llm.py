@@ -7,10 +7,12 @@ from typing import Any, Literal, Protocol
 from pydantic import BaseModel, Field
 
 from .language import LANGUAGE_NAMES, Language, detect_language
-from .models import FallbackSource, LawTurn, Provision
+from .models import FallbackSource, LawTurn, Provision, ProvisionKey
 
 
-class ProvisionRef(BaseModel):
+# A ProvisionKey with the descriptions Gemini is sent for its fields. It has no docstring, because
+# pydantic would add one to the schema.
+class ProvisionRef(ProvisionKey):
     act: str = Field(
         description="The Act name exactly as listed after 'Act:', without the number"
     )
