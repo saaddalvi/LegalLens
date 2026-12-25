@@ -1,4 +1,4 @@
-export type Stage = { id: string; label: string };
+import type { Stage } from "@/lib/ask-types";
 
 // The Stages of a request as they happen: done, the one in progress, and the one that
 // failed.

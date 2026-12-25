@@ -70,7 +70,7 @@ export function failureMessage(failure: Exclude<Failure, { kind: "session" | "go
 
 `failureMessage` leaves out two outcomes that need words of their own: `session` has `sessionMessage`, and for `gone` `Conversation` keeps its two sentences (one when loading, a longer one when asking).
 
-- [ ] **Step 1: Write the tests** against a stubbed `fetch`. Helpers: `respond(status, body?, headers?)`, `stream(...frames)`, `sent()` (the `[method, path, Authorization]` of each request), and `tokens(first, fresh)`, a `getToken` that returns `fresh` for `skipCache`.
+- [x] **Step 1: Write the tests** against a stubbed `fetch`. Helpers: `respond(status, body?, headers?)`, `stream(...frames)`, `sent()` (the `[method, path, Authorization]` of each request), and `tokens(first, fresh)`, a `getToken` that returns `fresh` for `skipCache`.
 
 | Test | Asserts |
 |---|---|
@@ -89,10 +89,10 @@ export function failureMessage(failure: Exclude<Failure, { kind: "session" | "go
 
 Also one `it.each` for `failureMessage`, with the exact sentences `errorMessage` in `ask-stream.ts` gives today for `null`, 429 (90 seconds, 30 seconds, none), 422, 503 and 418.
 
-- [ ] **Step 2:** Run the file. Expected: FAIL, module not found.
-- [ ] **Step 3: Implement.** One private `send(path, init, signal)` holds the token rule and the mapping of statuses. `failureMessage` takes over the sentences of `errorMessage`. The body of an ask is `{ query, conversation_id }`, as today.
-- [ ] **Step 4:** Run it again. Expected: PASS.
-- [ ] **Step 5:** Commit: `Make every Law conversation request in one module`
+- [x] **Step 2:** Run the file. Expected: FAIL, module not found.
+- [x] **Step 3: Implement.** One private `send(path, init, signal)` holds the token rule and the mapping of statuses. `failureMessage` takes over the sentences of `errorMessage`. The body of an ask is `{ query, conversation_id }`, as today.
+- [x] **Step 4:** Run it again. Expected: PASS.
+- [x] **Step 5:** Commit: `Make every Law conversation request in one module`
 
 ### Task 2: Use it, and drop the fixed props
 

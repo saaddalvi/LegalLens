@@ -5,10 +5,9 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "re
 import { flushSync } from "react-dom";
 import { Answer, prefersReducedMotion, Refusal } from "../answer-view";
 import { BUTTON_CLASS } from "../ask-box";
-import type { Stage } from "../stage-list";
 import StageList from "../stage-list";
 import { API_URL } from "@/lib/api-url";
-import type { AskResponse } from "@/lib/ask-types";
+import type { AskResponse, Stage } from "@/lib/ask-types";
 import { detectedLang, errorMessage } from "@/lib/ask-stream";
 import type { ConversationRef, ConversationTurn } from "@/lib/conversation-types";
 import { readEvents } from "@/lib/sse";
