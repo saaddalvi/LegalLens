@@ -66,7 +66,7 @@ What follows from them, and from Next 16:
 | **Cache Components.** Data is fetched per request unless a function opts in with `"use cache"`. Next prerenders a static shell and streams the rest into `<Suspense>` boundaries. | `lib/law-api.ts`, the `/law` pages |
 | **Route params and search params are only known per request,** so they are read inside `<Suspense>`. | `app/ask/layout.tsx`, `app/law/[act]/...` |
 | **Partial Prefetching.** A `<Link>` prefetches the reusable static shell of its route, not the content that depends on the address. | All links, except that those to `/ask` wait until the reader is signed in (`ask-link.tsx`) |
-| **Pages you leave are kept, not unmounted.** Next hides them with React's `<Activity>` (the bundled docs say up to 3 routes). State and DOM survive; effects are cleaned up on hide and run again on show. | `ask/address.ts`, `chat/conversation.tsx` |
+| **Pages you leave are kept, not unmounted.** Next hides them with React's `<Activity>` (the bundled docs say up to 3 routes). State and DOM survive; effects are cleaned up on hide and run again on show. | `ask/address.ts`, `ask/conversation.tsx` |
 | **Middleware is now called Proxy.** | `proxy.ts` |
 | **`window.history.pushState` / `replaceState` are integrated with the router,** so `usePathname` updates without loading anything from the server. | `ask/address.ts` |
 | **Error boundaries receive a `retry` prop.** | `app/law/error.tsx` |
@@ -111,7 +111,7 @@ app/layout.tsx                     <html>, fonts, theme script, <ClerkProvider>
 ├─ ask/layout.tsx
 │    ask-view.tsx                  SiteHeader (compact)
 │    ├─ Sidebar → ConversationList → ConfirmDelete
-│    └─ chat/Conversation          StageList · Answer | Refusal · QuestionBox
+│    └─ Conversation               StageList · Answer | Refusal · QuestionBox
 │
 └─ law/layout.tsx                  SiteHeader, disclaimer
      page.tsx → acts-view.tsx
@@ -146,13 +146,17 @@ Files without a `"use client"` line (for example `stage-list.tsx`) run on the cl
 
 | Caller | Request | Response |
 |---|---|---|
-| `useLawConversations` (for `AskView`) | `GET /ask/conversations` | JSON `ConversationSummary[]` |
-| `Conversation` (for `AskView`) | `GET /ask/conversations/{cid}` | JSON `ConversationTurn[]` |
-| `Conversation` (for `AskView`) | `POST /ask/stream` `{query, conversation_id}` | SSE |
-| `ConfirmDelete` | `DELETE /ask/conversations/{cid}` | 204 |
+| `list` (for `useLawConversations`) | `GET /ask/conversations` | JSON `ConversationRef[]`, with dates the app does not use |
+| `load` (for `Conversation`) | `GET /ask/conversations/{cid}` | JSON `ConversationTurn[]` |
+| `ask` (for `Conversation`) | `POST /ask/stream` `{query, conversation_id}` | SSE |
+| `remove` (for `ConfirmDelete`) | `DELETE /ask/conversations/{cid}` | 204 |
 | `lib/law-api.ts` (Next server) | `GET /acts`, `/acts/{act}`, `/provision/{act}/{number}` | JSON |
 
-Every browser call asks Clerk for a token with `getToken()` just before sending and adds `Authorization: Bearer <token>`. The base address is `API_URL` from `lib/api-url.ts` (`NEXT_PUBLIC_API_URL`, default `http://localhost:8000`).
+The first four are the methods of `lib/law-conversation-requests.ts`, which makes every call from the browser. A component gets them from `useLawConversationRequests` (`ask/law-conversations.ts`). They never throw: each resolves to what it was asked for or to a named outcome, which section 6 lists.
+
+**The token.** Each call asks Clerk for a token with `getToken()` just before sending and adds `Authorization: Bearer <token>`. After a 401 it asks for a fresh one with `skipCache`. If that is a different token, the request is sent once more; if not, or if that is refused too, the session is taken to have ended. Sending a Query twice is safe, because the backend checks the token before it counts the request or does any work.
+
+The base address is `API_URL` from `lib/api-url.ts` (`NEXT_PUBLIC_API_URL`, default `http://localhost:8000`).
 
 Response shapes are written by hand in `lib/ask-types.ts` and `lib/conversation-types.ts`. Nothing generates or validates them, so they must be kept in step with the backend models: `models.py` in `backend/src/legallens/core/`, `law/` and `ask/`.
 
@@ -178,7 +182,7 @@ A `stage` event is `{id, label}`. The backend writes the label (in the Query's l
 
 ## 6. `/ask`: Law conversations
 
-Ask is a chat. `ask/ask-view.tsx` puts together its parts, which are in `app/chat/`: `conversation.tsx` (messages, loading, asking), `question-box.tsx`, and the sidebar (`sidebar.tsx`, `conversation-list.tsx`). Each Query and its answer are saved by the backend to a **Law conversation**; nothing is kept in the browser. A **Follow-up** needs nothing special from the client: it sends `conversation_id`, the backend supplies the history, and the extra `follow_up` Stage shows like any other.
+Ask is a chat. `ask/ask-view.tsx` puts together its parts: `ask/conversation.tsx` (messages, loading, asking), and from `app/chat/` the `question-box.tsx` and the sidebar (`sidebar.tsx`, `conversation-list.tsx`). Each Query and its answer are saved by the backend to a **Law conversation**; nothing is kept in the browser. A **Follow-up** needs nothing special from the client: it sends `conversation_id`, the backend supplies the history, and the extra `follow_up` Stage shows like any other.
 
 ```mermaid
 sequenceDiagram
@@ -229,21 +233,24 @@ A new Query aborts one still being answered, and so does leaving; the backend th
 
 ### Deleting a conversation
 
-`ConfirmDelete` first only asks; "Yes, delete" sends the `DELETE`. A 404 counts as success (already gone). A refused token is retried with `skipCache`. Escape cancels, and focus is moved deliberately at every step.
+`ConfirmDelete` first only asks; "Yes, delete" sends the `DELETE`. A conversation already gone counts as deleted. Escape cancels, and focus is moved deliberately at every step.
 
 ### Errors and limits
 
-`errorMessage(status, retryAfter)` in `lib/ask-stream.ts` words them.
+`lib/law-conversation-requests.ts` names each outcome, and its `failureMessage` words those that read the same everywhere. `sessionMessage` in `chat/sign-in-again.tsx` words a refused token. This is what a reader who asked sees:
 
-| What happened | What the reader sees | Action offered |
-|---|---|---|
-| `fetch` threw, no body, or the stream stopped early | Could not reach the service | Try again |
-| 401, and Clerk says signed out | Session expired, sign in again to ask your question | Sign in again (a modal that returns to this conversation or Query) |
-| 401, still signed in | Could not confirm your sign-in | Try again |
-| 429 with `Retry-After` over 60 seconds | Try again in "5 hours 30 minutes" (`waitText`, rounded up) | Try again |
-| 429 otherwise | Wait a minute | Try again |
-| 5xx, or an `error` event | Service unavailable; the running Stage is marked failed | Try again |
-| 404 with a conversation id | The conversation was not found | Try again, which starts a new one |
+| Outcome | What happened | What the reader sees | Action offered |
+|---|---|---|---|
+| `unreachable` | `fetch` threw, no body, or the stream stopped before the answer | Could not reach the service | Try again |
+| `session` | 401 that no fresh token could cure, and Clerk says signed out | Session expired, sign in again to ask your question | Sign in again (a modal that returns to this conversation or Query) |
+| `session` | 401 that no fresh token could cure, but still signed in | Could not confirm your sign-in | Try again |
+| `busy` | 429 with `Retry-After` over 60 seconds | Try again in "5 hours 30 minutes" (`waitText`, rounded up) | Try again |
+| `busy` | 429 otherwise | Wait a minute | Try again |
+| `unavailable` | 5xx, or an `error` event | Service unavailable; the running Stage is marked failed | Try again |
+| `gone` | 404 with a conversation id | The conversation was not found | Try again, which starts a new one |
+| `invalid` | 422 | The question could not be processed | Try again |
+| `other` | Any other status | Something went wrong | Try again |
+| `aborted` | A new Query, or leaving the page | Nothing | |
 
 `/ask` is limited by the backend's per-user rate limit (per minute and per rolling 24 hours). See [AUTH_AND_DATABASE.md](AUTH_AND_DATABASE.md). The browser can only read `Retry-After` because the backend lists it in CORS `expose_headers`.
 
@@ -403,6 +410,7 @@ npm run typecheck   # tsc --noEmit
 | `app/ask-link.test.tsx` | Which links are prefetched, by sign-in state |
 | `app/answer-view.test.tsx` | Answers already read are not drawn again or timed |
 | `proxy.test.ts`, `lib/protected-routes.test.ts` | Which paths need sign-in |
+| `lib/law-conversation-requests.test.ts` | Tokens, status codes, the answer stream, aborted requests |
 | `lib/answer-reading.test.ts` (an answer's Points, source numbers and first mentions), `answer-text.test.ts`, `corpus.test.ts` (addresses that carry a Query), `mentions.test.ts`, `provision-text.test.ts`, `provision-names.test.ts` | Pure functions |
 
 Two helpers support the chat tests: `chat/fake-address.ts` (a `usePathname` and `useSearchParams` that follow `history` writes) and `ask/fake-backend.ts` (an in-memory `/ask` API with hand-driven SSE streams).
@@ -431,7 +439,6 @@ Put these in `frontend/.env.local` (git-ignored):
 
 ## 14. Limitations and surprising behaviour
 
-- **401 handling is uneven.** `/ask` retries without `skipCache`, unlike delete.
 - **A lost connection after the answer is saved is not noticed.** Try again asks a second time, which can leave a duplicate turn or a second conversation that appears after a reload.
 - **A link to `/ask?q=…` sends the Query as soon as it opens,** which counts against the rate limit.
 - **Mention linking is pattern matching.** A number must sit next to the Act name or section word. "BNS की धारा 103" is not linked, nor is the second number in "BNS 101 and 103".
@@ -456,7 +463,8 @@ frontend/
    ├─ lib/
    │  ├─ api-url.ts               backend address (browser)
    │  ├─ sse.ts                   readEvents
-   │  ├─ ask-stream.ts            detectedLang, errorMessage
+   │  ├─ law-conversation-requests.ts   every browser call: tokens, outcomes, the answer stream
+   │  ├─ ask-stream.ts            detectedLang
    │  ├─ retry-after.ts           Retry-After, how long to wait in words
    │  ├─ modified-click.ts        a click meant for a new tab
    │  ├─ ask-types.ts             /ask and law response shapes
@@ -479,10 +487,11 @@ frontend/
       ├─ answer-view.tsx · marker.tsx · citation-card.tsx · provision-notes.tsx
       ├─ ask/
       │  ├─ layout.tsx · page.tsx · [id]/page.tsx
-      │  ├─ ask-view.tsx · address.ts · law-conversations.ts
+      │  ├─ ask-view.tsx · conversation.tsx
+      │  ├─ address.ts · law-conversations.ts
       │  └─ fake-backend.ts                           (test helper)
       ├─ chat/
-      │  ├─ conversation.tsx · question-box.tsx
+      │  ├─ question-box.tsx
       │  ├─ sidebar.tsx · conversation-list.tsx
       │  ├─ confirm-delete.tsx · sign-in-again.tsx
       │  └─ fake-address.ts                           (test helper)

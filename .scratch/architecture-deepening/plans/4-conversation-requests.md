@@ -70,7 +70,7 @@ export function failureMessage(failure: Exclude<Failure, { kind: "session" | "go
 
 `failureMessage` leaves out two outcomes that need words of their own: `session` has `sessionMessage`, and for `gone` `Conversation` keeps its two sentences (one when loading, a longer one when asking).
 
-- [ ] **Step 1: Write the tests** against a stubbed `fetch`. Helpers: `respond(status, body?, headers?)`, `stream(...frames)`, `sent()` (the `[method, path, Authorization]` of each request), and `tokens(first, fresh)`, a `getToken` that returns `fresh` for `skipCache`.
+- [x] **Step 1: Write the tests** against a stubbed `fetch`. Helpers: `respond(status, body?, headers?)`, `stream(...frames)`, `sent()` (the `[method, path, Authorization]` of each request), and `tokens(first, fresh)`, a `getToken` that returns `fresh` for `skipCache`.
 
 | Test | Asserts |
 |---|---|
@@ -89,10 +89,10 @@ export function failureMessage(failure: Exclude<Failure, { kind: "session" | "go
 
 Also one `it.each` for `failureMessage`, with the exact sentences `errorMessage` in `ask-stream.ts` gives today for `null`, 429 (90 seconds, 30 seconds, none), 422, 503 and 418.
 
-- [ ] **Step 2:** Run the file. Expected: FAIL, module not found.
-- [ ] **Step 3: Implement.** One private `send(path, init, signal)` holds the token rule and the mapping of statuses. `failureMessage` takes over the sentences of `errorMessage`. The body of an ask is `{ query, conversation_id }`, as today.
-- [ ] **Step 4:** Run it again. Expected: PASS.
-- [ ] **Step 5:** Commit: `Make every Law conversation request in one module`
+- [x] **Step 2:** Run the file. Expected: FAIL, module not found.
+- [x] **Step 3: Implement.** One private `send(path, init, signal)` holds the token rule and the mapping of statuses. `failureMessage` takes over the sentences of `errorMessage`. The body of an ask is `{ query, conversation_id }`, as today.
+- [x] **Step 4:** Run it again. Expected: PASS.
+- [x] **Step 5:** Commit: `Make every Law conversation request in one module`
 
 ### Task 2: Use it, and drop the fixed props
 
@@ -117,7 +117,7 @@ remove: () => Promise<Failure | null>;
 onDelete: (conversationId: string) => Promise<Failure | null>;
 ```
 
-- [ ] **Step 1: Write the failing test** in `ask-view.test.tsx`:
+- [x] **Step 1: Write the failing test** in `ask-view.test.tsx`:
 
 ```ts
 it("asks again by itself with a fresh token when the first is refused", async () => {
@@ -135,14 +135,14 @@ it("asks again by itself with a fresh token when the first is refused", async ()
 });
 ```
 
-- [ ] **Step 2:** Run it. Expected: FAIL, with the "could not confirm your sign-in" alert.
-- [ ] **Step 3: Implement.**
+- [x] **Step 2:** Run it. Expected: FAIL, with the "could not confirm your sign-in" alert.
+- [x] **Step 3: Implement.**
   - `useLawConversationRequests` memoises on `getToken`: the effects that load depend on it.
   - `Conversation` keeps its state, focus and scrolling. The values of the eight props move into it from `ask-view.tsx`: `MAX_QUERY`, the two sentences, the empty screen and `signInReturnTo`. The two addresses go, as the requests module has them.
   - `ConfirmDelete` drops its own `skipCache` handling and keeps its three sentences: `session`, `unreachable`, and one for everything else.
   - `errorMessage` goes from `ask-stream.ts`; `detectedLang` stays.
-- [ ] **Step 4:** Run `grep -rnE "API_URL|Bearer|skipCache|res\.status" src/app`. Expected: nothing outside tests.
-- [ ] **Step 5:** Run the four checks. Expected: all pass. In the two existing screen test files, only import paths may change: their fake `getToken` gives the same token each time, so nothing is sent twice.
-- [ ] **Step 6: Look at it.** Run the app: ask, follow up, reload the conversation, delete it.
-- [ ] **Step 7: Docs.** The three rows of `API_ROUTES.md` become one, for `lib/law-conversation-requests.ts`. In `FRONTEND.md`, the error table is keyed by outcome, and the 401 rows say that a fresh token is tried first.
-- [ ] **Step 8:** Commit: `Ask, load, list and delete through one module`
+- [x] **Step 4:** Run `grep -rnE "API_URL|Bearer|skipCache|res\.status" src/app`. Expected: nothing outside tests.
+- [x] **Step 5:** Run the four checks. Expected: all pass. In the two existing screen test files, only import paths may change: their fake `getToken` gives the same token each time, so nothing is sent twice.
+- [x] **Step 6: Look at it.** Run the app: ask, follow up, reload the conversation, delete it.
+- [x] **Step 7: Docs.** The three rows of `API_ROUTES.md` become one, for `lib/law-conversation-requests.ts`. In `FRONTEND.md`, the error table is keyed by outcome, and the 401 rows say that a fresh token is tried first.
+- [x] **Step 8:** Commit: `Ask, load, list and delete through one module`

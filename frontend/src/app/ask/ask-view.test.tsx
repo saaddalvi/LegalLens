@@ -730,6 +730,20 @@ describe("an answer on Ask", () => {
     expect(within(alert).queryByRole("button", { name: "Sign in again" })).not.toBeInTheDocument();
   });
 
+  it("asks again by itself with a fresh token when the first is refused", async () => {
+    getToken.mockImplementation(async (o?: { skipCache?: boolean }) => (o?.skipCache ? "fresh" : "stale"));
+    const fn = vi.fn(async (_url: string, init?: RequestInit) =>
+      (init?.headers as Record<string, string>).Authorization === "Bearer fresh"
+        ? sseResponse([done()])
+        : { ok: false, status: 401 },
+    );
+    stubFetch(fn);
+    await ask();
+    expect(await screen.findByText(base.answer)).toBeInTheDocument();
+    expect(fn).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("explains service errors", async () => {
     mockFetch({ ok: false, status: 503 });
     await ask();

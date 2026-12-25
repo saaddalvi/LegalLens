@@ -5,17 +5,23 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "re
 import { flushSync } from "react-dom";
 import { Answer, prefersReducedMotion, Refusal } from "../answer-view";
 import { BUTTON_CLASS } from "../ask-box";
-import type { Stage } from "../stage-list";
+import QuestionBox from "../chat/question-box";
+import SignInAgain, { sessionMessage } from "../chat/sign-in-again";
 import StageList from "../stage-list";
-import { API_URL } from "@/lib/api-url";
-import type { AskResponse } from "@/lib/ask-types";
-import { detectedLang, errorMessage } from "@/lib/ask-stream";
+import { DISCLAIMER } from "@/lib/answer-text";
+import type { Stage } from "@/lib/ask-types";
+import { detectedLang } from "@/lib/ask-stream";
 import type { ConversationRef, ConversationTurn } from "@/lib/conversation-types";
-import { readEvents } from "@/lib/sse";
-import QuestionBox from "./question-box";
-import SignInAgain, { sessionMessage } from "./sign-in-again";
+import { askHref, MAX_QUERY } from "@/lib/corpus";
+import { failureMessage, type Failure } from "@/lib/law-conversation-requests";
+import { conversationHref, NEW_HREF } from "./address";
+import { useLawConversationRequests } from "./law-conversations";
 
 const MISSING = "We could not find that conversation. It may have been deleted.";
+
+// Where signing in again, once the session has ended, comes back to.
+const signInReturnTo = (id: string | undefined, q?: string) =>
+  id ? conversationHref(id) : q ? askHref(q) : NEW_HREF;
 
 // `fresh` marks an answer that arrived while this page was open, which is revealed word by word;
 // one loaded with the page is shown at once. `key` stays with a Query from being asked to being
@@ -26,14 +32,14 @@ type Pending = {
   key: string;
   q: string;
   stages: Stage[];
-  error: string | null;
+  // Why it was not answered. For a refused session token, what to say depends on whether the
+  // reader is still signed in, and `returnTo` is where signing in again comes back to.
+  failure: { message: string } | { returnTo: string } | null;
   // The Stage that was running when answering failed, when there was one.
   failedStage: string | null;
-  // The service refused the session token: where signing in again comes back to.
-  unauthorized?: { returnTo: string };
 };
 
-const waiting = (key: string, q: string): Pending => ({ key, q, stages: [], error: null, failedStage: null });
+const waiting = (key: string, q: string): Pending => ({ key, q, stages: [], failure: null, failedStage: null });
 
 // One Query and what came of it: the question in a bubble on the right, the reply on the left.
 // A `live` turn, asked while this page was open, is given at least the height of the
@@ -78,21 +84,28 @@ function Messages({ scroller, children }: { scroller?: React.Ref<HTMLDivElement>
   );
 }
 
-// The saved Queries and answers of one conversation, and the box for the next Query. Without a
+// What is shown while the conversation is empty.
+function Welcome() {
+  return (
+    <div className="my-auto flex flex-col gap-3">
+      <p className="condensed text-balance text-3xl">Ask a question about Indian law</p>
+      <p lang="hi" className="-mt-1 text-muted">
+        आप हिंदी में भी पूछ सकते हैं।
+      </p>
+      <p role="note" className="measure text-sm text-muted">
+        {DISCLAIMER}
+      </p>
+    </div>
+  );
+}
+
+// The saved Queries and answers of one Law conversation, and the box for the next Query. Without a
 // conversationId the first Query to be answered starts one. Each Query streams its Stages; a new
 // Query cancels one still being answered, and so does leaving.
 export default function Conversation({
   conversationId,
   initialQuery,
   focusBoxOnArrival = false,
-  maxLength,
-  noSourceNotice,
-  signInReturnTo,
-  askPath,
-  turnsPath,
-  questionLabel,
-  empty,
-  refusedMessage,
   onSaved,
   onMissing,
   onGone,
@@ -103,22 +116,6 @@ export default function Conversation({
   // A Query to ask on arrival, once Clerk can say who is asking. Read once.
   initialQuery?: string;
   focusBoxOnArrival?: boolean;
-  // The longest Query the box takes.
-  maxLength: number;
-  // What a screen reader is told of a reply that found no source.
-  noSourceNotice: string;
-  // Where signing in again, once the session has ended, comes back to.
-  signInReturnTo: (conversationId: string | undefined, query: string | undefined) => string;
-  // Where a Query is sent, under the API's address.
-  askPath: string;
-  // Where a saved conversation's turns are read from, under the API's address.
-  turnsPath: (conversationId: string) => string;
-  // The accessible name of the question box.
-  questionLabel: string;
-  // What is shown while the conversation is empty.
-  empty: React.ReactNode;
-  // What to say when the service turns a Query down.
-  refusedMessage: (res: Response) => string;
   // A Query was answered and saved to this conversation.
   onSaved: (conversation: ConversationRef) => void;
   // The conversation to be loaded is no longer there.
@@ -127,11 +124,12 @@ export default function Conversation({
   onGone: (conversationId: string) => void;
   onStartNew: () => void;
 }) {
-  const { getToken, isLoaded, isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn } = useAuth();
+  const requests = useLawConversationRequests();
   // null while a saved conversation's turns are on their way.
   const [turns, setTurns] = useState<Shown[] | null>(() => (conversationId ? null : []));
-  // Why the turns could not be loaded. status is null when the service was not reached.
-  const [loadError, setLoadError] = useState<{ status: number | null } | null>(null);
+  // Why the turns could not be loaded.
+  const [loadFailure, setLoadFailure] = useState<Exclude<Failure, { kind: "aborted" }> | null>(null);
   const [loads, setLoads] = useState(0); // counts up on each "Try again"
   const [pending, setPending] = useState<Pending | null>(() =>
     initialQuery ? waiting("asked-first", initialQuery) : null,
@@ -156,7 +154,7 @@ export default function Conversation({
   useLayoutEffect(
     () => () => {
       running.current?.abort();
-      setPending((p) => (p && p.error === null ? null : p));
+      setPending((p) => (p && p.failure === null ? null : p));
       setTurns((t) => t && t.map((turn) => ({ ...turn, seen: true })));
     },
     [],
@@ -164,30 +162,22 @@ export default function Conversation({
 
   const unloaded = turns === null;
   const missing = useEffectEvent(onMissing);
-  const pathOf = useEffectEvent(turnsPath);
   useEffect(() => {
     const saved = conversationIdRef.current;
     if (!unloaded || !saved) return;
     const controller = new AbortController();
     (async () => {
-      try {
-        const token = await getToken();
-        const res = await fetch(`${API_URL}${pathOf(saved)}`, {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-          signal: controller.signal,
-        });
-        if (controller.signal.aborted) return;
-        if (res.status === 404) missing(saved);
-        if (!res.ok) return setLoadError({ status: res.status });
-        const loaded = (await res.json()) as ConversationTurn[];
-        setTurns(loaded.map((t, i) => ({ ...t, key: `saved-${i}`, fresh: false })));
-        setLoadError(null);
-      } catch {
-        if (!controller.signal.aborted) setLoadError({ status: null });
+      const loaded = await requests.load(saved, controller.signal);
+      if (loaded.ok) {
+        setTurns(loaded.value.map((t, i) => ({ ...t, key: `saved-${i}`, fresh: false })));
+        return setLoadFailure(null);
       }
+      if (loaded.failure.kind === "aborted") return;
+      if (loaded.failure.kind === "gone") missing(saved);
+      setLoadFailure(loaded.failure);
     })();
     return () => controller.abort();
-  }, [unloaded, loads, getToken]);
+  }, [unloaded, loads, requests]);
 
   // A saved conversation opens on its latest question, as it was left. Only its own window
   // moves, and only once.
@@ -204,9 +194,8 @@ export default function Conversation({
     running.current?.abort(); // a new Query cancels the one in flight
     const controller = new AbortController();
     running.current = controller;
-    const current = () => !controller.signal.aborted;
     // A Query tried again keeps the key it failed under.
-    const key = pending?.error && pending.q === q ? pending.key : `asked-${++asked.current}`;
+    const key = pending?.failure && pending.q === q ? pending.key : `asked-${++asked.current}`;
     // On the page before it is scrolled to.
     flushSync(() => {
       setPending(waiting(key, q));
@@ -219,57 +208,31 @@ export default function Conversation({
       block: "start",
     });
     let latest: string | null = null; // the latest Stage to start
-    const fail = (message: string, unauthorized?: Pending["unauthorized"]) => {
-      if (!current()) return;
+    const failure = await requests.ask(q, {
+      conversationId: conversationIdRef.current,
+      signal: controller.signal,
+      onStage: (stage) => {
+        latest = stage.id;
+        setPending((p) => p && { ...p, stages: [...p.stages, stage] });
+      },
+      onSaved: (conversation) => {
+        conversationIdRef.current = conversation.id;
+        onSaved(conversation);
+      },
+      onAnswer: (response) => answered({ key, query: q, response, fresh: true }),
+    });
+    if (!failure || failure.kind === "aborted") return;
+    const failed = (why: NonNullable<Pending["failure"]>) => {
       unasked.current = undefined;
-      setPending((p) => p && { ...p, error: message, failedStage: latest, unauthorized });
+      setPending((p) => p && { ...p, failure: why, failedStage: latest });
     };
-    try {
-      // Clerk hands back a fresh token when the cached one is about to expire.
-      const token = await getToken();
-      const res = await fetch(`${API_URL}${askPath}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({ query: q, conversation_id: conversationIdRef.current }),
-        signal: controller.signal,
-      });
-      if (res.status === 404 && conversationIdRef.current) {
-        // Deleted elsewhere: the next try starts a new one.
-        onGone(conversationIdRef.current);
-        conversationIdRef.current = undefined;
-        setTurns([]);
-        return fail(`${MISSING} Try again to start a new one.`);
-      }
-      if (!res.ok)
-        return fail(
-          refusedMessage(res),
-          res.status === 401 ? { returnTo: signInReturnTo(conversationIdRef.current, q) } : undefined,
-        );
-      if (!res.body) return fail(errorMessage(null));
-      let finished = false;
-      await readEvents(res.body, (name, data) => {
-        if (!current()) return;
-        if (name === "stage") {
-          latest = (data as Stage).id;
-          setPending((p) => p && { ...p, stages: [...p.stages, data as Stage] });
-        } else if (name === "conversation") {
-          conversationIdRef.current = (data as ConversationRef).id;
-          onSaved(data as ConversationRef);
-        } else if (name === "answer") {
-          finished = true;
-          answered({ key, query: q, response: data as AskResponse, fresh: true });
-        } else if (name === "error") {
-          finished = true;
-          fail(errorMessage(503));
-        }
-      });
-      if (!finished) fail(errorMessage(null));
-    } catch {
-      fail(errorMessage(null));
-    }
+    if (failure.kind === "session") return failed({ returnTo: signInReturnTo(conversationIdRef.current, q) });
+    if (failure.kind !== "gone") return failed({ message: failureMessage(failure) });
+    // Deleted elsewhere: the next try starts a new one.
+    if (conversationIdRef.current) onGone(conversationIdRef.current);
+    conversationIdRef.current = undefined;
+    setTurns([]);
+    failed({ message: `${MISSING} Try again to start a new one.` });
   }
 
   function answered(turn: Shown) {
@@ -281,7 +244,7 @@ export default function Conversation({
         turn.response.response_type === "refusal"
           ? "LegalLens could not answer that question."
           : turn.response.trust_label === "none"
-            ? noSourceNotice
+            ? "LegalLens found no supporting source for that question."
             : "Your answer is ready.",
       );
     });
@@ -318,13 +281,13 @@ export default function Conversation({
     if (focusBoxOnArrival) box.current?.focus({ preventScroll: true });
   }, [focusBoxOnArrival]);
 
-  const loading = pending !== null && pending.error === null;
+  const loading = pending !== null && pending.failure === null;
   // The session has ended, so only signing in again can help.
   const signedOut = isSignedIn === false;
-  if (loadError) {
-    const gone = loadError.status === 404;
+  if (loadFailure) {
+    const gone = loadFailure.kind === "gone";
     function retry() {
-      setLoadError(null);
+      setLoadFailure(null);
       setLoads((n) => n + 1);
     }
     return (
@@ -333,12 +296,12 @@ export default function Conversation({
           <p className="text-redtape">
             {gone
               ? MISSING
-              : loadError.status === 401
+              : loadFailure.kind === "session"
                 ? sessionMessage(isSignedIn, "read this conversation")
-                : errorMessage(loadError.status)}
+                : failureMessage(loadFailure)}
           </p>
-          {loadError.status === 401 && signedOut ? (
-            <SignInAgain returnTo={signInReturnTo(conversationId, undefined)} />
+          {loadFailure.kind === "session" && signedOut ? (
+            <SignInAgain returnTo={signInReturnTo(conversationId)} />
           ) : (
             <button type="button" onClick={gone ? onStartNew : retry} className={BUTTON_CLASS}>
               {gone ? "Start a new conversation" : "Try again"}
@@ -357,7 +320,7 @@ export default function Conversation({
   return (
     <>
       <Messages scroller={scroller}>
-      {turns.length === 0 && !pending && empty}
+      {turns.length === 0 && !pending && <Welcome />}
 
       {(turns.length > 0 || pending) && (
         <ol className="flex flex-col gap-10">
@@ -386,16 +349,16 @@ export default function Conversation({
                     lang={detectedLang(pending.q)}
                   />
                 )}
-                {pending.error && (
+                {pending.failure && (
                   <div role="alert" className="flex flex-col items-start gap-3 border-l-2 border-redtape pl-4">
                     <p className="text-redtape">
                       {/* A refused token ends a session, or is a passing fault while still signed in. */}
-                      {pending.unauthorized
+                      {"returnTo" in pending.failure
                         ? sessionMessage(isSignedIn, "ask your question")
-                        : pending.error}
+                        : pending.failure.message}
                     </p>
-                    {pending.unauthorized && signedOut ? (
-                      <SignInAgain returnTo={pending.unauthorized.returnTo} />
+                    {"returnTo" in pending.failure && signedOut ? (
+                      <SignInAgain returnTo={pending.failure.returnTo} />
                     ) : (
                       <button type="button" onClick={() => void ask(pending.q)} className={BUTTON_CLASS}>
                         Try again
@@ -415,12 +378,12 @@ export default function Conversation({
       </p>
 
       <QuestionBox
-        label={questionLabel}
+        label="Ask a question about Indian law"
         value={query}
         onChange={setQuery}
         onSend={send}
         busy={loading}
-        maxLength={maxLength}
+        maxLength={MAX_QUERY}
         formRef={form}
         boxRef={box}
       />

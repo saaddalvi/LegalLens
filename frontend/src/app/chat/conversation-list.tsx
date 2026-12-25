@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import ConfirmDelete from "./confirm-delete";
 import { detectedLang } from "@/lib/ask-stream";
 import type { ConversationRef } from "@/lib/conversation-types";
+import type { Failure } from "@/lib/law-conversation-requests";
 import { isModifiedClick } from "@/lib/modified-click";
 
 // Conversations, the latest asked in first, under the way to start another.
@@ -10,13 +11,13 @@ export default function ConversationList({
   startLabel,
   newHref,
   hrefOf,
-  apiPathOf,
   conversations,
   emptyNote,
   onRetry,
   openId,
   onStartNew,
   onOpen,
+  onDelete,
   onDeleted,
 }: {
   // What the button that starts another says.
@@ -25,8 +26,6 @@ export default function ConversationList({
   newHref: string;
   // A saved conversation's address.
   hrefOf: (conversationId: string) => string;
-  // Where it is deleted, under the API's address.
-  apiPathOf: (conversationId: string) => string;
   conversations: ConversationRef[];
   // Said in place of the list while there are none.
   emptyNote?: string;
@@ -36,6 +35,8 @@ export default function ConversationList({
   openId: string | null | undefined;
   onStartNew: () => void;
   onOpen: (conversationId: string) => void;
+  // Deletes one. Resolves to null once it is gone, or to why it is not.
+  onDelete: (conversationId: string) => Promise<Failure | null>;
   onDeleted: (conversationId: string) => void;
 }) {
   const [announcement, setAnnouncement] = useState("");
@@ -97,7 +98,7 @@ export default function ConversationList({
                 <span className="line-clamp-2 wrap-anywhere">{c.title}</span>
               </a>
               <ConfirmDelete
-                path={apiPathOf(c.id)}
+                remove={() => onDelete(c.id)}
                 label={`Delete conversation: ${c.title}`}
                 question="Delete this conversation? Its questions and answers are deleted. This cannot be undone."
                 returnTo={hrefOf(c.id)}

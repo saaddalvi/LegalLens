@@ -20,6 +20,10 @@ export type Point = {
   web: string[];
 };
 
+// One step of answering, as a stream names it when the step starts. The label is in the Query's
+// language.
+export type Stage = { id: string; label: string };
+
 export type AskResponse = {
   response_type: "answer" | "refusal";
   refusal_reason: string | null;
