@@ -57,7 +57,7 @@ function Marker({ source: { n, label, checked, active, onPress } }: { source: Ma
       aria-label={label}
       aria-current={active || undefined}
       onClick={(e) => onPress(e.currentTarget)}
-      className="group/marker inline-flex min-h-6 min-w-6 cursor-pointer items-center justify-center align-middle focus-visible:outline-offset-0!"
+      className="group/marker inline-flex min-h-6 min-w-6 items-center justify-center align-middle focus-visible:outline-offset-0!"
     >
       <NumberBox n={n} checked={checked} active={active} />
     </button>

@@ -87,7 +87,7 @@ function Mention({
         e.preventDefault();
         onMention(to, e.currentTarget);
       }}
-      className={`cursor-pointer ${className}`}
+      className={className}
     >
       {children}
     </span>

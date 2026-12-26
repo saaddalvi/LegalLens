@@ -88,6 +88,13 @@ body {
   font-family: var(--font-sans);
 }
 
+/* Tailwind leaves buttons with the arrow. In the base layer, so that a cursor-* class still wins. */
+@layer base {
+  :is(button, [role="button"]):not(:disabled, [aria-disabled="true"]) {
+    cursor: pointer;
+  }
+}
+
 :focus-visible {
   outline: 2px solid var(--stamp);
   outline-offset: 3px;
