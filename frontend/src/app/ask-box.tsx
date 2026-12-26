@@ -11,7 +11,7 @@ const BUTTON_LOOK =
   "rounded bg-ink font-semibold text-ink-contrast hover:bg-ink/85 disabled:opacity-50 disabled:hover:bg-ink";
 export const BUTTON_CLASS = `${BUTTON_LOOK} px-6 py-2.5 text-base`;
 // 36px tall to look at; the ::after keeps the 44px tap area.
-const COMPACT_BUTTON_CLASS = `${BUTTON_LOOK} relative px-4 py-2 text-sm after:absolute after:inset-x-0 after:-inset-y-1`;
+const COMPACT_BUTTON_CLASS = `${BUTTON_LOOK} relative cursor-pointer px-4 py-2 text-sm after:absolute after:inset-x-0 after:-inset-y-1`;
 
 // A button that cannot act yet stays focusable (aria-disabled, not disabled), and looks it.
 export const DIMMED_BUTTON_CLASS =
