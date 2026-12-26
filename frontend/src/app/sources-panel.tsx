@@ -13,10 +13,6 @@ export const SOURCES_ID = "sources";
 // in particular), and what was pressed, which is where the reader comes back to.
 export type OnSources = (turn: string, source: string | null, from: HTMLElement) => void;
 
-// Focus moved by a press is outlined even when the press was a mouse's, to show where it went.
-// `focusVisible` is newer than TypeScript's own types; a browser without it ignores it.
-export const SHOW_FOCUS: FocusOptions & { focusVisible: boolean } = { preventScroll: true, focusVisible: true };
-
 function siteOf(url: string): string {
   try {
     return new URL(url).hostname.replace(/^www\./, "");
@@ -69,7 +65,8 @@ export default function SourcesPanel({
     const source = request.source === null ? null : document.getElementById(request.source);
     if (!source) return heading.current?.focus({ preventScroll: true });
     source.scrollIntoView?.({ behavior: moving ? "smooth" : "auto", block: "start" });
-    (source.querySelector("button") ?? source).focus(SHOW_FOCUS);
+    // The browser outlines it for a keyboard only. After a mouse press, the filled number shows it.
+    (source.querySelector("button") ?? source).focus({ preventScroll: true });
   }, [request]);
 
   const toggle = (id: string) =>

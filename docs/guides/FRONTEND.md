@@ -295,7 +295,7 @@ A Marker is the small outlined number at the end of a Point that leads to one of
 - **One series.** Numbers count from 1 in order of first appearance, across Provisions and web sources. A source keeps its number throughout the answer. Hindi answers use the same digits.
 - **Order within a Point.** Its Provisions come first, then its web sources. A Point that names an earlier source again can therefore end with 2 before 1.
 - **Colour.** Violet means checked against the Corpus, so only a Provision's Marker is violet. A web source's is in ink.
-- **Pressing one** opens the sources panel at that source and moves focus there. A Provision's card is opened first. A web source's Marker leads to its link in the panel, not to the site.
+- **Pressing one** opens the sources panel at that source and moves focus there. The focus outline shows only for a keyboard; after a mouse press the filled number marks the source. A Provision's card is opened first. A web source's Marker leads to its link in the panel, not to the site.
 - **The source being read** has its number filled in, on every Marker that leads to it and beside the source.
 - **Wrapping.** A word joiner holds the first Marker to the Point's last word. The rest may wrap, so a long run fits a phone.
 - **Screen readers** hear "Source 2:" and the source's name. The number beside the source itself is hidden from them.

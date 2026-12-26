@@ -7,7 +7,7 @@ import { Answer, Refusal } from "../answer-view";
 import { BUTTON_CLASS } from "../ask-box";
 import QuestionBox from "../chat/question-box";
 import SignInAgain, { sessionMessage } from "../chat/sign-in-again";
-import SourcesPanel, { SHOW_FOCUS, type OnSources } from "../sources-panel";
+import SourcesPanel, { type OnSources } from "../sources-panel";
 import StageList from "../stage-list";
 import { languageOf, WORDS } from "@/lib/answer-words";
 import type { Language, Stage } from "@/lib/ask-types";
@@ -24,6 +24,11 @@ const MISSING = "We could not find that conversation. It may have been deleted."
 // Where signing in again, once the session has ended, comes back to.
 const signInReturnTo = (id: string | undefined, q?: string) =>
   id ? conversationHref(id) : q ? askHref(q) : NEW_HREF;
+
+// Closing the sources clears the filled number, so what was pressed is outlined on the way back to
+// it, even for a mouse. `focusVisible` is newer than TypeScript's own types; a browser without it
+// ignores it.
+const SHOW_FOCUS: FocusOptions & { focusVisible: boolean } = { preventScroll: true, focusVisible: true };
 
 // `fresh` marks an answer that arrived while this page was open, which is revealed word by word;
 // one loaded with the page is shown at once. `key` stays with a Query from being asked to being

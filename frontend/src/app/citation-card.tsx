@@ -56,7 +56,7 @@ export default function CitationCard({
           aria-expanded={open}
           aria-controls={panelId}
           onClick={onToggle}
-          className="group flex min-h-11 w-full items-baseline justify-between gap-4 py-1.5 text-left"
+          className="group flex min-h-11 w-full items-baseline justify-between gap-4 py-2.5 text-left"
         >
           <span className="flex min-w-0 items-baseline">
             {n !== undefined && <SourceNumber n={n} checked active={active} />}
