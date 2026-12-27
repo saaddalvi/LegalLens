@@ -1057,3 +1057,68 @@ def test_only_the_last_turns_reach_the_model(make_answerer):
     ]
     ask(make_answerer(Listening()), history=turns)
     assert got == [str(n) for n in range(2, HISTORY_TURNS + 2)]
+
+
+# ── What a failure leaves in the log ───────────────────────────────────────
+
+
+class QuotingLLM(FakeLLM):
+    """Fails in the one method named, with an error that quotes the Query, as a parsing error
+    quotes the model's reply."""
+
+    def __init__(self, *, score, fails):
+        super().__init__(score)
+        self.fails = fails
+
+    def _fail_if(self, method):
+        if method == self.fails:
+            raise ValueError(f"cannot parse: {QUERY}")
+
+    def classify(self, query, history=()):
+        self._fail_if("classify")
+        return super().classify(query, history)
+
+    def standalone_law_query(self, query, history):
+        self._fail_if("standalone_law_query")
+        return query
+
+    def grade(self, query, provisions):
+        self._fail_if("grade")
+        return super().grade(query, provisions)
+
+    def rewrite(self, query):
+        self._fail_if("rewrite")
+        return super().rewrite(query)
+
+    def generate(self, *args, **kwargs):
+        self._fail_if("generate")
+        return super().generate(*args, **kwargs)
+
+
+@pytest.mark.parametrize(
+    ("fails", "stage"),
+    [("classify", "scope_check"), ("grade", "grading"), ("generate", "generation")],
+)
+def test_a_failed_stage_is_logged_without_what_its_error_quotes(
+    make_answerer, caplog, fails, stage
+):
+    with pytest.raises(StageFailed):
+        ask(make_answerer(QuotingLLM(score=0.9, fails=fails)))
+    assert QUERY not in caplog.text
+    assert f"answering failed in stage {stage}: ValueError at " in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("fails", "history", "logged"),
+    [
+        ("standalone_law_query", EARLIER, "follow-up rewrite failed"),
+        ("rewrite", (), "web Fallback failed"),
+    ],
+)
+def test_a_failure_the_answer_survives_is_logged_without_what_it_quotes(
+    make_answerer, caplog, fails, history, logged
+):
+    answered = ask(make_answerer(QuotingLLM(score=0.5, fails=fails)), history=history)
+    assert answered.response.answer
+    assert QUERY not in caplog.text
+    assert f"{logged}: ValueError at " in caplog.text

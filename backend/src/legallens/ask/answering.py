@@ -13,6 +13,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from threading import Event
 
+from ..core.errors import error_summary
 from ..core.language import Language, detect_language
 from ..core.llm import LLM
 from ..core.models import AskResponse, LawTurn
@@ -191,7 +192,10 @@ class Answerer:
                 # Type only: a database error quotes what was being written.
                 log.error("could not save the answer: %s", type(exc).__name__)
             else:
-                log.exception("answering failed in stage %s", current)
+                # No traceback: an error may quote the Query or the model's reply.
+                log.error(
+                    "answering failed in stage %s: %s", current, error_summary(exc)
+                )
             rlog.finish("error", decisions=decisions)
             raise StageFailed(current, report) from exc
         rlog.finish("answer", response, cache_hit=bool(hit), decisions=decisions)
