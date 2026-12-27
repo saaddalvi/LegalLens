@@ -60,7 +60,7 @@ flowchart TD
     RG -->|failed twice| N2[Blocked, label none]
 ```
 
-A first Query makes **at most 5 Gemini calls** in this loop, and a Follow-up one more (its rewrite): scope check, grading (CRAG mode), query rewrite (only on the Fallback path), and generation (once, or twice if a source fails the check). A cache hit makes **none** and a refusal makes **one**. Retries and the optional second model (section 3) can add requests behind any one of these calls. Embedding the Query is one Voyage request, not a Gemini call.
+A first Query makes **at most 5 Gemini calls** in this loop, and a Follow-up one more (its rewrite): scope check, grading (CRAG mode), query rewrite (only on the Fallback path), and generation (once, or twice if a source fails the check). A cache hit makes **none** and a refusal makes **one**. Retries and the optional second model (section 3), and one more try when an answer comes back with no Points, can add requests behind any one of these calls. Embedding the Query is one Voyage request, not a Gemini call.
 
 ---
 
@@ -403,6 +403,7 @@ These are small samples (for example, 5 poor-retrieval cases), so treat single-c
 | Model names a Provision that is not in the Corpus | Regenerate once; if it happens again, block the answer |
 | Model names a Provision or web source it was not shown | Regenerate once; if it happens again, drop it as a source and keep the answer |
 | The model call for that rewrite fails, or the rewrite has no Points, or has no source where the first answer still has one | The first answer is kept, without the source |
+| The model writes an answer with no Points | Asked once more. If that is empty too, the call has failed: HTTP 503 or an SSE `error` event, and nothing is saved or cached. In a rewrite, it is handled as a failed rewrite |
 | A web page contains injected instructions | Fenced, escaped and flagged as untrusted data in the prompt |
 | Any other Gemini 429/503 outside the Fallback | Retried, then tried on the second model if configured; otherwise HTTP 503, or an SSE `error` event naming the Stage |
 | Client closes the stream | The pipeline stops when its next Stage would start |

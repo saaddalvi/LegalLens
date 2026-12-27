@@ -642,10 +642,13 @@ def test_a_hallucination_rewritten_without_sources_keeps_the_rewrite(ask_wages):
     assert rechecks(answered) == (True, False, False)
 
 
+EMPTY = "empty"  # a reply with no Points
+
+
 class ScriptedChat:
     """Gemini's chat model, for a real GeminiLLM: finds every Query in scope and answered by
-    the Provisions, then answers with the given sources in turn. An exception among them is
-    raised."""
+    the Provisions, then answers with the given sources in turn. EMPTY among them is an
+    answer with no Points, and an exception is raised."""
 
     def __init__(self, *replies):
         self.replies = list(replies)
@@ -659,6 +662,8 @@ class ScriptedChat:
             reply = self.replies.pop(0)
             if isinstance(reply, Exception):
                 raise reply
+            if reply == EMPTY:
+                return schema.model_validate({"points": []})
             point = {"text": "First.", "provisions": reply, "web_sources": []}
             return schema.model_validate({"points": [point]})
 
@@ -688,6 +693,28 @@ def test_a_failed_rewrite_of_a_hallucination_fails_the_request(ask_wages):
     with pytest.raises(StageFailed) as caught:
         ask_wages(gemini(ScriptedChat([GHOST], TIMEOUT)))
     assert caught.value.stage == "citation_recheck"
+
+
+def test_an_empty_answer_is_neither_saved_nor_cached(make_answerer, caplog):
+    cache, saved = AnswerCache(), []
+    answerer = make_answerer(gemini(ScriptedChat(EMPTY, EMPTY)), cache=cache)
+    with pytest.raises(StageFailed) as caught:
+        ask(answerer, save=saved.append)
+    assert caught.value.stage == "generation"
+    assert saved == [] and cache.get(QUERY) is None
+    assert "AnsweringCallFailed <- NoPoints" in caplog.text
+
+
+def test_a_hallucination_with_an_empty_rewrite_fails_the_request(ask_wages):
+    with pytest.raises(StageFailed) as caught:
+        ask_wages(gemini(ScriptedChat([GHOST], EMPTY, EMPTY)))
+    assert caught.value.stage == "citation_recheck"
+
+
+def test_an_empty_rewrite_leaves_a_usable_first_answer(ask_wages):
+    _, answered = ask_wages(gemini(ScriptedChat([SHOWN, NOT_SHOWN], EMPTY, EMPTY)))
+    assert answered.response.answer == "First."
+    assert rechecks(answered) == (False, True, False)
 
 
 def test_an_error_that_is_not_the_models_fails_the_request(ask_wages):

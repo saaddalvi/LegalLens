@@ -9,6 +9,7 @@ from legallens.core.llm import (
     _PROMPT,
     AnsweringCallFailed,
     GeminiLLM,
+    NoPoints,
     ProvisionRef,
     RewrittenQuery,
     ScopeDecision,
@@ -21,6 +22,8 @@ from legallens.core.models import (
     ProvisionKey,
     repeal_date,
 )
+
+A_POINT = {"text": "An answer.", "provisions": [], "web_sources": []}
 
 
 def provision(status):
@@ -137,7 +140,7 @@ def test_the_generation_prompt_carries_the_fenced_sources():
         def with_structured_output(self, schema):
             def run(prompt):
                 prompts.append(prompt)
-                return schema(points=[])
+                return schema(points=[A_POINT])
 
             return RunnableLambda(run)
 
@@ -154,7 +157,7 @@ def test_no_web_section_is_added_when_there_are_no_sources():
         def with_structured_output(self, schema):
             def run(prompt):
                 prompts.append(prompt)
-                return schema(points=[])
+                return schema(points=[A_POINT])
 
             return RunnableLambda(run)
 
@@ -239,9 +242,45 @@ def test_a_list_number_is_taken_off_a_point(raw, text):
 
 
 def test_web_sources_are_listed_with_ids_from_1():
-    _, prompt = generated(sources=[source(), source(title="Other")])
+    _, prompt = generated(A_POINT, sources=[source(), source(title="Other")])
     assert '<web_source id="1" title=' in prompt
     assert '<web_source id="2" title=' in prompt
+
+
+class RepliesChat:
+    """A chat model stand-in that answers each call with the next list of points."""
+
+    def __init__(self, *replies):
+        self.replies, self.calls = replies, 0
+
+    def with_structured_output(self, schema):
+        def run(_prompt):
+            self.calls += 1
+            return schema(points=self.replies[self.calls - 1])
+
+        return RunnableLambda(run)
+
+
+def llm_of(chat) -> GeminiLLM:
+    return GeminiLLM(Gemini("primary", chat_factory=lambda name: chat))
+
+
+BLANK = {"text": "  ", "provisions": [], "web_sources": []}
+
+
+@pytest.mark.parametrize("empty", [[], [BLANK]], ids=["no_points", "blank_points"])
+def test_an_empty_answer_is_asked_for_once_more(empty):
+    chat = RepliesChat(empty, [A_POINT])
+    assert llm_of(chat).generate("q", []).answer == "An answer."
+    assert chat.calls == 2
+
+
+def test_an_answer_that_stays_empty_is_a_failed_call():
+    chat = RepliesChat([], [])
+    with pytest.raises(AnsweringCallFailed) as caught:
+        llm_of(chat).generate("q", [])
+    assert isinstance(caught.value.__cause__, NoPoints)
+    assert chat.calls == 2
 
 
 def test_the_repeal_date_is_given_for_the_three_old_codes_only():
@@ -292,7 +331,7 @@ def sent_to_the_llm(call):
                     return ScopeDecision(category="in_scope")
                 if schema is RewrittenQuery:
                     return RewrittenQuery(query="ok")
-                return schema(points=[])
+                return schema(points=[A_POINT])
 
             return RunnableLambda(run)
 
