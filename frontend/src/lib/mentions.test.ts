@@ -26,4 +26,18 @@ describe("splitMentions", () => {
   it("does not match a bare comma before a number", () => {
     expect(mentioned("Under the BNSS, 47 people")).toEqual([]);
   });
+
+  it("matches an Act by its Hindi name", () => {
+    expect(mentioned("यह भारतीय नागरिक सुरक्षा संहिता की धारा 47 में है।")).toEqual([
+      "भारतीय नागरिक सुरक्षा संहिता की धारा 47",
+    ]);
+    expect(mentioned("धारा 47 भारतीय नागरिक सुरक्षा संहिता")).toEqual([
+      "धारा 47 भारतीय नागरिक सुरक्षा संहिता",
+    ]);
+  });
+
+  it("allows a Hindi particle only before the section word", () => {
+    expect(mentioned("BNSS की धारा 47")).toEqual(["BNSS की धारा 47"]);
+    expect(mentioned("BNSS के 47 लोग")).toEqual([]);
+  });
 });

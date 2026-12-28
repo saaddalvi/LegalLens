@@ -152,3 +152,82 @@ def test_a_charge_list_does_not_lend_an_act_to_the_next_section(query, expected)
 )
 def test_an_articles_letter_may_follow_a_hyphen(query, number):
     assert find_references(query) == [("Constitution of India", number)]
+
+
+@pytest.mark.parametrize(
+    ("query", "expected"),
+    [
+        ("भारतीय न्याय संहिता की धारा 103 क्या है?", [(BNS, "103")]),
+        ("भारतीय न्याय संहिता धारा 103", [(BNS, "103")]),
+        ("भारतीय न्याय संहिता, धारा 103", [(BNS, "103")]),
+        ("धारा 103 भारतीय न्याय संहिता", [(BNS, "103")]),
+        ("बीएनएस 103", [(BNS, "103")]),
+        (
+            "बीएनएसएस की धारा 47",
+            [("Bharatiya Nagarik Suraksha Sanhita", "47")],
+        ),
+        ("भारतीय दंड संहिता की धारा 498A", [(IPC, "498A")]),
+        ("भारतीय दण्ड संहिता की धारा 302", [(IPC, "302")]),
+        ("दंड प्रक्रिया संहिता की धारा 154", [("Code of Criminal Procedure", "154")]),
+        ("संविधान के अनुच्छेद 21 में", [("Constitution of India", "21")]),
+        ("सम्पत्ति अन्तरण अधिनियम की धारा 106", [("Transfer of Property Act", "106")]),
+        ("कोड ऑन वेजेज की धारा 17", [("Code on Wages", "17")]),
+        (
+            "भारतीय दंड संहिता की धारा 302 और भारतीय न्याय संहिता की धारा 103",
+            [(IPC, "302"), (BNS, "103")],
+        ),
+    ],
+)
+def test_find_references_to_acts_by_their_hindi_names(query, expected):
+    assert find_references(query) == expected
+
+
+@pytest.mark.parametrize("query", ["IPC की धारा 302", "IPC के धारा 302"])
+def test_a_hindi_particle_may_stand_between_the_act_and_the_section(query):
+    assert find_references(query) == [(IPC, "302")]
+
+
+def test_a_hindi_particle_alone_does_not_make_a_number_a_section():
+    assert find_references("BNS के 47 लोग") == []
+
+
+@pytest.mark.parametrize(
+    ("query", "expected"),
+    [
+        (
+            "भारतीय साक्ष्य अधिनियम की धारा 63",
+            [("Bharatiya Sakshya Adhiniyam", "63")],
+        ),
+        ("भारतीय साक्ष्य अधिनियम, 1872 की धारा 65B", [("Indian Evidence Act", "65B")]),
+        ("भारतीय साक्ष्य अधिनियम 1872 की धारा 65B", [("Indian Evidence Act", "65B")]),
+    ],
+)
+def test_the_two_evidence_acts_share_a_hindi_name_and_the_year_tells_them_apart(
+    query, expected
+):
+    assert find_references(query) == expected
+
+
+def test_every_act_has_a_hindi_name():
+    without = [
+        act
+        for act, aliases in ACT_ALIASES.items()
+        if not any("\u0900" <= ch <= "\u097f" for alias in aliases for ch in alias)
+    ]
+    assert without == []
+
+
+def test_no_alias_belongs_to_two_acts():
+    aliases = [alias for names in ACT_ALIASES.values() for alias in names]
+    assert len(aliases) == len(set(aliases))
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "भारतीय दंड संहिता की धारा 302 भारतीय न्याय संहिता की धारा 103",
+        "IPC section 302 BNS section 103",
+    ],
+)
+def test_a_section_already_tied_to_an_act_is_not_lent_to_the_next(query):
+    assert find_references(query) == [(IPC, "302"), (BNS, "103")]
