@@ -12,8 +12,11 @@ diff against for CrPC and IEA; what this script can do, per Act:
   separately from the Gazette PDF; every word of our Chunk must appear in order in its
   section there, which catches garbled text and leftover page furniture;
 * lost-text check (BNS, BNSS, BSA): the other way round, no words the NCRB copy prints inside a
-  section may be missing from our Chunk, and every Chunk must end a sentence. The end needs its
-  own check because the next section's title follows it in the NCRB copy;
+  section may be missing from our Chunk;
+* sentence-end check: every Chunk ends a sentence, except those listed in the sources file
+  with the reason (a repeal note, or no full stop in the print), and the script fails if that
+  list changes. The NCRB checks cannot see a lost ending, as the next section's title follows
+  it in that copy;
 * mapping check (BNSS-CrPC, BSA-IEA, BNS-IPC): every new-Act section is a mapping target or a
   "New Section", every old-Act section a mapping source or "Deleted" (or listed in the sources
   file as absent from the table), and every mapping names a real section;
@@ -265,8 +268,14 @@ def main() -> int:
             )
             for n, runs in unexpected_lost.items():
                 print(f"        {n}: {runs}")
-            cut = [p.number for p in provisions if not ends_a_sentence(p.text)]
-            report(not cut, f"{act.name}: Chunks that do not end a sentence: {cut}")
+        cut = {p.number for p in provisions if not ends_a_sentence(p.text)}
+        want = set(notes["no_sentence_end"].get(key, {}))
+        report(
+            cut == want,
+            f"{act.name}: {len(cut)} Chunks do not end a sentence, {len(want)} recorded;"
+            f" new {sorted(cut - want, key=section_key)},"
+            f" gone {sorted(want - cut, key=section_key)}",
+        )
 
     all_provisions = [p for ps in parsed.values() for p in ps]
     tables = {

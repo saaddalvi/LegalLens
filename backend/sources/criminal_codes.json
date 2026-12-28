@@ -6,7 +6,7 @@
     "BNS, BNSS and BSA are the Gazette of India Extraordinary prints (Nos. 250883, 250884, 250882). Side-headings and Act-citation margin notes are stripped, so a Chunk is the section's operative text without its marginal title; BNS and BNSS carry no titles in the Chunk.",
     "The Gazette PDFs break a few words mid-token where the text layer is irregular (for example 'either d escription' in BNS 323). The Chunk keeps the split; it does not change meaning but slightly lowers lexical match.",
     "The CrPC is the India Code consolidated text with State amendments, footnotes, amendment markers and the stars that stand for deleted words removed, so a Chunk is the central Act's text only. Its 535 Chunks include 105-I and 265-I (printed hyphenated in the PDF, stored as 105I and 265I).",
-    "Side-headings and Act-citation notes are told from the law by type size and position on the page (8-point in the margins, against 10-point). Until 26 December 2026 they were told by length, which also removed short last lines of a page: 60 sections of the BNS, BNSS and BSA had lost words (BNS 109 ended 'as is hereinbefore'). The recall check missed it, as it only asked whether our words are in the NCRB text; the verify script now also checks that no words of the NCRB text are missing from ours and that every Chunk ends a sentence.",
+    "Side-headings and Act-citation notes are told from the law by type size and position on the page (8-point in the margins, against 10-point). Until 26 December 2026 they were told by length, which also removed short last lines of a page: 60 sections of the BNS, BNSS and BSA had lost words (BNS 109 ended 'as is hereinbefore'). The recall check missed it, as it only asked whether our words are in the NCRB text; the verify script now also checks that no words of the NCRB text are missing from ours and that every Chunk ends a sentence, apart from those in no_sentence_end.",
     "BNSS section 359 (the compounding tables) is a table flattened by the PDF text layer; word order inside the table cells is not reliable.",
     "BNSS-CrPC mappings come from the NCRB table: sub-section rows collapse to whole sections, and one BNSS section can map to several CrPC sections (35 to 41 and 41A). CrPC sections marked 'Deleted' and BNSS sections marked 'New Section' (10 and 9; scripts/verify_criminal_codes.py reports them) get no Superseding-provision link.",
     "The Indian Evidence Act is the India Code consolidated text 'last updated 13-3-2020': 185 Chunks, the 167 numbered sections plus 18 lettered insertions (22A, 45A, 47A, 53A, 65A, 65B, 67A, 73A, 81A, 85A-85C, 88A, 90A, 111A, 113A, 113B, 114A). Section 2 (and 22A, 82, 88, 113, 166 in the BSA table) are kept as repealed or deleted Chunks. Page footnotes, the State amendment printed after section 114A (Chhattisgarh's section 114B), amendment markers and the stars that stand for deleted words are stripped. Footnote reference digits inside the text cannot be told from numbers safely, so the adapter keeps them; sources/act_patches.json removes those of sections 1, 3, 5, 25, 26 and 30. Others remain (for example '2promise' in section 24). Each Chunk is the section text without its title.",
@@ -15,6 +15,20 @@
     "575 IPC Chunks: 511 numbered sections with their lettered insertions, including 21 repealed sections that survive as one-line repeal notes (for example 13, 58, 161 to 165A). A Chunk is the section text without its title.",
     "BNS-IPC mappings come from the NCRB table with the same parser family as BSA-IEA (`parse_bns_table`): every sub-section row collapses to a whole-section pair, and 29 IPC sections the table has no row for are listed in not_in_mapping_table. BNS sections 48, 69, 95, 111, 112, 113, 152, 226, 304 and 358 are marked 'New Section' and get no link. Indian Kanoon's text keeps square brackets round amended passages (for example in 376); they are left in."
   ],
+  "no_sentence_end": {
+    "ipc": {
+      "13": "A repealed or omitted section: page 3 of the Indian Kanoon print gives only this note, with no full stop.",
+      "15": "A repealed or omitted section: page 3 of the Indian Kanoon print gives only this note, with no full stop.",
+      "16": "A repealed or omitted section: page 3 of the Indian Kanoon print gives only this note, with no full stop.",
+      "163": "A repealed or omitted section: page 39 of the Indian Kanoon print gives only this note, with no full stop.",
+      "326B": "The print ends the section without a full stop: page 86 of the Indian Kanoon print.",
+      "376": "The print ends the section without a full stop: page 101 of the Indian Kanoon print.",
+      "376AB": "The print ends the section without a full stop: page 101 of the Indian Kanoon print."
+    },
+    "iea": {
+      "15": "The print ends the section without a full stop: page 18 of the Evidence Act PDF, at the end of illustration (c)."
+    }
+  },
   "accepted_differences": {
     "bsa": {
       "170": "The NCRB copy prints 'Note: For reference only' and 'Homepage' at a page's edge. Nothing is missing from our Chunk."

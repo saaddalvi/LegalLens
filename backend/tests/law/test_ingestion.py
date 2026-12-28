@@ -5,6 +5,7 @@ import pytest
 
 from legallens.core.models import Provision
 from legallens.law.ingestion import build_report, parse_constitution
+from legallens.law.ingestion.report import out_of_order
 
 RAW = json.loads(
     (
@@ -249,3 +250,40 @@ def test_report_flags_a_required_act_that_is_absent_from_the_build():
     )
     assert report.warnings == ["Indian Penal Code: no Chunks, expected 575-575"]
     assert build_report(provisions, required=["Constitution of India"]).warnings == []
+
+
+def warnings_about(text):
+    """The report's warnings about one Provision's text, apart from its Act's Chunk count."""
+    p = Provision(
+        act="Indian Penal Code",
+        chapter="Chapter I",
+        number="1",
+        status="in_force",
+        text=text,
+    )
+    return [w for w in build_report([p]).warnings if w.startswith(f"{p.act} 1:")]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "STATE AMENDMENT\nUttar Pradesh",
+        "x\n[Vide Act 1]",
+        "more than 4 [five hundred]",
+        "any other law]which",
+        "any [other law",
+    ],
+)
+def test_the_report_flags_text_that_is_not_the_acts_own(text):
+    assert warnings_about(text)
+
+
+def test_the_report_allows_the_acts_own_square_brackets():
+    assert warnings_about("[Repealed.] A person [other than [a] child] in 2016.") == []
+
+
+def test_the_report_flags_sub_sections_out_of_order():
+    assert out_of_order("(1) a.\n(3) b.\n(2) c.")
+    assert not out_of_order("(1) a.\n(3) under sub-section\n(2) of this Act.")
+    assert not out_of_order("(1) a.\n(2) b.\n(1) a list of its own.")
+    assert warnings_about("(1) a.\n(3) b.\n(2) c.")

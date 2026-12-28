@@ -28,14 +28,19 @@ def _by_number(provisions: list[Provision]) -> dict[tuple[str, str], Provision]:
     return found
 
 
-def changes(before: list[Provision], after: list[Provision]) -> list[str]:
+def changes(
+    before: list[Provision],
+    after: list[Provision],
+    removed: str = "removed",
+    added: str = "added",
+) -> list[str]:
     """One line for each Provision that differs: the fields that do, or removed or added."""
     old, new = _by_number(before), _by_number(after)
     lines = []
     for (act, number), was in old.items():
         now = new.get((act, number))
         if now is None:
-            lines.append(f"{act} {number}: removed")
+            lines.append(f"{act} {number}: {removed}")
             continue
         fields = [
             f for f in Provision.model_fields if getattr(was, f) != getattr(now, f)
@@ -43,7 +48,7 @@ def changes(before: list[Provision], after: list[Provision]) -> list[str]:
         if fields:
             lines.append(f"{act} {number}: {', '.join(fields)}")
     lines += [
-        f"{act} {number}: added" for act, number in new if (act, number) not in old
+        f"{act} {number}: {added}" for act, number in new if (act, number) not in old
     ]
     return lines
 

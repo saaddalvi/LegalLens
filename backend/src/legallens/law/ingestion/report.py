@@ -25,9 +25,39 @@ _SENTENCE_END = re.compile(r"[.:;?—–”\"')\]]$")
 
 def ends_a_sentence(text: str) -> bool:
     """Whether a Chunk stops where a sentence or a limb of one does. One that does not may have
-    lost its last words. Used by the verify scripts for the Gazette prints only: some complete
+    lost its last words. Used by the verify scripts for the statutes only: some complete
     Articles of the Constitution dataset have no full stop."""
     return bool(_SENTENCE_END.search(text.strip()))
+
+
+# State amendments and footnote marks: some sources print them among the Act's own words.
+_NOT_THE_ACTS = re.compile(r"STATE AMENDMENT|\[Vide|\b\d{1,2} ?\[")
+_SUB_SECTION = re.compile(r"\((\d+)\)")
+_LINE_END = tuple(".;:—–-")  # after one of these a line can open a sub-section
+
+
+def _unpaired_bracket(text: str) -> bool:
+    depth = 0
+    for bracket in re.findall(r"[\[\]]", text):
+        depth += 1 if bracket == "[" else -1
+        if depth < 0:
+            return True
+    return depth != 0
+
+
+def out_of_order(text: str) -> bool:
+    """Whether a sub-section's number is lower than the one before it and is not 1, which
+    would start a list of its own. A wrapped "sub-section / (2)" is not counted."""
+    last, before = 0, ""
+    for line in filter(None, map(str.strip, text.split("\n"))):
+        m = _SUB_SECTION.match(line)
+        if m and (not before or before.endswith(_LINE_END)):
+            number = int(m[1])
+            if 1 < number < last:
+                return True
+            last = number
+        before = line
+    return False
 
 
 @dataclass
@@ -57,4 +87,12 @@ def build_report(provisions: list[Provision], required: Sequence[str] = ()) -> R
     for p in provisions:
         if not p.text.strip():
             warnings.append(f"{p.act}: empty text for {p.number}")
+        where = f"{p.act} {p.number}:"
+        for m in _NOT_THE_ACTS.finditer(p.text):
+            near = p.text[max(0, m.start() - 40) : m.end() + 40]
+            warnings.append(f"{where} {m[0]!r} is not the Act's own text, in {near!r}")
+        if _unpaired_bracket(p.text):
+            warnings.append(f"{where} a square bracket without its pair")
+        if out_of_order(p.text):
+            warnings.append(f"{where} sub-sections out of order")
     return Report(counts, warnings)

@@ -2,9 +2,12 @@ from pathlib import Path
 
 import pytest
 
+from legallens.law.build_corpus import BACKEND_DIR, parse_all, read_sources
 from legallens.law.ingestion import apply_mappings, build_report, parse_criminal_code
+from legallens.law.ingestion.report import EXPECTED_COUNTS
 from legallens.law.ingestion.sources import (
     CRIMINAL_PDFS,
+    EVERYDAY_PDFS,
     load_criminal_codes,
     read_pinned_pdf_pages,
 )
@@ -12,6 +15,14 @@ from legallens.law.ingestion.sources import (
 RAW_DIR = Path(__file__).resolve().parents[2] / "data" / "raw"
 HAVE_PDFS = all(
     (RAW_DIR / "criminal" / p.filename).exists() for p in CRIMINAL_PDFS.values()
+)
+# read_sources would download a missing dataset
+HAVE_SOURCES = (
+    HAVE_PDFS
+    and (RAW_DIR / "constitution_of_india.json").exists()
+    and all(
+        (RAW_DIR / "everyday" / p.filename).exists() for p in EVERYDAY_PDFS.values()
+    )
 )
 
 
@@ -90,3 +101,13 @@ def test_real_pdfs_ingest_to_the_published_section_counts_with_clean_mappings():
         "Mithu" not in linked[ipc, "303"].text
     )  # Kanoon's case-law note is not statute text
     assert build_report(provisions).warnings == []
+
+
+@pytest.mark.skipif(not HAVE_SOURCES, reason="the sources are not in backend/data/raw")
+def test_the_whole_corpus_has_nothing_the_build_would_refuse():
+    # build() reports only after embedding, which is paid and slow
+    sources = read_sources(
+        RAW_DIR, BACKEND_DIR / "sources" / "constitution_patches.json"
+    )
+    report = build_report(parse_all(**sources), required=list(EXPECTED_COUNTS))
+    assert report.warnings == []

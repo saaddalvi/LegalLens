@@ -16,7 +16,7 @@ Per Act:
   Sections" of the India Code copy as on 21 November 2025, which is a separate document;
 * Transfer of Property Act: Chapter V is sections 105-117 plus the inserted 114A (14), and
   every Chunk's chapter is Chapter V;
-* lost-text check (CPA and the four Labour Codes): every Chunk ends a sentence;
+* lost-text check: every Chunk ends a sentence;
 * text hygiene: no Chunk keeps Gazette furniture or footnotes, and the Transfer of Property
   Act's print leaves no amendment marker (`1[`, `[***]`).
 
@@ -62,7 +62,6 @@ FURNITURE = re.compile(
     r"GAZETTE OF INDIA|MINISTRY OF LAW|REGISTERED NO|CG-DL|jftLV|International Insolvency"
     r"|^\d+ (?:Subs|Ins)\."
 )
-GAZETTE = ("cpa", "wages", "ir", "ss", "osh")  # Acts read from a Gazette print
 AMENDMENT_MARKS = re.compile(r"\d\[|\*\*\*")  # the Transfer of Property Act print only
 
 
@@ -183,10 +182,9 @@ def main() -> int:
                     key == "tpa" and AMENDMENT_MARKS.search(line)
                 ):
                     failures.append(f"{act.name} {c.number}: stray text {line[:60]!r}")
-        if key in GAZETTE:
-            cut = [c.number for c in chunks if not ends_a_sentence(c.text)]
-            if cut:
-                failures.append(f"{act.name}: sections not ending a sentence {cut}")
+        cut = [c.number for c in chunks if not ends_a_sentence(c.text)]
+        if cut:
+            failures.append(f"{act.name}: sections not ending a sentence {cut}")
         if key == "ss":
             index = india_code_index(args.raw_dir)
             print(f"  India Code index lists {len(index)} sections")
