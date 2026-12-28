@@ -97,8 +97,8 @@ Why pin by hash: the build must be reproducible. A silently different PDF would 
 
 - The IPC is **not official**. India Code no longer lists it (repealed 1 July 2024), its older copy predates the 2013 and 2018 amendments, and the third copy (about 2016) lacks 376AB, 376DA, 376DB and 376E. The Kanoon print is the only one both complete and current.
 - The Transfer of Property Act and Model Tenancy Act prints are unofficial.
-- The Indian Contract Act is the Legislative Department's text, but the PDF comes from a third-party mirror, not from India Code or the Department (both unreachable), and its body text has not been diffed against an independent copy. Its 192 live sections are checked against the print's own contents list. Sale of goods (Chapter VII, sections 76-123) and partnership (Chapter XI, 239-266) are repealed and have no text, so they are not Provisions.
-- The four Labour Codes and the Consumer Protection Act are the Gazette prints **as enacted**, so they carry no later amendments; recorded patches make those of 2026 (Consumer Protection Act section 55, Industrial Relations Code sections 44 and 104). The Labour Codes were brought into force on 21 November 2025 (per India Code and press reports; not checked against the Gazette notification itself), so they are stored as `in_force`.
+- The Indian Contract Act is the Legislative Department's text, but the PDF comes from a third-party mirror, not from India Code or the Department. All sections matched India Code's undated copy when compared once, on 28 December 2026. Its 192 live sections are checked against the print's own contents list. Sale of goods (Chapter VII, sections 76-123) and partnership (Chapter XI, 239-266) are repealed and have no text, so they are not Provisions.
+- The four Labour Codes and the Consumer Protection Act are the Gazette prints **as enacted**, so they carry no later amendments; recorded patches make those of 2026 (Consumer Protection Act section 55, Industrial Relations Code sections 44 and 104). The Labour Codes were brought into force on 21 November 2025 (S.O. 5319(E) to 5322(E), the first as corrected by S.O. 5936(E) of 19 December 2025), so they are stored as `in_force`.
 - The Acts the Labour Codes replaced (for example the Minimum Wages Act 1948) are not in the Corpus, so no repealed-to-superseding link is recorded for them.
 
 ---
@@ -301,8 +301,9 @@ The three `verify_*` scripts re-parse the pinned sources with the same code as t
 
 Stated plainly in the source files so it is not mistaken for verified text:
 
-- **Not diffed against India Code itself:** the BNS/BNSS/BSA/CrPC/IEA/IPC text (ticket 08, last checkbox), and the CPA, Wages, IR and OSH Codes and Transfer of Property Act text (India Code returned 504s when tried 16 Nov 2026). For the Code on Social Security only the section numbers are compared with an India Code copy, not the text. Count and numbering do agree with the published totals.
-- **Indian Contract Act:** count, numbering and order are checked against the same print's contents list, but the body text has not been diffed against any independent copy, and the dropped amendment footnotes (which would date its currency) are not checked.
+- **Compared with India Code only once, not by the scripts:** the text of the BNS, BNSS, BSA, CPA, Contract Act, Transfer of Property Act (Chapter V) and the four Labour Codes, section by section on 28 December 2026. `backend/sources/currency.json` names the copies and the date each Act is current to.
+- **Not compared with India Code's own text:** the IPC as it stood in 2022. The CrPC and IEA are India Code prints themselves.
+- **Indian Contract Act:** count, numbering and order are checked against the same print's contents list, and the India Code copy its text was compared with is undated, so the date it is current to is not confirmed.
 - **CrPC and IEA have no second copy** to diff against, so their body text rests on one PDF plus the table-of-contents check. Sections 110 and 125 of the CrPC, where the PDF lacks words, are corrected from an unofficial copy.
 - **IPC:** 65 sections match only the 2016 copy and 28 match neither older copy (amended or added after 2016, repealed-section notes, small wording differences). For those, only the Kanoon print supports the text. The exact lists are `ipc_verification.only_2016_copy` and `neither_copy` in `criminal_codes.json`.
 - **Model Tenancy Act:** only checked for 47 sections in 8 chapters, numbered 1..47 without a gap (side-heading removal is exercised by the adapter's tests). It is not on India Code.
@@ -443,7 +444,7 @@ Only `test_criminal_sources.py` and `test_gazette_margin_notes.py` parse real PD
 | `backend/src/legallens/law/corpus.py` | Piece splitting, Chroma store, `get` / `search` / listing |
 | `backend/src/legallens/core/embeddings.py` | `VoyageEmbedder` |
 | `backend/src/legallens/law/refs.py` | Act aliases, reference formatting and parsing, `find_references` |
-| `backend/sources/*.json` | Recorded patches, verification notes and accepted differences |
+| `backend/sources/*.json` | Recorded patches, notes on Provisions, verification notes, accepted differences, and the date each Act's text is current to (`currency.json`) |
 | `backend/data/raw/` | Source PDFs and dataset (gitignored) |
 | `backend/data/chroma/` | Built Corpus (gitignored) |
 | `backend/scripts/verify_*.py` | Checks of the parsed text against independent evidence |

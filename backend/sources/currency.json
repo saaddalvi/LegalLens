@@ -1,0 +1,187 @@
+{
+  "explanation": "What date the text of each Act in force is current to. `current_to` is the date of the newest official text ours was compared with, or of a later amendment made here from the Gazette; null where the official copy has no date. On the day `checked`, amending Acts were searched up to No. 25 of 2026. `amendments` lists the changes made to our source from an amending Act itself, with the Provisions changed and the date each came into force. `unconfirmed` says what could not be confirmed. Notifications, which can also change what applies, were searched in only part of the Gazette of 2026, and not from 1 September to 11 December. The repealed codes no longer change, and the Model Tenancy Act is a template, so neither is here.",
+  "acts": [
+    {
+      "act": "Constitution of India",
+      "current_to": "2026-12-12",
+      "checked": "2026-12-28",
+      "sources": [
+        "The official Constitution as on 10 September 2026: https://www.legislative.gov.in/static/uploads/2025/07/95ef471035ee0b5e4e5b1cac3d3584c1.pdf",
+        "The Constitution (One Hundred and Seventh Amendment) Act, 2026: https://egazette.gov.in/WriteReadData/2026/278682.pdf"
+      ],
+      "amendments": [
+        {
+          "act": "Constitution (One Hundred and Sixth Amendment) Act, 2023",
+          "provisions": [
+            "239AA",
+            "330A",
+            "332A",
+            "334A"
+          ],
+          "in_force": "2026-04-16",
+          "commencement": "Footnotes of the official Constitution as on 10 September 2026, PDF pages 144, 221, 223 and 224"
+        },
+        {
+          "act": "Kerala (Alteration of Name) Act, 2026 (18 of 2026)",
+          "provisions": [
+            "31A",
+            "290A"
+          ],
+          "in_force": "2026-08-25",
+          "commencement": "S.O. 4712(E): https://egazette.gov.in/WriteReadData/2026/275738.pdf"
+        },
+        {
+          "act": "Constitution (One Hundred and Seventh Amendment) Act, 2026",
+          "provisions": [
+            "54",
+            "55",
+            "81",
+            "82",
+            "170",
+            "330",
+            "332",
+            "334A"
+          ],
+          "in_force": "2026-12-12",
+          "commencement": "S.O. 6787(E): https://egazette.gov.in/WriteReadData/2026/278700.pdf"
+        }
+      ],
+      "unconfirmed": null
+    },
+    {
+      "act": "Bharatiya Nyaya Sanhita",
+      "current_to": "2025-10-06",
+      "checked": "2026-12-28",
+      "sources": [
+        "India Code's copy as on 6 October 2025: https://indiacode.gov.in/server/api/core/bitstreams/8007a80e-259b-429d-9ca4-1a2f474b5000/content"
+      ],
+      "amendments": [],
+      "unconfirmed": "Section 106(2) is not in force. That it had not been started after 6 October 2025 rests on web searches and the Gazette of December 2026: the Gazette was not searched from 1 September to 11 December 2026."
+    },
+    {
+      "act": "Bharatiya Nagarik Suraksha Sanhita",
+      "current_to": "2025-10-06",
+      "checked": "2026-12-28",
+      "sources": [
+        "India Code's copy as on 6 October 2025: https://indiacode.gov.in/server/api/core/bitstreams/73f93470-5f6a-4f0f-bc23-1309e32b9554/content"
+      ],
+      "amendments": [],
+      "unconfirmed": null
+    },
+    {
+      "act": "Bharatiya Sakshya Adhiniyam",
+      "current_to": "2025-10-06",
+      "checked": "2026-12-28",
+      "sources": [
+        "India Code's copy as on 6 October 2025: https://indiacode.gov.in/server/api/core/bitstreams/fa0f7526-d871-41f2-a644-2a42952211f5/content"
+      ],
+      "amendments": [],
+      "unconfirmed": null
+    },
+    {
+      "act": "Indian Contract Act",
+      "current_to": null,
+      "checked": "2026-12-28",
+      "sources": [
+        "India Code's copy, undated: https://indiacode.gov.in/server/api/core/bitstreams/e7571d39-11a7-4a2c-86e3-c515ae43e617/content"
+      ],
+      "amendments": [],
+      "unconfirmed": "India Code's copy has no date; its footnotes go up to Act 34 of 2019. Some amending Acts of 2019 to 2025 were not read for this Act. The Mediation Act, 2023 (32 of 2023) would change Exceptions 1 and 2 of section 28. No commencement of that part was found, but the Gazette was not searched from 1 September to 11 December 2026, so our text is without the change and may be out of date."
+    },
+    {
+      "act": "Consumer Protection Act",
+      "current_to": "2026-09-01",
+      "checked": "2026-12-28",
+      "sources": [
+        "India Code's copy as on 1 September 2026: https://indiacode.gov.in/server/api/core/bitstreams/0fafbf84-a511-49f7-a923-9bc4f5c54e68/content"
+      ],
+      "amendments": [
+        {
+          "act": "Tribunals Reforms Act, 2026 (17 of 2026)",
+          "provisions": [
+            "55"
+          ],
+          "in_force": "2026-08-25",
+          "commencement": "S.O. 4713(E): https://egazette.gov.in/WriteReadData/2026/275749.pdf"
+        }
+      ],
+      "unconfirmed": "The Mediation Act, 2023 (32 of 2023) would change sections 2, 37, 38, 41, 101, 102 and 103 and omit Chapter V, on mediation. No commencement of that part was found, but the Gazette was not searched from 1 September to 11 December 2026, so our text is without the change and may be out of date."
+    },
+    {
+      "act": "Transfer of Property Act",
+      "current_to": null,
+      "checked": "2026-12-28",
+      "sources": [
+        "India Code's copy, undated: https://indiacode.gov.in/server/api/core/bitstreams/df9f8770-4efe-4cf9-85ba-1ea884649679/content"
+      ],
+      "amendments": [
+        {
+          "act": "Transfer of Property (Amendment) Act, 2002 (3 of 2003)",
+          "provisions": [
+            "106"
+          ],
+          "in_force": "2002-12-31",
+          "commencement": "India Code's footnote, PDF page 38 of its copy"
+        }
+      ],
+      "unconfirmed": "India Code's copy has no date; the file was made in July 2023. Some amending Acts of 2019 to 2025 were not read for this Act. Only Chapter V (leases) is in the Corpus."
+    },
+    {
+      "act": "Code on Wages",
+      "current_to": "2025-11-21",
+      "checked": "2026-12-28",
+      "sources": [
+        "India Code's copy as on 21 November 2025: https://indiacode.gov.in/server/api/core/bitstreams/7e3863af-0263-4c95-a42a-1bdd0a55a5fc/content"
+      ],
+      "amendments": [],
+      "unconfirmed": null
+    },
+    {
+      "act": "Industrial Relations Code",
+      "current_to": "2026-09-01",
+      "checked": "2026-12-28",
+      "sources": [
+        "India Code's copy as on 1 September 2026: https://indiacode.gov.in/server/api/core/bitstreams/3445e64d-acb1-432d-9684-028ab37cb788/content"
+      ],
+      "amendments": [
+        {
+          "act": "Industrial Relations Code (Amendment) Act, 2026 (1 of 2026)",
+          "provisions": [
+            "104"
+          ],
+          "in_force": "2025-11-21",
+          "commencement": "The Act itself (Gazette ID CG-DL-E-16022026-270186): deemed to be in force from this date"
+        },
+        {
+          "act": "Tribunals Reforms Act, 2026 (17 of 2026)",
+          "provisions": [
+            "44"
+          ],
+          "in_force": "2026-08-25",
+          "commencement": "S.O. 4713(E): https://egazette.gov.in/WriteReadData/2026/275749.pdf"
+        }
+      ],
+      "unconfirmed": null
+    },
+    {
+      "act": "Code on Social Security",
+      "current_to": "2025-11-21",
+      "checked": "2026-12-28",
+      "sources": [
+        "India Code's copy as on 21 November 2025: https://indiacode.gov.in/server/api/core/bitstreams/0d5654a4-6119-4ef2-98d5-2a2fecd979dc/content"
+      ],
+      "amendments": [],
+      "unconfirmed": null
+    },
+    {
+      "act": "Occupational Safety, Health and Working Conditions Code",
+      "current_to": "2025-11-28",
+      "checked": "2026-12-28",
+      "sources": [
+        "India Code's copy as on 28 November 2025: https://indiacode.gov.in/server/api/core/bitstreams/3a7333e5-1f94-4f64-aff7-be67c0e63435/content"
+      ],
+      "amendments": [],
+      "unconfirmed": null
+    }
+  ]
+}

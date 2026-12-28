@@ -2,11 +2,13 @@
 
 import json
 import re
+from datetime import date
 from functools import cache
 from pathlib import Path
 
 import pytest
 
+from legallens.law.build_corpus import parse_all, read_sources
 from legallens.law.ingestion.sources import (
     CRIMINAL_PDFS,
     EVERYDAY_PDFS,
@@ -14,7 +16,8 @@ from legallens.law.ingestion.sources import (
     load_everyday_acts,
 )
 
-RAW_DIR = Path(__file__).resolve().parents[2] / "data" / "raw"
+BACKEND = Path(__file__).resolve().parents[2]
+RAW_DIR = BACKEND / "data" / "raw"
 HAVE_PDFS = all(
     (RAW_DIR / folder / p.filename).exists()
     for folder, pdfs in (("criminal", CRIMINAL_PDFS), ("everyday", EVERYDAY_PDFS))
@@ -243,3 +246,29 @@ def test_a_wrong_word_is_gone_and_the_right_one_is_there(act, number, gone, pres
     text = flat(act, number)
     assert gone not in text
     assert present in text
+
+
+def currency() -> list[dict]:
+    path = BACKEND / "sources" / "currency.json"
+    return json.loads(path.read_text(encoding="utf-8"))["acts"]
+
+
+@needs_pdfs
+def test_every_act_in_force_says_what_date_it_is_current_to():
+    provisions = parse_all(
+        **read_sources(RAW_DIR, BACKEND / "sources" / "constitution_patches.json")
+    )
+    in_force = {p.act for p in provisions if p.status == "in_force"}
+    assert sorted(entry["act"] for entry in currency()) == sorted(in_force)
+
+
+def test_an_act_with_no_date_says_why():
+    for entry in currency():
+        assert entry["sources"]
+        date.fromisoformat(entry["checked"])
+        for amendment in entry["amendments"]:
+            date.fromisoformat(amendment["in_force"])
+        if entry["current_to"] is None:
+            assert entry["unconfirmed"]
+        else:
+            date.fromisoformat(entry["current_to"])

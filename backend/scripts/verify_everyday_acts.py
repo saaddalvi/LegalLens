@@ -20,17 +20,16 @@ Per Act:
 * text hygiene: no Chunk keeps Gazette furniture or footnotes, and the Transfer of Property
   Act's print leaves no amendment marker (`1[`, `[***]`).
 
-NOT done for the Indian Contract Act: comparison with India Code's own text. India Code answers
-the download with a 504, so the text is the Legislative Department print as mirrored by Drishti
-Judiciary (a third party), not a file taken from the Department or India Code. Count, numbering
-and titles agree with the print's own contents list and the Act's published numbering; the body
-text has not been diffed against an independent copy, and the print's own amendment footnotes
-(which date its currency) are dropped, not checked.
+NOT done by this script for the Indian Contract Act: comparison with India Code's own text
+(done once, on 28 December 2026: see sources/currency.json). The text is the Legislative
+Department print as mirrored by Drishti Judiciary (a third party), not a file taken from the
+Department or India Code. Count, numbering and titles agree with the print's own contents list
+and the Act's published numbering; the print's own amendment footnotes (which date its currency)
+are dropped, not checked.
 
-NOT done: comparison with India Code's own text of the CPA, the other three Labour Codes and
-the Transfer of Property Act (the Model Tenancy Act is not on India Code at all). India Code answers these downloads with 504s, so the last
-checkbox of ticket 09 is only partly met: count and numbering agree with the published totals
-above, the text has not been diffed against India Code.
+NOT done by this script: comparison with India Code's own text of the CPA, the four Labour Codes
+and the Transfer of Property Act. That too was done once, on 28 December 2026. The Model Tenancy
+Act is not on India Code at all.
 
 Usage:
 
