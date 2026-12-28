@@ -235,7 +235,7 @@ Limits to state:
 
 ## 8. Engineering quality (talking points)
 
-- **Tests:** 58 backend test files (pytest, 674 test functions) plus 17 frontend test files (Vitest, Testing Library). The LLM, embedder, web search and token verifier are behind interfaces, so tests inject fakes. Database tests use a real Postgres with pgvector, **skip** without one, and drop its `public` schema. There is **no CI** configuration in the repo.
+- **Tests:** 59 backend test files (pytest, 678 test functions) plus 17 frontend test files (Vitest, Testing Library). The LLM, embedder, web search and token verifier are behind interfaces, so tests inject fakes. Database tests use a real Postgres with pgvector, **skip** without one, and drop its `public` schema. There is **no CI** configuration in the repo.
 - **Rate limiting:** two sliding windows per user, HTTP 429 with `Retry-After`. A rejected request is not counted, so retrying early does not extend the wait.
 - **Answer cache** (in-memory, TTL); answers labelled `none` (such as "cannot answer", but not refusals) are never cached, and Follow-ups skip it.
 - **Streaming and cancellation:** if the reader leaves, work stops at the next Stage or await and no conversation turn is saved. Keepalive comments stop proxies timing out.

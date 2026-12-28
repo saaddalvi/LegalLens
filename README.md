@@ -314,9 +314,11 @@ What it does, if you would rather do it by hand:
 1. **Build the Corpus** locally ([Build the Corpus](#build-the-corpus)).
 2. **Run the migrations** (`DATABASE_URL=... python -m legallens.migrate`, from your machine), and again before
    any release that adds one. Migration `0007` permanently deletes every Contract stored by an earlier version (ADR 0009).
-3. **Build and push the image**, with a new tag each time:
+3. **Build and push the image**, with a new tag each time. First check that the built Corpus matches the sources, which
+   `deploy_image.py` does not do, and rebuild it if it does not:
 
    ```bash
+   (cd backend && .venv/bin/python scripts/verify_store.py --store data/chroma)
    docker login ghcr.io -u YOUR_GITHUB_USER   # a classic token with write:packages
    cd backend && .venv/bin/python scripts/deploy_image.py ghcr.io/your-github-user/legallens-api:v1 --push
    ```
