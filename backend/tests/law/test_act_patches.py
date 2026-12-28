@@ -240,6 +240,13 @@ def test_the_acts_of_2026_are_applied(act, number, gone, present):
             "when she is under sixteen",
             "knowing her to be pregnant; or(j)commits rape, on a woman incapable",
         ),
+        # the list the same Act put in, printed after a word it replaced
+        (
+            "ipc",
+            "228A",
+            "section 376A, [section 376A",
+            "under section 376, [section 376A, section 376AB, section 376B,",
+        ),
     ],
 )
 def test_a_wrong_word_is_gone_and_the_right_one_is_there(act, number, gone, present):

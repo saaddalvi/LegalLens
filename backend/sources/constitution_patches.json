@@ -2,7 +2,7 @@
   "source": "civictech-India/constitution-of-india @ 48871da69fd03cf2f85aa845f0f99da815adf17b",
   "verified_against": "Constitution of India, Ministry of Law and Justice, as on 1 May 2024 (coi_2024.pdf, sha256 819ba7adc5e5ae4063f26c82472283ba682ddb662e5a7f864cf26984d99b26ed), by scripts/verify_constitution.py; the words of the One Hundred and Sixth and One Hundred and Seventh Amendments from their Gazette copies (a106.pdf and a107.pdf); those of the Kerala (Alteration of Name) Act, 2026 from its Gazette copy (CG-DL-E-14082026-275472); until December 2026 the edition as on May 2022 (India Code CDN PDF, sha256 4699ff98cece2142f96ce0dba62539e8219e658ba6b595efcb666caf2fcea26d)",
   "notes": [
-    "Articles 124 and 222 keep the dataset's pre-NJAC text: the official text shows the Ninety-ninth Amendment version, which the Supreme Court struck down (AIR 2016 SC 117), so the dataset text is the operative law.",
+    "Articles 124, 222 and 231 keep the dataset's pre-NJAC text: the official text shows the Ninety-ninth Amendment version (which omits clause (2)(a) of 231), which the Supreme Court struck down (AIR 2016 SC 117), so the dataset text is the operative law. In 231(2)(a) the dataset has \"as a reference to the Governors\", as clauses (b) and (c) have; the footnote that quotes the clause (PDF page 139) lacks the \"a\".",
     "Articles 124A, 124B and 124C (National Judicial Appointments Commission) are deliberately not added: inserted by the Ninety-ninth Amendment and struck down by the Supreme Court.",
     "Article 232 is not added: the official text lists it only as a substitution note, with no Article text.",
     "Article 370 holds the one paragraph operative since 6 August 2019 (C.O. 273), which the official PDF prints in Appendix III and in a note. The PDF still prints the old clauses as the Article itself; they are no longer operative, so they are not here.",
@@ -59,13 +59,6 @@
       "number": "45",
       "text": "The State shall endeavour to provide early childhood care and education for all children until they complete the age of six years.",
       "reason": "Dataset has the pre-2002 text; Article 45 was substituted by the Constitution (Eighty-sixth Amendment) Act, 2002",
-      "verified_against": "Constitution of India, Ministry of Law and Justice, as on May 2022 (India Code CDN PDF, sha256 4699ff98cece2142f96ce0dba62539e8219e658ba6b595efcb666caf2fcea26d)"
-    },
-    {
-      "op": "replace",
-      "number": "231",
-      "text": "(1) Notwithstanding anything contained in the preceding provisions of this Chapter, Parliament may by law establish a common High Court for two or more States or for two or more States and a Union territory.\n(2) In relation to any such High Court,—\n(a) ***\n(b) the reference in article 227 to the Governor shall, in relation to any rules, forms or tables for subordinate courts, be construed as a reference to the Governor of the State in which the subordinate courts are situate; and\n(c) the references in articles 219 and 229 to the State shall be construed as a reference to the State in which the High Court has its principal seat:\nProvided that if such principal seat is in a Union territory, the references in articles 219 and 229 to the Governor, Public Service Commission, Legislature and Consolidated Fund of the State shall be construed respectively as references to the President, Union Public Service Commission, Parliament and Consolidated Fund of India.",
-      "reason": "Dataset has the pre-1956 clause (2)(a) text; clause (2)(a) was omitted by the Constitution (Seventh Amendment) Act, 1956",
       "verified_against": "Constitution of India, Ministry of Law and Justice, as on May 2022 (India Code CDN PDF, sha256 4699ff98cece2142f96ce0dba62539e8219e658ba6b595efcb666caf2fcea26d)"
     },
     {
@@ -1009,6 +1002,7 @@
   "accepted_differences": {
     "124": "pre-NJAC text is the operative law",
     "222": "pre-NJAC text is the operative law",
+    "231": "pre-NJAC text is the operative law: clause (2)(a), which the edition prints only in a footnote",
     "31": "official marks omission as 'Omitted', dataset as 'Rep.'",
     "70": "one-word wording difference in the dataset ('provisions' for 'provision')",
     "31D": "official marks omission as 'Omitted', dataset as 'Rep.'",

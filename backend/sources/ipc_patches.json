@@ -1,5 +1,5 @@
 {
-  "source": "Indian Kanoon IPC (ipc_ik.pdf), checked against the India Code copy up to 2012 (ipc_ic_2012.pdf) and an unattributed 2016 copy (ipc_unknown_2016.pdf). A fix to the words of the law is recorded only where those copies agree with each other and with the official text, on a section neither amended after 2012 nor otherwise doubtful; the one exception is a clause that a later Act omitted from section 376, on the authority of that Act. Amendment notes and a heading that the Kanoon print runs into a section's text are removed from any section.",
+  "source": "Indian Kanoon IPC (ipc_ik.pdf), checked against the India Code copy up to 2012 (ipc_ic_2012.pdf) and an unattributed 2016 copy (ipc_unknown_2016.pdf). A fix to the words of the law is recorded only where those copies agree with each other and with the official text, on a section neither amended after 2012 nor otherwise doubtful; the two exceptions rest on the words of Act 22 of 2018: a clause it omitted from section 376, and a section number that the Kanoon print of section 228A repeats. Amendment notes and a heading that the Kanoon print runs into a section's text are removed from any section.",
   "replacements": [
     {
       "section": "19",
@@ -72,6 +72,12 @@
       "find": "Indian Penal Code (Amendment) Act",
       "replace": "[Definition of “harbour” in sections 212, 216 and 216A.] Rep. by the\nIndian Penal Code (Amendment) Act",
       "reason": "Page 57 of ipc_ik.pdf prints the start of the repeal note as the section's heading, with a ']' after '216A.' that nothing opens. The print sets its other repealed sections as '[Title.] Rep. by ...' (for example 138A on page 33 and 226 on page 61), so the bracket opens before 'Definition'."
+    },
+    {
+      "section": "228A",
+      "find": "section 376, section 376A, [section 376A,",
+      "replace": "section 376, [section 376A,",
+      "reason": "The Criminal Law (Amendment) Act, 2018 (22 of 2018), section 3, PDF page 2: \"section 376A, section 376AB, section 376B, section 376C, section 376D, section 376DA, section 376DB\" replaces \"section 376A, section 376B, section 376C, section 376D\" in sub-section (1). Page 61 of ipc_ik.pdf prints the new list after the old \"section 376A\", so it has that section twice."
     }
   ],
   "texts": [

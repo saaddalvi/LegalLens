@@ -70,6 +70,15 @@ def test_every_official_article_is_there(articles):
             "239AA",
             "Parliament may by law determine. (c) The provisions of articles 324",
         ),
+        (
+            "231",
+            (
+                "In relation to any such High Court, — (a) the reference in article 217 to"
+                " the Governor of the State shall be construed as a reference to the"
+                " Governors of all the States in relation to which the High Court exercises"
+                " jurisdiction; (b) the reference in article 227"
+            ),
+        ),
         ("240", "(c) Dadra and Nagar Haveli and Daman and Diu; (e) Puducherry;"),
         ("243ZL", "the Banking Regulation Act, 1949 (10 of 1949) shall also apply"),
         ("248", "(1) Subject to article 246A, Parliament has exclusive power"),

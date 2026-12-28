@@ -285,7 +285,7 @@ The file also lists the exceptions `verify_constitution.py` accepts, each with i
 - **insertion**: adds a whole section the source lost (333), after the section named in `after`. Fails if it is already present.
 - **ending**: removes words from the end of a section's text, such as the next section's heading. They must end the text and may not cut inside a word.
 
-A change to the words of the law is recorded **only where both older IPC copies agree**, on a section neither amended after 2012 nor otherwise doubtful. The one exception is clause (i) of section 376(2), left out because Act 22 of 2018 omitted it. Other single-word differences from the older copies (spelling such as `authorised`) are left as Kanoon prints them.
+A change to the words of the law is recorded **only where both older IPC copies agree**, on a section neither amended after 2012 nor otherwise doubtful. There are two exceptions, both on the words of Act 22 of 2018: clause (i) of section 376(2), which it omitted, is left out, and section 228A(1) lists section 376A once, where the Kanoon print has it twice. Other single-word differences from the older copies (spelling such as `authorised`) are left as Kanoon prints them.
 
 ### Any Act (`backend/sources/act_patches.json`)
 
@@ -343,7 +343,7 @@ Stated plainly so it is not mistaken for verified text:
 - **Not compared with India Code's own text:** the IPC as it stood in 2022. The CrPC and IEA are India Code prints themselves.
 - **Indian Contract Act:** count, numbering and order are checked against the same print's contents list, and the India Code copy its text was compared with is undated, so the date it is current to is not confirmed.
 - **CrPC and IEA have no second copy** to diff against, so their body text rests on one PDF plus the table-of-contents check. Sections 110 and 125 of the CrPC, where the PDF lacks words, are corrected from an unofficial copy.
-- **IPC:** 65 sections match only the 2016 copy and 28 match neither older copy (amended or added after 2016, repealed-section notes, small wording differences). For those, only the Kanoon print supports the text. The exact lists are `ipc_verification.only_2016_copy` and `neither_copy` in `criminal_codes.json`.
+- **IPC:** 64 sections match only the 2016 copy and 28 match neither older copy (amended or added after 2016, repealed-section notes, small wording differences). For those, only the Kanoon print supports the text. A section matches if at least 97% of its words are in the copy, so a small amendment does not show: 228A counts as matching the official copy, though its sub-section (1) was amended in 2018. The exact lists are `ipc_verification.only_2016_copy` and `neither_copy` in `criminal_codes.json`.
 - **Model Tenancy Act:** only checked for 47 sections in 8 chapters, numbered 1..47 without a gap (side-heading removal is exercised by the adapter's tests). It is not on India Code.
 - **Words lost inside a section of the CPA or a Labour Code:** there is no second copy that the scripts compare their text with, so only a lost ending would show.
 - **Words split by the Gazette's text layer**, such as `either d escription`, are left as the PDF has them.
