@@ -970,6 +970,34 @@
       "find": "State of Kerala every",
       "replace": "State of Keralam every",
       "reason": "'Keralam' substituted for 'Kerala' by the Kerala (Alteration of Name) Act, 2026 (18 of 2026, Gazette ID CG-DL-E-14082026-275472), section 5, PDF page 2; in force since 25 August 2026 by S.O. 4712(E), CG-DL-E-25082026-275738"
+    },
+    {
+      "op": "edit",
+      "number": "49",
+      "find": "declared by or [under law made by Parliament]",
+      "replace": "declared by or under law made by Parliament",
+      "reason": "Amendment brackets left in the dataset (coi_2024.pdf page 55)"
+    },
+    {
+      "op": "edit",
+      "number": "326",
+      "find": "[eighteen years]",
+      "replace": "eighteen years",
+      "reason": "Amendment brackets left in the dataset (coi_2024.pdf page 218)"
+    },
+    {
+      "op": "edit",
+      "number": "243ZJ",
+      "find": "coterminous",
+      "replace": "conterminous",
+      "reason": "The edition's word, in clause (2) (coi_2024.pdf page 169)"
+    },
+    {
+      "op": "edit",
+      "number": "243ZP",
+      "find": "(1) Every co-operative society",
+      "replace": "Every co-operative society",
+      "reason": "The Article has no numbered clauses (coi_2024.pdf page 172)"
     }
   ],
   "excluded_from_corpus": [

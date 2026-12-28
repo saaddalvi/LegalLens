@@ -55,6 +55,12 @@
     "source": "The Legislative Department text as mirrored by Drishti Judiciary (contract_act_ld.pdf); page numbers are the PDF's.",
     "replacements": [
       {
+        "section": "53",
+        "find": "compensation 1from",
+        "replace": "compensation from",
+        "reason": "Page 25 of contract_act_ld.pdf: 1 is a footnote number, printed small and raised, not part of the text."
+      },
+      {
         "section": "225",
         "find": "injurycaused",
         "replace": "injury caused",
@@ -267,6 +273,18 @@
         "reason": "Page 11 of iea_1872.pdf: 5 is a footnote number, printed small and raised, not part of the text."
       },
       {
+        "section": "14",
+        "find": "relevant fact. 2 Illustrations",
+        "replace": "relevant fact.\nIllustrations",
+        "reason": "Page 16 of iea_1872.pdf: 2 is a footnote number, printed small and raised, not part of the text."
+      },
+      {
+        "section": "24",
+        "find": "2promise",
+        "replace": "promise",
+        "reason": "Page 21 of iea_1872.pdf: 2 is a footnote number, printed small and raised, not part of the text."
+      },
+      {
         "section": "25",
         "find": "police-officer 3,",
         "replace": "police-officer,",
@@ -289,6 +307,12 @@
         "find": "the offence.2",
         "replace": "the offence.",
         "reason": "Page 22 of iea_1872.pdf: 2 is a footnote number, printed small and raised, not part of the text."
+      },
+      {
+        "section": "100",
+        "find": "1865 1(10 of 1865)",
+        "replace": "1865 (10 of 1865)",
+        "reason": "Page 45 of iea_1872.pdf: 1 is a footnote number, printed small and raised, not part of the text."
       }
     ],
     "endings": [
@@ -410,8 +434,26 @@
     ]
   },
   "crpc": {
-    "source": "The India Code consolidated text (crpc_ic.pdf); page numbers are the PDF's.",
+    "source": "The India Code consolidated text (crpc_ic.pdf); page numbers are the PDF's. Where it lacks words, they are from an unofficial copy, whose address is in the reason.",
     "replacements": [
+      {
+        "section": "110",
+        "find": "desperate and dangerous to render",
+        "replace": "desperate and dangerous as to render",
+        "reason": "Page 62 of crpc_ic.pdf lacks 'as' in clause (g). It is in an unofficial copy (https://devgan.in/crpc/index.php?a=2&q=110). The same words with 'as' are in section 116(4) on page 63 of crpc_ic.pdf, and in section 129(g) of the Bharatiya Nagarik Suraksha Sanhita, which replaced this section."
+      },
+      {
+        "section": "125",
+        "find": "under this section in living in adultery",
+        "replace": "under this section is living in adultery",
+        "reason": "Page 67 of crpc_ic.pdf prints 'in living' in sub-section (5), a misprint. An unofficial copy has 'is living' (https://devgan.in/crpc/index.php?a=2&q=125), as does section 144(5) of the Bharatiya Nagarik Suraksha Sanhita, which replaced this section."
+      },
+      {
+        "section": "125",
+        "find": "or that they are living separately by mutual consent.",
+        "replace": "or that they are living separately by mutual\nconsent, the Magistrate shall cancel the order.",
+        "reason": "Page 67 of crpc_ic.pdf ends sub-section (5) at 'consent.', without what the Magistrate must do. The missing words are from an unofficial copy (https://devgan.in/crpc/index.php?a=2&q=125); section 144(5) of the Bharatiya Nagarik Suraksha Sanhita, which replaced this section, ends with the same words."
+      },
       {
         "section": "378",
         "find": "order of acquittal passed by any Court other than a High Court [not being an order under clause (a) or",

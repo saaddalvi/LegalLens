@@ -250,6 +250,13 @@ def test_no_article_keeps_a_footnote_mark(articles):
         ("342", "State 4", "where it is a State, after consultation"),
         ("342", "notification6", "by public notification, specify"),
         ("372", "order1", "the President may by order make such"),
+        # amendment brackets
+        (
+            "49",
+            "[under",
+            "declared by or under law made by Parliament to be of national",
+        ),
+        ("326", "[eighteen", "not less than eighteen years of age on such date"),
         # half of a bracket pair
         ("16", "Union territory]", "State or Union territory prior to such"),
         ("16", "class]", "to any class or classes of posts"),
@@ -282,6 +289,8 @@ def test_no_article_keeps_a_footnote_mark(articles):
             "expiry of the office of members",
         ),
         # typing errors and single words
+        ("243ZJ", "coterminous", "shall be conterminous with the term of the board"),
+        ("243ZP", "(1) Every", "Every co-operative society shall file returns, within"),
         ("372", "brining", "purpose of bringing the provisions"),
         ("372", "contiue", "aforesaid, continue to have"),
         (

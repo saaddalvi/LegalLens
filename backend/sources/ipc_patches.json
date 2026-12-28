@@ -1,5 +1,5 @@
 {
-  "source": "Indian Kanoon IPC (ipc_ik.pdf), checked against the India Code copy up to 2012 (ipc_ic_2012.pdf) and an unattributed 2016 copy (ipc_unknown_2016.pdf). A fix to the words of the law is recorded only where those copies agree with each other and with the official text, on a section neither amended after 2012 nor otherwise doubtful. Amendment notes and a heading that the Kanoon print runs into a section's text are removed from any section.",
+  "source": "Indian Kanoon IPC (ipc_ik.pdf), checked against the India Code copy up to 2012 (ipc_ic_2012.pdf) and an unattributed 2016 copy (ipc_unknown_2016.pdf). A fix to the words of the law is recorded only where those copies agree with each other and with the official text, on a section neither amended after 2012 nor otherwise doubtful; the one exception is a clause that a later Act omitted from section 376, on the authority of that Act. Amendment notes and a heading that the Kanoon print runs into a section's text are removed from any section.",
   "replacements": [
     {
       "section": "19",
@@ -62,10 +62,16 @@
       "reason": "Page 100 of ipc_ik.pdf: an amendment note runs between the end of sub-section (1) and sub-section (2); it is not the Code's words."
     },
     {
+      "section": "376",
+      "find": "(i)commits rape on a woman when she is under sixteen years of age; or(j)commits",
+      "replace": "(j)commits",
+      "reason": "The Criminal Law (Amendment) Act, 2018 (22 of 2018), section 4(b), PDF page 2: 'in sub-section (2), clause (i) shall be omitted', from 21 April 2018. Page 100 of ipc_ik.pdf still prints it. The Act did not re-letter clauses (j) to (n); its new sub-section (3) covers a woman under sixteen."
+    },
+    {
       "section": "216B",
       "find": "Indian Penal Code (Amendment) Act",
       "replace": "[Definition of “harbour” in sections 212, 216 and 216A.] Rep. by the\nIndian Penal Code (Amendment) Act",
-      "reason": "Page 57 of ipc_ik.pdf prints the start of the repeal note as the section's heading, without the opening bracket. The India Code copy (ipc_ic_2012.pdf, page 99) and the 2016 copy (ipc_unknown_2016.pdf, page 108) print the bracket, as ipc_ik.pdf does for other repealed sections."
+      "reason": "Page 57 of ipc_ik.pdf prints the start of the repeal note as the section's heading, with a ']' after '216A.' that nothing opens. The print sets its other repealed sections as '[Title.] Rep. by ...' (for example 138A on page 33 and 226 on page 61), so the bracket opens before 'Definition'."
     }
   ],
   "texts": [

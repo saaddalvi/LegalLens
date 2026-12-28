@@ -185,3 +185,61 @@ def test_the_acts_of_2026_are_applied(act, number, gone, present):
     text = flat(act, number)
     assert [words for words in gone if words in text] == []
     assert [words for words in present if words not in text] == []
+
+
+@needs_pdfs
+@pytest.mark.parametrize(
+    "act, number, gone, present",
+    [
+        # words the source's print lacks or gets wrong
+        (
+            "crpc",
+            "110",
+            "dangerous to render",
+            "so desperate and dangerous as to render",
+        ),
+        (
+            "crpc",
+            "125",
+            "section in living",
+            "under this section is living in adultery, or",
+        ),
+        (
+            "crpc",
+            "125",
+            "that they are living separately by mutual consent.",
+            "by mutual consent, the Magistrate shall cancel the order.",
+        ),
+        (
+            "contract",
+            "225",
+            "injurycaused",
+            "in respect of injury caused to such agent",
+        ),
+        (
+            "ss",
+            "41",
+            "dependant or disablement benefit",
+            "availing dependants’ benefit or disablement benefit",
+        ),
+        ("ss", "53", "(Condition of", "(Conditions of Service)"),
+        ("ss", "142", "The Targeted Delivery", "the Aadhaar (Targeted Delivery"),
+        ("ss", "154", "competnet", "competent"),
+        # footnote numbers
+        ("iea", "14", "fact. 2", "shall also be a relevant fact. Illustrations"),
+        ("iea", "24", "2promise", "inducement, threat or promise having reference"),
+        ("iea", "100", "1(10", "Indian Succession Act, 1865 (10 of 1865) as to"),
+        ("contract", "53", "1from", "entitled to compensation from the other party"),
+        # a clause the Criminal Law (Amendment) Act, 2018 omitted
+        (
+            "ipc",
+            "376",
+            "when she is under sixteen",
+            "knowing her to be pregnant; or(j)commits rape, on a woman incapable",
+        ),
+    ],
+)
+def test_a_wrong_word_is_gone_and_the_right_one_is_there(act, number, gone, present):
+    text = flat(act, number)
+    assert gone not in text
+    assert present in text
