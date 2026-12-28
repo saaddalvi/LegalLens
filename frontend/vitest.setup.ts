@@ -7,6 +7,8 @@ vi.mock("@clerk/nextjs", () => ({
   useAuth: () => ({ isLoaded: true, isSignedIn: false, getToken: async () => null }),
   SignInButton: ({ children }: { children: React.ReactNode }) => children,
   UserButton: () => null,
+  ClerkLoading: ({ children }: { children: React.ReactNode }) => children,
+  ClerkFailed: () => null,
   ClerkProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
 

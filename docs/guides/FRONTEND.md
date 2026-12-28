@@ -82,6 +82,7 @@ The "pages you leave are kept" row explains a lot of otherwise odd code: effects
 | `/` | public | Server Component with client islands | Landing page: ask box, specimen answer, example Queries, how it works, Acts, Trust labels |
 | `/ask`, `/ask?q=…`, `/ask?packed=…` | signed in | Client `AskView`, drawn by the layout | A new question; with a Query in the address, asks it at once |
 | `/ask/[id]` | signed in | Same screen | One Law conversation |
+| `/sign-in`, `/sign-up`, and the addresses below them | public | Static frame, with Clerk's form on the client | The sign-in and sign-up forms beside Article 14, and the Query the visitor had asked, if any |
 | `/law` | public | Server, cached | Every Act with its Provision count |
 | `/law/[act]` | public | Server, cached | One Act's Provisions grouped by chapter |
 | `/law/[act]/[number]` | public | Server, cached | One Provision in full |
@@ -94,7 +95,7 @@ The "pages you leave are kept" row explains a lot of otherwise odd code: effects
 const PROTECTED = /^\/ask(\/|$)/;
 ```
 
-A signed-out visitor is sent to sign in and then back to where they were, with the Query in `/ask?q=…` kept. The app has no `/sign-in` page of its own and the source sets no sign-in URL, so where that redirect lands is decided by the Clerk configuration.
+A signed-out visitor is sent to sign in and then back to where they were, with the Query in `/ask?q=…` kept. The redirect goes to this app's own `/sign-in`, which carries the return address as `redirect_url`. `SIGN_IN_PATH` and `SIGN_UP_PATH` in `lib/protected-routes.ts` name the two pages, and both `proxy.ts` and `<ClerkProvider>` are given them; without that, Clerk uses the pages on its own site.
 
 This is only an optimistic check that stops a signed-out visitor seeing an empty screen. The real check is the backend verifying the bearer token on every request.
 
@@ -107,6 +108,9 @@ app/layout.tsx                     <html>, fonts, theme script, <ClerkProvider>
 │
 ├─ page.tsx → landing-page.tsx
 │    AccountNav · ThemeToggle · AskBox · Stamp
+│
+├─ sign-in/[[...sign-in]]/page.tsx · sign-up/[[...sign-up]]/page.tsx
+│    SignInFrame                   AskedQuery · Clerk's form · Article 14 · ThemeToggle
 │
 ├─ ask/layout.tsx
 │    ask-view.tsx                  SiteHeader (compact)
@@ -124,10 +128,12 @@ Shared pieces in `app/`:
 
 | File | Component | Used by |
 |---|---|---|
-| `site-header.tsx` | `SiteHeader`: wordmark, section links, `AccountNav`, `ThemeToggle`. `compact` is the one-row version of the full-window Ask page, whose links move into the drawer on phones | All screens except the landing page |
-| `ask-link.tsx` | `AskLink`: a link to `/ask` that is prefetched only once the reader is signed in. Without a session the prefetch would be redirected to Clerk's site, where the browser blocks it | Landing page, `SiteHeader`, `/law` Provision pages |
+| `site-header.tsx` | `SiteHeader`: wordmark, section links, `AccountNav`, `ThemeToggle`. `compact` is the one-row version of the full-window Ask page, whose links move into the drawer on phones | All screens except the landing and sign-in pages |
+| `ask-link.tsx` | `AskLink`: a link to `/ask` that is prefetched only once the reader is signed in. Without a session the prefetch would only be redirected to the sign-in page | Landing page, `SiteHeader`, `/law` Provision pages |
 | `account-nav.tsx` | `AccountNav`: "Sign in" or Clerk's user button | Headers |
 | `theme-toggle.tsx` | `ThemeToggle` | Headers |
+| `sign-in-frame.tsx` | `SignInFrame`: the header, the form's column and Article 14. `FormPlaceholder` holds the form's place, and says so if Clerk cannot load | `/sign-in`, `/sign-up` |
+| `asked-query.tsx` | `AskedQuery`: the Query a visitor had asked, read from `redirect_url` by `queryAwaitingSignIn` | `SignInFrame` |
 | `ask-box.tsx` | `AskBox` (landing page form) and the shared button and field class names | Landing; the classes everywhere |
 | `answer-view.tsx` | `Answer`, `Refusal` | `/ask` |
 | `stage-list.tsx` | `StageList`: Stages done, running and failed | `/ask` |
@@ -366,7 +372,9 @@ The views: `ActsView` strikes through repealed Acts and names the replacement (`
 
 | Where | What it does |
 |---|---|
-| `app/layout.tsx` | `<ClerkProvider>` around the whole app |
+| `app/layout.tsx` | `<ClerkProvider>` around the whole app, with the sign-in addresses, look and words |
+| `clerk-look.ts` | Clerk's sign-in and sign-up forms in the theme's colours and type, on their pages and in the modal. The user menu keeps Clerk's look |
+| `/sign-in`, `/sign-up` | Clerk's `<SignIn>` and `<SignUp>`, which run every step: password, email code, Google, reset |
 | `proxy.ts` | Server-side `auth.protect()` for `/ask` |
 | `AccountNav` | Nothing until Clerk loads (no "Sign in" flash), then `SignInButton` or `UserButton` |
 | Screens | `useAuth()` for `getToken`, `isLoaded`, `isSignedIn`, `userId` |
@@ -423,6 +431,7 @@ npm run typecheck   # tsc --noEmit
 | `app/ask/conversations.test.tsx` | Saved conversations and their addresses, switching, deleting, the drawer |
 | `app/law/law-views.test.tsx` | The three view components |
 | `app/landing-page.test.tsx`, `app/account-nav.test.tsx` | Landing page, sign-in states |
+| `app/sign-in-frame.test.tsx` | Article 14 beside the form, and the Query a visitor had asked |
 | `app/ask-link.test.tsx` | Which links are prefetched, by sign-in state |
 | `app/answer-view.test.tsx` | Answers already read are not drawn again or timed |
 | `proxy.test.ts`, `lib/protected-routes.test.ts` | Which paths need sign-in |
@@ -496,11 +505,13 @@ frontend/
    │  ├─ answer-words.tsx         what is said around an answer, in English and Hindi
    │  ├─ trust-labels.ts          the Trust labels' English wording
    │  ├─ reduced-motion.ts        whether the reader asked for less motion
-   │  └─ protected-routes.ts      needsSignIn
+   │  └─ protected-routes.ts      needsSignIn, the sign-in addresses
    └─ app/
       ├─ layout.tsx · globals.css · favicon.ico
       ├─ page.tsx · landing-page.tsx
       ├─ site-header.tsx · account-nav.tsx · theme-toggle.tsx
+      ├─ clerk-look.ts · sign-in-frame.tsx · asked-query.tsx
+      ├─ sign-in/[[...sign-in]]/page.tsx · sign-up/[[...sign-up]]/page.tsx
       ├─ ask-box.tsx · stage-list.tsx · stamp.tsx
       ├─ answer-view.tsx · marker.tsx · sources-panel.tsx · citation-card.tsx · provision-notes.tsx
       ├─ ask/

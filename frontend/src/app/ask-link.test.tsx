@@ -49,7 +49,7 @@ function prefetched() {
 }
 
 describe("links to Ask", () => {
-  // Ask needs a sign-in, so a prefetch without one is sent to Clerk's site, where it fails.
+  // Ask needs a sign-in, so a prefetch without one is only sent on to the sign-in page.
   it.each([
     ["signed out", false],
     ["not yet known to be signed in", undefined],

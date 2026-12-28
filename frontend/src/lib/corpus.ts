@@ -35,6 +35,15 @@ export const SPECIMEN = {
   current: "BNS 103",
 };
 
+// The Provision beside the sign-in form, as in the Corpus. Its marginal note is the heading the
+// Constitution prints with it.
+export const EQUALITY = {
+  act: CONSTITUTION,
+  number: "14",
+  marginalNote: "Equality before law.",
+  text: "The State shall not deny to any person equality before the law or the equal protection of the laws within the territory of India.",
+};
+
 // Short names of the current Acts that replace a repealed one, by Act.
 export const REPLACED_BY: Partial<Record<ActName, string>> = {
   "Indian Penal Code": "BNS",
@@ -90,6 +99,20 @@ export function askHref(q: string): string {
 export function queryOf(search: URLSearchParams): string | undefined {
   const packed = search.get("packed");
   return (packed === null ? search.get("q") : unpack(packed))?.trim() || undefined;
+}
+
+// The Query a visitor had asked when they were sent to sign in: it is in the address that signing
+// in goes back to, which Clerk carries as `redirect_url`.
+export function queryAwaitingSignIn(search: URLSearchParams): string | undefined {
+  const returnTo = search.get("redirect_url");
+  if (!returnTo) return undefined;
+  try {
+    // The base is only so that an address without an origin can be read.
+    const url = new URL(returnTo, "https://legallens.invalid");
+    return url.pathname === "/ask" ? queryOf(url.searchParams) : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 // The page that shows an Act's Provisions, or one Provision in full. Names go in
