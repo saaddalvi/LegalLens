@@ -243,12 +243,15 @@ Source defects are never fixed by hand-editing a file. Each fix is **data**, rec
 
 ### Constitution (`backend/sources/constitution_patches.json`)
 
-Verified against the official Constitution of India, Ministry of Law and Justice, as on May 2022 (India Code CDN PDF, sha256 `4699ff98…`). Operations:
+Each patch names what it was checked against in `verified_against`. `verify_constitution.py` compares the result with the official Constitution of India, Ministry of Law and Justice, as on 1 May 2024 (`coi_2024.pdf`, sha256 `819ba7ad…`). Operations, applied in the order listed in the file:
 
 - `add`: an Article absent from the dataset (for example 43B, inserted by the 97th Amendment). Fails if the Article already exists.
-- `replace`: corrects an Article's text. Fails if the Article is missing.
+- `replace`: gives an Article a new text. Fails if the Article is missing.
+- `edit`: puts `replace` where `find` occurs in an Article's text. Fails if the Article is missing, if `find` does not occur **exactly once** (whitespace runs match a space), or if the edit changes nothing or leaves no text. Several edits to one Article apply in order.
 
-Deliberate non-changes, recorded in the file's `notes`: Articles **124 and 222 keep the pre-NJAC text** (the official text shows the 99th Amendment version, which the Supreme Court struck down, so the dataset text is the operative law); **124A-124C are not added** (also struck down); 232 is not added (only a substitution note, no text); 370 matches the official text.
+Deliberate non-changes, recorded in the file's `notes`: Articles **124 and 222 keep the pre-NJAC text** (the official text shows the 99th Amendment version, which the Supreme Court struck down, so the dataset text is the operative law); **124A-124C are not added** (also struck down); 232 is not added (only a substitution note, no text). Article 370 still has its text from before 6 August 2019, which is not the operative one.
+
+The file also lists the exceptions `verify_constitution.py` accepts, each with its reason: `accepted_differences` (wrong words), `accepted_missing_words` (official words we lack) and `not_in_edition` (Articles whose text is newer than the edition, or printed there only in a note; they are not compared).
 
 ### IPC (`backend/sources/ipc_patches.json`, `law/ingestion/record_patches.py`)
 
@@ -289,7 +292,7 @@ The three `verify_*` scripts re-parse the pinned sources with the same code as t
 
 | Script | Checks |
 |---|---|
-| `verify_constitution.py OFFICIAL.pdf` | Every word of each Article appears **in order** in the official PDF, and no official Article is missing. Catches stale or wrong text; **cannot** detect text that is merely truncated. Headings it cannot locate are listed for manual check. |
+| `verify_constitution.py` | At least 97% of each Article's words appear **in order** in the official PDF of 1 May 2024 (`data/raw/coi_2024.pdf`, checked by hash), **no words the PDF prints inside an Article are missing from ours**, no official Article is missing, and each of ours is found in the PDF. Exceptions are listed in `constitution_patches.json`; one in `accepted_missing_words` that no longer applies fails. **Cannot** detect words lost at the very start or end of an Article, or a few words that differ. |
 | `verify_criminal_codes.py` | Counts and gap-free numbering; section numbers against an independent index (NCRB's own index for BNS/BNSS/BSA; CrPC and IEA tables of contents); for BNS/BNSS/BSA, every word of each Chunk in order in the NCRB's separately extracted reprint, **no words of the reprint missing from the Chunk**, and every Chunk ending a sentence (accepted differences are listed in `criminal_codes.json`); mapping coverage in both directions (every section is a mapping target/source, `New Section`, `Deleted`, or listed as absent from the table); IPC compared word for word with two older copies, **failing if the list of unverified sections changes**. |
 | `verify_everyday_acts.py` | CPA, Model Tenancy Act and the four Labour Codes: section and chapter totals against the published ones, gap-free numbering. Code on Social Security: section numbers against the "Arrangement of Sections" of the India Code copy as on 21 Nov 2025. Transfer of Property Act: exactly 105-117 + 114A in Chapter V. Indian Contract Act: exactly the live sections (1-75 with 19A, 124-238 with 178A), the expected chapters, the same numbers in the same order as the print's own contents list, the operative words of ss.27 and 74, and no stray markers (of the contents-list titles, only those of 27 and 74 are checked). CPA and the four Labour Codes: every Chunk ends a sentence. All Acts: no leftover Gazette furniture or footnotes (amendment marks are checked for the Transfer of Property Act and Contract Act). Run it from `backend/` (its default `--raw-dir` is relative). |
 | `smoke_retrieval.py` | With the Voyage API (`VOYAGE_API_KEY`) and the store at `CHROMA_PATH`: Contract Act s.27 and s.74 are each in the top 10 for one plain-language Query. On an empty store it seeds the sample fixture (see [section 8](#8-after-the-build)) and fails. |
@@ -399,13 +402,13 @@ Changing the embedding model needs only this build. Vectors from different model
 
 ```bash
 cd backend
-python scripts/verify_constitution.py path/to/official.pdf
+python scripts/verify_constitution.py  # needs data/raw/coi_2024.pdf
 python scripts/verify_criminal_codes.py
 python scripts/verify_everyday_acts.py
 python scripts/smoke_retrieval.py      # needs the built store
 ```
 
-**Add a correction to the Constitution:** add an entry to `backend/sources/constitution_patches.json` with `op`, `number`, `text`, `reason`, and what you verified it against. Rebuild.
+**Add a correction to the Constitution:** add an entry to `backend/sources/constitution_patches.json` with `op`, `number`, `reason`, what you verified it against, and `text` (or `find` and `replace` for an `edit`, the best choice for a few words). Rebuild, then run `verify_constitution.py`.
 
 **Fix an IPC defect:** add a `replacements` / `texts` / `insertions` entry to `backend/sources/ipc_patches.json` with a `reason`, only where the older copies agree. Rebuild, then re-run `verify_criminal_codes.py` (it fails if the unverified-sections list changes, so update `criminal_codes.json` to match).
 

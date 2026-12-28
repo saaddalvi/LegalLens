@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from legallens.core.models import Provision
 from legallens.law.ingestion import build_report, parse_constitution
 
@@ -148,8 +150,6 @@ def test_patch_replaces_text_of_existing_article():
 
 
 def test_patch_for_unknown_article_or_duplicate_add_is_an_error():
-    import pytest
-
     with pytest.raises(ValueError):
         parse_constitution(
             RAW,
@@ -161,9 +161,64 @@ def test_patch_for_unknown_article_or_duplicate_add_is_an_error():
         )
 
 
-def test_duplicate_article_numbers_in_source_are_an_error():
-    import pytest
+def edit(number, find, replace):
+    return {
+        "op": "edit",
+        "number": number,
+        "find": find,
+        "replace": replace,
+        "reason": "r",
+    }
 
+
+ART_19 = {
+    "op": "add",
+    "number": "19",
+    "text": "(1) the right—\n(c) to form unions;\n(e) to reside; 1 [and]",
+    "reason": "r",
+}
+
+
+def test_an_edit_changes_only_the_words_it_names():
+    patches = [
+        ART_19,
+        edit("19", "form unions;", "form unions or co-operative societies;"),
+        edit("19", "reside; 1 [and]", "reside; and"),
+        edit("19", "or co-operative", "or other co-operative"),  # sees the first edit
+    ]
+    after = {p.number: p for p in parse_constitution(RAW, patches=patches)}
+    assert after.pop("19").text == (
+        "(1) the right—\n(c) to form unions or other co-operative societies;\n(e) to reside; and"
+    )
+    assert after == by_number()
+
+
+def test_an_edited_articles_status_comes_from_its_new_text():
+    patches = [ART_19, edit("19", "(1) the right—", "Omitted by the Act.")]
+    after = {p.number: p for p in parse_constitution(RAW, patches=patches)}
+    assert after["19"].status == "repealed"
+
+
+@pytest.mark.parametrize(
+    "find, new",
+    [
+        ("trade unions", "x"),  # nowhere
+        ("to", "x"),  # twice
+        ("to reside;", "to  reside;"),  # changes nothing
+        (ART_19["text"], " "),  # leaves nothing
+    ],
+)
+def test_an_edit_that_does_not_fit_is_an_error(find, new):
+    with pytest.raises(ValueError, match=r"^Article 19: "):
+        parse_constitution(RAW, patches=[ART_19, edit("19", find, new)])
+
+
+def test_an_edit_of_an_absent_article_is_an_error():
+    with pytest.raises(ValueError, match=r"^Article 19: "):
+        parse_constitution(RAW, patches=[edit("19", "a", "b")])
+
+
+def test_duplicate_article_numbers_in_source_are_an_error():
     dup = RAW + [
         {"article": 21, "title": "Again", "description": "A second Article 21."}
     ]

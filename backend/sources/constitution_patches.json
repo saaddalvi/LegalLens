@@ -1,11 +1,11 @@
 {
   "source": "civictech-India/constitution-of-india @ 48871da69fd03cf2f85aa845f0f99da815adf17b",
-  "verified_against": "Constitution of India, Ministry of Law and Justice, as on May 2022 (India Code CDN PDF, sha256 4699ff98cece2142f96ce0dba62539e8219e658ba6b595efcb666caf2fcea26d)",
+  "verified_against": "Constitution of India, Ministry of Law and Justice, as on 1 May 2024 (coi_2024.pdf, sha256 819ba7adc5e5ae4063f26c82472283ba682ddb662e5a7f864cf26984d99b26ed), by scripts/verify_constitution.py; until December 2026 the edition as on May 2022 (India Code CDN PDF, sha256 4699ff98cece2142f96ce0dba62539e8219e658ba6b595efcb666caf2fcea26d)",
   "notes": [
     "Articles 124 and 222 keep the dataset's pre-NJAC text: the official text shows the Ninety-ninth Amendment version, which the Supreme Court struck down (AIR 2016 SC 117), so the dataset text is the operative law.",
     "Articles 124A, 124B and 124C (National Judicial Appointments Commission) are deliberately not added: inserted by the Ninety-ninth Amendment and struck down by the Supreme Court.",
     "Article 232 is not added: the official text lists it only as a substitution note, with no Article text.",
-    "Article 370 matches the official text; the official PDF records the 2019 Presidential Order in a footnote only.",
+    "Article 370 still has its text from before 6 August 2019. The official PDF prints that text too, and the one paragraph operative since then (C.O. 273) in a footnote and in Appendix III.",
     "Preamble (article 0 in the dataset) is not an Article and is not ingested."
   ],
   "patches": [
@@ -309,5 +309,7 @@
     "31": "official marks omission as 'Omitted', dataset as 'Rep.'",
     "70": "one-word wording difference in the dataset ('provisions' for 'provision')",
     "341": "footnote markers in the official extraction"
-  }
+  },
+  "accepted_missing_words": {},
+  "not_in_edition": {}
 }

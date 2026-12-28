@@ -1,110 +1,135 @@
 """Check the Constitution Chunks against the official Constitution of India PDF.
 
-Limits: it checks that every word of our text appears in order in the official Article (so stale
-or wrong text is caught) and that no official Article is missing. It does not detect text that
-is merely truncated. Headings it cannot locate in the PDF body are listed for a manual check.
+The PDF is the Ministry of Law and Justice text as on 1 May 2024, pinned below by its hash. It
+is not needed to build the Corpus. The script fails when:
 
-The PDF is the Ministry of Law and Justice text ("as on May 2022") hosted on the India Code
-CDN. Prints Articles missing from the Corpus, Articles missing from the PDF, and Articles whose
-text differs from the PDF. Usage:
+* an official Article is missing from the Corpus, or one of ours is not found in the PDF;
+* less than 97% of an Article's words appear, in order, in the official Article, which catches
+  stale or wrong text;
+* the official Article has words between two of ours that we lack, which catches gaps.
 
-    python scripts/verify_constitution.py OFFICIAL.pdf [--raw PATH] [--patches PATH]
+The sources file lists the exceptions, each with its reason: `excluded_from_corpus`,
+`accepted_differences` (wrong words), `accepted_missing_words` (gaps), and `not_in_edition`,
+Articles whose text is newer than the PDF or printed there only in a note. Those are not
+compared at all.
+
+Not checked: words missing before our first or after our last one, where the PDF has the
+Article's title and the next heading; missing numbers below 100 and single letters with no other
+word beside them, which look like footnote marks; a few words that differ from the official
+ones; and anything newer than the PDF. Usage:
+
+    python scripts/verify_constitution.py [PDF] [--raw PATH] [--patches PATH]
 """
 
 import argparse
-import difflib
+import hashlib
 import json
 import re
 import sys
 from pathlib import Path
 
-from pypdf import PdfReader
-
 from legallens.law.ingestion import parse_constitution
+from legallens.law.ingestion.compare import lost_text, recall
+from legallens.law.ingestion.pdf_text import pdf_pages
 from legallens.law.ingestion.sources import fetch_constitution, load_patches
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
-_NOT_FOOTNOTE = r"(?!Ins\.|Subs\.|Added|Rep\.|Renumbered|The (?:words?|brackets|figures?)|Clauses?|Sub-clause)"
-HEADING = r"^\s*(?:\d*\[)?{num}\.\s+" + _NOT_FOOTNOTE + r"(?:\d*\[)?[A-Z\[]"
-ANY_HEADING = re.compile(
-    r"^\s*(?:\d*\[)?(\d+[A-Z]{0,3})\.\s+" + _NOT_FOOTNOTE + r"(?:\d*\[)?[A-Z\[]"
+PDF_URL = (
+    "https://cdnbbsr.s3waas.gov.in/s380537a945c7aaa788ccfcdf1b99b5d8f/uploads/2024/07/"
+    "20240716890312078.pdf"
 )
+PDF_SHA256 = "819ba7adc5e5ae4063f26c82472283ba682ddb662e5a7f864cf26984d99b26ed"
+LAST_ARTICLE = 395
+# "330.", "[31D. Saving", "243Z-I. Incorporation", "371B . Special"
+_CONTENTS_ENTRY = re.compile(r"^\s*\[?(\d+(?:-?[A-Z]){0,3})\s*\.")
 
 
-def pdf_lines(path: Path) -> list[str]:
-    return "\n".join(p.extract_text() for p in PdfReader(path).pages).splitlines()
-
-
-def toc_numbers(lines: list[str]) -> tuple[list[str], int]:
-    """Article numbers in the table of contents, and the line where the body starts."""
-    body = next(
-        i
-        for i, l in enumerate(lines)
-        if re.match(r"\s*1\. Name and territory", l) and i > 1000
-    )
+def contents_numbers(lines: list[str]) -> list[str]:
+    """Article numbers in the contents list, in order, each once."""
     nums: list[str] = []
-    for l in lines[:body]:
-        m = ANY_HEADING.match(l)
-        if m and m.group(1) not in nums:
-            nums.append(m.group(1))
-    return nums, body
+    for line in lines:
+        m = _CONTENTS_ENTRY.match(line)
+        n = m.group(1).replace("-", "") if m else None
+        # a line can also begin with the year an Article was omitted
+        if n and n not in nums and _key(n)[0] <= LAST_ARTICLE:
+            nums.append(n)
+    return nums
 
 
-def clean_pdf_text(chunk: list[str]) -> str:
-    """Drop page headers and footnote blocks, strip amendment markers."""
-    out, skipping = [], False
-    i = 0
-    while i < len(chunk):
-        line = chunk[i]
-        if re.match(r"^_{10,}", line):
-            skipping = True
-        elif re.match(r"^\s*THE CONSTITUTION OF\s+INDIA", line):
-            skipping = False
-            i += 3  # header, Part line, page number
-            continue
-        if not skipping:
-            out.append(line)
-        i += 1
-    text = "\n".join(out)
-    text = re.sub(r"\d+\[", "", text).replace("]", "")
-    return text
+def _key(number: str) -> tuple[int, str]:
+    digits = re.match(r"\d+", number).group()
+    return int(digits), number[len(digits) :]
 
 
-def article_spans(lines: list[str], nums: list[str], body: int) -> dict[str, str]:
+def body_lines(page: str) -> list[str]:
+    """A page's lines without its header (title, Part and page number, or on a Part's first page
+    the number alone) and the footnotes, which follow a rule."""
+    lines = [l for l in page.splitlines() if l.strip()]
+    if lines and re.match(r"\s*THE CONSTITUTION OF\s+INDIA", lines[0]):
+        lines = lines[3:]
+    elif lines and lines[0].strip().isdigit():
+        lines = lines[1:]
+    rule = next((i for i, l in enumerate(lines) if re.match(r"\s*_{10,}", l)), None)
+    return lines[:rule]
+
+
+def without_marks(text: str) -> str:
+    """The text without amendment marks: "1[", "]" and the "5***" of words left out."""
+    text = re.sub(r"\d+\*?\[", "", text).replace("]", "")
+    return re.sub(r"\b\d{1,2}\s*\*+", "", text)
+
+
+def _heading(number: str) -> re.Pattern[str]:
+    # the footnote mark is printed against the number: "4268A. [", "3*[239A. ", "1[371-I. "
+    digits, letters = _key(number)
+    spelt = str(digits) + "".join(f"-?{c}" for c in letters)
+    return re.compile(rf"^\s*\d*\*?\[?{spelt}\s*\.\s*(?:\d*\[)?[A-Z\[]")
+
+
+def article_spans(lines: list[str], nums: list[str]) -> dict[str, str]:
+    """Each Article's official text, from its heading to the next one's."""
     starts: dict[str, int] = {}
-    pos = body
+    pos = 0
     for n in nums:
-        pat = re.compile(HEADING.format(num=n))
-        for i in range(
-            pos, min(pos + 600, len(lines))
-        ):  # a heading far away is a mis-sync
+        pat = _heading(n)
+        # a heading far away is a mis-sync
+        for i in range(pos, min(pos + 600, len(lines))):
             if pat.match(lines[i]):
                 starts[n] = i
                 pos = i + 1
                 break
-    ordered = list(starts)
-    spans = {}
-    for k, n in enumerate(ordered):
-        end = starts[ordered[k + 1]] if k + 1 < len(ordered) else len(lines)
-        spans[n] = clean_pdf_text(lines[starts[n] : end])
-    return spans
+    ends = [*starts.values(), len(lines)][1:]
+    return {
+        n: without_marks("\n".join(lines[start:end]))
+        for (n, start), end in zip(starts.items(), ends)
+    }
 
 
-def words(text: str) -> list[str]:
-    return re.findall(r"[a-z0-9]+", text.lower())
-
-
-def recall(ours: str, official: str) -> float:
-    a, b = words(ours), words(official)
-    if not a:
-        return 0.0
-    sm = difflib.SequenceMatcher(None, a, b, autojunk=False)
-    return sum(m.size for m in sm.get_matching_blocks()) / len(a)
+def official_articles(pages: list[str], ours: list[str]) -> tuple[list[str], dict]:
+    """The Article numbers of the contents list, and the text of each Article found."""
+    first = next(
+        i
+        for i, p in enumerate(pages)
+        if re.search(r"(?m)^1\. Name and territory.*—", p)
+    )
+    schedules = next(
+        i
+        for i, p in enumerate(pages)
+        if i > first and re.search(r"(?m)^\d*\[?FIRST SCHEDULE\s*$", p)
+    )
+    nums = contents_numbers([l for p in pages[:first] for l in p.splitlines()])
+    lines = [l for p in pages[first:schedules] for l in body_lines(p)]
+    return nums, article_spans(lines, sorted({*nums, *ours}, key=_key))
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("pdf", type=Path)
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument(
+        "pdf",
+        type=Path,
+        nargs="?",
+        default=BACKEND_DIR / "data" / "raw" / "coi_2024.pdf",
+    )
     ap.add_argument(
         "--raw",
         type=Path,
@@ -118,49 +143,62 @@ def main() -> int:
     ap.add_argument("--threshold", type=float, default=0.97)
     args = ap.parse_args()
 
-    patches = load_patches(args.patches)
+    if not args.pdf.exists():
+        sys.exit(f"{args.pdf} is missing: download it from {PDF_URL}")
+    digest = hashlib.sha256(args.pdf.read_bytes()).hexdigest()
+    if digest != PDF_SHA256:
+        sys.exit(f"{args.pdf} has sha256 {digest}, expected {PDF_SHA256}")
+
     raw = fetch_constitution(args.raw)
-    ours = {p.number: p for p in parse_constitution(raw, patches)}
-    lines = pdf_lines(args.pdf)
-    end = next(
-        i
-        for i, l in enumerate(lines)
-        if re.match(r"^\d*\[?FIRST SCHEDULE\s*$", l) and i > 5000
-    )
-    lines = lines[:end]
-    nums, body = toc_numbers(lines)
-    # The TOC parse misses a few headings the Corpus has; merge so span boundaries are right.
-    nums = sorted({*nums, *ours}, key=lambda n: (int(re.match(r"\d+", n).group()), n))
-    spans = article_spans(lines, nums, body)
+    ours = {p.number: p for p in parse_constitution(raw, load_patches(args.patches))}
+    nums, spans = official_articles(pdf_pages(args.pdf), list(ours))
 
     notes = json.loads(args.patches.read_text(encoding="utf-8"))
-    excluded = set(notes.get("excluded_from_corpus", []))
-    accepted = set(notes.get("accepted_differences", {}))
-    missing = [n for n in nums if n not in ours]
-    unexpected_missing = [n for n in missing if n not in excluded]
-    extra = [n for n in ours if n not in nums]
+    excluded = notes["excluded_from_corpus"]
+    accepted = notes["accepted_differences"]
+    accepted_missing = notes["accepted_missing_words"]
+    not_in_edition = notes["not_in_edition"]
+    compared = [n for n in ours if n not in not_in_edition]
+    problems = 0
+
+    def report(ok: bool, message: str) -> None:
+        nonlocal problems
+        print(("ok    " if ok else "FAIL  ") + message)
+        problems += not ok
+
     print(f"official Articles: {len(nums)}  ours: {len(ours)}")
-    print("in official, missing from Corpus:", missing)
-    print("in Corpus, not in official TOC:", extra)
-    bad = []
-    unlocated = [n for n in ours if n not in spans]
-    print(
-        "Articles whose heading was not found in the PDF body (check by hand):",
-        unlocated,
+    missing = [n for n in nums if n not in ours and n not in excluded]
+    report(not missing, f"official Articles missing from the Corpus: {missing}")
+    unlocated = [n for n in compared if n not in spans]
+    report(not unlocated, f"our Articles not found in the PDF: {unlocated}")
+
+    found = [n for n in compared if n in spans]
+    low = [(n, recall(ours[n].text, spans[n])) for n in found]
+    low = [(n, r) for n, r in low if r < args.threshold]
+    unexpected = [(n, r) for n, r in low if n not in accepted]
+    report(
+        not unexpected,
+        f"{len(low)} Articles below {args.threshold:.2f} word recall"
+        f" ({len(low) - len(unexpected)} accepted, see patches file)",
     )
-    for n, p in ours.items():
-        if n in spans:
-            r = recall(p.text, spans[n])
-            if r < args.threshold:
-                bad.append((n, r))
-    print(f"{len(bad)} Articles below {args.threshold:.2f} word recall:")
-    for n, r in sorted(bad, key=lambda x: x[1]):
-        print(
-            f"  {n}: {r:.3f}"
-            + ("  (accepted, see patches file)" if n in accepted else "")
-        )
-    unexpected_bad = [n for n, _ in bad if n not in accepted]
-    return 1 if unexpected_missing or unexpected_bad else 0
+    for n, r in sorted(unexpected, key=lambda x: x[1]):
+        print(f"        {n}: {r:.3f}")
+
+    lost = {n: runs for n in found if (runs := lost_text(ours[n].text, spans[n]))}
+    unexpected_lost = {n: r for n, r in lost.items() if n not in accepted_missing}
+    report(
+        not unexpected_lost,
+        f"{len(lost)} Articles without words the PDF prints"
+        f" ({len(lost) - len(unexpected_lost)} accepted, see patches file)",
+    )
+    for n, runs in unexpected_lost.items():
+        print(f"        {n}: {runs}")
+
+    stale = [n for n in accepted_missing if n not in lost]
+    report(not stale, f"accepted_missing_words that no longer apply: {stale}")
+    absent = [n for n in not_in_edition if n not in ours]
+    report(not absent, f"not_in_edition Articles the Corpus lacks: {absent}")
+    return 1 if problems else 0
 
 
 if __name__ == "__main__":

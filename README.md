@@ -171,8 +171,9 @@ embedding models do not mix, so changing the model means building again.
 **Without the PDFs** the app still runs: with no Corpus built, it fills the store with a 3-Provision sample on the first
 question. That is enough to try the interface, but most Queries will go to the web Fallback.
 
-To re-verify the Constitution against the official PDF (Ministry of Law and Justice, as on May 2022, hosted on the India
-Code CDN), run `python scripts/verify_constitution.py path/to/official.pdf` from `backend/`.
+To re-verify the Constitution against the official PDF (Ministry of Law and Justice, as on 1 May 2024), save it as
+`backend/data/raw/coi_2024.pdf` and run `python scripts/verify_constitution.py` from `backend/`. The script gives the
+address and checks the file's hash.
 
 ### Frontend setup
 

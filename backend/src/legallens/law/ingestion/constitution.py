@@ -5,6 +5,7 @@ from collections import Counter
 
 from ...core.models import Provision
 from ..refs import CONSTITUTION as ACT
+from .record_patches import replace_once
 
 # (first Article, Part). Parts are contiguous in Article order, so a Chunk's Part is the
 # last entry whose start is not after its number. Ordering key: (digits, letter suffix).
@@ -61,23 +62,36 @@ def _provision(number: str, text: str) -> Provision:
 def _apply_patches(provisions: list[Provision], patches: list[dict]) -> list[Provision]:
     """Patches correct the source after checking it against the official text.
 
-    Each has an `op` ("add" or "replace"), the Article `number`, the official `text`, and a
-    `reason`. Patching an Article that is absent, or adding one already present, is an error:
-    it means the source changed and the patch needs reviewing.
+    Each has an `op`, the Article `number` and a `reason`. "add" and "replace" give the whole
+    official `text`; "edit" puts `replace` where `find` occurs, which must be once. Patching an
+    Article that is absent, adding one already present, or an edit that does not fit is an
+    error: it means the source changed and the patch needs reviewing.
     """
     by_number = {p.number: p for p in provisions}
     for patch in patches:
         number = _normalise_number(patch["number"])
-        text = _clean(patch["text"])
         if patch["op"] == "add":
             if number in by_number:
                 raise ValueError(
                     f"patch adds Article {number} but the source already has it"
                 )
+            text = _clean(patch["text"])
         elif patch["op"] == "replace":
             if number not in by_number:
                 raise ValueError(
                     f"patch replaces Article {number} but the source lacks it"
+                )
+            text = _clean(patch["text"])
+        elif patch["op"] == "edit":
+            where = f"Article {number}"
+            if number not in by_number:
+                raise ValueError(f"{where}: edited, but not in the source")
+            before = by_number[number].text
+            text = _clean(replace_once(before, patch["find"], patch["replace"], where))
+            if text in ("", before):
+                raise ValueError(
+                    f"{where}: edit of {patch['find']!r} must change the text"
+                    " and leave some of it"
                 )
         else:
             raise ValueError(f"unknown patch op: {patch['op']!r}")

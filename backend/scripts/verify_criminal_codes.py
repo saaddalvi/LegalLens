@@ -31,13 +31,13 @@ Usage:
 """
 
 import argparse
-import difflib
 import json
 import re
 import sys
 from pathlib import Path
 
 from legallens.law.ingestion import apply_mappings, parse_criminal_code
+from legallens.law.ingestion.compare import lost_words, recall
 from legallens.law.ingestion.criminal_codes import CRIMINAL_ACTS
 from legallens.law.ingestion.mapping_tables import (
     parse_bns_table,
@@ -58,32 +58,7 @@ _NCRB_OLD_TITLE = {
 }
 
 
-def _words(text: str) -> list[str]:
-    return re.findall(r"[a-z0-9]+", text.lower())
-
-
-def recall(ours: str, official: str) -> float:
-    a, b = _words(ours), _words(official)
-    if not a:
-        return 0.0
-    sm = difflib.SequenceMatcher(None, a, b, autojunk=False)
-    return sum(m.size for m in sm.get_matching_blocks()) / len(a)
-
-
-_NCRB_PAGE = re.compile(r"(?m)^.*P\s*a\s*g\s*e\s*\|?\s*\d+\s*$")
-
-
-def lost_words(ours: str, official: str) -> list[str]:
-    """Runs of words the official copy prints between two of ours. Words that only differ, such
-    as "rumour" for "rumor" or a word one PDF splits, are not lost."""
-    a, b = _words(ours), _words(_NCRB_PAGE.sub("", official))
-    ops = difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes()
-    # before our first word is the section's title, after our last the next one's
-    return [
-        " ".join(b[lo:hi])
-        for op, i, _, lo, hi in ops
-        if op == "insert" and 0 < i < len(a)
-    ]
+_NCRB_PAGE = re.compile(r"(?m)^.*P\s*a\s*g\s*e\s*\|?\s*\d+\s*$")  # a page's footer
 
 
 def index_numbers(lines: list[str]) -> list[str]:
@@ -276,10 +251,11 @@ def main() -> int:
             )
             for n, r in sorted(unexpected, key=lambda x: x[1]):
                 print(f"        {n}: {r:.3f}")
+            texts = {n: _NCRB_PAGE.sub("", t) for n, t in official[key].items()}
             lost = {
                 p.number: runs
                 for p in provisions
-                if (runs := lost_words(p.text, official[key].get(p.number, "")))
+                if (runs := lost_words(p.text, texts.get(p.number, "")))
             }
             unexpected_lost = {n: r for n, r in lost.items() if n not in ok_accepted}
             report(
