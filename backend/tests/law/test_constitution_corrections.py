@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from legallens.law.ingestion import parse_constitution
+from legallens.law.ingestion.notes import apply_notes, load_notes
 from legallens.law.ingestion.sources import fetch_constitution, load_patches
 
 BACKEND = Path(__file__).resolve().parents[2]
@@ -12,6 +13,10 @@ DATASET = BACKEND / "data" / "raw" / "constitution_of_india.json"
 
 pytestmark = pytest.mark.skipif(
     not DATASET.exists(), reason="the dataset is not in backend/data/raw"
+)
+CENSUS_FIGURES = (
+    "latest published census figures available on the date of the commencement of the"
+    " Constitution (One Hundred and Seventh Amendment) Act, 2026"
 )
 
 
@@ -28,7 +33,7 @@ def words(article) -> str:
 
 
 def test_every_official_article_is_there(articles):
-    assert len(articles) == 501
+    assert len(articles) == 502
 
 
 @pytest.mark.parametrize(
@@ -103,3 +108,96 @@ def test_article_370_no_longer_has_its_old_clauses(articles):
     assert text.startswith("All provisions") and text.endswith("363 or otherwise.")
     assert "article 238" not in text
     assert "Constituent Assembly" not in text
+
+
+@pytest.mark.parametrize(
+    "number, expected",
+    [
+        (
+            "54",
+            (
+                "“State” includes the Union territory of Jammu and Kashmir, the National"
+                " Capital Territory of Delhi and the Union territory of Puducherry."
+            ),
+        ),
+        (
+            "55",
+            (
+                "published shall, until the year 2051, be construed as a reference to the"
+                " 1971 census."
+            ),
+        ),
+        ("81", "not more than eight hundred and fifteen members chosen by"),
+        ("81", "not more than thirty-five members to represent"),
+        ("81", "published shall, until the year 2051, be construed,—"),
+        ("81", "that clause, as a reference to the 1971 census; and"),
+        ("81", f"clause (2) as a reference to the {CENSUS_FIGURES}."),
+        ("82", "Provided also that until the year 2051, it shall not be necessary"),
+        ("82", "to the States as readjusted in accordance with article 334A; and (ii)"),
+        ("82", f"may be readjusted on the basis of the {CENSUS_FIGURES}, under this"),
+        ("170", "not more than six hundred and fifty, and not less than sixty"),
+        (
+            "170",
+            (
+                "until the year 2051, be construed as a reference to the"
+                f" {CENSUS_FIGURES}. (3) Upon"
+            ),
+        ),
+        ("170", "Provided also that until the year 2051, it shall not be necessary"),
+        ("170", "each State as readjusted in accordance with article 334A; and (ii)"),
+        ("170", f"may be readjusted on the basis of the {CENSUS_FIGURES}, under this"),
+        (
+            "330",
+            (
+                "until the year 2051, be construed as a reference to the"
+                f" {CENSUS_FIGURES}."
+            ),
+        ),
+        (
+            "332",
+            (
+                "clause (3), until the readjustment, under article 170, takes effect after"
+                " the year 2051, of the number of seats in the Legislative Assemblies"
+            ),
+        ),
+        (
+            "332",
+            (
+                "until the re-adjustment, under article 170, takes effect after the year"
+                " 2051, of the number of seats in the Legislative Assembly of the State of"
+                " Tripura"
+            ),
+        ),
+        (
+            "334A",
+            "shall take effect after the first delimitation exercise undertaken upon",
+        ),
+        (
+            "334A",
+            "commencement of the Constitution (One Hundred and Seventh Amendment)",
+        ),
+        ("334A", "an increase of fifty per cent. in— (a) the number of seats"),
+        ("334A", "(2) The reservation of seats for women"),
+        ("334A", "(3) The reservation of seats for women"),
+        ("334A", "(4) Nothing in this article shall affect"),
+    ],
+)
+def test_the_107th_amendment_is_applied(articles, number, expected):
+    assert expected in words(articles[number])
+
+
+def test_no_article_still_waits_for_the_census_after_2026(articles):
+    waiting = [n for n, a in articles.items() if "after the year 2026" in words(a)]
+    assert waiting == []
+
+
+def test_the_womens_seats_articles_say_they_have_no_effect_yet(articles):
+    notes = [n for n in load_notes() if n["act"] == "Constitution of India"]
+    noted = {
+        p.number: p.note for p in apply_notes([*articles.values()], notes) if p.note
+    }
+    assert set(noted) == {"239AA", "330A", "332A"}
+    for note in noted.values():
+        assert "since 16 April 2026" in note
+        assert "no seat is reserved" in note
+        assert "Under Article 334A" in note

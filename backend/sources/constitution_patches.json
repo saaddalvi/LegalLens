@@ -1,6 +1,6 @@
 {
   "source": "civictech-India/constitution-of-india @ 48871da69fd03cf2f85aa845f0f99da815adf17b",
-  "verified_against": "Constitution of India, Ministry of Law and Justice, as on 1 May 2024 (coi_2024.pdf, sha256 819ba7adc5e5ae4063f26c82472283ba682ddb662e5a7f864cf26984d99b26ed), by scripts/verify_constitution.py; until December 2026 the edition as on May 2022 (India Code CDN PDF, sha256 4699ff98cece2142f96ce0dba62539e8219e658ba6b595efcb666caf2fcea26d)",
+  "verified_against": "Constitution of India, Ministry of Law and Justice, as on 1 May 2024 (coi_2024.pdf, sha256 819ba7adc5e5ae4063f26c82472283ba682ddb662e5a7f864cf26984d99b26ed), by scripts/verify_constitution.py; the words of the One Hundred and Sixth and One Hundred and Seventh Amendments from their Gazette copies (a106.pdf and a107.pdf); until December 2026 the edition as on May 2022 (India Code CDN PDF, sha256 4699ff98cece2142f96ce0dba62539e8219e658ba6b595efcb666caf2fcea26d)",
   "notes": [
     "Articles 124 and 222 keep the dataset's pre-NJAC text: the official text shows the Ninety-ninth Amendment version, which the Supreme Court struck down (AIR 2016 SC 117), so the dataset text is the operative law.",
     "Articles 124A, 124B and 124C (National Judicial Appointments Commission) are deliberately not added: inserted by the Ninety-ninth Amendment and struck down by the Supreme Court.",
@@ -484,6 +484,132 @@
       "text": "All provisions of this Constitution, as amended from time to time, without any modifications or exceptions, shall apply to the State of Jammu and Kashmir notwithstanding anything contrary contained in article 152 or article 308 or any other article of this Constitution or any other provision of the Constitution of Jammu and Kashmir or any law, document, judgement, ordinance, order, by-law, rule, regulation, notification, custom or usage having the force of law in the territory of India, or any other instrument, treaty or agreement as envisaged under article 363 or otherwise.",
       "reason": "Dataset has the clauses that ceased to be operative on 6 August 2019; this paragraph is the only operative one since then (C.O. 273, printed in Appendix III, page 402, and in the note on page 262)",
       "verified_against": "Constitution of India, Ministry of Law and Justice, as on 1 May 2024 (coi_2024.pdf, sha256 819ba7adc5e5ae4063f26c82472283ba682ddb662e5a7f864cf26984d99b26ed)"
+    },
+    {
+      "op": "edit",
+      "number": "54",
+      "find": "Explanation.—In this article and in article 55, ''State'' includes the National Capital Territory of Delhi and the Union territory of Pondicherry",
+      "replace": "Explanation.—In this article and in article 55, “State” includes the Union territory of Jammu and Kashmir, the National Capital Territory of Delhi and the Union territory of Puducherry.",
+      "reason": "Explanation substituted by the Constitution (One Hundred and Seventh Amendment) Act, 2026, s. 2 (a107.pdf page 1 and 2), in force since 12 December 2026"
+    },
+    {
+      "op": "edit",
+      "number": "55",
+      "find": "until the relevant figures for the first census taken after the year 1 [2026] have been published",
+      "replace": "until the year 2051",
+      "reason": "Words substituted by the Constitution (One Hundred and Seventh Amendment) Act, 2026, s. 3 (a107.pdf page 2), in force since 12 December 2026; they held a footnote mark"
+    },
+    {
+      "op": "edit",
+      "number": "81",
+      "find": "4 [five hundred and thirty members]",
+      "replace": "eight hundred and fifteen members",
+      "reason": "Words substituted by the Constitution (One Hundred and Seventh Amendment) Act, 2026, s. 4(a)(i) (a107.pdf page 2), in force since 12 December 2026; the mark is a footnote number"
+    },
+    {
+      "op": "edit",
+      "number": "81",
+      "find": "5 [twenty members]",
+      "replace": "thirty-five members",
+      "reason": "Word substituted by the Constitution (One Hundred and Seventh Amendment) Act, 2026, s. 4(a)(ii) (a107.pdf page 2), in force since 12 December 2026; the mark is a footnote number"
+    },
+    {
+      "op": "edit",
+      "number": "81",
+      "find": "until the relevant figures for the first census taken after the year 2026 have been published",
+      "replace": "until the year 2051",
+      "reason": "Words substituted by the Constitution (One Hundred and Seventh Amendment) Act, 2026, s. 4(b)(i) (a107.pdf page 2), in force since 12 December 2026"
+    },
+    {
+      "op": "edit",
+      "number": "81",
+      "find": "2001 census",
+      "replace": "latest published census figures available on the date of the commencement of the Constitution (One Hundred and Seventh Amendment) Act, 2026",
+      "reason": "Words substituted by the Constitution (One Hundred and Seventh Amendment) Act, 2026, s. 4(b)(ii) (a107.pdf page 2), in force since 12 December 2026"
+    },
+    {
+      "op": "edit",
+      "number": "82",
+      "find": "until the relevant figures for the first census taken after the year 2026 have been published",
+      "replace": "until the year 2051",
+      "reason": "Words substituted by the Constitution (One Hundred and Seventh Amendment) Act, 2026, s. 5(i) (a107.pdf page 2), in force since 12 December 2026"
+    },
+    {
+      "op": "edit",
+      "number": "82",
+      "find": "on the basis of the 1971 census",
+      "replace": "in accordance with article 334A",
+      "reason": "Words substituted by the Constitution (One Hundred and Seventh Amendment) Act, 2026, s. 5(ii) (a107.pdf page 2), in force since 12 December 2026"
+    },
+    {
+      "op": "edit",
+      "number": "82",
+      "find": "2001 census",
+      "replace": "latest published census figures available on the date of the commencement of the Constitution (One Hundred and Seventh Amendment) Act, 2026",
+      "reason": "Words substituted by the Constitution (One Hundred and Seventh Amendment) Act, 2026, s. 5(iii) (a107.pdf page 2), in force since 12 December 2026"
+    },
+    {
+      "op": "edit",
+      "number": "170",
+      "find": "not more than five hundred,",
+      "replace": "not more than six hundred and fifty,",
+      "reason": "Words substituted by the Constitution (One Hundred and Seventh Amendment) Act, 2026, s. 6(a) (a107.pdf page 2), in force since 12 December 2026"
+    },
+    {
+      "op": "edit",
+      "number": "170",
+      "find": "until the relevant figures for the first census taken after the year 2026 have been published, be construed as a reference to the 2001 census",
+      "replace": "until the year 2051, be construed as a reference to the latest published census figures available on the date of the commencement of the Constitution (One Hundred and Seventh Amendment) Act, 2026",
+      "reason": "Words substituted by the Constitution (One Hundred and Seventh Amendment) Act, 2026, s. 6(b) (a107.pdf page 2), in force since 12 December 2026"
+    },
+    {
+      "op": "edit",
+      "number": "170",
+      "find": "until the relevant figures for the first census taken after the year 2026 have been published",
+      "replace": "until the year 2051",
+      "reason": "Words substituted by the Constitution (One Hundred and Seventh Amendment) Act, 2026, s. 6(c)(i) (a107.pdf page 2), in force since 12 December 2026"
+    },
+    {
+      "op": "edit",
+      "number": "170",
+      "find": "on the basis of the 1971 census",
+      "replace": "in accordance with article 334A",
+      "reason": "Words substituted by the Constitution (One Hundred and Seventh Amendment) Act, 2026, s. 6(c)(ii) (a107.pdf page 3), in force since 12 December 2026"
+    },
+    {
+      "op": "edit",
+      "number": "170",
+      "find": "2001 census",
+      "replace": "latest published census figures available on the date of the commencement of the Constitution (One Hundred and Seventh Amendment) Act, 2026",
+      "reason": "Words substituted by the Constitution (One Hundred and Seventh Amendment) Act, 2026, s. 6(c)(iii) (a107.pdf page 3), in force since 12 December 2026"
+    },
+    {
+      "op": "edit",
+      "number": "330",
+      "find": "until the relevant figures for the first census taken after the year 2026 have been published, be construed as a reference to the 2001 census",
+      "replace": "until the year 2051, be construed as a reference to the latest published census figures available on the date of the commencement of the Constitution (One Hundred and Seventh Amendment) Act, 2026",
+      "reason": "Words substituted by the Constitution (One Hundred and Seventh Amendment) Act, 2026, s. 7 (a107.pdf page 3), in force since 12 December 2026"
+    },
+    {
+      "op": "edit",
+      "number": "332",
+      "find": "the taking effect, under article 170, of the readjustment, on the basis of the first census after the year 2026",
+      "replace": "the readjustment, under article 170, takes effect after the year 2051",
+      "reason": "Words substituted by the Constitution (One Hundred and Seventh Amendment) Act, 2026, s. 8(a) (a107.pdf page 3), in force since 12 December 2026"
+    },
+    {
+      "op": "edit",
+      "number": "332",
+      "find": "on the basis of the first census after the year 2026",
+      "replace": "after the year 2051",
+      "reason": "Words substituted by the Constitution (One Hundred and Seventh Amendment) Act, 2026, s. 8(b) (a107.pdf page 3), in force since 12 December 2026"
+    },
+    {
+      "op": "add",
+      "number": "334A",
+      "text": "(1) Notwithstanding anything in the foregoing provisions of this Part or Part VIII, the reservation of seats for women in the House of the People, the Legislative Assembly of a State, the Legislative Assembly of the National Capital Territory of Delhi, the Legislative Assembly of the Union territory of Puducherry and the Legislative Assembly of the Union territory of Jammu and Kashmir shall take effect after the first delimitation exercise undertaken upon the commencement of the Constitution (One Hundred and Seventh Amendment) Act, 2026:\nProvided that for the purposes of giving immediate effect to such reservation, the delimitation so undertaken shall provide for an increase of fifty per cent. in—\n(a) the number of seats allocated to each State and Union territory in the House of the People; and\n(b) the total number of seats in the Legislative Assembly of each State and Union territory,\nover and above the number of seats existing immediately before such delimitation.\n(2) The reservation of seats for women in the House of the People, the Legislative Assembly of a State, the Legislative Assembly of the National Capital Territory of Delhi, the Legislative Assembly of the Union territory of Puducherry and the Legislative Assembly of the Union territory of Jammu and Kashmir shall cease to have effect on the expiration of a period of fifteen years from the commencement of the Constitution (One Hundred and Sixth Amendment) Act, 2023 unless Parliament may by law extend the period for such further time as it may specify in this behalf.\n(3) The reservation of seats for women in the House of the People, the Legislative Assembly of a State, the Legislative Assembly of the National Capital Territory of Delhi, the Legislative Assembly of the Union territory of Puducherry and the Legislative Assembly of the Union territory of Jammu and Kashmir shall be allotted by rotation in a State or a Union territory, by such authority and in such manner, as Parliament may by law determine.\n(4) Nothing in this article shall affect any representation in the House of the People, the Legislative Assembly of a State, the Legislative Assembly of the National Capital Territory of Delhi, the Legislative Assembly of the Union territory of Puducherry or the Legislative Assembly of the Union territory of Jammu and Kashmir until the dissolution of the then existing House of the People or the Legislative Assembly of a State or Union territory.",
+      "reason": "Article inserted by the Constitution (One Hundred and Sixth Amendment) Act, 2023 and substituted by the Constitution (One Hundred and Seventh Amendment) Act, 2026, s. 9 (a107.pdf page 3 and 4), in force since 12 December 2026",
+      "verified_against": "Gazette of India, CG-DL-E-12122026-278682 (a107.pdf, sha256 726a07b9133ff48480baa442e866fdbbfd527e8dc3b8a8f3b02fec37602f9e2c)"
     }
   ],
   "excluded_from_corpus": [
@@ -510,7 +636,15 @@
     "224A": "the Ninety-ninth Amendment added these words, and the Supreme Court struck it down (AIR 2016 SC 117)"
   },
   "not_in_edition": {
+    "54": "amended by the One Hundred and Seventh Amendment, in force since 12 December 2026",
+    "55": "amended by the One Hundred and Seventh Amendment, in force since 12 December 2026",
+    "81": "amended by the One Hundred and Seventh Amendment, in force since 12 December 2026",
+    "82": "amended by the One Hundred and Seventh Amendment, in force since 12 December 2026",
+    "170": "amended by the One Hundred and Seventh Amendment, in force since 12 December 2026",
     "238": "the edition prints Part VII only as a heading and a note",
+    "330": "amended by the One Hundred and Seventh Amendment, in force since 12 December 2026",
+    "332": "amended by the One Hundred and Seventh Amendment, in force since 12 December 2026",
+    "334A": "substituted by the One Hundred and Seventh Amendment, in force since 12 December 2026",
     "370": "its operative text is only in Appendix III and in a note"
   }
 }

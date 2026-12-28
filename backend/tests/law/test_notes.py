@@ -1,5 +1,6 @@
 """A note on a Provision that is not wholly in force: applied by the build, stored and read back."""
 
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -115,12 +116,22 @@ def test_the_build_applies_the_notes_and_stores_them(tmp_path):
 )
 def test_the_recorded_note_is_on_bns_106():
     records = load_criminal_codes(RAW_DIR)[0]["bns"]
-    [note] = load_notes()
-    assert set(note) == {"act", "number", "note", "checked", "source"}
+    [note] = [
+        n
+        for n in load_notes()
+        if (n["act"], n["number"]) == ("Bharatiya Nyaya Sanhita", "106")
+    ]
     provisions: list[Provision] = apply_notes(
         parse_criminal_code("bns", records), [note]
     )
     [section] = [p for p in provisions if p.note]
     assert (section.act, section.number) == ("Bharatiya Nyaya Sanhita", "106")
-    assert "(2)" in section.text
+    assert "escapes without reporting" in " ".join(section.text.split())
     assert section.note == note["note"]
+
+
+def test_every_recorded_note_says_when_and_against_what_it_was_checked():
+    for note in load_notes():
+        assert set(note) == {"act", "number", "note", "checked", "source"}
+        assert all(note.values())
+        date.fromisoformat(note["checked"])
