@@ -2,8 +2,8 @@
 
     python scripts/verify_store.py [--store PATH]
 
-Prints a line for each Provision that differs and exits 1 if any does. It reads a copy of the
-store and embeds nothing.
+Prints a line for each Provision that differs and exits 1 if any does, or 2 if the store or
+the sources cannot be read. It reads a copy of the store and embeds nothing.
 """
 
 import argparse
@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from chromadb.errors import ChromaError
 from corpus_diff import changes
 
 from legallens.core.models import Provision
@@ -58,10 +59,12 @@ def main(argv: list[str] | None = None) -> int:
             BACKEND_DIR / "data" / "raw",
             BACKEND_DIR / "sources" / "constitution_patches.json",
         )
-    except (FileNotFoundError, ValueError) as e:
+        parsed = parse_all(**sources)
+    # a missing or unreadable file, a wrong hash, a patch that no longer fits
+    except (OSError, RuntimeError, ValueError, ChromaError) as e:
         print(e, file=sys.stderr)
         return 2
-    lines = differences(stored, parse_all(**sources))
+    lines = differences(stored, parsed)
     print("\n".join([*lines, f"{len(lines)} differences"]))
     return 1 if lines else 0
 

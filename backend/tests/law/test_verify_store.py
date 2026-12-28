@@ -1,4 +1,3 @@
-import hashlib
 import importlib.util
 import sys
 from pathlib import Path
@@ -28,14 +27,6 @@ def p(number, **fields):
     return Provision(number=number, **{**base, **fields})
 
 
-def files(path):
-    return {
-        f.relative_to(path): hashlib.sha256(f.read_bytes()).hexdigest()
-        for f in path.rglob("*")
-        if f.is_file()
-    }
-
-
 def test_differences_name_the_fields_and_the_side_a_provision_is_on():
     stored = [p("1"), p("2"), p("3")]
     parsed = [p("1"), p("2", text="b", note="Not in force."), p("4")]
@@ -46,13 +37,20 @@ def test_differences_name_the_fields_and_the_side_a_provision_is_on():
     ]
 
 
-def test_a_store_is_read_whole_and_left_as_it_was(tmp_path):
+def test_a_store_is_read_whole_from_a_copy(tmp_path, monkeypatch):
     long = p("2", text="word\n" * 400, supersedes="Old 2", note="Not in force.")
     provisions = [p("1", superseded_by="New 1"), long]
     Corpus(tmp_path, FlatEmbedder()).add(provisions)
-    before = files(tmp_path)
+    opened = []
+
+    def spy(path, embedder):
+        opened.append(Path(path))
+        return Corpus(path, embedder)
+
+    monkeypatch.setattr(verify_store, "Corpus", spy)
     assert verify_store.read_store(tmp_path) == provisions
-    assert files(tmp_path) == before
+    # opening a store writes to it, so the original must never be opened
+    assert opened and not any(o.is_relative_to(tmp_path) for o in opened)
 
 
 def test_a_store_built_before_notes_has_none(tmp_path):
@@ -75,3 +73,40 @@ def test_a_store_with_no_provisions_is_an_error(tmp_path):
     Corpus(tmp_path, FlatEmbedder())
     with pytest.raises(ValueError, match="no Provisions"):
         verify_store.read_store(tmp_path)
+
+
+@pytest.mark.parametrize("text, code", [("a", 0), ("b", 1)])
+def test_the_exit_code_says_whether_anything_differs(
+    tmp_path, monkeypatch, capsys, text, code
+):
+    Corpus(tmp_path, FlatEmbedder()).add([p("1")])
+    monkeypatch.setattr(verify_store, "read_sources", lambda *_: {})
+    monkeypatch.setattr(verify_store, "parse_all", lambda: [p("1", text=text)])
+    assert verify_store.main(["--store", str(tmp_path)]) == code
+    assert f"{code} differences" in capsys.readouterr().out
+
+
+def test_a_store_that_cannot_be_read_is_not_a_difference(tmp_path, capsys):
+    (tmp_path / "chroma.sqlite3").write_text("not a database")
+    assert verify_store.main(["--store", str(tmp_path)]) == 2
+    assert "not a database" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "step, error",
+    [
+        ("read_sources", RuntimeError("x.pdf has sha256 0, expected 1")),
+        ("parse_all", ValueError("a patch no longer fits")),
+    ],
+)
+def test_sources_that_cannot_be_parsed_are_not_a_difference(
+    tmp_path, monkeypatch, capsys, step, error
+):
+    def fail(*_):
+        raise error
+
+    Corpus(tmp_path, FlatEmbedder()).add([p("1")])
+    monkeypatch.setattr(verify_store, "read_sources", lambda *_: {})
+    monkeypatch.setattr(verify_store, step, fail)
+    assert verify_store.main(["--store", str(tmp_path)]) == 2
+    assert str(error) in capsys.readouterr().err
