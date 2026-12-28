@@ -6,7 +6,8 @@ is not needed to build the Corpus. The script fails when:
 * an official Article is missing from the Corpus, or one of ours is not found in the PDF;
 * less than 97% of an Article's words appear, in order, in the official Article, which catches
   stale or wrong text;
-* the official Article has words between two of ours that we lack, which catches gaps.
+* the official Article has words between two of ours that we lack, which catches gaps;
+* an exception for a gap or for the edition no longer applies, or gives no reason.
 
 The sources file lists the exceptions, each with its reason: `excluded_from_corpus`,
 `accepted_differences` (wrong words), `accepted_missing_words` (gaps), and `not_in_edition`,
@@ -15,8 +16,9 @@ compared at all.
 
 Not checked: words missing before our first or after our last one, where the PDF has the
 Article's title and the next heading; missing numbers below 100 and single letters with no other
-word beside them, which look like footnote marks; a few words that differ from the official
-ones; and anything newer than the PDF. Usage:
+word beside them, which look like footnote marks; and anything newer than the PDF. Official words
+that stand in place of other words of ours are not reported as missing, however many they are;
+the 97% counts only our own words, so it need not catch them either. Usage:
 
     python scripts/verify_constitution.py [PDF] [--raw PATH] [--patches PATH]
 """
@@ -122,6 +124,11 @@ def official_articles(pages: list[str], ours: list[str]) -> tuple[list[str], dic
     return nums, article_spans(lines, sorted({*nums, *ours}, key=_key))
 
 
+def without_reason(exceptions: dict[str, str]) -> list[str]:
+    """The Articles whose exception does not say why it is accepted."""
+    return [n for n, reason in exceptions.items() if not reason.strip()]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument(
@@ -198,6 +205,8 @@ def main() -> int:
     report(not stale, f"accepted_missing_words that no longer apply: {stale}")
     absent = [n for n in not_in_edition if n not in ours]
     report(not absent, f"not_in_edition Articles the Corpus lacks: {absent}")
+    unexplained = without_reason(accepted_missing) + without_reason(not_in_edition)
+    report(not unexplained, f"exceptions without a reason: {unexplained}")
     return 1 if problems else 0
 
 

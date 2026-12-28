@@ -80,3 +80,8 @@ def test_an_articles_official_text_has_no_page_header_footnote_or_mark():
         " (a) the States of Bihar"
     )
     assert spans["371I"].endswith("Thirty members.")
+
+
+def test_an_exception_must_give_its_reason():
+    exceptions = {"60": "the oath prints two forms", "69": "", "127": " "}
+    assert verify_constitution.without_reason(exceptions) == ["69", "127"]

@@ -1,5 +1,6 @@
 """The recorded corrections to the Constitution, on the real dataset."""
 
+import re
 from pathlib import Path
 
 import pytest
@@ -201,3 +202,121 @@ def test_the_womens_seats_articles_say_they_have_no_effect_yet(articles):
         assert "since 16 April 2026" in note
         assert "no seat is reserved" in note
         assert "Under Article 334A" in note
+
+
+def test_no_article_keeps_a_footnote_mark(articles):
+    marked = [n for n, a in articles.items() if re.search(r"\b\d{1,2} ?\[", a.text)]
+    unpaired = [
+        n for n, a in articles.items() if a.text.count("[") != a.text.count("]")
+    ]
+    assert (marked, unpaired) == ([], [])
+
+
+@pytest.mark.parametrize(
+    "number, gone, present",
+    [
+        # footnote marks
+        ("19", "1 [sub-clauses", "Nothing in sub-clauses (d) and (e) of the"),
+        ("31A", "[article 14", "conferred by article 14 or article 19: Provided"),
+        ("31A", "[raiyat", "tenure-holder, raiyat, under-raiyat or other"),
+        (
+            "31C",
+            "4 [all",
+            "securing all or any of the principles laid down in Part IV shall",
+        ),
+        ("55", "1 [2026]", "until the year 2051"),
+        ("81", "4 [five", "eight hundred and fifteen members chosen"),
+        ("81", "5 [twenty", "thirty-five members to represent"),
+        ("164", "1 [Chh", "States of Chhattisgarh, Jharkhand, Madhya Pradesh"),
+        ("172", "1 [five", "said period of five years shall operate"),
+        ("276", "1 [two", "exceed two thousand and five hundred rupees per annum"),
+        ("304", "1 [or", "other States or the Union territories any tax"),
+        ("330", "2 [or", "allotted to that State or Union territory in the House"),
+        ("341", "2 [may", "(1) The President may with respect to any State"),
+        ("341", "3 [or", "any State or Union territory, and where"),
+        ("341", "2[or", "in relation to that State or Union territory, as the"),
+        ("371B", "2 [Part", "specified in Part I of the table"),
+        ("101", "or 5", "article 102, or (b) resigns"),
+        ("190", "rules1", "specified in rules made by"),
+        ("217", "High Court 3", "an advocate of a High Court or of two or more"),
+        ("342", "State 4", "where it is a State, after consultation"),
+        ("342", "notification6", "by public notification, specify"),
+        ("372", "order1", "the President may by order make such"),
+        # half of a bracket pair
+        ("16", "Union territory]", "State or Union territory prior to such"),
+        ("16", "class]", "to any class or classes of posts"),
+        ("19", "India,]", "integrity of India, the security of the State"),
+        ("19", "or]", "of India or public order or morality"),
+        ("80", "States]", "(1) The Council of States shall consist of"),
+        ("80", "territories]", "Union territories shall be in accordance"),
+        ("102", "clause]", "purposes of this clause a person"),
+        ("128", "Court]", "Judge of the Supreme Court to sit and act"),
+        ("134", "134A]", "under article 134A that the case"),
+        ("145", "number]", "The minimum number of Judges who"),
+        ("158", "determine.]", "may by order determine. (4)"),
+        ("240", "law]which", "any other law, which is for the time"),
+        ("246A", "]", "Goods and Services Tax Council."),
+        ("269", "goods]", "consignment of, goods takes place"),
+        ("368", "thereupon]", "thereupon the Constitution shall stand"),
+        ("371", "Gujarat]", "Maharashtra or Gujarat, provide"),
+        ("394A", "]", "authoritative text thereof in the Hindi language."),
+        # repeated words
+        (
+            "101",
+            "vacant: his seat",
+            "as the case may be, his seat shall thereupon become vacant: Provided",
+        ),
+        ("170", "published published", "have been published shall, until"),
+        ("148", "the persons serving", "in respect of persons serving in that office"),
+        (
+            "243ZK",
+            "expiry of the term of the office",
+            "expiry of the office of members",
+        ),
+        # typing errors and single words
+        ("372", "brining", "purpose of bringing the provisions"),
+        ("372", "contiue", "aforesaid, continue to have"),
+        (
+            "338B",
+            "it any",
+            "relating to the State and the reasons for the non-acceptance, if any",
+        ),
+        ("338A", "President by rule", "as the President may by rule determine. (3)"),
+        (
+            "338A",
+            "relating to the Union and the reasons for the non-acceptance, if any, of any of",
+            "relating to the Union and the reasons for the non-acceptance, if any, of any such",
+        ),
+        ("243ZL", "under supersession", "superseded or kept under suspension for"),
+        ("243ZO", "such members", "business with such member. (2)"),
+        ("243ZO", "members of the management", "of members in the management of"),
+        # new names
+        ("164", "Orissa", "Madhya Pradesh and Odisha"),
+        ("273", "Orissa", "Assam, Bihar, Odisha and West Bengal"),
+    ],
+)
+def test_a_wrong_word_is_gone_and_the_right_one_is_there(
+    articles, number, gone, present
+):
+    text = words(articles[number])
+    assert gone not in text
+    assert present in text
+
+
+@pytest.mark.parametrize(
+    "number, kept",
+    [
+        ("368", "[whether before or after the commencement of section 55 of the"),
+        ("371D", "powers and authority [including any jurisdiction, power and"),
+        (
+            "338A",
+            "relating to the State and the reasons for the non-acceptance, if any, of any of",
+        ),
+        # the edition prints a typing error in each of these; ours is the law
+        ("221", "nor his rights in respect of leave of absence"),
+        ("335", "reservation in matters of promotion"),
+        ("361B", "or the Government of a State and the salary"),
+    ],
+)
+def test_words_that_were_right_are_kept(articles, number, kept):
+    assert kept in words(articles[number])
