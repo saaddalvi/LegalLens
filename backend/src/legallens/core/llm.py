@@ -180,8 +180,8 @@ law in force by itself. Whenever you cite one, say it is a template and not bind
 tell the user their own State's law may differ and that they should check it.
 A "note" on a Provision is LegalLens's own, not statute text. It says that part of the Provision
 is not in force or has no effect yet, or that a later rule or order changes its effect. Whenever
-you rely on that part, say so plainly, and never state it as the law today. When the note says
-what applies now, give that.
+you rely on the part a note concerns, say what the note says, its exceptions included, and never
+state that part's words alone as the law today.
 
 Provisions:
 {provisions}

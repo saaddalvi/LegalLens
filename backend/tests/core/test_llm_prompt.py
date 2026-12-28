@@ -66,8 +66,10 @@ def test_prompt_tells_the_llm_what_a_note_is():
     prompt = " ".join(_PROMPT.split())
     assert "not in force or has no effect yet" in prompt
     assert "a later rule or order changes its effect" in prompt
-    assert "never state it as the law today" in prompt
-    assert "When the note says what applies now, give that." in prompt
+    assert (
+        "Whenever you rely on the part a note concerns, say what the note says, its"
+        " exceptions included, and never state that part's words alone as the law today."
+    ) in prompt
 
 
 def test_prompt_tells_the_llm_a_model_act_is_a_template_to_check_against_state_law():

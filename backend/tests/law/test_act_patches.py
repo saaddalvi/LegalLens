@@ -254,6 +254,10 @@ def currency() -> list[dict]:
 
 
 @needs_pdfs
+@pytest.mark.skipif(
+    not (RAW_DIR / "constitution_of_india.json").exists(),
+    reason="the Constitution dataset is not in backend/data/raw",
+)
 def test_every_act_in_force_says_what_date_it_is_current_to():
     provisions = parse_all(
         **read_sources(RAW_DIR, BACKEND / "sources" / "constitution_patches.json")

@@ -155,58 +155,90 @@ def noted_everyday_provisions() -> dict[tuple[str, str], Provision]:
     reason="the source PDFs are not in backend/data/raw",
 )
 @pytest.mark.parametrize(
-    "act, number, enacted, says",
+    "act, number, enacted, note",
     [
         (
             "Code on Wages",
             "42",
             "(10) The Central Advisory Board referred to in sub-section (1) and the State",
-            "In sub-sections (10) and (11), the words on State Advisory Boards are not",
+            (
+                "In sub-sections (10) and (11), the words on State Advisory Boards "
+                "are not in force: no start date was found for them. The rest of "
+                "this section is in force."
+            ),
         ),
         (
             "Code on Wages",
             "67",
             "(s) the manner of regulating the procedure by the Central Advisory Board and",
-            "clauses (s) and (t) are in force for the Central Advisory Board only",
+            (
+                "In sub-section (2), clauses (s) and (t) are in force for the "
+                "Central Advisory Board only: no start date was found for their "
+                "words on State Advisory Boards. The rest of this section is in "
+                "force."
+            ),
         ),
         (
             "Consumer Protection Act",
             "1",
             "except the State of Jammu and Kashmir",
-            "also applies in the Union territories of Jammu and Kashmir and Ladakh",
+            (
+                "This Act also applies in the Union territories of Jammu and "
+                "Kashmir and Ladakh, by a central order of 30 October 2019 (S.O. "
+                "3912(E)). The exception in sub-section (2) no longer has effect."
+            ),
         ),
         (
             "Consumer Protection Act",
             "34",
             "does not exceed one crore rupees",
-            "now fifty lakh rupees, not one crore",
+            (
+                "The limit in sub-section (1) is now fifty lakh rupees, not one "
+                "crore, under rules of 30 December 2021 (G.S.R. 912(E))."
+            ),
         ),
         (
             "Consumer Protection Act",
             "47",
             "exceeds rupees one crore, but does not exceed rupees ten crore",
-            "now above fifty lakh rupees and up to two crore",
+            (
+                "The limits in sub-section (1)(a)(i) are now above fifty lakh "
+                "rupees and up to two crore, under rules of 30 December 2021 "
+                "(G.S.R. 912(E)). The limit for unfair contracts in (1)(a)(ii) is "
+                "unchanged."
+            ),
         ),
         (
             "Consumer Protection Act",
             "58",
             "exceeds rupees ten crore",
-            "now above two crore rupees, not ten crore",
+            (
+                "The limit in sub-section (1)(a)(i) is now above two crore rupees, "
+                "not ten crore, under rules of 30 December 2021 (G.S.R. 912(E)). "
+                "The limit for unfair contracts in (1)(a)(ii) is unchanged."
+            ),
         ),
         (
             "Code on Social Security",
             "16",
             "shall be ten per cent. of the wages",
-            "now twelve per cent. of wages, not ten",
+            (
+                "The rate in sub-section (1)(a) is now twelve per cent. of wages, "
+                "not ten, for most establishments, by a notification of 1 July 2026"
+                " (S.O. 3582(E)) in force from 21 November 2025. The exceptions are"
+                " the jute, beedi, brick and coir (other than spinning) industries,"
+                " guar gum factories, and establishments with an approved "
+                "insolvency resolution or repayment plan."
+            ),
         ),
     ],
 )
 def test_a_note_says_how_the_law_differs_from_the_words_of_the_act(
-    noted_everyday_provisions, act, number, enacted, says
+    noted_everyday_provisions, act, number, enacted, note
 ):
     section = noted_everyday_provisions[act, number]
     assert enacted in " ".join(section.text.split())
-    assert says in section.note
+    assert section.note == note
 
 
 def test_every_recorded_note_says_when_and_against_what_it_was_checked():

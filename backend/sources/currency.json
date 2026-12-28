@@ -6,7 +6,8 @@
       "current_to": "2026-12-12",
       "checked": "2026-12-28",
       "sources": [
-        "The official Constitution as on 10 September 2026: https://www.legislative.gov.in/static/uploads/2025/07/95ef471035ee0b5e4e5b1cac3d3584c1.pdf",
+        "The official Constitution as on 10 September 2026: https://www.legislative.gov.in/static/uploads/2025/07/95ef471035ee0b5e4e5b1cac3d3584c1.pdf (compared for words of ours that it lacks)",
+        "The official Constitution as on 1 May 2024: https://cdnbbsr.s3waas.gov.in/s380537a945c7aaa788ccfcdf1b99b5d8f/uploads/2024/07/20240716890312078.pdf (compared, by scripts/verify_constitution.py, for official words that ours lacks)",
         "The Constitution (One Hundred and Seventh Amendment) Act, 2026: https://egazette.gov.in/WriteReadData/2026/278682.pdf"
       ],
       "amendments": [
@@ -56,7 +57,7 @@
         "India Code's copy as on 6 October 2025: https://indiacode.gov.in/server/api/core/bitstreams/8007a80e-259b-429d-9ca4-1a2f474b5000/content"
       ],
       "amendments": [],
-      "unconfirmed": "Section 106(2) is not in force. That it had not been started after 6 October 2025 rests on web searches and the Gazette of December 2026: the Gazette was not searched from 1 September to 11 December 2026."
+      "unconfirmed": "Section 106(2) is not in force. That it had not been started after 6 October 2025 rests on web searches and the Gazette of December 2026: the Gazette was not searched from 1 September to 11 December 2026, and before that only in part."
     },
     {
       "act": "Bharatiya Nagarik Suraksha Sanhita",
@@ -86,7 +87,7 @@
         "India Code's copy, undated: https://indiacode.gov.in/server/api/core/bitstreams/e7571d39-11a7-4a2c-86e3-c515ae43e617/content"
       ],
       "amendments": [],
-      "unconfirmed": "India Code's copy has no date; its footnotes go up to Act 34 of 2019. Some amending Acts of 2019 to 2025 were not read for this Act. The Mediation Act, 2023 (32 of 2023) would change Exceptions 1 and 2 of section 28. No commencement of that part was found, but the Gazette was not searched from 1 September to 11 December 2026, so our text is without the change and may be out of date."
+      "unconfirmed": "India Code's copy has no date; its footnotes go up to Act 34 of 2019. Some amending Acts of 2019 to 2025 were not read for this Act. The Mediation Act, 2023 (32 of 2023) would change Exceptions 1 and 2 of section 28. No commencement of that part was found. But India Code's copy of that Act, which lists what has started, is as on 6 October 2025, and the Gazette was not searched from 1 September to 11 December 2026, and before that only in part. So our text is without the change and may be out of date."
     },
     {
       "act": "Consumer Protection Act",
@@ -105,7 +106,7 @@
           "commencement": "S.O. 4713(E): https://egazette.gov.in/WriteReadData/2026/275749.pdf"
         }
       ],
-      "unconfirmed": "The Mediation Act, 2023 (32 of 2023) would change sections 2, 37, 38, 41, 101, 102 and 103 and omit Chapter V, on mediation. No commencement of that part was found, but the Gazette was not searched from 1 September to 11 December 2026, so our text is without the change and may be out of date."
+      "unconfirmed": "The Mediation Act, 2023 (32 of 2023) would change sections 2, 37, 38, 41, 101, 102 and 103 and omit Chapter V, on mediation. No commencement of that part was found. But India Code's copy of that Act, which lists what has started, is as on 6 October 2025, and the Gazette was not searched from 1 September to 11 December 2026, and before that only in part. So our text is without the change and may be out of date."
     },
     {
       "act": "Transfer of Property Act",
@@ -134,7 +135,7 @@
         "India Code's copy as on 21 November 2025: https://indiacode.gov.in/server/api/core/bitstreams/7e3863af-0263-4c95-a42a-1bdd0a55a5fc/content"
       ],
       "amendments": [],
-      "unconfirmed": null
+      "unconfirmed": "That the words on State Advisory Boards in sections 42(10) and (11) and 67(2)(s) and (t) are not in force is LegalLens's own comparison of two notifications, S.O. 4604(E) of 18 December 2020 and S.O. 5322(E) of 21 November 2025. The first was read only as India Code's footnote on it."
     },
     {
       "act": "Industrial Relations Code",
