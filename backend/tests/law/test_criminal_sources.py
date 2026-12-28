@@ -105,7 +105,6 @@ def test_real_pdfs_ingest_to_the_published_section_counts_with_clean_mappings():
 
 @pytest.mark.skipif(not HAVE_SOURCES, reason="the sources are not in backend/data/raw")
 def test_the_whole_corpus_has_nothing_the_build_would_refuse():
-    # build() reports only after embedding, which is paid and slow
     sources = read_sources(
         RAW_DIR, BACKEND_DIR / "sources" / "constitution_patches.json"
     )

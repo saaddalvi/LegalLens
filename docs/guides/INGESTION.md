@@ -8,8 +8,8 @@ How the **Corpus** is built: where each **Act** comes from, how its text becomes
  pinned sources                  adapters / parsers              records → Provisions             store
  ──────────────                  ──────────────────              ────────────────────             ─────
  Constitution JSON (GitHub) ──▶  parse_constitution  ──────────▶ ┐
- 6 criminal-law PDFs        ──▶  pdf_text adapters  ──▶ section  │  Provision objects ─▶ apply_mappings ─▶ apply_notes ─▶ Corpus.add ─▶ build_report
- 8 everyday-law PDFs        ──▶  pdf_text adapters      records ─┘  (one per Section)    (old ⇄ new links)  (provision notes) (split → embed)  (counts and text)
+ 6 criminal-law PDFs        ──▶  pdf_text adapters  ──▶ section  │  Provision objects ─▶ apply_mappings ─▶ apply_notes ─▶ build_report ─▶ Corpus.add
+ 8 everyday-law PDFs        ──▶  pdf_text adapters      records ─┘  (one per Section)    (old ⇄ new links)  (provision notes) (counts and text) (split → embed)
  3 NCRB mapping tables      ──▶  mapping_tables parsers ────────────────────────────────▶ ┘
 ```
 
@@ -305,7 +305,7 @@ Validation happens in two layers: inside every build, and in separate verify scr
 
 ### 5.1 During the build (`law/ingestion/report.py`)
 
-`build_report()` produces per-Act counts and a list of warnings. **Any warning makes the build fail.**
+`build_report()` produces per-Act counts and a list of warnings. **Any warning stops the build**, before anything is embedded.
 
 - Count outside the Act's expected range (`EXPECTED_COUNTS`). All 14 statutes are exact (min = max); the Constitution is 480-520.
 - An Act with Chunks but **no configured range**.
@@ -317,8 +317,6 @@ Validation happens in two layers: inside every build, and in separate verify scr
 - **Sub-sections out of order**: one numbered lower than the one before it, other than (1), which starts a new list.
 
 A footnote digit with no bracket after it is not caught.
-
-The report comes **after** the embedding, which takes about 80 minutes without a payment method on the Voyage account. So run `pytest tests/law/test_criminal_sources.py` first: one of its tests parses all the sources and runs the same report, with every Act required. It is skipped if a source file is missing, so see that it passed.
 
 On top of that, the parsers themselves raise on duplicate numbers, unparseable numbers, patches that no longer fit and mappings naming missing Provisions.
 
@@ -414,12 +412,12 @@ Steps:
 1. **Safety check:** if `--out` exists but is not a Chroma store (no `chroma.sqlite3`), exit 2 without touching it.
 2. **Fetch the Constitution** (hash-checked, see 1.1).
 3. **Load all PDFs** (`load_criminal_codes`, `load_everyday_acts`), each checked by hash, then run through its adapter. The IPC gets `ipc_patches.json` applied, and then every statute gets its part of `act_patches.json`. The three mapping tables are parsed. A missing PDF prints which file and where to put it, and exits 2.
-4. **Build in a staging directory** beside the target (`<out>.building`), removing any previous staging directory first. A real `VoyageEmbedder` is used, so the build needs `VOYAGE_API_KEY` and, without a payment method on the Voyage account, takes about 80 minutes.
-5. **`build()`**: `parse_constitution` (with patches), `parse_criminal_code` for each of six Acts, `parse_everyday_act` for each of eight, `apply_mappings`, `apply_notes` (the notes in `backend/sources/provision_notes.json` on Provisions that are partly not in force or without effect yet, whose effect a later rule or order changes, or that a court has struck down in part), `Corpus.add` (split, embed, upsert), then `build_report`.
-6. Print Chunk counts per Act and any `WARNING:` lines. This is after the embedding, so run the test in [section 5.1](#51-during-the-build-lawingestionreportpy) before a build.
-7. **Swap only a clean result.** With any warning: exit 1, **leave the existing store alone** and keep the rejected build in the staging directory for inspection. Otherwise delete the old store, rename staging into place, and print `Built Corpus at … (N Chunks stored)`.
+4. **Parse**, `parse_all()`: `parse_constitution` (with patches), `parse_criminal_code` for each of six Acts, `parse_everyday_act` for each of eight, `apply_mappings`, `apply_notes` (the notes in `backend/sources/provision_notes.json` on Provisions that are partly not in force or without effect yet, whose effect a later rule or order changes, or that a court has struck down in part).
+5. **Report**, `build_report()`: print Chunk counts per Act and any `WARNING:` lines. With any warning: exit 1, with nothing embedded and **the existing store left alone**.
+6. **Embed and store in a staging directory** beside the target (`<out>.building`), removing any previous staging directory first: `Corpus.add` (split, embed, upsert). A real `VoyageEmbedder` is used, so the build needs `VOYAGE_API_KEY` and, without a payment method on the Voyage account, takes about 80 minutes.
+7. **Swap:** delete the old store, rename staging into place, and print `Built Corpus at … (N Chunks stored)`.
 
-Exit codes: `0` built, `1` validation warnings (nothing replaced), `2` missing PDF, `--out` is not a Chroma store, or `VOYAGE_API_KEY` is not set. Other failures (a hash mismatch, a failed dataset download, a patch that no longer fits, a mapping naming a missing Provision) are uncaught exceptions: a traceback, exit status 1, and the existing store left as it was.
+Exit codes: `0` built, `1` validation warnings (nothing embedded or replaced), `2` missing PDF, `--out` is not a Chroma store, or `VOYAGE_API_KEY` is not set. Other failures (a hash mismatch, a failed dataset download, a patch that no longer fits, a mapping naming a missing Provision) are uncaught exceptions: a traceback, exit status 1, and the existing store left as it was.
 
 The build always rebuilds **from scratch**. There is no incremental update. A bad parse can never destroy a good store.
 
@@ -439,7 +437,6 @@ The build always rebuilds **from scratch**. There is no incremental update. A ba
 
 ```bash
 cd backend
-pytest tests/law/test_criminal_sources.py   # must pass, not skip: the build reports only after embedding
 python -m legallens.build_corpus
 python scripts/verify_store.py
 ```
@@ -488,7 +485,7 @@ python scripts/smoke_retrieval.py      # needs the built store
 
 | Path | Role |
 |---|---|
-| `backend/src/legallens/law/build_corpus.py` | CLI entry point; `build()` orchestration; staging and swap |
+| `backend/src/legallens/law/build_corpus.py` | CLI entry point: parse, report, embed in staging, swap |
 | `backend/src/legallens/law/ingestion/sources.py` | Pinned dataset and PDF hashes; loaders for all Acts and mappings |
 | `backend/src/legallens/law/ingestion/constitution.py` | Constitution parser, Part lookup, patch application |
 | `backend/src/legallens/law/ingestion/criminal_codes.py` | `CRIMINAL_ACTS`, `parse_section_records`, `apply_mappings` |

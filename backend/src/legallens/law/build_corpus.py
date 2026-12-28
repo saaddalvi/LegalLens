@@ -4,7 +4,8 @@ Downloads the pinned Constitution dataset (checking its hash), applies the recor
 reads the pinned criminal-law PDFs from `<raw-dir>/criminal/` (all six Acts and the three
 old-to-new mappings) and the Contract Act, consumer, tenancy and labour PDFs from
 `<raw-dir>/everyday/`, reports Chunk counts per Act, and writes a fresh vector store. Exits
-non-zero if any count or Chunk looks wrong, so a bad parse is not silently shipped.
+non-zero, before embedding anything, if any count or Chunk looks wrong, so a bad parse is not
+silently shipped.
 
 The Chunks are embedded with Voyage, so VOYAGE_API_KEY must be set. Without a payment method
 on the Voyage account (10,000 tokens a minute) the build takes about 80 minutes.
@@ -85,7 +86,8 @@ def build(
     everyday_acts: dict[str, list[dict]] | None = None,
     notes: list[dict] | None = None,
 ) -> Report:
-    """Parse the sources (see `parse_all`), store them and report on what was stored."""
+    """Parse the sources (see `parse_all`), store them and report on what was stored.
+    `main` reports first instead, and stores nothing if there is a warning."""
     provisions = parse_all(
         constitution_records,
         patches,
@@ -129,32 +131,32 @@ def main() -> int:
     except FileNotFoundError as e:
         print(e, file=sys.stderr)
         return 2
-    # Build beside the target and swap in only a clean result, so a failed or suspicious
-    # build never destroys a good store.
-    staging = out.with_name(out.name + ".building")
-    shutil.rmtree(staging, ignore_errors=True)
-    corpus = Corpus(staging, VoyageEmbedder())
-    report = build(
-        corpus,
-        **sources,
-        required_acts=[
+    # Report before embedding, which is paid and slow.
+    provisions = parse_all(**sources)
+    report = build_report(
+        provisions,
+        required=[
             CONSTITUTION,
             *(a.name for a in CRIMINAL_ACTS.values()),
             *(a.name for a in EVERYDAY_ACTS.values()),
         ],
     )
-
     for act, n in sorted(report.counts.items()):
         print(f"  {act}: {n} Chunks")
     for warning in report.warnings:
         print(f"WARNING: {warning}", file=sys.stderr)
+    if report.warnings:
+        print(f"Nothing was embedded; {out} is left as it was", file=sys.stderr)
+        return 1
+
+    # Build beside the target and swap in only a finished store, so a build that fails part way
+    # never destroys a good one.
+    staging = out.with_name(out.name + ".building")
+    shutil.rmtree(staging, ignore_errors=True)
+    corpus = Corpus(staging, VoyageEmbedder())
+    corpus.add(provisions)
     stored = corpus.count()
     del corpus
-    if report.warnings:
-        print(
-            f"Not replacing {out}; the rejected build is in {staging}", file=sys.stderr
-        )
-        return 1
     shutil.rmtree(out, ignore_errors=True)
     staging.rename(out)
     print(f"Built Corpus at {out} ({stored} Chunks stored)")
