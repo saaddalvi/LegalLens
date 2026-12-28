@@ -216,9 +216,59 @@ def test_the_womens_seats_articles_say_they_have_no_effect_yet(articles):
 
 def test_168_lists_tamil_nadu_and_says_the_words_are_not_in_force(articles):
     assert "Karnataka, Tamil Nadu, Telangana" in words(articles["168"])
-    note = notes_on(articles)["168"]
-    assert '"Tamil Nadu" in clause (1)(a) are not in force' in note
-    assert "Tamil Nadu has one House" in note
+    assert notes_on(articles)["168"] == (
+        'The words "Tamil Nadu" in clause (1)(a) are not in force: no start date was'
+        " found for the 2010 Act that added them. Tamil Nadu has one House, the"
+        " Legislative Assembly."
+    )
+
+
+@pytest.mark.parametrize(
+    "number, struck, note",
+    [
+        (
+            "31C",
+            [
+                "securing all or any of the principles laid down in Part IV shall",
+                (
+                    "article 19 and no law containing a declaration that it is for giving"
+                    " effect to such policy shall be called in question in any court on the"
+                    " ground that it does not give effect to such policy: Provided"
+                ),
+            ],
+            (
+                "The Supreme Court has struck down two parts of this Article. The words"
+                ' "all or any of the principles laid down in Part IV" have no effect'
+                ' (Minerva Mills, 1980); the words they replaced, "the principles'
+                ' specified in clause (b) or clause (c) of article 39", apply. The words'
+                ' from "and no law containing a declaration" to "does not give effect to'
+                ' such policy" have no effect either (Kesavananda Bharati, 1973).'
+            ),
+        ),
+        (
+            "368",
+            ["(4) No amendment of this", "(5) For the removal of doubts"],
+            (
+                "Clauses (4) and (5) have no effect: the Supreme Court declared the"
+                " section that added them invalid (Minerva Mills, 1980)."
+            ),
+        ),
+        (
+            "371D",
+            ["(5) The Order of the Administrative Tribunal", "Provided that the State"],
+            (
+                "Clause (5), with its proviso, has no effect: the Supreme Court declared"
+                " it unconstitutional (P. Sambamurthy v. State of Andhra Pradesh, 1987)."
+            ),
+        ),
+    ],
+)
+def test_words_a_court_struck_down_stay_and_a_note_says_so(
+    articles, number, struck, note
+):
+    text = words(articles[number])
+    assert [part for part in struck if part not in text] == []
+    assert notes_on(articles)[number] == note
 
 
 def test_no_article_keeps_a_footnote_mark(articles):

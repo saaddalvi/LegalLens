@@ -417,7 +417,8 @@ label claims by hand to check the judge.
 - Each Act in force is current to the date in [INGESTION.md](docs/guides/INGESTION.md#13-what-date-each-text-is-current-to), not to
   today. The Contract Act and the Transfer of Property Act have no confirmed date.
 - Notifications and rules are not in the Corpus. A note on a Provision says that part of it is not in force or has
-  no effect yet, or that a later rule or order changes its effect, but only where LegalLens found this.
+  no effect yet, that a later rule or order changes its effect, or that a court has struck part of it down, but only
+  where LegalLens found this.
 - Answers on topics outside the Corpus rest on web pages, which are listed as sources but not checked as Citations are.
 - "What can I do?" Queries are the weakest: retrieval finds 75% of their expected Provisions, and CRAG got 2 of 4 right
   in the latest run.

@@ -272,7 +272,7 @@ An `add` or `replace` names what it was checked against in `verified_against`; a
 - `replace`: gives an Article a new text. Fails if the Article is missing.
 - `edit`: puts `replace` where `find` occurs in an Article's text. Fails if the Article is missing, if `find` does not occur **exactly once** (whitespace runs match a space), or if the edit changes nothing or leaves no text. Several edits to one Article apply in order.
 
-Deliberate non-changes, recorded in the file's `notes`: Articles **124 and 222 keep the pre-NJAC text** (the official text shows the 99th Amendment version, which the Supreme Court struck down, so the dataset text is the operative law); **124A-124C are not added** (also struck down); 232 is not added (only a substitution note, no text). Article **370 holds the one paragraph operative since 6 August 2019** (C.O. 273), not the old clauses, which the edition still prints as the Article.
+Deliberate non-changes, recorded in the file's `notes`: Articles **124, 222 and 231 keep the pre-NJAC text** (the official text shows the 99th Amendment version, which the Supreme Court struck down, so the dataset text is the operative law; in 231 that is clause (2)(a), which the edition prints only in a footnote); **124A-124C are not added** (also struck down); 232 is not added (only a substitution note, no text). Article **370 holds the one paragraph operative since 6 August 2019** (C.O. 273), not the old clauses, which the edition still prints as the Article.
 
 The file also lists the exceptions `verify_constitution.py` accepts, each with its reason: `accepted_differences` (wrong words), `accepted_missing_words` (official words we lack) and `not_in_edition` (Articles whose text is newer than the edition, or printed there only in a note; they are not compared).
 
@@ -293,9 +293,9 @@ The same operations, listed under each Act's key, applied after its adapter (and
 
 ### Notes (`backend/sources/provision_notes.json`, `law/ingestion/notes.py`)
 
-A note is LegalLens's own words on a Provision, not part of its text. It says that part of the Provision is not in force or has no effect yet, or that a later rule or order changes its effect. Each entry has `act`, `number`, `note`, `checked` (the date) and `source` (what it was checked against, and what was not read). A note for a Provision that does not exist, or a second note for one Provision, **fails the build**.
+A note is LegalLens's own words on a Provision, not part of its text. It says that part of the Provision is not in force or has no effect yet, that a later rule or order changes its effect, or that a court has struck part of it down. Each entry has `act`, `number`, `note`, `checked` (the date) and `source` (what it was checked against, and what was not read). A note for a Provision that does not exist, or a second note for one Provision, **fails the build**.
 
-The file lists which Provisions have one. There is a note only where LegalLens found the need for one, so a Provision without a note may still be affected by a rule or notification.
+The file lists which Provisions have one. There is a note only where LegalLens found the need for one, so a Provision without a note may still be affected by a rule, a notification or a court ruling.
 
 ---
 
@@ -350,7 +350,7 @@ Stated plainly so it is not mistaken for verified text:
 - **Transfer of Property Act section 106** matches India Code's copy, but was not checked against the Gazette of the 2002 Act.
 - **Consumer Protection Act section 38(5):** ours says "sub-sections (1) and (2)", as the Gazette print does. India Code's copy prints "(2) and (3)" in brackets, with no footnote, and no amendment or corrigendum was found.
 - **The notes on Code on Wages 42 and 67** rest on LegalLens's comparison of two notifications, one of which was read only as India Code's footnote.
-- **Court rulings** are not in the Corpus. The 2024 edition's footnotes say that words in Article 31C, clauses (4) and (5) of Article 368 and clause (5) of Article 371D with its proviso were held invalid; they are shown without a note.
+- **Court rulings** are not in the Corpus. Words that the official Constitution's footnotes say were struck down stay in the text, with a note: parts of Article 31C, clauses (4) and (5) of Article 368, and clause (5) of Article 371D with its proviso. Struck-down words of the 99th Amendment are not shown (see [section 4](#4-recorded-patches)). Rulings were looked for only in those footnotes, so another Provision may be affected by one that no note mentions.
 - **Later changes:** the limits in [section 1.3](#13-what-date-each-text-is-current-to), and notifications in general, which are not in the Corpus.
 - **Answers already saved** keep the text they were given.
 
@@ -415,7 +415,7 @@ Steps:
 2. **Fetch the Constitution** (hash-checked, see 1.1).
 3. **Load all PDFs** (`load_criminal_codes`, `load_everyday_acts`), each checked by hash, then run through its adapter. The IPC gets `ipc_patches.json` applied, and then every statute gets its part of `act_patches.json`. The three mapping tables are parsed. A missing PDF prints which file and where to put it, and exits 2.
 4. **Build in a staging directory** beside the target (`<out>.building`), removing any previous staging directory first. A real `VoyageEmbedder` is used, so the build needs `VOYAGE_API_KEY` and, without a payment method on the Voyage account, takes about 80 minutes.
-5. **`build()`**: `parse_constitution` (with patches), `parse_criminal_code` for each of six Acts, `parse_everyday_act` for each of eight, `apply_mappings`, `apply_notes` (the notes in `backend/sources/provision_notes.json` on Provisions that are partly not in force or without effect yet, or whose effect a later rule or order changes), `Corpus.add` (split, embed, upsert), then `build_report`.
+5. **`build()`**: `parse_constitution` (with patches), `parse_criminal_code` for each of six Acts, `parse_everyday_act` for each of eight, `apply_mappings`, `apply_notes` (the notes in `backend/sources/provision_notes.json` on Provisions that are partly not in force or without effect yet, whose effect a later rule or order changes, or that a court has struck down in part), `Corpus.add` (split, embed, upsert), then `build_report`.
 6. Print Chunk counts per Act and any `WARNING:` lines. This is after the embedding, so run the test in [section 5.1](#51-during-the-build-lawingestionreportpy) before a build.
 7. **Swap only a clean result.** With any warning: exit 1, **leave the existing store alone** and keep the rejected build in the staging directory for inspection. Otherwise delete the old store, rename staging into place, and print `Built Corpus at … (N Chunks stored)`.
 
@@ -463,7 +463,7 @@ python scripts/smoke_retrieval.py      # needs the built store
 
 **Correct any statute's text:** add the same kind of entry under the Act's key (`bns`, `crpc`, `cpa` and so on) in `backend/sources/act_patches.json`, with a `reason` naming the source page. Copy the words from that page. If the change is an amendment, record it under the Act's `amendments` in `currency.json`, with its commencement.
 
-**Record a note:** add `act`, `number`, `note`, `checked` and `source` to `backend/sources/provision_notes.json`. Say what is not in force, or what a later rule or order changes and what applies now. Keep the Act's text as it is. In `source`, name the notification or rule and its page, and say what you did not read. Rebuild.
+**Record a note:** add `act`, `number`, `note`, `checked` and `source` to `backend/sources/provision_notes.json`. Say what is not in force, what a later rule or order changes, or what a court has struck down, and what applies now. Keep the Act's text as it is. In `source`, name the notification or rule and its page, and say what you did not read. Rebuild.
 
 **After any of these, or a new Act:** if the date an Act's text is current to has changed, or what is unconfirmed about it, update `backend/sources/currency.json` and the table in [section 1.3](#13-what-date-each-text-is-current-to), which is copied from it by hand.
 

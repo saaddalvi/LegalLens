@@ -8,9 +8,16 @@
   },
   {
     "act": "Constitution of India",
+    "number": "31C",
+    "note": "The Supreme Court has struck down two parts of this Article. The words \"all or any of the principles laid down in Part IV\" have no effect (Minerva Mills, 1980); the words they replaced, \"the principles specified in clause (b) or clause (c) of article 39\", apply. The words from \"and no law containing a declaration\" to \"does not give effect to such policy\" have no effect either (Kesavananda Bharati, 1973).",
+    "checked": "2026-12-29",
+    "source": "https://www.legislative.gov.in/static/uploads/2025/07/95ef471035ee0b5e4e5b1cac3d3584c1.pdf (the official Constitution as on 10 September 2026, PDF page 49, footnotes 4 and 6, which cite AIR 1980 SC 1789 and AIR 1973 SC 1461). The edition as on 1 May 2024 (coi_2024.pdf, the same page) says the same. That the replaced words apply again: Property Owners Association v. State of Maharashtra, 2024 INSC 835 (nine Judges, 5 November 2024), majority judgment, paragraphs 70, 71 and 229(a), read in the copy at https://scobserver.in/wp-content/uploads/2024/11/DY-Chandrachud-majority-Judgement-Property-Owners-Association-Private-Property-Material-Resource-of-community-nine-judge-1-193.pdf. The two older judgments were not read."
+  },
+  {
+    "act": "Constitution of India",
     "number": "168",
-    "note": "The words \"Tamil Nadu\" in clause (1)(a) are not in force: no start date has been notified for the 2010 Act that added them. Tamil Nadu has one House, the Legislative Assembly.",
-    "checked": "2026-12-28",
+    "note": "The words \"Tamil Nadu\" in clause (1)(a) are not in force: no start date was found for the 2010 Act that added them. Tamil Nadu has one House, the Legislative Assembly.",
+    "checked": "2026-12-29",
     "source": "https://www.legislative.gov.in/static/uploads/2025/07/95ef471035ee0b5e4e5b1cac3d3584c1.pdf (the official Constitution as on 10 September 2026, PDF page 107: \"date to be notified\" for the Tamil Nadu Legislative Council Act, 2010 (16 of 2010), s. 3). The edition as on 1 May 2024 (coi_2024.pdf page 107) says the same."
   },
   {
@@ -33,6 +40,20 @@
     "note": "In force since 16 April 2026, but no seat is reserved yet. Under Article 334A, the reservation starts after the first delimitation undertaken since 12 December 2026.",
     "checked": "2026-12-28",
     "source": "https://egazette.gov.in/WriteReadData/2026/278682.pdf (Article 334A(1), as substituted by the One Hundred and Seventh Amendment). On the day checked, no delimitation under the Delimitation Act, 2026 was complete. In force since 16 April 2026: https://www.legislative.gov.in/static/uploads/2025/07/95ef471035ee0b5e4e5b1cac3d3584c1.pdf (the official Constitution as on 10 September 2026, PDF page 223: its footnote)."
+  },
+  {
+    "act": "Constitution of India",
+    "number": "368",
+    "note": "Clauses (4) and (5) have no effect: the Supreme Court declared the section that added them invalid (Minerva Mills, 1980).",
+    "checked": "2026-12-29",
+    "source": "https://www.legislative.gov.in/static/uploads/2025/07/95ef471035ee0b5e4e5b1cac3d3584c1.pdf (the official Constitution as on 10 September 2026, PDF page 260, footnote 3: section 55 of the Constitution (Forty-second Amendment) Act, 1976, AIR 1980 SC 1789). The edition as on 1 May 2024 (coi_2024.pdf, the same page) says the same. The judgment was not read."
+  },
+  {
+    "act": "Constitution of India",
+    "number": "371D",
+    "note": "Clause (5), with its proviso, has no effect: the Supreme Court declared it unconstitutional (P. Sambamurthy v. State of Andhra Pradesh, 1987).",
+    "checked": "2026-12-29",
+    "source": "https://www.legislative.gov.in/static/uploads/2025/07/95ef471035ee0b5e4e5b1cac3d3584c1.pdf (the official Constitution as on 10 September 2026, PDF page 271, footnote: (1987) 1 S.C.C. 362, \"unconstitutional and void\"). The edition as on 1 May 2024 (coi_2024.pdf, the same page) says the same. The judgment was not read."
   },
   {
     "act": "Code on Wages",
