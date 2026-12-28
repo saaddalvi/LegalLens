@@ -63,6 +63,11 @@ def test_the_prompt_gives_a_provisions_note_apart_from_its_text():
 
 def test_prompt_tells_the_llm_what_a_note_is():
     assert 'A "note" on a Provision is LegalLens\'s own, not statute text.' in _PROMPT
+    prompt = " ".join(_PROMPT.split())
+    assert "not in force or has no effect yet" in prompt
+    assert "a later rule or order changes its effect" in prompt
+    assert "never state it as the law today" in prompt
+    assert "When the note says what applies now, give that." in prompt
 
 
 def test_prompt_tells_the_llm_a_model_act_is_a_template_to_check_against_state_law():

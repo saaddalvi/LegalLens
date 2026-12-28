@@ -49,7 +49,8 @@ class Provision(BaseModel):
     # References are "<Act> <number>", "; "-separated when several (see refs.py).
     superseded_by: str | None = None  # set on a repealed Provision
     supersedes: str | None = None  # set on an in-force Provision: its old equivalent
-    # LegalLens's own sentence that part of it is not in force (see notes.py)
+    # LegalLens's own: part of it is not in force or has no effect yet, or a later rule or order
+    # changes its effect (see notes.py)
     note: str | None = None
 
 

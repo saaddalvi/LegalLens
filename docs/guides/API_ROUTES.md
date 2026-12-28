@@ -91,7 +91,7 @@ Response (`Provision`):
 | `text` | string | Verbatim English Provision text |
 | `superseded_by` | string \| null | Set on a repealed Provision: its replacement |
 | `supersedes` | string \| null | Set on an in-force Provision: its old equivalent |
-| `note` | string \| null | LegalLens's own, not statute text: part of the Provision is not in force or has no effect yet |
+| `note` | string \| null | LegalLens's own, not statute text: part of the Provision is not in force or has no effect yet, or a later rule or order changes its effect |
 
 References in `superseded_by` / `supersedes` are `"<Act> <number>"`, joined by `"; "` when there are several.
 

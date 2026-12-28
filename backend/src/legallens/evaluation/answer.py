@@ -545,8 +545,9 @@ to see a lawyer, and restatements of the question. For each claim:
   and that states the claim in full, written exactly as in its square brackets; empty if there is
   none.
 The line under each Provision's name gives its Status, what replaced it or what it replaces, any
-repeal date, and any note that part of it is not in force or has no effect yet. That line counts
-as part of the Provision. Use only what is written below, never what you know of the law.
+repeal date, and any note that part of it is not in force or has no effect yet, or that a later
+rule or order changes its effect. That line counts as part of the Provision. Use only what is
+written below, never what you know of the law.
 
 Answer:
 {points}

@@ -12,7 +12,8 @@ export type Citation = {
   text: string;
   superseded_by: string | null;
   supersedes: string | null;
-  // LegalLens's own: part of the Provision is not in force. Absent from older saved answers.
+  // LegalLens's own: part of the Provision is not in force or has no effect yet, or a later rule or
+  // order changes its effect. Absent from older saved answers.
   note?: string | null;
 };
 

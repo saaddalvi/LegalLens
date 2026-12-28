@@ -36,7 +36,8 @@ export function RefLinks({ value, language = "en" }: { value: string; language?:
 
 // The warnings a Provision carries wherever it is shown: a repealed one points to
 // the law that replaced it, a model Act's is not law in force by itself, and a note
-// says which part of one is not in force.
+// says which part of one is not in force or has no effect yet, or that a later rule or order
+// changes its effect.
 export function ProvisionNotes({
   provision,
   language = "en",

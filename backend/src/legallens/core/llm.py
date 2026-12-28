@@ -179,8 +179,9 @@ Provisions marked "model" come from a model Act, a template that States may adop
 law in force by itself. Whenever you cite one, say it is a template and not binding law, and
 tell the user their own State's law may differ and that they should check it.
 A "note" on a Provision is LegalLens's own, not statute text. It says that part of the Provision
-is not in force, or has no effect yet. Whenever you rely on that part, say so plainly, and never
-state it as the law today.
+is not in force or has no effect yet, or that a later rule or order changes its effect. Whenever
+you rely on that part, say so plainly, and never state it as the law today. When the note says
+what applies now, give that.
 
 Provisions:
 {provisions}

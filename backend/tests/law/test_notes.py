@@ -1,4 +1,4 @@
-"""A note on a Provision that is not wholly in force: applied by the build, stored and read back."""
+"""A note on a Provision that is not law as it stands: applied by the build, stored and read back."""
 
 from datetime import date
 from pathlib import Path
@@ -11,8 +11,14 @@ from legallens.core.models import Provision
 from legallens.law.build_corpus import build, parse_all
 from legallens.law.corpus import Corpus
 from legallens.law.ingestion.criminal_codes import parse_criminal_code
+from legallens.law.ingestion.everyday_acts import parse_everyday_act
 from legallens.law.ingestion.notes import apply_notes, load_notes
-from legallens.law.ingestion.sources import CRIMINAL_PDFS, load_criminal_codes
+from legallens.law.ingestion.sources import (
+    CRIMINAL_PDFS,
+    EVERYDAY_PDFS,
+    load_criminal_codes,
+    load_everyday_acts,
+)
 
 NOTE = "Sub-section (2) is not in force."
 RAW_DIR = Path(__file__).resolve().parents[2] / "data" / "raw"
@@ -128,6 +134,79 @@ def test_the_recorded_note_is_on_bns_106():
     assert (section.act, section.number) == ("Bharatiya Nyaya Sanhita", "106")
     assert "escapes without reporting" in " ".join(section.text.split())
     assert section.note == note["note"]
+
+
+@pytest.fixture(scope="module")
+def noted_everyday_provisions() -> dict[tuple[str, str], Provision]:
+    provisions = [
+        p
+        for key, records in load_everyday_acts(RAW_DIR).items()
+        for p in parse_everyday_act(key, records)
+    ]
+    acts = {p.act for p in provisions}
+    notes = [n for n in load_notes() if n["act"] in acts]
+    return {(p.act, p.number): p for p in apply_notes(provisions, notes)}
+
+
+@pytest.mark.skipif(
+    not all(
+        (RAW_DIR / "everyday" / p.filename).exists() for p in EVERYDAY_PDFS.values()
+    ),
+    reason="the source PDFs are not in backend/data/raw",
+)
+@pytest.mark.parametrize(
+    "act, number, enacted, says",
+    [
+        (
+            "Code on Wages",
+            "42",
+            "(10) The Central Advisory Board referred to in sub-section (1) and the State",
+            "In sub-sections (10) and (11), the words on State Advisory Boards are not",
+        ),
+        (
+            "Code on Wages",
+            "67",
+            "(s) the manner of regulating the procedure by the Central Advisory Board and",
+            "clauses (s) and (t) are in force for the Central Advisory Board only",
+        ),
+        (
+            "Consumer Protection Act",
+            "1",
+            "except the State of Jammu and Kashmir",
+            "also applies in the Union territories of Jammu and Kashmir and Ladakh",
+        ),
+        (
+            "Consumer Protection Act",
+            "34",
+            "does not exceed one crore rupees",
+            "now fifty lakh rupees, not one crore",
+        ),
+        (
+            "Consumer Protection Act",
+            "47",
+            "exceeds rupees one crore, but does not exceed rupees ten crore",
+            "now above fifty lakh rupees and up to two crore",
+        ),
+        (
+            "Consumer Protection Act",
+            "58",
+            "exceeds rupees ten crore",
+            "now above two crore rupees, not ten crore",
+        ),
+        (
+            "Code on Social Security",
+            "16",
+            "shall be ten per cent. of the wages",
+            "now twelve per cent. of wages, not ten",
+        ),
+    ],
+)
+def test_a_note_says_how_the_law_differs_from_the_words_of_the_act(
+    noted_everyday_provisions, act, number, enacted, says
+):
+    section = noted_everyday_provisions[act, number]
+    assert enacted in " ".join(section.text.split())
+    assert says in section.note
 
 
 def test_every_recorded_note_says_when_and_against_what_it_was_checked():

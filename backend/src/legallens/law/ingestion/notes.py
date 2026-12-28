@@ -1,7 +1,8 @@
-"""LegalLens's own notes on Provisions that are not wholly in force (sources/provision_notes.json).
+"""LegalLens's own notes on Provisions (sources/provision_notes.json).
 
-Each names its Provision by `act` and `number`, and records when and against what it was
-`checked` (`source`).
+A note says that part of a Provision is not in force or has no effect yet, or that a later rule or
+order changes its effect. Each names its Provision by `act` and `number`, and records when and
+against what it was `checked` (`source`).
 """
 
 import json

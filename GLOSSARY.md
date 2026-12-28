@@ -19,7 +19,7 @@ Whether a Provision is in force, repealed, or from a model Act (`model`): a temp
 _Avoid_: State, validity
 
 **Note**:
-LegalLens's own sentence on a Provision, saying that part of it is not in force or has no effect yet. Never part of its text.
+LegalLens's own words on a Provision, saying that part of it is not in force or has no effect yet, or that a later rule or order changes its effect. Never part of its text.
 
 **Superseding provision**:
 The in-force Provision that replaced a repealed one, for example BNS 103 for IPC 302.

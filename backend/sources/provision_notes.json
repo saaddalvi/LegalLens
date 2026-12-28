@@ -3,8 +3,8 @@
     "act": "Bharatiya Nyaya Sanhita",
     "number": "106",
     "note": "Sub-section (2) is not in force: it was left out when this Act came into force on 1 July 2024. Sub-section (1) is in force.",
-    "checked": "2026-12-18",
-    "source": "https://www.taxmann.com/post/blog/bns-section-106-281-hit-and-run"
+    "checked": "2026-12-28",
+    "source": "S.O. 850(E) of 23 February 2024 (Gazette ID CG-DL-E-24022024-252353), as reproduced at https://www.livelaw.in/pdf_upload/bns-524228.pdf (PDF page 2): in force on 1 July 2024 \"except the provision of sub-section (2) of section 106\". A search on 28 December 2026 found no later notification that starts it."
   },
   {
     "act": "Constitution of India",
@@ -33,5 +33,54 @@
     "note": "In force since 16 April 2026, but no seat is reserved yet. Under Article 334A, the reservation starts after the first delimitation undertaken since 12 December 2026.",
     "checked": "2026-12-28",
     "source": "https://egazette.gov.in/WriteReadData/2026/278682.pdf (Article 334A(1), as substituted by the One Hundred and Seventh Amendment). On the day checked, no delimitation under the Delimitation Act, 2026 was complete. In force since 16 April 2026: https://www.legislative.gov.in/static/uploads/2025/07/95ef471035ee0b5e4e5b1cac3d3584c1.pdf (the official Constitution as on 10 September 2026, PDF page 223: its footnote)."
+  },
+  {
+    "act": "Code on Wages",
+    "number": "42",
+    "note": "In sub-sections (10) and (11), the words on State Advisory Boards are not in force: no start date has been notified for them. The rest of this section is in force.",
+    "checked": "2026-12-28",
+    "source": "https://egazette.gov.in/WriteReadData/2025/267885.pdf (S.O. 5322(E) of 21 November 2025, PDF page 2), which starts sub-sections (4) to (9), and S.O. 4604(E) of 18 December 2020, which started sub-sections (1), (2), (3), (10) and (11) only as far as they relate to the Central Advisory Board. That what is left over is not in force is LegalLens's own comparison of the two lists: no source says it outright, and no later notification was found. S.O. 4604(E) itself was not read, only the footnote on it in India Code's copy of the Code (PDF page 5): https://indiacode.gov.in/server/api/core/bitstreams/7e3863af-0263-4c95-a42a-1bdd0a55a5fc/content"
+  },
+  {
+    "act": "Code on Wages",
+    "number": "67",
+    "note": "In sub-section (2), clauses (s) and (t) are in force for the Central Advisory Board only: no start date has been notified for their words on State Advisory Boards. The rest of this section is in force.",
+    "checked": "2026-12-28",
+    "source": "https://egazette.gov.in/WriteReadData/2025/267885.pdf (S.O. 5322(E) of 21 November 2025, PDF page 2), which starts sub-section (1), clauses (a) to (r) and (u) to (zc) of sub-section (2), and sub-sections (3) to (5), and S.O. 4604(E) of 18 December 2020, which started clauses (s) and (t) only as far as they relate to the Central Advisory Board. That what is left over is not in force is LegalLens's own comparison of the two lists: no source says it outright, and no later notification was found. S.O. 4604(E) itself was not read, only the footnote on it in India Code's copy of the Code (PDF page 5): https://indiacode.gov.in/server/api/core/bitstreams/7e3863af-0263-4c95-a42a-1bdd0a55a5fc/content"
+  },
+  {
+    "act": "Consumer Protection Act",
+    "number": "1",
+    "note": "This Act also applies in the Union territories of Jammu and Kashmir and Ladakh, by a central order of 30 October 2019 (S.O. 3912(E)). The exception in sub-section (2) no longer has effect.",
+    "checked": "2026-12-28",
+    "source": "Paragraph 2(5) of S.O. 3912(E), the Jammu and Kashmir Reorganisation (Removal of Difficulties) Order, 2019, read only as reproduced at https://www.scconline.com/blog/post/2019/10/31/jammu-and-kashmir-reorganisation-removal-of-difficulties-order-2019 ; India Code's copy of the Act says the same in a footnote (PDF page 6): https://indiacode.gov.in/server/api/core/bitstreams/0fafbf84-a511-49f7-a923-9bc4f5c54e68/content"
+  },
+  {
+    "act": "Consumer Protection Act",
+    "number": "34",
+    "note": "The limit in sub-section (1) is now fifty lakh rupees, not one crore, under rules of 30 December 2021 (G.S.R. 912(E)).",
+    "checked": "2026-12-28",
+    "source": "https://www.thc.nic.in/Central%20Governmental%20Rules/Consumer%20Protection%20(Jurisdiction%20of%20the%20District%20Commission,%20the%20State%20Commission%20and%20the%20National%20Commission)%20Rules,%202021.pdf (G.S.R. 912(E) of 30 December 2021, rule 3, PDF page 1). On 13 August 2026 the Supreme Court (SLP (C) 3806/2021) asked the Union to explain how these limits work, and still took two crore as the National Commission's; no later order was found."
+  },
+  {
+    "act": "Consumer Protection Act",
+    "number": "47",
+    "note": "The limits in sub-section (1)(a)(i) are now above fifty lakh rupees and up to two crore, under rules of 30 December 2021 (G.S.R. 912(E)). The limit for unfair contracts in (1)(a)(ii) is unchanged.",
+    "checked": "2026-12-28",
+    "source": "https://www.thc.nic.in/Central%20Governmental%20Rules/Consumer%20Protection%20(Jurisdiction%20of%20the%20District%20Commission,%20the%20State%20Commission%20and%20the%20National%20Commission)%20Rules,%202021.pdf (G.S.R. 912(E) of 30 December 2021, rule 4, PDF page 1). On 13 August 2026 the Supreme Court (SLP (C) 3806/2021) asked the Union to explain how these limits work, and still took two crore as the National Commission's; no later order was found."
+  },
+  {
+    "act": "Consumer Protection Act",
+    "number": "58",
+    "note": "The limit in sub-section (1)(a)(i) is now above two crore rupees, not ten crore, under rules of 30 December 2021 (G.S.R. 912(E)). The limit for unfair contracts in (1)(a)(ii) is unchanged.",
+    "checked": "2026-12-28",
+    "source": "https://www.thc.nic.in/Central%20Governmental%20Rules/Consumer%20Protection%20(Jurisdiction%20of%20the%20District%20Commission,%20the%20State%20Commission%20and%20the%20National%20Commission)%20Rules,%202021.pdf (G.S.R. 912(E) of 30 December 2021, rule 5, PDF page 1). On 13 August 2026 the Supreme Court (SLP (C) 3806/2021) asked the Union to explain how these limits work, and still took two crore as the National Commission's; no later order was found."
+  },
+  {
+    "act": "Code on Social Security",
+    "number": "16",
+    "note": "The rate in sub-section (1)(a) is now twelve per cent. of wages, not ten, for most establishments, by a notification of 1 July 2026 (S.O. 3582(E)) in force from 21 November 2025. The exceptions are the jute, beedi, brick and coir (other than spinning) industries, guar gum factories, and establishments with an approved insolvency resolution or repayment plan.",
+    "checked": "2026-12-28",
+    "source": "https://egazette.gov.in/WriteReadData/2026/274112.pdf (S.O. 3582(E) of 1 July 2026, PDF page 2), made under the first proviso to section 16(1)(a)."
   }
 ]
