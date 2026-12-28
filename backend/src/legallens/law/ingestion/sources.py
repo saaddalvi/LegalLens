@@ -226,7 +226,7 @@ def _apply_act_patches(
     records: dict[str, list[dict]], patches: dict[str, dict]
 ) -> dict[str, list[dict]]:
     return {
-        key: apply_record_patches(recs, patches.get(key, {}))
+        key: apply_record_patches(recs, patches.get(key, {}), key)
         for key, recs in records.items()
     }
 
@@ -277,6 +277,7 @@ def load_criminal_codes(
         "ipc": apply_record_patches(
             kanoon_ipc_sections(read_pinned_pdf_pages(raw_dir, "ipc")),
             json.loads(ipc_patches.read_text(encoding="utf-8")),
+            "ipc",
         ),
     }
     table = parse_corresponding_table(

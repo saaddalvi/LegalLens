@@ -161,3 +161,41 @@ def test_an_ending_that_does_not_fit_is_an_error(text):
 def test_an_ending_for_a_missing_section_is_an_error():
     with pytest.raises(ValueError, match="999"):
         apply_record_patches(RECORDS, spec(endings=[{"section": "999", "text": "x"}]))
+
+
+def test_an_ending_may_not_cut_inside_a_word():
+    with pytest.raises(ValueError, match="23"):
+        apply_record_patches(
+            [rec("23", "Listed disagreements")],
+            spec(endings=[{"section": "23", "text": "agreements"}]),
+        )
+
+
+def test_an_ending_may_follow_punctuation_with_no_space():
+    out = apply_record_patches(
+        [rec("95", "Such harm.Of Defence")],
+        spec(endings=[{"section": "95", "text": "Of Defence"}]),
+    )
+    assert out[0]["text"] == "Such harm."
+
+
+@pytest.mark.parametrize(
+    "patches",
+    [
+        {"replacements": [{"section": "331", "find": "absent", "replace": "x"}]},
+        {"replacements": [{"section": "999", "find": "a", "replace": "x"}]},
+        {"texts": [{"section": "331", "text": "x"}]},
+        {"insertions": [{"section": "332", "after": "331"}]},
+        {"insertions": [{"section": "333", "after": "999"}]},
+        {"endings": [{"section": "331", "text": "absent"}]},
+    ],
+)
+def test_an_error_names_the_act_and_the_section(patches):
+    number = next(iter(patches.values()))[0]["section"]
+    with pytest.raises(ValueError, match=rf"(?s)bsa.*{number}"):
+        apply_record_patches(RECORDS, patches, "bsa")
+
+
+def test_a_misspelt_list_is_an_error():
+    with pytest.raises(ValueError, match="(?s)bsa.*ending'"):
+        apply_record_patches(RECORDS, {"source": "x", "ending": []}, "bsa")
