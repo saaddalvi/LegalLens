@@ -170,6 +170,7 @@ _FOOTNOTE_RULE_MIN = (
     20  # a blank line of this many spaces separates body from footnotes
 )
 _AMENDMENT_MARK = re.compile(r"\d+\[")
+_DELETED = re.compile(r"\s*\d*\[\*+\]")  # "5[***]": words the amendments deleted
 _STARS = re.compile(
     r"\s?\d*\s?\*(?:\s*\*)*\.?(?=[\s,:;\]]|$)"
 )  # "India 1***:", "7*  *  *", "2[ 3***]": words an amendment removed
@@ -236,7 +237,8 @@ def crpc_sections(pages: list[str]) -> list[dict]:
             records[-1]["text"] += "\n" + line
         i += 1
     for r in records:
-        text = _AMENDMENT_MARK.sub("", _STARS.sub("", r["text"]))
+        text = _STARS.sub("", _DELETED.sub("", r["text"]))
+        text = _AMENDMENT_MARK.sub("", text)
         r["text"] = text.replace("]", "").strip()
     return records
 
@@ -267,18 +269,24 @@ def _increases(prev: tuple[int, str] | None, head: tuple[int, str, str, str]) ->
 
 
 def _drop_state_amendments(lines: list[str]) -> list[str]:
-    """Drop what a State changed in the Act: from its heading to its "[Vide ... Act ...]" line."""
+    """Drop what a State changed in the Act: from its heading to its "[Vide ... Act ...]" line.
+
+    A block with no such line before the next block or the end is an error: the Act's own
+    text after it would go too.
+    """
     out: list[str] = []
-    block: list[str] | None = None
+    block: list[str] = []  # the open block's lines
     for line in lines:
-        if block is None and line.startswith(_STATE_AMENDMENT):
-            block = []
-        if block is None:
+        if line.startswith(_STATE_AMENDMENT):
+            if block:
+                break
+            block = [line]
+        elif not block:
             out.append(line)
-            continue
-        block.append(line)
-        if line.startswith("[Vide") and line.endswith("]"):
-            block = None
+        elif line.startswith("[Vide") and line.endswith("]"):
+            block = []
+        else:
+            block.append(line)
     if block:
         raise ValueError(
             f"a {_STATE_AMENDMENT} block has no [Vide ...] line after {block[:3]}"
@@ -584,7 +592,6 @@ _TPA_FOOTNOTE_END = (
 _TPA_SUBHEADING_MAX = 60
 _TPA_BODY_STARTS = ("Illustration", "Provided", "Explanation", "Exception", "Nothing")
 _TPA_PUNCT_END = (".", ";", ":", ",", "—", "-")
-_DELETED = re.compile(r"\s*\d*\[\*+\]")  # "5[***]": words the amendments deleted
 
 
 def _drop_tpa_footnotes(lines: list[str]) -> list[str]:

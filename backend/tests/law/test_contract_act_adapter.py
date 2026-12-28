@@ -260,6 +260,24 @@ def test_a_state_amendment_that_never_closes_is_an_error():
         _sections(TOC, PAGE_START, PAGE_STATE_AMENDMENT.replace("s. 26]", "s. 26"))
 
 
+@pytest.mark.parametrize(
+    "vide",
+    ["", "[Vide Uttar Pradesh Act, 57 of\n1976, s. 2]\n"],
+    ids=["missing", "wrapped"],
+)
+def test_a_state_amendment_does_not_run_on_to_the_next_ones_end(vide):
+    page = f"""12
+
+5. Revocation of proposals and acceptances.—A proposal may be revoked at any time.
+STATE AMENDMENT
+Uttar Pradesh
+Amendment of section 5 of Act (9 of 1872).—The following explanation shall inserted, namely:--
+{vide}6. Revocation how made.—A proposal is revoked by the communication of notice of revocation.
+"""
+    with pytest.raises(ValueError, match="STATE AMENDMENT.*section 5 of Act"):
+        _sections(TOC, PAGE_START, page, PAGE_STATE_AMENDMENT)
+
+
 def test_a_footnote_digit_after_a_full_stop_is_dropped():
     page = """23
 

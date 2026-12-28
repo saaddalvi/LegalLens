@@ -185,8 +185,9 @@ Theft. 379 The owner of the property stolen. """
 
 def test_deleted_words_leave_no_stars():
     recs = sections_from(
-        110,
-        """110. Security for good behaviour from habitual offenders.—(1) (g) the Customs Act, 1962 (52 of 1962); 3*** 
+        18,
+        """18. Special Metropolitan Magistrates.—(1) In respect to particular classes of cases 3*** , in any area. 
+110. Security for good behaviour from habitual offenders.—(1) (g) the Customs Act, 1962 (52 of 1962); 3*** 
 (h) any other Act. 
 176. Inquiry by Magistrate into cause of death.—(1) 2[3*** when the case is of the nature referred to] 
 416. Postponement of capital sentence on pregnant woman.—If a woman is found to be 
@@ -196,4 +197,6 @@ pregnant, the High Court shall 1[****], commute the sentence to imprisonment for
     assert " ".join(recs["176"]["text"].split()) == (
         "(1) when the case is of the nature referred to"
     )
-    assert "*" not in recs["416"]["text"] and "1" not in recs["416"]["text"]
+    assert "the High Court shall, commute the sentence" in recs["416"]["text"]
+    # page 29 prints this space
+    assert "classes of cases , in any area" in recs["18"]["text"]
