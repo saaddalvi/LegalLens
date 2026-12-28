@@ -5,7 +5,7 @@
     "Articles 124 and 222 keep the dataset's pre-NJAC text: the official text shows the Ninety-ninth Amendment version, which the Supreme Court struck down (AIR 2016 SC 117), so the dataset text is the operative law.",
     "Articles 124A, 124B and 124C (National Judicial Appointments Commission) are deliberately not added: inserted by the Ninety-ninth Amendment and struck down by the Supreme Court.",
     "Article 232 is not added: the official text lists it only as a substitution note, with no Article text.",
-    "Article 370 still has its text from before 6 August 2019. The official PDF prints that text too, and the one paragraph operative since then (C.O. 273) in a footnote and in Appendix III.",
+    "Article 370 holds the one paragraph operative since 6 August 2019 (C.O. 273), which the official PDF prints in Appendix III and in a note. The PDF still prints the old clauses as the Article itself; they are no longer operative, so they are not here.",
     "Preamble (article 0 in the dataset) is not an Article and is not ingested."
   ],
   "patches": [
@@ -295,6 +295,195 @@
       "text": "[Service tax levied by Union and collected and appropriated by the Union and the States.] Omitted by the Constitution (One Hundred and First Amendment) Act, 2016, s. 7 (w.e.f. 16-9-2016).",
       "reason": "Dataset has the in-force text; Article 268A was omitted by the Constitution (One Hundred and First Amendment) Act, 2016",
       "verified_against": "Constitution of India, Ministry of Law and Justice, as on May 2022 (India Code CDN PDF, sha256 4699ff98cece2142f96ce0dba62539e8219e658ba6b595efcb666caf2fcea26d)"
+    },
+    {
+      "op": "edit",
+      "number": "19",
+      "find": "to form associations or unions;",
+      "replace": "to form associations or unions or co-operative societies;",
+      "reason": "Words the dataset lacks (coi_2024.pdf page 40; inserted by the Constitution (Ninety-seventh Amendment) Act, 2011)"
+    },
+    {
+      "op": "edit",
+      "number": "19",
+      "find": "settle in any part of the territory of India;",
+      "replace": "settle in any part of the territory of India; and",
+      "reason": "Words the dataset lacks (coi_2024.pdf page 41)"
+    },
+    {
+      "op": "edit",
+      "number": "35",
+      "find": "which are declared to be offences under this Part;",
+      "replace": "which are declared to be offences under this Part,\nand Parliament shall, as soon as may be after the commencement of this Constitution, make laws for prescribing punishment for the acts referred to in sub-clause (ii);",
+      "reason": "Words the dataset lacks (coi_2024.pdf page 51)"
+    },
+    {
+      "op": "edit",
+      "number": "64",
+      "find": "Chairman of the Council of States and shall not hold",
+      "replace": "Chairman of the Council of the States and shall not hold",
+      "reason": "Words the dataset lacks (coi_2024.pdf page 60)"
+    },
+    {
+      "op": "edit",
+      "number": "81",
+      "find": "Subject to the provisions of article, the House",
+      "replace": "Subject to the provisions of article 331, the House",
+      "reason": "Words the dataset lacks (coi_2024.pdf page 68)"
+    },
+    {
+      "op": "edit",
+      "number": "82",
+      "find": "the House of People to the States",
+      "replace": "the House of the People to the States",
+      "reason": "Words the dataset lacks (coi_2024.pdf page 70)"
+    },
+    {
+      "op": "edit",
+      "number": "142",
+      "find": "any decree so passed order so made",
+      "replace": "any decree so passed or order so made",
+      "reason": "Words the dataset lacks (coi_2024.pdf page 96)"
+    },
+    {
+      "op": "edit",
+      "number": "159",
+      "find": "swear in the name of God that",
+      "replace": "swear in the name of God / solemnly affirm that",
+      "reason": "The dataset lacks the affirmation, which the official copy prints under the oath (coi_2024.pdf page 102); written as in Articles 60 and 69"
+    },
+    {
+      "op": "edit",
+      "number": "168",
+      "find": "Karnataka, and Uttar Pradesh",
+      "replace": "Karnataka, Tamil Nadu, Telangana and Uttar Pradesh",
+      "reason": "Words the dataset lacks (coi_2024.pdf page 106 and 107)"
+    },
+    {
+      "op": "edit",
+      "number": "239AA",
+      "find": "functioning of the Legislative Assembly shall be regulated by law made by Parliament.",
+      "replace": "functioning of the Legislative Assembly shall be regulated by law made by Parliament.\n(ba) Seats shall be reserved for women in the Legislative Assembly of the National Capital Territory of Delhi.\n(bb) As nearly as may be, one-third of the seats reserved for the Scheduled Castes in the Legislative Assembly of the National Capital Territory of Delhi shall be reserved for women.\n(bc) As nearly as may be, one-third of the total number of seats to be filled by direct election in the Legislative Assembly of the National Capital Territory of Delhi (including the number of seats reserved for women belonging to the Scheduled Castes) shall be reserved for women in such manner as Parliament may by law determine.",
+      "reason": "Sub-clauses inserted by the Constitution (One Hundred and Sixth Amendment) Act, 2023, s. 2 (a106.pdf page 2), in force since 16 April 2026"
+    },
+    {
+      "op": "edit",
+      "number": "240",
+      "find": "(c) Dadra and Nagar Haveli; (d) Daman and Diu;",
+      "replace": "(c) Dadra and Nagar Haveli and Daman and Diu;",
+      "reason": "Entry (c) was substituted and (d) omitted by the Dadra and Nagar Haveli and Daman and Diu (Merger of Union territories) Act, 2019 (coi_2024.pdf page 148)"
+    },
+    {
+      "op": "edit",
+      "number": "243ZL",
+      "find": "the Banking Regulation Act, 1949 shall also apply",
+      "replace": "the Banking Regulation Act, 1949 (10 of 1949) shall also apply",
+      "reason": "Words the dataset lacks (coi_2024.pdf page 170)"
+    },
+    {
+      "op": "edit",
+      "number": "248",
+      "find": "(1) Parliament has exclusive power",
+      "replace": "(1) Subject to article 246A, Parliament has exclusive power",
+      "reason": "Words the dataset lacks (coi_2024.pdf page 177; inserted by the Constitution (One Hundred and First Amendment) Act, 2016)"
+    },
+    {
+      "op": "edit",
+      "number": "249",
+      "find": "make laws with respect to any matter enumerated",
+      "replace": "make laws with respect to goods and services tax provided under article 246A or any matter enumerated",
+      "reason": "Words the dataset lacks (coi_2024.pdf page 177; inserted by the Constitution (One Hundred and First Amendment) Act, 2016)"
+    },
+    {
+      "op": "edit",
+      "number": "250",
+      "find": "with respect to any of the matters enumerated",
+      "replace": "with respect to goods and services tax provided under article 246A or any of the matters enumerated",
+      "reason": "Words the dataset lacks (coi_2024.pdf page 178; inserted by the Constitution (One Hundred and First Amendment) Act, 2016)"
+    },
+    {
+      "op": "edit",
+      "number": "269",
+      "find": "taxes on the consignment of goods shall be levied",
+      "replace": "taxes on the consignment of goods except as provided in article 269A shall be levied",
+      "reason": "Words the dataset lacks (coi_2024.pdf page 185; inserted by the Constitution (One Hundred and First Amendment) Act, 2016)"
+    },
+    {
+      "op": "edit",
+      "number": "270",
+      "find": "articles 268 and 269, respectively",
+      "replace": "articles 268, 269 and 269A, respectively",
+      "reason": "Words substituted by the Constitution (One Hundred and First Amendment) Act, 2016 (coi_2024.pdf page 186)"
+    },
+    {
+      "op": "edit",
+      "number": "270",
+      "find": "in the manner provided in clause (2). (2) Such percentage",
+      "replace": "in the manner provided in clause (2).\n(1A) The tax collected by the Union under clause (1) of article 246A shall also be distributed between the Union and the States in the manner provided in clause (2).\n(1B) The tax levied and collected by the Union under clause (2) of article 246A and article 269A, which has been used for payment of the tax levied by the Union under clause (1) of article 246A, and the amount apportioned to the Union under clause (1) of article 269A, shall also be distributed between the Union and the States in the manner provided in clause (2).\n(2) Such percentage",
+      "reason": "Clauses the dataset lacks (coi_2024.pdf page 186; inserted by the Constitution (One Hundred and First Amendment) Act, 2016)"
+    },
+    {
+      "op": "edit",
+      "number": "271",
+      "find": "referred to in those articles by a surcharge",
+      "replace": "referred to in those articles except the goods and services tax under article 246A, by a surcharge",
+      "reason": "Words the dataset lacks (coi_2024.pdf page 187; inserted by the Constitution (One Hundred and First Amendment) Act, 2016)"
+    },
+    {
+      "op": "edit",
+      "number": "366",
+      "find": "(12) “goods” includes all materials, commodities, and articles;",
+      "replace": "(12) “goods” includes all materials, commodities, and articles;\n(12A) “goods and services tax” means any tax on supply of goods, or services or both except taxes on the supply of the alcoholic liquor for human consumption;",
+      "reason": "Clause the dataset lacks (coi_2024.pdf page 255; inserted by the Constitution (One Hundred and First Amendment) Act, 2016)"
+    },
+    {
+      "op": "edit",
+      "number": "366",
+      "find": "(26) “securities” includes stock;",
+      "replace": "(26) “securities” includes stock;\n(26A) “Services” means anything other than goods;\n(26B) “State” with reference to articles 246A, 268, 269, 269A and article 279A includes a Union territory with Legislature;\n(26C) “socially and educationally backward classes” means such backward classes as are so deemed under article 342A for the purposes of the Central Government or the State or Union territory, as the case may be;",
+      "reason": "Clauses the dataset lacks (coi_2024.pdf page 257; (26A) and (26B) inserted by the One Hundred and First Amendment, (26C) as substituted by the One Hundred and Fifth)"
+    },
+    {
+      "op": "edit",
+      "number": "368",
+      "find": "article 73, article 162 or article 241, or",
+      "replace": "article 73, article 162, article 241 or article 279A; or",
+      "reason": "Words substituted by the Constitution (One Hundred and First Amendment) Act, 2016 (coi_2024.pdf page 259)"
+    },
+    {
+      "op": "edit",
+      "number": "371D",
+      "find": "the State of Andhra Pradesh provide, having regard to the requirements of the State as a whole, for equitable opportunities and facilities for the people belonging to different parts of the State, in the matter of public employment and in the matter of education, and different provisions may be made for various parts of the State.",
+      "replace": "the State of Andhra Pradesh or the State of Telangana, provide, having regard to the requirement of each State, for equitable opportunities and facilities for the people belonging to different parts of such State, in the matter of public employment and in the matter of education, and different provisions may be made for various parts of the States.",
+      "reason": "Clause (1) was substituted by the Andhra Pradesh Reorganisation Act, 2014, s. 97 (coi_2024.pdf page 268)"
+    },
+    {
+      "op": "edit",
+      "number": "371D",
+      "find": "Administrative Tribunal for the State of Andhra Pradesh to exercise",
+      "replace": "Administrative Tribunal for the State of Andhra Pradesh and for the State of Telangana to exercise",
+      "reason": "Words substituted by the Andhra Pradesh Reorganisation Act, 2014, s. 97 (coi_2024.pdf page 269)"
+    },
+    {
+      "op": "add",
+      "number": "330A",
+      "text": "(1) Seats shall be reserved for women in the House of the People.\n(2) As nearly as may be, one-third of the total number of seats reserved under clause (2) of article 330 shall be reserved for women belonging to the Scheduled Castes or the Scheduled Tribes.\n(3) As nearly as may be, one-third (including the number of seats reserved for women belonging to the Scheduled Castes and the Scheduled Tribes) of the total number of seats to be filled by direct election to the House of the People shall be reserved for women.",
+      "reason": "Article inserted by the Constitution (One Hundred and Sixth Amendment) Act, 2023, s. 3 (page 2 of the Gazette), in force since 16 April 2026",
+      "verified_against": "Gazette of India, CG-DL-E-29092023-249053 (a106.pdf, sha256 76da4ba0719242a32937681adda0c5bc4c00352d653e1f1c401d4a663be79927)"
+    },
+    {
+      "op": "add",
+      "number": "332A",
+      "text": "(1) Seats shall be reserved for women in the Legislative Assembly of every State.\n(2) As nearly as may be, one-third of the total number of seats reserved under clause (3) of article 332 shall be reserved for women belonging to the Scheduled Castes or the Scheduled Tribes.\n(3) As nearly as may be, one-third (including the number of seats reserved for women belonging to the Scheduled Castes and the Scheduled Tribes) of the total number of seats to be filled by direct election in the Legislative Assembly of every State shall be reserved for women.",
+      "reason": "Article inserted by the Constitution (One Hundred and Sixth Amendment) Act, 2023, s. 4 (page 2 of the Gazette), in force since 16 April 2026",
+      "verified_against": "Gazette of India, CG-DL-E-29092023-249053 (a106.pdf, sha256 76da4ba0719242a32937681adda0c5bc4c00352d653e1f1c401d4a663be79927)"
+    },
+    {
+      "op": "replace",
+      "number": "370",
+      "text": "All provisions of this Constitution, as amended from time to time, without any modifications or exceptions, shall apply to the State of Jammu and Kashmir notwithstanding anything contrary contained in article 152 or article 308 or any other article of this Constitution or any other provision of the Constitution of Jammu and Kashmir or any law, document, judgement, ordinance, order, by-law, rule, regulation, notification, custom or usage having the force of law in the territory of India, or any other instrument, treaty or agreement as envisaged under article 363 or otherwise.",
+      "reason": "Dataset has the clauses that ceased to be operative on 6 August 2019; this paragraph is the only operative one since then (C.O. 273, printed in Appendix III, page 402, and in the note on page 262)",
+      "verified_against": "Constitution of India, Ministry of Law and Justice, as on 1 May 2024 (coi_2024.pdf, sha256 819ba7adc5e5ae4063f26c82472283ba682ddb662e5a7f864cf26984d99b26ed)"
     }
   ],
   "excluded_from_corpus": [
@@ -308,8 +497,20 @@
     "222": "pre-NJAC text is the operative law",
     "31": "official marks omission as 'Omitted', dataset as 'Rep.'",
     "70": "one-word wording difference in the dataset ('provisions' for 'provision')",
-    "341": "footnote markers in the official extraction"
+    "341": "footnote markers in the official extraction",
+    "31D": "official marks omission as 'Omitted', dataset as 'Rep.'",
+    "32A": "official marks omission as 'Omitted', dataset as 'Rep.'"
   },
-  "accepted_missing_words": {},
-  "not_in_edition": {}
+  "accepted_missing_words": {
+    "60": "the PDF prints the two forms of the oath one under the other, so its words come in another order; ours has both",
+    "69": "the PDF prints the two forms of the oath one under the other, so its words come in another order; ours has both",
+    "127": "the Ninety-ninth Amendment added these words, and the Supreme Court struck it down (AIR 2016 SC 117)",
+    "159": "the PDF prints the two forms of the oath one under the other, so its words come in another order; ours has both",
+    "224": "the Ninety-ninth Amendment added these words, and the Supreme Court struck it down (AIR 2016 SC 117)",
+    "224A": "the Ninety-ninth Amendment added these words, and the Supreme Court struck it down (AIR 2016 SC 117)"
+  },
+  "not_in_edition": {
+    "238": "the edition prints Part VII only as a heading and a note",
+    "370": "its operative text is only in Appendix III and in a note"
+  }
 }

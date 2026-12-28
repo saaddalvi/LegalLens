@@ -243,13 +243,13 @@ Source defects are never fixed by hand-editing a file. Each fix is **data**, rec
 
 ### Constitution (`backend/sources/constitution_patches.json`)
 
-Each patch names what it was checked against in `verified_against`. `verify_constitution.py` compares the result with the official Constitution of India, Ministry of Law and Justice, as on 1 May 2024 (`coi_2024.pdf`, sha256 `819ba7ad…`). Operations, applied in the order listed in the file:
+An `add` or `replace` names what it was checked against in `verified_against`; an `edit` names the page in its `reason`. `verify_constitution.py` compares the result with the official Constitution of India, Ministry of Law and Justice, as on 1 May 2024 (`coi_2024.pdf`, sha256 `819ba7ad…`). Operations, applied in the order listed in the file:
 
 - `add`: an Article absent from the dataset (for example 43B, inserted by the 97th Amendment). Fails if the Article already exists.
 - `replace`: gives an Article a new text. Fails if the Article is missing.
 - `edit`: puts `replace` where `find` occurs in an Article's text. Fails if the Article is missing, if `find` does not occur **exactly once** (whitespace runs match a space), or if the edit changes nothing or leaves no text. Several edits to one Article apply in order.
 
-Deliberate non-changes, recorded in the file's `notes`: Articles **124 and 222 keep the pre-NJAC text** (the official text shows the 99th Amendment version, which the Supreme Court struck down, so the dataset text is the operative law); **124A-124C are not added** (also struck down); 232 is not added (only a substitution note, no text). Article 370 still has its text from before 6 August 2019, which is not the operative one.
+Deliberate non-changes, recorded in the file's `notes`: Articles **124 and 222 keep the pre-NJAC text** (the official text shows the 99th Amendment version, which the Supreme Court struck down, so the dataset text is the operative law); **124A-124C are not added** (also struck down); 232 is not added (only a substitution note, no text). Article **370 holds the one paragraph operative since 6 August 2019** (C.O. 273), not the old clauses, which the edition still prints as the Article.
 
 The file also lists the exceptions `verify_constitution.py` accepts, each with its reason: `accepted_differences` (wrong words), `accepted_missing_words` (official words we lack) and `not_in_edition` (Articles whose text is newer than the edition, or printed there only in a note; they are not compared).
 
