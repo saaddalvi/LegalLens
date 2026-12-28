@@ -253,7 +253,7 @@ def load_everyday_acts(
     return _apply_act_patches(records, patches)
 
 
-# Fixes to the Indian Kanoon IPC text, each checked against the other IPC copies.
+# Fixes to the Indian Kanoon IPC text; a change to the law's words is checked against the other copies.
 IPC_PATCHES = Path(__file__).resolve().parents[4] / "sources" / "ipc_patches.json"
 
 

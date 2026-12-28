@@ -60,3 +60,56 @@ def test_patches_for_an_unknown_act_are_an_error(tmp_path, load):
     # tmp_path holds no PDFs: the patches are refused before any is read
     with pytest.raises(ValueError, match="nonsuch"):
         load(tmp_path, act_patches=patches)
+
+
+def flat(act: str, number: str) -> str:
+    return " ".join(section(act, number).split())
+
+
+@needs_pdfs
+@pytest.mark.parametrize(
+    "act, number, last_words",
+    [
+        ("contract", "23", "under the Indian Penal Code (45 of 1860)."),
+        ("bsa", "50", "reputation or disposition has been shown."),
+        ("iea", "16", "through the Dead Letter Office, are relevant."),
+        ("osh", "58", "or any class of contractors."),
+        ("mta", "40", "the question of title or ownership of premises."),
+        ("ipc", "95", "would complain of such harm."),
+    ],
+)
+def test_a_section_ends_with_its_own_words(act, number, last_words):
+    assert flat(act, number).endswith(last_words)
+
+
+@needs_pdfs
+def test_no_footnote_digit_is_left_in_the_corrected_evidence_act_sections():
+    for number, words in {
+        "1": "but not to affidavits presented",
+        "3": "all Judges and Magistrates, and all persons",
+        "5": "prescribed by the Code of Civil Procedure.",
+        "25": "made to a police-officer, shall",
+        "26": "presence of a Magistrate, shall",
+        "30": "attempt to commit, the offence. Illustrations",
+    }.items():
+        assert words in flat("iea", number)
+    assert "Procedure, any Court records" in flat("iea", "3")
+    assert "“Document” means any matter" in flat("iea", "3")
+    assert "Words printed lithographed" in section("iea", "3")
+    assert "1882 (10 of 1882)" in flat("iea", "26")
+
+
+@needs_pdfs
+def test_amendment_notes_and_side_headings_are_not_in_the_text():
+    assert "Subs. by" not in section("ipc", "376")
+    assert "fine]\n(2) Whoever" in section("ipc", "376")
+    assert "Ins. by" not in "".join(
+        section("ipc", n) for n in ("153AA", "153B", "166A", "174A")
+    )
+    assert flat("ipc", "216B").startswith(
+        "[Definition of “harbour” in sections 212, 216 and 216A.] Rep. by the Indian Penal"
+    )
+    assert "between landlord and tenant; (f) any other" in flat("mta", "19")
+    assert "to the opposite party; (e) the Rent Court" in flat("mta", "35")
+    assert "prescribed, by–– (a) delivering" in flat("mta", "38")
+    assert section("crpc", "378").count("under clause (a)] or an order") == 2

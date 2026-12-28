@@ -289,15 +289,8 @@ def main() -> int:
             )
             for n, runs in unexpected_lost.items():
                 print(f"        {n}: {runs}")
-            headed = set(notes.get("trailing_heading", {}).get(key, []))
-            cut = {p.number for p in provisions if not ends_a_sentence(p.text)}
-            report(
-                cut == headed,
-                f"{act.name}: Chunks that do not end a sentence:"
-                f" {sorted(cut - headed, key=section_key)} ({len(headed)} accepted, which end"
-                f" in the heading of what follows; no longer so"
-                f" {sorted(headed - cut, key=section_key)})",
-            )
+            cut = [p.number for p in provisions if not ends_a_sentence(p.text)]
+            report(not cut, f"{act.name}: Chunks that do not end a sentence: {cut}")
 
     all_provisions = [p for ps in parsed.values() for p in ps]
     tables = {

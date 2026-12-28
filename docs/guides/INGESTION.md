@@ -139,7 +139,7 @@ Used for BNS, BNSS, BSA, Consumer Protection Act, Code on Wages, Industrial Rela
 
 Consequence: a Chunk is **the section's operative text without its marginal title**. BNS and BNSS Chunks carry no titles.
 
-Known limits (documented in `criminal_codes.json`): a few words are split mid-token where the Gazette text layer is irregular (for example `either d escription` in BNS 323); BNSS 359 (compounding tables) is a table flattened by the text layer, so word order inside its cells is not reliable; 13 BSA and 7 OSH Code sections end in the heading of what follows them (for example `Admissions` after BSA 14), and BSA 170 in a stray `THE`.
+Known limits (documented in `criminal_codes.json`): a few words are split mid-token where the Gazette text layer is irregular (for example `either d escription` in BNS 323); BNSS 359 (compounding tables) is a table flattened by the text layer, so word order inside its cells is not reliable. The headings the adapter leaves at the end of 13 BSA and 7 OSH Code sections (for example `Admissions` after BSA 14), and a stray `THE` after BSA 170, are removed by recorded patches ([section 4](#4-recorded-patches)).
 
 Until 26 December 2026 the notes were told from the law by length (24 characters or fewer), which also dropped short last lines of a page: 95 sections across the eight Acts had lost words, such as "mentioned." from BNS 109(1) and "also be liable to fine." from BNS 209.
 
@@ -149,7 +149,7 @@ India Code PDF. The adapter skips the table of contents (its headings lack the `
 
 ### 2.4 Indian Evidence Act (`iea_sections`)
 
-India Code consolidated text. Skips the contents list (everything before the preamble), footnotes, page numbers, PART headings, the State amendment after section 114A (from `STATE AMENDMENT` to its `[Vide …]` line; one with no such line before the next block or the end of the Act is an error), amendment markers (`2[`, `10 [`) and the stars that stand for deleted words. A heading counts only if it is **the next section number and has the `––` between title and text** (with a fallback for section 86, where the PDF leaves two spaces instead, and for a footnote digit glued onto the number). 185 Chunks: 167 numbered sections plus 18 lettered insertions (22A, 45A, 47A, 53A, 65A, 65B, 67A, 73A, 81A, 85A-85C, 88A, 90A, 111A, 113A, 113B, 114A). Section 2 (and 22A, 82, 88, 113, 166) are kept as repealed or deleted Chunks. Footnote reference digits inside text (`Judges 9 and Magistrates 10`) stay, because they cannot be told from real numbers safely.
+India Code consolidated text. Skips the contents list (everything before the preamble), footnotes, page numbers, PART headings, the State amendment after section 114A (from `STATE AMENDMENT` to its `[Vide …]` line; one with no such line before the next block or the end of the Act is an error), amendment markers (`2[`, `10 [`) and the stars that stand for deleted words. A heading counts only if it is **the next section number and has the `––` between title and text** (with a fallback for section 86, where the PDF leaves two spaces instead, and for a footnote digit glued onto the number). 185 Chunks: 167 numbered sections plus 18 lettered insertions (22A, 45A, 47A, 53A, 65A, 65B, 67A, 73A, 81A, 85A-85C, 88A, 90A, 111A, 113A, 113B, 114A). Section 2 (and 22A, 82, 88, 113, 166) are kept as repealed or deleted Chunks. Footnote reference digits inside text cannot be told from real numbers safely, so the adapter keeps them; recorded patches remove those of sections 1, 3, 5, 25, 26 and 30, and others remain (section 24 has `2promise`). Sub-headings in capitals stay at the end of the section before them until a patch removes them.
 
 ### 2.5 Indian Penal Code (`kanoon_ipc_sections` + `repair_kanoon`)
 
@@ -252,13 +252,18 @@ Deliberate non-changes, recorded in the file's `notes`: Articles **124 and 222 k
 
 ### IPC (`backend/sources/ipc_patches.json`, `law/ingestion/record_patches.py`)
 
-`apply_record_patches()` takes `{"replacements", "texts", "insertions"}`:
+`apply_record_patches()` takes `{"replacements", "texts", "insertions", "endings"}`, and refuses any other key except `source`:
 
 - **replacement**: a section and a `find` text that must occur **exactly once** (whitespace runs match a space, because the source wraps mid-phrase). Example: section 19 `under 21 Regulation` becomes `under Regulation` (21 was a footnote number).
 - **text**: fills a section the source printed with no text. The section must exist and be empty.
 - **insertion**: adds a whole section the source lost (333), after the section named in `after`. Fails if it is already present.
+- **ending**: removes words from the end of a section's text, such as the next section's heading. They must end the text and may not cut inside a word.
 
-A fix is recorded **only where both older IPC copies agree**, on a section neither amended after 2012 nor otherwise doubtful. Other single-word differences from the older copies (spelling such as `authorised`) are left as Kanoon prints them.
+A change to the words of the law is recorded **only where both older IPC copies agree**, on a section neither amended after 2012 nor otherwise doubtful. Other single-word differences from the older copies (spelling such as `authorised`) are left as Kanoon prints them.
+
+### Any Act (`backend/sources/act_patches.json`)
+
+The same operations, listed under each Act's key, applied after its adapter (and after the IPC's own patches). Errors name the Act and section. The corrections are checked against the source page named in each `reason`: for example the headings left at the end of sections, footnote numbers, and the corrigenda to the Code on Social Security.
 
 ---
 
@@ -286,7 +291,7 @@ The three `verify_*` scripts re-parse the pinned sources with the same code as t
 |---|---|
 | `verify_constitution.py OFFICIAL.pdf` | Every word of each Article appears **in order** in the official PDF, and no official Article is missing. Catches stale or wrong text; **cannot** detect text that is merely truncated. Headings it cannot locate are listed for manual check. |
 | `verify_criminal_codes.py` | Counts and gap-free numbering; section numbers against an independent index (NCRB's own index for BNS/BNSS/BSA; CrPC and IEA tables of contents); for BNS/BNSS/BSA, every word of each Chunk in order in the NCRB's separately extracted reprint, **no words of the reprint missing from the Chunk**, and every Chunk ending a sentence (accepted differences are listed in `criminal_codes.json`); mapping coverage in both directions (every section is a mapping target/source, `New Section`, `Deleted`, or listed as absent from the table); IPC compared word for word with two older copies, **failing if the list of unverified sections changes**. |
-| `verify_everyday_acts.py` | CPA, Model Tenancy Act and the four Labour Codes: section and chapter totals against the published ones, gap-free numbering. Code on Social Security: section numbers against the "Arrangement of Sections" of the India Code copy as on 21 Nov 2025. Transfer of Property Act: exactly 105-117 + 114A in Chapter V. Indian Contract Act: exactly the live sections (1-75 with 19A, 124-238 with 178A), the expected chapters, the same numbers in the same order as the print's own contents list, the operative words of ss.27 and 74, and no stray markers (of the contents-list titles, only those of 27 and 74 are checked). CPA and the four Labour Codes: every Chunk ends a sentence, except the seven OSH Code sections that end in a heading. All Acts: no leftover Gazette furniture or footnotes (amendment marks are checked for the Transfer of Property Act and Contract Act). Run it from `backend/` (its default `--raw-dir` is relative). |
+| `verify_everyday_acts.py` | CPA, Model Tenancy Act and the four Labour Codes: section and chapter totals against the published ones, gap-free numbering. Code on Social Security: section numbers against the "Arrangement of Sections" of the India Code copy as on 21 Nov 2025. Transfer of Property Act: exactly 105-117 + 114A in Chapter V. Indian Contract Act: exactly the live sections (1-75 with 19A, 124-238 with 178A), the expected chapters, the same numbers in the same order as the print's own contents list, the operative words of ss.27 and 74, and no stray markers (of the contents-list titles, only those of 27 and 74 are checked). CPA and the four Labour Codes: every Chunk ends a sentence. All Acts: no leftover Gazette furniture or footnotes (amendment marks are checked for the Transfer of Property Act and Contract Act). Run it from `backend/` (its default `--raw-dir` is relative). |
 | `smoke_retrieval.py` | With the Voyage API (`VOYAGE_API_KEY`) and the store at `CHROMA_PATH`: Contract Act s.27 and s.74 are each in the top 10 for one plain-language Query. On an empty store it seeds the sample fixture (see [section 8](#8-after-the-build)) and fails. |
 
 ### 5.3 What is NOT verified
@@ -296,7 +301,7 @@ Stated plainly in the source files so it is not mistaken for verified text:
 - **Not diffed against India Code itself:** the BNS/BNSS/BSA/CrPC/IEA/IPC text (ticket 08, last checkbox), and the CPA, Wages, IR and OSH Codes and Transfer of Property Act text (India Code returned 504s when tried 16 Nov 2026). For the Code on Social Security only the section numbers are compared with an India Code copy, not the text. Count and numbering do agree with the published totals.
 - **Indian Contract Act:** count, numbering and order are checked against the same print's contents list, but the body text has not been diffed against any independent copy, and the dropped amendment footnotes (which would date its currency) are not checked.
 - **CrPC and IEA have no second copy** to diff against, so their body text rests on one PDF plus the table-of-contents check.
-- **IPC:** 62 sections match only the 2016 copy and 31 match neither older copy (amended or added after 2016, repealed-section notes, small wording differences). For those, only the Kanoon print supports the text. The exact lists are `ipc_verification.only_2016_copy` and `neither_copy` in `criminal_codes.json`.
+- **IPC:** 65 sections match only the 2016 copy and 28 match neither older copy (amended or added after 2016, repealed-section notes, small wording differences). For those, only the Kanoon print supports the text. The exact lists are `ipc_verification.only_2016_copy` and `neither_copy` in `criminal_codes.json`.
 - **Model Tenancy Act:** only checked for 47 sections in 8 chapters, numbered 1..47 without a gap (side-heading removal is exercised by the adapter's tests). It is not on India Code.
 - Page footnote reference digits left inside IEA text.
 - **Words lost inside a section of the CPA or a Labour Code:** there is no second copy that the scripts compare their text with, so only a lost ending would show.

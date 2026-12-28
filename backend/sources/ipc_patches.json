@@ -1,5 +1,5 @@
 {
-  "source": "Indian Kanoon IPC (ipc_ik.pdf), checked against the India Code copy up to 2012 (ipc_ic_2012.pdf) and an unattributed 2016 copy (ipc_unknown_2016.pdf). A fix is recorded only where those copies agree with each other and with the official text, on a section neither amended after 2012 nor otherwise doubtful.",
+  "source": "Indian Kanoon IPC (ipc_ik.pdf), checked against the India Code copy up to 2012 (ipc_ic_2012.pdf) and an unattributed 2016 copy (ipc_unknown_2016.pdf). A fix to the words of the law is recorded only where those copies agree with each other and with the official text, on a section neither amended after 2012 nor otherwise doubtful. Amendment notes and a heading that the Kanoon print runs into a section's text are removed from any section.",
   "replacements": [
     {
       "section": "19",
@@ -54,6 +54,18 @@
       "find": "may be substituted to the judgment",
       "replace": "may be submitted to the judgment",
       "reason": "Kanoon reads 'substituted'; both other copies read 'submitted'."
+    },
+    {
+      "section": "376",
+      "find": "(Subs. by Act 22 of 2018, s. 4, for “shall not be less than seven years, but which may extend to imprisonment for life, and shall also be liable to fine” (w.e.f. 21-4-2018)(2) Whoever",
+      "replace": "\n(2) Whoever",
+      "reason": "Page 100 of ipc_ik.pdf: an amendment note runs between the end of sub-section (1) and sub-section (2); it is not the Code's words."
+    },
+    {
+      "section": "216B",
+      "find": "Indian Penal Code (Amendment) Act",
+      "replace": "[Definition of “harbour” in sections 212, 216 and 216A.] Rep. by the\nIndian Penal Code (Amendment) Act",
+      "reason": "Page 57 of ipc_ik.pdf prints the start of the repeal note as the section's heading, without the opening bracket. The India Code copy (ipc_ic_2012.pdf, page 99) and the 2016 copy (ipc_unknown_2016.pdf, page 108) print the bracket, as ipc_ik.pdf does for other repealed sections."
     }
   ],
   "texts": [
@@ -71,6 +83,33 @@
       "title": "Voluntarily causing grievous hurt to deter public servant from his duty.",
       "text": "Whoever voluntarily causes grievous hurt to any person being a public servant in the discharge of his duty as such public servant, or with intent to prevent or deter that person or any other public servant from discharging his duty as such public servant, or in consequence of anything done or attempted to be done by that person in the lawful discharge of his duty as such public servant, shall be punished with imprisonment of either description for a term which may extend to ten years, and shall also be liable to fine.",
       "reason": "Kanoon omits section 333 and prints 334 twice. Text from the India Code copy; the 2016 copy is word for word the same."
+    }
+  ],
+  "endings": [
+    {
+      "section": "95",
+      "text": "Of the Right of Private Defence",
+      "reason": "Heading of what follows, printed in the text column: before section 96 on page 20 of ipc_ik.pdf."
+    },
+    {
+      "section": "153AA",
+      "text": "Ins. by Act 25 of 2005, s. 44 (w.e.f. 23-6-2005).",
+      "reason": "Amendment note printed after the section on page 37 of ipc_ik.pdf; not the Code's words. The ']' before it closes the bracket that opens the section, and stays."
+    },
+    {
+      "section": "153B",
+      "text": "Ins. by Act 31 of 1972, s. 2",
+      "reason": "Amendment note printed after the section on page 37 of ipc_ik.pdf; not the Code's words."
+    },
+    {
+      "section": "166A",
+      "text": "Ins. by Act 13 of 2013, s. 3 (w.e.f. 03-02-2013)",
+      "reason": "Amendment note printed after the section on page 40 of ipc_ik.pdf; not the Code's words."
+    },
+    {
+      "section": "174A",
+      "text": "Ins. by Act 25 of 2005, s. 44 (w.e.f. 23-6-2005)",
+      "reason": "Amendment note printed after the section on page 44 of ipc_ik.pdf; not the Code's words."
     }
   ]
 }

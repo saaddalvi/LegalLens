@@ -50,5 +50,409 @@
         "reason": "Both unofficial copies of the Transfer of Property (Amendment) Act, 2002 (addresses in `source`) show section 106 substituted. A monthly lease's notice no longer has to expire with the end of a month; (2) and (3) are new, and the old requirement of writing is (4). Slips not followed: Lawsisto has 'subjection (1)' in (3); Kanoon has 'b fifteen days'' and 't at sub-section', and drops words from (4)."
       }
     ]
+  },
+  "contract": {
+    "source": "The Legislative Department text as mirrored by Drishti Judiciary (contract_act_ld.pdf); page numbers are the PDF's.",
+    "replacements": [
+      {
+        "section": "225",
+        "find": "injurycaused",
+        "replace": "injury caused",
+        "reason": "Page 49 of contract_act_ld.pdf prints 'injury', footnote number 2, 'caused'; taking the number out joined the words."
+      }
+    ],
+    "endings": [
+      {
+        "section": "23",
+        "text": "Void agreements",
+        "reason": "Heading of what follows, printed in the text column: before section 24 on page 17 of contract_act_ld.pdf."
+      },
+      {
+        "section": "39",
+        "text": "By whom contracts must be performed",
+        "reason": "Heading of what follows, printed in the text column: before section 40 on page 22 of contract_act_ld.pdf."
+      },
+      {
+        "section": "45",
+        "text": "Time and place for performance",
+        "reason": "Heading of what follows, printed in the text column: before section 46 on page 23 of contract_act_ld.pdf."
+      },
+      {
+        "section": "50",
+        "text": "Performance of reciprocal promises",
+        "reason": "Heading of what follows, printed in the text column: before section 51 on page 24 of contract_act_ld.pdf."
+      },
+      {
+        "section": "58",
+        "text": "Appropriation of payments",
+        "reason": "Heading of what follows, printed in the text column: before section 59 on page 26 of contract_act_ld.pdf."
+      },
+      {
+        "section": "61",
+        "text": "Contracts which need not be performed",
+        "reason": "Heading of what follows, printed in the text column: before section 62 on page 27 of contract_act_ld.pdf."
+      },
+      {
+        "section": "171",
+        "text": "Bailments of Pledges",
+        "reason": "Heading of what follows, printed in the text column: before section 172 on page 42 of contract_act_ld.pdf."
+      },
+      {
+        "section": "179",
+        "text": "Suits by bailees or bailors against wrong-doers",
+        "reason": "Heading of what follows, printed in the text column: before section 180 on page 43 of contract_act_ld.pdf."
+      },
+      {
+        "section": "189",
+        "text": "Sub-Agents",
+        "reason": "Heading of what follows, printed in the text column: before section 190 on page 44 of contract_act_ld.pdf."
+      },
+      {
+        "section": "195",
+        "text": "Ratification",
+        "reason": "Heading of what follows, printed in the text column: before section 196 on page 45 of contract_act_ld.pdf."
+      },
+      {
+        "section": "200",
+        "text": "Revocation of Authority",
+        "reason": "Heading of what follows, printed in the text column: before section 201 on page 45 of contract_act_ld.pdf."
+      },
+      {
+        "section": "210",
+        "text": "Agent’s duty to principal",
+        "reason": "Heading of what follows, printed in the text column: before section 211 on page 47 of contract_act_ld.pdf."
+      },
+      {
+        "section": "221",
+        "text": "Principal’s duty to agent",
+        "reason": "Heading of what follows, printed in the text column: before section 222 on page 48 of contract_act_ld.pdf."
+      },
+      {
+        "section": "225",
+        "text": "Effect of agency on contracts with third persons",
+        "reason": "Heading of what follows, printed in the text column: before section 226 on page 49 of contract_act_ld.pdf."
+      }
+    ]
+  },
+  "bsa": {
+    "source": "The Gazette print (bsa_gaz.pdf); page numbers are the PDF's.",
+    "endings": [
+      {
+        "section": "2",
+        "text": "PART II",
+        "reason": "Heading of what follows, printed in the text column: before section 3 on page 3 of bsa_gaz.pdf."
+      },
+      {
+        "section": "3",
+        "text": "Closely connected facts",
+        "reason": "Heading of what follows, printed in the text column: before section 4 on page 4 of bsa_gaz.pdf."
+      },
+      {
+        "section": "14",
+        "text": "Admissions",
+        "reason": "Heading of what follows, printed in the text column: before section 15 on page 9 of bsa_gaz.pdf."
+      },
+      {
+        "section": "25",
+        "text": "Statements by persons who cannot be called as witnesses",
+        "reason": "Heading of what follows, printed in the text column: before section 26 on page 12 of bsa_gaz.pdf."
+      },
+      {
+        "section": "27",
+        "text": "Statements made under special circumstances",
+        "reason": "Heading of what follows, printed in the text column: before section 28 on page 14 of bsa_gaz.pdf."
+      },
+      {
+        "section": "32",
+        "text": "How much of a statement is to be proved",
+        "reason": "Heading of what follows, printed in the text column: before section 33 on page 15 of bsa_gaz.pdf."
+      },
+      {
+        "section": "33",
+        "text": "Judgments of Courts when relevant",
+        "reason": "Heading of what follows, printed in the text column: before section 34 on page 15 of bsa_gaz.pdf."
+      },
+      {
+        "section": "38",
+        "text": "Opinions of third persons when relevant",
+        "reason": "Heading of what follows, printed in the text column: before section 39 on page 16 of bsa_gaz.pdf."
+      },
+      {
+        "section": "45",
+        "text": "Character when relevant",
+        "reason": "Heading of what follows, printed in the text column: before section 46 on page 18 of bsa_gaz.pdf."
+      },
+      {
+        "section": "50",
+        "text": "PART III ON PROOF",
+        "reason": "Heading of what follows, printed in the text column: before section 51 on page 19 of bsa_gaz.pdf."
+      },
+      {
+        "section": "73",
+        "text": "Public documents",
+        "reason": "Heading of what follows, printed in the text column: before section 74 on page 25 of bsa_gaz.pdf."
+      },
+      {
+        "section": "77",
+        "text": "Presumptions as to documents",
+        "reason": "Heading of what follows, printed in the text column: before section 78 on page 26 of bsa_gaz.pdf."
+      },
+      {
+        "section": "103",
+        "text": "PART IV PRODUCTION AND EFFECT OF EVIDENCE",
+        "reason": "Heading of what follows, printed in the text column: before section 104 on page 32 of bsa_gaz.pdf."
+      },
+      {
+        "section": "170",
+        "text": "THE",
+        "reason": "Page 45 of bsa_gaz.pdf ends section 170 at 'come into force.'; 'THE' is the first word of 'THE SCHEDULE', the heading on page 46."
+      }
+    ]
+  },
+  "iea": {
+    "source": "The India Code consolidated text (iea_1872.pdf); page numbers are the PDF's.",
+    "replacements": [
+      {
+        "section": "1",
+        "find": "affidavits 8",
+        "replace": "affidavits",
+        "reason": "Page 9 of iea_1872.pdf: 8 is a footnote number, printed small and raised, not part of the text."
+      },
+      {
+        "section": "3",
+        "find": "Judges 9",
+        "replace": "Judges",
+        "reason": "Page 9 of iea_1872.pdf: 9 is a footnote number, printed small and raised, not part of the text."
+      },
+      {
+        "section": "3",
+        "find": "Magistrates 10 ,",
+        "replace": "Magistrates,",
+        "reason": "Page 9 of iea_1872.pdf: 10 is a footnote number, printed small and raised, not part of the text."
+      },
+      {
+        "section": "3",
+        "find": "Procedure, 1 any Court",
+        "replace": "Procedure, any Court",
+        "reason": "Page 10 of iea_1872.pdf: 1 is a footnote number, printed small and raised, not part of the text."
+      },
+      {
+        "section": "3",
+        "find": "“Document” 2means",
+        "replace": "“Document” means",
+        "reason": "Page 10 of iea_1872.pdf: 2 is a footnote number, printed small and raised, not part of the text."
+      },
+      {
+        "section": "3",
+        "find": "A writing 3",
+        "replace": "A writing",
+        "reason": "Page 10 of iea_1872.pdf: 3 is a footnote number, printed small and raised, not part of the text."
+      },
+      {
+        "section": "3",
+        "find": "3Words",
+        "replace": "Words",
+        "reason": "Page 10 of iea_1872.pdf: 3 is a footnote number, printed small and raised, not part of the text."
+      },
+      {
+        "section": "5",
+        "find": "relating to Civil Procedure 5.",
+        "replace": "relating to Civil Procedure.",
+        "reason": "Page 11 of iea_1872.pdf: 5 is a footnote number, printed small and raised, not part of the text."
+      },
+      {
+        "section": "5",
+        "find": "Code of Civil Procedure 5.",
+        "replace": "Code of Civil Procedure.",
+        "reason": "Page 11 of iea_1872.pdf: 5 is a footnote number, printed small and raised, not part of the text."
+      },
+      {
+        "section": "25",
+        "find": "police-officer 3,",
+        "replace": "police-officer,",
+        "reason": "Page 21 of iea_1872.pdf: 3 is a footnote number, printed small and raised, not part of the text."
+      },
+      {
+        "section": "26",
+        "find": "Magistrate 4,",
+        "replace": "Magistrate,",
+        "reason": "Page 21 of iea_1872.pdf: 4 is a footnote number, printed small and raised, not part of the text."
+      },
+      {
+        "section": "26",
+        "find": "1882 7 (10",
+        "replace": "1882 (10",
+        "reason": "Page 21 of iea_1872.pdf: 7 is a footnote number, printed small and raised, not part of the text."
+      },
+      {
+        "section": "30",
+        "find": "the offence.2",
+        "replace": "the offence.",
+        "reason": "Page 22 of iea_1872.pdf: 2 is a footnote number, printed small and raised, not part of the text."
+      }
+    ],
+    "endings": [
+      {
+        "section": "16",
+        "text": "ADMISSIONS",
+        "reason": "Heading of what follows, printed in the text column: before section 17 on page 19 of iea_1872.pdf."
+      },
+      {
+        "section": "31",
+        "text": "STATEMENTS BY PERSONS WHO CANNOT BE CALLED AS WITNESSES",
+        "reason": "Heading of what follows, printed in the text column: before section 32 on page 22 of iea_1872.pdf."
+      },
+      {
+        "section": "33",
+        "text": "STATEMENTS MADE UNDER SPECIAL CIRCUMSTANCES",
+        "reason": "Heading of what follows, printed in the text column: before section 34 on page 25 of iea_1872.pdf."
+      },
+      {
+        "section": "38",
+        "text": "HOW MUCH OF A STATEMENT IS TO BE PROVED",
+        "reason": "Heading of what follows, printed in the text column: before section 39 on page 25 of iea_1872.pdf."
+      },
+      {
+        "section": "39",
+        "text": "JUDGMENTS OF COURTS OF JUSTICE WHEN RELEVANT",
+        "reason": "Heading of what follows, printed in the text column: before section 40 on page 26 of iea_1872.pdf."
+      },
+      {
+        "section": "44",
+        "text": "OPINIONS OF THIRD PERSONS WHEN RELEVANT",
+        "reason": "Heading of what follows, printed in the text column: before section 45 on page 27 of iea_1872.pdf."
+      },
+      {
+        "section": "51",
+        "text": "CHARACTER WHEN RELEVANT",
+        "reason": "Heading of what follows, printed in the text column: before section 52 on page 30 of iea_1872.pdf."
+      },
+      {
+        "section": "73A",
+        "text": "PUBLIC DOCUMENTS",
+        "reason": "Heading of what follows, printed in the text column: before section 74 on page 37 of iea_1872.pdf."
+      },
+      {
+        "section": "78",
+        "text": "PRESUMPTIONS AS TO DOCUMENTS",
+        "reason": "Heading of what follows, printed in the text column: before section 79 on page 38 of iea_1872.pdf."
+      }
+    ]
+  },
+  "osh": {
+    "source": "The Gazette print (osh_prs.pdf); page numbers are the PDF's.",
+    "endings": [
+      {
+        "section": "58",
+        "text": "PART II INTER-STATE MIGRANT WORKERS",
+        "reason": "Heading of what follows, printed in the text column: before section 59 on page 43 of osh_prs.pdf."
+      },
+      {
+        "section": "65",
+        "text": "PART III AUDIO-VISUAL WORKERS",
+        "reason": "Heading of what follows, printed in the text column: before section 66 on page 44 of osh_prs.pdf."
+      },
+      {
+        "section": "66",
+        "text": "PART IV MINES",
+        "reason": "Heading of what follows, printed in the text column: before section 67 on page 45 of osh_prs.pdf."
+      },
+      {
+        "section": "73",
+        "text": "PART V BEEDI AND CIGAR WORKERS",
+        "reason": "Heading of what follows, printed in the text column: before section 74 on page 47 of osh_prs.pdf."
+      },
+      {
+        "section": "77",
+        "text": "PART VI BUILDING OR OTHER CONSTRUCTION WORKERS",
+        "reason": "Heading of what follows, printed in the text column: before section 78 on page 49 of osh_prs.pdf."
+      },
+      {
+        "section": "78",
+        "text": "PART VII FACTORIES",
+        "reason": "Heading of what follows, printed in the text column: before section 79 on page 49 of osh_prs.pdf."
+      },
+      {
+        "section": "91",
+        "text": "PART VIII PLANTATION",
+        "reason": "Heading of what follows, printed in the text column: before section 92 on page 52 of osh_prs.pdf."
+      }
+    ]
+  },
+  "mta": {
+    "source": "The LiveLaw print (mta_livelaw.pdf); page numbers are the PDF's. Its side-headings are printed in the margin and some of their words reach the text.",
+    "replacements": [
+      {
+        "section": "19",
+        "find": "of violation of duties. (f)",
+        "replace": "(f)",
+        "reason": "Page 12 of mta_livelaw.pdf: 'of violation of duties.' ends section 19's side-heading in the margin; (f) follows (e)."
+      },
+      {
+        "section": "35",
+        "find": "Rent Court Rent Tribunal (e)",
+        "replace": "(e)",
+        "reason": "Pages 18 and 19 of mta_livelaw.pdf: (e) follows (d) in the text column. 'Rent Court' and 'Rent Tribunal' are printed only in the margin there, as the side-headings of sections 33 and 34 on page 18."
+      },
+      {
+        "section": "38",
+        "find": "by–– order (a)",
+        "replace": "by––\n(a)",
+        "reason": "Pages 21 and 22 of mta_livelaw.pdf: (a) follows 'by––' in the text column; 'order' is the last word of section 38's side-heading in the margin."
+      }
+    ],
+    "endings": [
+      {
+        "section": "40",
+        "text": "barred in respect of certain matters.",
+        "reason": "The end of section 40's own side-heading in the margin ('Jurisdiction of civil courts barred in respect of certain matters.', page 22 of mta_livelaw.pdf), not part of the text."
+      }
+    ]
+  },
+  "crpc": {
+    "source": "The India Code consolidated text (crpc_ic.pdf); page numbers are the PDF's.",
+    "replacements": [
+      {
+        "section": "378",
+        "find": "order of acquittal passed by any Court other than a High Court [not being an order under clause (a) or",
+        "replace": "order of acquittal passed by any Court other than a High Court [not being an\norder under clause (a)] or",
+        "reason": "Page 165 of crpc_ic.pdf, sub-section (1)(b): the bracket opened before 'not being' closes after '(a)'."
+      },
+      {
+        "section": "378",
+        "find": "order of an acquittal passed by any Court other than a High Court [not being an order under clause (a) or",
+        "replace": "order of an acquittal passed by any Court other than a\nHigh Court [not being an order under clause (a)] or",
+        "reason": "Page 165 of crpc_ic.pdf, sub-section (2)(b): the bracket opened before 'not being' closes after '(a)'."
+      }
+    ]
+  },
+  "ss": {
+    "source": "The Gazette print (ss_prs.pdf), checked against the India Code copy (ss_ic.pdf), which has the corrigenda of 29-9-2020 applied; page numbers are each PDF's.",
+    "replacements": [
+      {
+        "section": "41",
+        "find": "availing dependant or disablement benefit",
+        "replace": "availing dependants’ benefit or disablement benefit",
+        "reason": "Corrigenda of 29-9-2020: page 40 of the India Code copy (ss_ic.pdf) marks the change at sub-section (7)(a). It prints 'benefitor or', a slip for 'benefit or'. Page 37 of ss_prs.pdf has the words as first published."
+      },
+      {
+        "section": "53",
+        "find": "(Condition of Service)",
+        "replace": "(Conditions of Service)",
+        "reason": "Corrigenda of 29-9-2020, marked on page 44 of the India Code copy (ss_ic.pdf). Page 41 of ss_prs.pdf prints 'Condition'."
+      },
+      {
+        "section": "142",
+        "find": "Aadhaar (The Targeted Delivery",
+        "replace": "Aadhaar (Targeted Delivery",
+        "reason": "Page 85 of the India Code copy (ss_ic.pdf) reads 'Aadhaar (Targeted Delivery' here. Its mark for the corrigenda of 29-9-2020 stands on the same words in the proviso below. Page 86 of ss_prs.pdf prints 'The Targeted'."
+      },
+      {
+        "section": "154",
+        "find": "competnet",
+        "replace": "competent",
+        "reason": "A misprint on page 90 of ss_prs.pdf; page 89 of the India Code copy (ss_ic.pdf) prints 'competent'."
+      }
+    ]
   }
 }
