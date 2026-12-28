@@ -109,7 +109,7 @@ Run with `cd backend && python -m legallens.build_corpus` (`backend/src/legallen
 3. **Patch.** `law/ingestion/record_patches.py` (IPC) and the Constitution patch file apply recorded corrections. A patch that no longer matches is an error, not a silent skip.
 4. **Parse into Provisions.** `law/ingestion/constitution.py`, `criminal_codes.py` and `everyday_acts.py` turn records into `Provision` objects (Act, chapter, number, Status, text). **One Section or Article is one Provision** (ADR 0002). Duplicate numbers are an error. The Constitution's Preamble is not ingested.
 5. **Assign Status.** The old codes are `repealed`, as are Constitution Articles whose text says they are omitted or repealed. The new codes and the other Acts are `in_force`, and the Model Tenancy Act is `model`.
-6. **Link old to new.** The NCRB tables are parsed (`law/ingestion/mapping_tables.py`). Each repealed Provision gets `superseded_by` (for example IPC 302 to BNS 103) and each in-force one gets `supersedes`. A mapping that names a Provision that does not exist is an error.
+6. **Link old to new.** The NCRB tables are parsed (`law/ingestion/mapping_tables.py`). Each repealed Provision gets `superseded_by` (for example IPC 302 to BNS 103) and each in-force one gets `supersedes`. A mapping that names a Provision that does not exist is an error. A Provision that is not wholly in force then gets a note (`sources/provision_notes.json`), kept apart from its text.
 7. **Split long Provisions.** A Provision over 800 characters is split at line ends into pieces, because the embedding model reads only about 512 tokens (ADR 0002 amendment).
 8. **Embed.** Each piece is embedded by Voyage (`voyage-4-large`, input type `document`), in requests of at most 12,000 characters. Queries later use input type `query`.
 9. **Store.** Pieces go into a Chroma collection (`provisions`, cosine distance). The first piece of each Provision carries the whole verbatim text, so a Provision can be fetched whole by `(Act, number)`. The build writes to a `.building` directory.
@@ -191,7 +191,7 @@ An `AskResponse` JSON object, streamed as Server-Sent Events: `stage` events as 
 - `response_type` (`answer` or `refusal`), `refusal_reason`, `suggested_reformulation`
 - `answer` and `answer_language`
 - `trust_label`
-- `citations`: Act, chapter, number, Status, verbatim text, `superseded_by`, `supersedes`
+- `citations`: Act, chapter, number, Status, verbatim text, `superseded_by`, `supersedes`, `note`
 - `fallback_sources`: title, URL, snippet
 - `points`: each Point's text and the sources the model names for it (Provisions by Act and number, web URLs). Empty for a refusal, a "cannot answer" and an answer saved before Points were recorded
 

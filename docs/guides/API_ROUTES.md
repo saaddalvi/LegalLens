@@ -91,6 +91,7 @@ Response (`Provision`):
 | `text` | string | Verbatim English Provision text |
 | `superseded_by` | string \| null | Set on a repealed Provision: its replacement |
 | `supersedes` | string \| null | Set on an in-force Provision: its old equivalent |
+| `note` | string \| null | LegalLens's own, not statute text: part of the Provision is not in force or has no effect yet |
 
 References in `superseded_by` / `supersedes` are `"<Act> <number>"`, joined by `"; "` when there are several.
 
@@ -124,7 +125,7 @@ Both routes take the same body and answer through the same `Answerer` (`backend/
 | `fallback_sources` | `{ title, url, snippet }[]` | Web sources, when the Fallback was used |
 | `points` | `Point[]` | The answer's Points in order, each with its sources (below). Empty for a refusal, a "cannot answer" message and an answer saved before Points were recorded |
 
-A `Citation` has `act`, `chapter`, `number`, `status`, `text`, `superseded_by`, `supersedes` (same meaning as `Provision`).
+A `Citation` has `act`, `chapter`, `number`, `status`, `text`, `superseded_by`, `supersedes`, `note` (same meaning as `Provision`).
 
 A `Point` is one paragraph of the answer, with the sources the model says it rests on:
 

@@ -319,7 +319,7 @@ A Provision is still one unit everywhere outside the store: `get`, `count`, `lis
 | id | `"<act>|<number>|<piece index>"`, for example `Constitution of India|21A|0` |
 | document | the piece's text |
 | embedding | vector from the local embedder |
-| metadata | `act`, `chapter`, `number`, `status`, `superseded_by` (`""` if none), `supersedes` (`""` if none), `piece` (index) |
+| metadata | `act`, `chapter`, `number`, `status`, `superseded_by` (`""` if none), `supersedes` (`""` if none), `note` (`""` if none), `piece` (index) |
 | metadata `text` | **only on piece 0**: the whole verbatim Provision |
 
 Piece 0 is therefore the canonical record: `get(act, number)` reads `"<act>|<number>|0"` and rebuilds the Provision from its metadata, so the verbatim text a Citation shows never comes from a fragment. `count()` and `act_counts()` count `piece == 0` rows.
@@ -361,7 +361,7 @@ Steps:
 2. **Fetch the Constitution** (hash-checked, see 1.1).
 3. **Load all PDFs** (`load_criminal_codes`, `load_everyday_acts`), each checked by hash, then run through its adapter. The IPC also gets `ipc_patches.json` applied. The three mapping tables are parsed. A missing PDF prints which file and where to put it, and exits 2.
 4. **Build in a staging directory** beside the target (`<out>.building`), removing any previous staging directory first. A real `VoyageEmbedder` is used, so the build needs `VOYAGE_API_KEY` and, without a payment method on the Voyage account, takes about 80 minutes.
-5. **`build()`**: `parse_constitution` (with patches), `parse_criminal_code` for each of six Acts, `parse_everyday_act` for each of eight, `apply_mappings`, `Corpus.add` (split, embed, upsert), then `build_report`.
+5. **`build()`**: `parse_constitution` (with patches), `parse_criminal_code` for each of six Acts, `parse_everyday_act` for each of eight, `apply_mappings`, `apply_notes` (the notes in `backend/sources/provision_notes.json` on Provisions not wholly in force), `Corpus.add` (split, embed, upsert), then `build_report`.
 6. Print Chunk counts per Act and any `WARNING:` lines.
 7. **Swap only a clean result.** With any warning: exit 1, **leave the existing store alone** and keep the rejected build in the staging directory for inspection. Otherwise delete the old store, rename staging into place, and print `Built Corpus at … (N Chunks stored)`.
 

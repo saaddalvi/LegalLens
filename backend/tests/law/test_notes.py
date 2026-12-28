@@ -1,0 +1,126 @@
+"""A note on a Provision that is not wholly in force: applied by the build, stored and read back."""
+
+from pathlib import Path
+
+import pytest
+from conftest import ART_21, IPC_302, FakeEmbedder
+
+from legallens.ask.database import turns
+from legallens.core.models import Provision
+from legallens.law.build_corpus import build, parse_all
+from legallens.law.corpus import Corpus
+from legallens.law.ingestion.criminal_codes import parse_criminal_code
+from legallens.law.ingestion.notes import apply_notes, load_notes
+from legallens.law.ingestion.sources import CRIMINAL_PDFS, load_criminal_codes
+
+NOTE = "Sub-section (2) is not in force."
+RAW_DIR = Path(__file__).resolve().parents[2] / "data" / "raw"
+CONSTITUTION = [
+    {"article": 0, "title": "PREAMBLE", "description": "WE, THE PEOPLE OF INDIA"},
+    {"article": 21, "title": "Life", "description": "No person shall be deprived."},
+]
+
+
+def noted(act, number, note=NOTE):
+    return {"act": act, "number": number, "note": note}
+
+
+def test_a_note_is_put_on_its_provision_only():
+    given = [ART_21, IPC_302]
+    out = apply_notes(given, [noted(ART_21.act, ART_21.number)])
+    assert [p.note for p in out] == [NOTE, None]
+    assert out[0].text == ART_21.text
+    assert given[0].note is None
+
+
+def test_a_note_for_a_missing_provision_is_an_error():
+    with pytest.raises(ValueError, match="Bharatiya Nyaya Sanhita 999"):
+        apply_notes([ART_21], [noted("Bharatiya Nyaya Sanhita", "999")])
+
+
+def test_two_notes_for_one_provision_are_an_error():
+    one = noted(ART_21.act, ART_21.number)
+    with pytest.raises(ValueError, match="Constitution of India 21"):
+        apply_notes([ART_21], [one, one])
+
+
+def test_a_note_is_stored_and_read_back(tmp_path):
+    corpus = Corpus(tmp_path, FakeEmbedder())
+    corpus.add([ART_21.model_copy(update={"note": NOTE}), IPC_302])
+    assert corpus.get(ART_21.act, ART_21.number).note == NOTE
+    assert corpus.get(IPC_302.act, IPC_302.number).note is None
+    assert corpus.get(ART_21.act, ART_21.number).text == ART_21.text
+
+
+def test_a_note_is_not_embedded(tmp_path):
+    seen = []
+
+    class Recording(FakeEmbedder):
+        def embed(self, texts, *, is_query):
+            seen.extend(texts)
+            return super().embed(texts, is_query=is_query)
+
+    Corpus(tmp_path, Recording()).add([ART_21.model_copy(update={"note": NOTE})])
+    assert seen == [ART_21.text]
+
+
+def test_a_provision_stored_before_notes_has_none(tmp_path):
+    corpus = Corpus(tmp_path, FakeEmbedder())
+    meta = {
+        **ART_21.model_dump(include={"act", "chapter", "number", "status", "text"}),
+        "superseded_by": "",
+        "supersedes": "",
+        "piece": 0,
+    }
+    corpus._col.upsert(
+        ids=[f"{ART_21.act}|{ART_21.number}|0"],
+        embeddings=FakeEmbedder().embed([ART_21.text], is_query=False),
+        documents=[ART_21.text],
+        metadatas=[meta],
+    )
+    assert corpus.get(ART_21.act, ART_21.number).note is None
+
+
+def test_an_answer_saved_before_notes_still_opens():
+    citation = ART_21.model_dump(exclude={"note"})
+    response = {
+        "answer": "Liberty.",
+        "answer_language": "en",
+        "trust_label": "corpus",
+        "citations": [citation],
+        "fallback_sources": [],
+    }
+    [turn] = turns(
+        [
+            ("user", {"turn": "t", "text": "Q"}),
+            ("assistant", {"turn": "t", "response": response}),
+        ]
+    )
+    assert turn.response.citations[0].note is None
+
+
+def test_the_build_applies_the_notes_and_stores_them(tmp_path):
+    notes = [noted("Constitution of India", "21")]
+    assert [p.note for p in parse_all(CONSTITUTION, [], notes=notes)][-1] == NOTE
+    corpus = Corpus(tmp_path, FakeEmbedder())
+    build(corpus, CONSTITUTION, patches=[], notes=notes)
+    assert corpus.get("Constitution of India", "21").note == NOTE
+
+
+@pytest.mark.skipif(
+    not all(
+        (RAW_DIR / "criminal" / p.filename).exists() for p in CRIMINAL_PDFS.values()
+    ),
+    reason="the source PDFs are not in backend/data/raw",
+)
+def test_the_recorded_note_is_on_bns_106():
+    records = load_criminal_codes(RAW_DIR)[0]["bns"]
+    [note] = load_notes()
+    assert set(note) == {"act", "number", "note", "checked", "source"}
+    provisions: list[Provision] = apply_notes(
+        parse_criminal_code("bns", records), [note]
+    )
+    [section] = [p for p in provisions if p.note]
+    assert (section.act, section.number) == ("Bharatiya Nyaya Sanhita", "106")
+    assert "(2)" in section.text
+    assert section.note == note["note"]

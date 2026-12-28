@@ -327,7 +327,7 @@ Pressing a chip opens the sources panel with that card open, at the top and focu
 
 `CitationCard` shows its number if a Point names it, the Provision's name, chapter and Status, its warnings, a link to `/law`, and the verbatim text on demand. `provisionText` (`lib/provision-text.ts`) joins the line breaks that only came from the printed page and keeps those that start a sub-section, proviso, Explanation or Illustration. It changes no words.
 
-The notices in `provision-notes.tsx` give the repeal date, on cards and on `/law` pages: "This Provision was repealed on 1 July 2024", and "Replaces …, repealed on 1 July 2024" on the Provision that took its place. `repealDate` (`lib/corpus.ts`) knows it for the Indian Penal Code, the Code of Criminal Procedure and the Indian Evidence Act only. Any other repealed Provision, such as an omitted Article of the Constitution, "has been repealed", with no date.
+The notices in `provision-notes.tsx` give the repeal date, on cards and on `/law` pages: "This Provision was repealed on 1 July 2024", and "Replaces …, repealed on 1 July 2024" on the Provision that took its place. `repealDate` (`lib/corpus.ts`) knows it for the Indian Penal Code, the Code of Criminal Procedure and the Indian Evidence Act only. Any other repealed Provision, such as an omitted Article of the Constitution, "has been repealed", with no date. A Provision with a `note` (part of it is not in force) shows it too, under "Note" or "टिप्पणी", and the copied text carries it.
 
 ### Copy answer
 

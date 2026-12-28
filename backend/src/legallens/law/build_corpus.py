@@ -30,6 +30,7 @@ from .ingestion import (
 from .ingestion.constitution import ACT as CONSTITUTION
 from .ingestion.criminal_codes import CRIMINAL_ACTS
 from .ingestion.everyday_acts import EVERYDAY_ACTS
+from .ingestion.notes import apply_notes, load_notes
 from .ingestion.sources import (
     fetch_constitution,
     load_criminal_codes,
@@ -51,6 +52,7 @@ def read_sources(raw_dir: Path, patches: Path) -> dict:
         "criminal_codes": criminal_codes,
         "mappings": mappings,
         "everyday_acts": load_everyday_acts(raw_dir),
+        "notes": load_notes(),
     }
 
 
@@ -60,6 +62,7 @@ def parse_all(
     criminal_codes: dict[str, list[dict]] | None = None,
     mappings: list[dict] | None = None,
     everyday_acts: dict[str, list[dict]] | None = None,
+    notes: list[dict] | None = None,
 ) -> list[Provision]:
     """`criminal_codes` maps an Act key (ipc, crpc, iea, bns, bnss, bsa) to section records;
     `everyday_acts` does the same for the Contract Act and the consumer, tenancy and labour Acts
@@ -69,7 +72,7 @@ def parse_all(
         provisions += parse_criminal_code(key, records)
     for key, records in (everyday_acts or {}).items():
         provisions += parse_everyday_act(key, records)
-    return apply_mappings(provisions, mappings or [])
+    return apply_notes(apply_mappings(provisions, mappings or []), notes or [])
 
 
 def build(
@@ -80,10 +83,16 @@ def build(
     mappings: list[dict] | None = None,
     required_acts: list[str] | None = None,
     everyday_acts: dict[str, list[dict]] | None = None,
+    notes: list[dict] | None = None,
 ) -> Report:
     """Parse the sources (see `parse_all`), store them and report on what was stored."""
     provisions = parse_all(
-        constitution_records, patches, criminal_codes, mappings, everyday_acts
+        constitution_records,
+        patches,
+        criminal_codes,
+        mappings,
+        everyday_acts,
+        notes=notes,
     )
     corpus.add(provisions)
     return build_report(provisions, required=required_acts or [])

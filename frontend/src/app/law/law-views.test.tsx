@@ -1,5 +1,7 @@
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import CitationCard from "../citation-card";
+import { ProvisionNotes } from "../provision-notes";
 import ActView from "./act-view";
 import ActsView from "./acts-view";
 import ProvisionView from "./provision-view";
@@ -63,6 +65,35 @@ describe("ProvisionView", () => {
       />,
     );
     expect(screen.getAllByRole("note")[0]).toHaveTextContent(/model Act, a template/);
+  });
+
+  const note = "Sub-section (2) is not in force.";
+
+  it("shows a Provision's note in either language", () => {
+    render(<ProvisionView provision={{ ...bns103, note }} />);
+    expect(screen.getByRole("note")).toHaveTextContent(`Note: ${note}`);
+    cleanup();
+    render(<ProvisionNotes provision={{ ...bns103, note }} language="hi" />);
+    expect(screen.getByRole("note")).toHaveTextContent(`टिप्पणी: ${note}`);
+    expect(screen.getByText(note)).toHaveAttribute("lang", "en");
+  });
+
+  it("shows a note beside a Provision's other warning", () => {
+    render(<ProvisionNotes provision={{ ...ipc302, note }} />);
+    expect(screen.getAllByRole("note").map((n) => n.textContent)).toEqual([
+      expect.stringContaining("was repealed"),
+      `Note: ${note}`,
+    ]);
+  });
+
+  it("renders a citation saved without a note", () => {
+    render(<CitationCard c={bns103} open={false} onToggle={() => {}} active={false} language="en" />);
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+  });
+
+  it("warns on a Citation card in a Hindi answer", () => {
+    render(<CitationCard c={{ ...bns103, note }} open={false} onToggle={() => {}} active={false} language="hi" />);
+    expect(screen.getByRole("note")).toHaveTextContent(`टिप्पणी: ${note}`);
   });
 
   it("shows the full text and says it is English", () => {

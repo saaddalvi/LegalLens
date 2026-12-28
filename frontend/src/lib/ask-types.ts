@@ -12,6 +12,8 @@ export type Citation = {
   text: string;
   superseded_by: string | null;
   supersedes: string | null;
+  // LegalLens's own: part of the Provision is not in force. Absent from older saved answers.
+  note?: string | null;
 };
 
 export type FallbackSource = { title: string; url: string; snippet: string };

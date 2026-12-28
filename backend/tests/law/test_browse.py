@@ -122,6 +122,14 @@ def test_a_repealed_provision_names_what_replaced_it_and_back(client):
     assert new["supersedes"] == "Indian Penal Code 302"
 
 
+def test_a_provision_comes_back_with_its_note(corpus, client):
+    corpus.add(
+        [article("22").model_copy(update={"note": "Clause (4) is not in force."})]
+    )
+    r = client.get(f"/provision/{quote(CONSTITUTION)}/22")
+    assert r.json()["note"] == "Clause (4) is not in force."
+
+
 def test_the_letter_in_a_number_may_be_typed_in_either_case(client):
     r = client.get(f"/provision/{quote(CONSTITUTION)}/21a")
     assert r.status_code == 200 and r.json()["number"] == "21A"

@@ -283,7 +283,7 @@ Key instructions in the prompt:
 
 For each source a Point names:
 
-1. **A Provision the model was shown** is kept. It becomes a `Citation` built **from the Corpus record**: Act, chapter, number, Status, **verbatim English text**, and the `superseded_by` / `supersedes` links. The user never sees text the model wrote as a quotation of the law.
+1. **A Provision the model was shown** is kept. It becomes a `Citation` built **from the Corpus record**: Act, chapter, number, Status, **verbatim English text**, the `superseded_by` / `supersedes` links and any note. The user never sees text the model wrote as a quotation of the law.
 2. **A Provision that is in the Corpus but was not shown** is dropped as a source.
 3. **A Provision that is not in the Corpus** is a **Hallucinated citation**.
 4. **A web source** is kept if its id is one of those listed, and otherwise dropped.
@@ -323,7 +323,7 @@ suggested_reformulation  set for a refusal, when there is a Query to suggest
 answer                   the text (for a refusal, the same text as refusal_reason)
 answer_language          "en" | "hi"
 trust_label              "corpus" | "corpus_and_fallback" | "fallback" | "none"
-citations[]              act, chapter, number, status, text (verbatim, from the Corpus), superseded_by, supersedes
+citations[]              act, chapter, number, status, text (verbatim, from the Corpus), superseded_by, supersedes, note
 fallback_sources[]       title, url, snippet
 points[]                 text, citations (act, number), web (urls)
 ```
@@ -414,7 +414,7 @@ These are small samples (for example, 5 poor-retrieval cases), so treat single-c
 
 - **The Citation check proves a Provision exists and was shown to the model, not that it supports the claim.** The same holds for a Marker: it says which source the model names for a Point. The evaluation measures how often the Provisions a Point names support its claims ([evaluation.md](evaluation.md#41-method)). The verbatim text shown beside the answer lets the user judge relevance themselves.
 - **An answer, or a Point, can have no Citations**, for example when the model says the material does not answer the question. The check only rejects sources that are wrong, not missing ones. A Point with no source shows no Marker, and for an answer with no Citations the Trust label then leaves the Corpus out (`none`, or `fallback` with web sources).
-- **The superseding links are not in the prompt.** `GeminiLLM._format()` sends each Provision's Act, number, Status and text, but not `superseded_by` or `supersedes`. The prompt asks the model to point to the replacing Provision, which is in the context but not marked as the replacement. `with_superseding()` still adds the right one to the Citations.
+- **The superseding links are not in the prompt.** `GeminiLLM._format()` sends each Provision's Act, number, Status, note and text, but not `superseded_by` or `supersedes`. The prompt asks the model to point to the replacing Provision, which is in the context but not marked as the replacement. `with_superseding()` still adds the right one to the Citations.
 - **The recheck is a plain retry.** Generation runs at temperature 0 with identical inputs, so the second attempt may reproduce the first.
 - **The grade is one number for the whole retrieved set.** A single irrelevant Provision cannot be dropped; only the set as a whole is judged.
 - **Verdict thresholds (0.7 and 0.3) are hand-set** and rest on a small golden set.

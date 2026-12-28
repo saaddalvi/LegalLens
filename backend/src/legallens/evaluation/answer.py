@@ -544,9 +544,9 @@ to see a lawyer, and restatements of the question. For each claim:
 - other: empty if support is "supported". Otherwise, a Provision below that the Point does not name
   and that states the claim in full, written exactly as in its square brackets; empty if there is
   none.
-The line under each Provision's name gives its Status, what replaced it or what it replaces, and
-any repeal date. That line counts as part of the Provision. Use only what is written below, never
-what you know of the law.
+The line under each Provision's name gives its Status, what replaced it or what it replaces, any
+repeal date, and any note that part of it is not in force or has no effect yet. That line counts
+as part of the Provision. Use only what is written below, never what you know of the law.
 
 Answer:
 {points}
@@ -569,7 +569,8 @@ _STATUS_NOTES = {
 
 def provision_evidence(c: Citation) -> str:
     """What the judge is told of a Provision, under its name: a line with its Status, what
-    replaced it or what it replaces, and the repeal date of an old criminal code; then its text.
+    replaced it or what it replaces, the repeal date of an old criminal code and any note on it;
+    then its text.
     A person who labels the same claims must be shown this too, or the two would differ for that
     reason alone."""
 
@@ -577,19 +578,21 @@ def provision_evidence(c: Citation) -> str:
         date = repeal_date(act)
         return f" on {date}" if date else ""
 
-    note = _STATUS_NOTES[c.status]
+    line = _STATUS_NOTES[c.status]
     if c.status == "repealed":
-        note += repealed_on(c.act)
+        line += repealed_on(c.act)
     if c.superseded_by:
-        note += f"; replaced by {c.superseded_by}"
+        line += f"; replaced by {c.superseded_by}"
     if c.supersedes:
         replaced = (
             format_ref(act, number)
             + (f" (repealed{on})" if (on := repealed_on(act)) else "")
             for act, number in split_refs(c.supersedes)
         )
-        note += f"; replaces {', '.join(replaced)}"
-    return f"{note}\n{c.text}"
+        line += f"; replaces {', '.join(replaced)}"
+    if c.note:
+        line += f"; note: {c.note}"
+    return f"{line}\n{c.text}"
 
 
 def _point_line(number: int, point: Point) -> str:

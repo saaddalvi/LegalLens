@@ -18,6 +18,9 @@ _Avoid_: Clause, rule, entry
 Whether a Provision is in force, repealed, or from a model Act (`model`): a template such as the Model Tenancy Act that States may adopt, not law in force by itself.
 _Avoid_: State, validity
 
+**Note**:
+LegalLens's own sentence on a Provision, saying that part of it is not in force or has no effect yet. Never part of its text.
+
 **Superseding provision**:
 The in-force Provision that replaced a repealed one, for example BNS 103 for IPC 302.
 _Avoid_: Equivalent, new version

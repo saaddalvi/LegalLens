@@ -26,13 +26,14 @@ from legallens.core.models import (
 A_POINT = {"text": "An answer.", "provisions": [], "web_sources": []}
 
 
-def provision(status):
+def provision(status, note=None):
     return Provision(
         act="Model Tenancy Act",
         chapter="Chapter III",
         number="11",
         status=status,
         text="Deposit.",
+        note=note,
     )
 
 
@@ -48,6 +49,20 @@ def test_in_force_provision_is_left_unmarked():
         GeminiLLM._format([provision("in_force")])
         == "[Act: Model Tenancy Act | Section: 11] Deposit."
     )
+
+
+def test_the_prompt_gives_a_provisions_note_apart_from_its_text():
+    note = "Sub-section (2) is not in force."
+    assert GeminiLLM._format([provision("in_force", note=note)]) == (
+        f"[Act: Model Tenancy Act | Section: 11] (note: {note}) Deposit."
+    )
+    assert GeminiLLM._format([provision("model", note=note)]) == (
+        f"[Act: Model Tenancy Act | Section: 11] (model) (note: {note}) Deposit."
+    )
+
+
+def test_prompt_tells_the_llm_what_a_note_is():
+    assert 'A "note" on a Provision is LegalLens\'s own, not statute text.' in _PROMPT
 
 
 def test_prompt_tells_the_llm_a_model_act_is_a_template_to_check_against_state_law():
