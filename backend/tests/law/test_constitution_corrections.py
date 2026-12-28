@@ -192,16 +192,24 @@ def test_no_article_still_waits_for_the_census_after_2026(articles):
     assert waiting == []
 
 
-def test_the_womens_seats_articles_say_they_have_no_effect_yet(articles):
+def notes_on(articles):
     notes = [n for n in load_notes() if n["act"] == "Constitution of India"]
-    noted = {
-        p.number: p.note for p in apply_notes([*articles.values()], notes) if p.note
-    }
-    assert set(noted) == {"239AA", "330A", "332A"}
-    for note in noted.values():
-        assert "since 16 April 2026" in note
-        assert "no seat is reserved" in note
-        assert "Under Article 334A" in note
+    return {p.number: p.note for p in apply_notes([*articles.values()], notes)}
+
+
+def test_the_womens_seats_articles_say_they_have_no_effect_yet(articles):
+    noted = notes_on(articles)
+    for number in ("239AA", "330A", "332A"):
+        assert "since 16 April 2026" in noted[number]
+        assert "no seat is reserved" in noted[number]
+        assert "Under Article 334A" in noted[number]
+
+
+def test_168_lists_tamil_nadu_and_says_the_words_are_not_in_force(articles):
+    assert "Karnataka, Tamil Nadu, Telangana" in words(articles["168"])
+    note = notes_on(articles)["168"]
+    assert '"Tamil Nadu" in clause (1)(a) are not in force' in note
+    assert "Tamil Nadu has one House" in note
 
 
 def test_no_article_keeps_a_footnote_mark(articles):
@@ -312,7 +320,8 @@ def test_a_wrong_word_is_gone_and_the_right_one_is_there(
             "338A",
             "relating to the State and the reasons for the non-acceptance, if any, of any of",
         ),
-        # the edition prints a typing error in each of these; ours is the law
+        # the edition prints a typing error in each of these; ours is kept; see the
+        # file's notes
         ("221", "nor his rights in respect of leave of absence"),
         ("335", "reservation in matters of promotion"),
         ("361B", "or the Government of a State and the salary"),

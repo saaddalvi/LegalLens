@@ -7,7 +7,8 @@
     "Article 232 is not added: the official text lists it only as a substitution note, with no Article text.",
     "Article 370 holds the one paragraph operative since 6 August 2019 (C.O. 273), which the official PDF prints in Appendix III and in a note. The PDF still prints the old clauses as the Article itself; they are no longer operative, so they are not here.",
     "Three Articles keep our word where the 2024 edition has a slip: \"in respect to leave\" in Article 221 (clause (2) itself and Articles 125 and 148 have \"in respect of\", and the Supreme Court quotes 221 so in AIR 1972 SC 2405), \"in matters or promotion\" in 335, and \"the Government of State\" in 361B (the Gazette of the Ninety-first Amendment has \"a State\").",
-    "Commencement: the One Hundred and Sixth Amendment on 16 April 2026, by the footnotes of the official Constitution as on 10 September 2026 (PDF pages 144 and 221 to 224); the One Hundred and Seventh on 12 December 2026, by S.O. 6787(E) (Gazette ID CG-DL-E-12122026-278700). The Acts themselves and the 2024 edition give neither date.",
+    "Article 243ZK follows the 2024 edition: \"on the expiry of the office of members\". The edition as on 10 September 2026 has the same; the edition as on May 2022 has \"expiry of the term of the office\" (PDF page 170 of each). The Gazette of the Ninety-seventh Amendment was not seen.",
+    "Commencement: the One Hundred and Sixth Amendment on 16 April 2026, by the footnotes of the official Constitution as on 10 September 2026 (PDF pages 144, 221, 223 and 224); the One Hundred and Seventh on 12 December 2026, by S.O. 6787(E) (Gazette ID CG-DL-E-12122026-278700). The Acts themselves and the 2024 edition give neither date.",
     "Preamble (article 0 in the dataset) is not an Article and is not ingested."
   ],
   "patches": [
@@ -793,7 +794,7 @@
       "number": "243ZK",
       "find": "expiry of the term of the office of members",
       "replace": "expiry of the office of members",
-      "reason": "Repeated words in the dataset (coi_2024.pdf page 170)"
+      "reason": "The edition does not have the words \"term of the\" here (coi_2024.pdf page 170)"
     },
     {
       "op": "edit",
