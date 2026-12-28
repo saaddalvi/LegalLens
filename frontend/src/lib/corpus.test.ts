@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { askHref, MAX_QUERY, queryOf } from "./corpus";
+import { askHref, MAX_QUERY, queryAwaitingSignIn, queryOf } from "./corpus";
 
 const read = (href: string) => queryOf(new URLSearchParams(href.split("?")[1]));
 
@@ -28,5 +28,24 @@ describe("queryOf", () => {
     expect(read("/ask?q=+What+is+bail%3F+")).toBe("What is bail?");
     for (const href of ["/ask?", "/ask?q=", "/ask?q=+", "/ask?packed=", "/ask?packed=%25%25", "/ask?packed=A"])
       expect(read(href)).toBeUndefined();
+  });
+});
+
+describe("queryAwaitingSignIn", () => {
+  const signIn = (returnTo: string) => queryAwaitingSignIn(new URLSearchParams({ redirect_url: returnTo }));
+
+  it("finds the Query a visitor asked before being sent to sign in, plain or packed", () => {
+    const hindi = "हत्या की सज़ा क्या है?";
+    const long = "क".repeat(MAX_QUERY);
+    expect(signIn(`https://legallens.example${askHref(hindi)}`)).toBe(hindi);
+    expect(signIn(askHref("What is bail?"))).toBe("What is bail?");
+    expect(askHref(long)).toContain("packed=");
+    expect(signIn(`http://localhost:3000${askHref(long)}`)).toBe(long);
+  });
+
+  it("finds none when they were not on their way to an answer", () => {
+    expect(queryAwaitingSignIn(new URLSearchParams())).toBeUndefined();
+    for (const href of ["", "http://", "/ask", "/ask/42?q=no", "/law?q=no", "/?q=no", "javascript:alert(1)"])
+      expect(signIn(href)).toBeUndefined();
   });
 });

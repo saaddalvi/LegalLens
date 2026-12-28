@@ -43,8 +43,8 @@ sequenceDiagram
     participant D as Postgres
 
     B->>N: GET /ask
-    N-->>B: signed out, so go to Clerk sign-in
-    B->>C: sign in
+    N-->>B: signed out, so go to /sign-in
+    B->>C: sign in, in Clerk's form on that page
     C-->>B: session
     B->>C: getToken()
     C-->>B: short-lived session token (JWT)

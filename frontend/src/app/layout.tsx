@@ -1,7 +1,9 @@
 import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata } from "next";
 import { Anek_Devanagari, Anek_Latin, Tiro_Devanagari_Hindi } from "next/font/google";
+import { CLERK_APPEARANCE, CLERK_WORDS } from "./clerk-look";
 import "./globals.css";
+import { SIGN_IN_PATH, SIGN_UP_PATH } from "@/lib/protected-routes";
 
 // The interface: Anek, with its width axis for condensed headings.
 const anekLatin = Anek_Latin({
@@ -47,7 +49,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
       </head>
       <body className="min-h-full flex flex-col">
-        <ClerkProvider>{children}</ClerkProvider>
+        <ClerkProvider
+          signInUrl={SIGN_IN_PATH}
+          signUpUrl={SIGN_UP_PATH}
+          appearance={CLERK_APPEARANCE}
+          localization={CLERK_WORDS}
+        >
+          {children}
+        </ClerkProvider>
       </body>
     </html>
   );

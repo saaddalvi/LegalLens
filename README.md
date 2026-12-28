@@ -249,7 +249,7 @@ For the frontend (`frontend/.env.local`):
 Signed-in routes take a Clerk session token as a bearer token. The running backend serves interactive docs at `/docs`, and
 [docs/guides/API_ROUTES.md](docs/guides/API_ROUTES.md) has every field and error.
 
-On the website, `/` and `/law` are public. Signed-out visitors to `/ask` are sent to Clerk's sign-in and come back to it.
+On the website, `/` and `/law` are public. Signed-out visitors to `/ask` are sent to `/sign-in`, which holds Clerk's form, and come back to it.
 
 ## Tests
 

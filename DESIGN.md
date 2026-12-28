@@ -168,6 +168,8 @@ Single column inside a `max-w-6xl` container with 16px side gutters (32px from `
 
 Ask is the exception: it fills the window (`100dvh`) and the document itself does not scroll. A compact site header sits over two columns. On the left, from `lg`, an 18rem ledger sidebar lists the conversations; below `lg` it is a drawer. On the right are the title bar and, under it, the messages, scrolling on their own with a thin rule-coloured scrollbar. Messages and composer share a centred 42rem column. The composer stays at the foot of the chat, 28px above the window's edge (16px on phones).
 
+The sign-in and sign-up pages share a frame: a shallow header over two columns, 65:35 from `xl`. Between `lg` and `xl` the form's column holds at 28rem, the least it can work in. The ledger leaf on the left holds Article 14 at poster size, its number (12rem, condensed; 14rem from `2xl`) in the margin and its text in the serif (2.25rem; 2.75rem from `2xl`); the form is on paper on the right and fills its column, up to 34rem. Below `lg` the form comes first and the leaf follows it.
+
 An answer's sources open in a panel that shares the window with the answer, never over it, so that a claim and its law are read together. From `xl` it is a paper column on the right behind a hairline rule, 26 to 36rem wide, taking what the 42rem column leaves. Below `xl` it sits under the messages behind a 2px ink rule, in the composer's place and on the same column, at most 58% of the height.
 
 ## Elevation & Depth
@@ -211,6 +213,11 @@ The chat on Ask has its own softer shapes: the Query bubble (24px, its lower rig
 
 ### Trust stamp (signature)
 - Oval with a 2px border plus a 1px outline offset 2px, in violet. Variants: dashed border for corpus plus web, muted dashed for web only, muted single hairline for none. A larger version (3px border) appears in the hero specimen. It is pressed onto the answer with a 220ms scale-in.
+
+### Sign-in (`/sign-in`, `/sign-up`)
+- Clerk's form in the system's own parts: a condensed heading, an outlined Google button, ledger fields over a 2px ink rule, an ink primary button. The first step keeps to the left edge, with no card around it; in later steps Clerk centres the code boxes and "Back". The "Sign in again" window looks the same.
+- A visitor who asked before signing in sees "You asked" and their Query above the form, behind a 2px ink rule, clamped to three lines.
+- The Provision beside the form has no Trust stamp: it answers nothing, and next to a Query it would seem to.
 
 ### Ask chat (`/ask`)
 - The conversation sidebar, and beside it a shallow title bar ("Ask a question") over the message column and composer. With no conversations yet the sidebar says "Your conversations are saved here."; if they cannot be loaded it says so in Red Tape, with Try again.
