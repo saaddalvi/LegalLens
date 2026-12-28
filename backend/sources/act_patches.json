@@ -1,0 +1,54 @@
+{
+  "bnss": {
+    "source": "Gazette page 145 (bnss_gaz.pdf) and the NCRB Sankalan (ncrb_bnss.pdf, page 245). The Gazette's text layer puts all of sub-section (2) except its last line after sub-section (5), leaving that last line alone before (3).",
+    "replacements": [
+      {
+        "section": "480",
+        "find": "(2) If it appears to such officer or Court at any stage of the investigation, inquiry or trial, as the case may be, that there are not reasonable grounds for believing that the accused has committed a non-bailable offence, but that there are sufficient grounds for further inquiry into his guilt, the accused shall, subject to the provisions of section 492 and pending such inquiry, be released on bail, or, at the discretion of such officer or Court, o n (6) If, in any case triable",
+        "replace": "(6) If, in any case triable",
+        "reason": "Gazette page 145 (bnss_gaz.pdf) and the NCRB Sankalan (ncrb_bnss.pdf, page 245) print sub-section (2) between (1) and (3). This removes the copy that the text layer put after (5), with its last word split ('o n'); the next patch puts it back whole."
+      },
+      {
+        "section": "480",
+        "find": "the execution by him of a bond for his appearance as hereinafter provided.",
+        "replace": "(2) If it appears to such officer or Court at any stage of the investigation, inquiry or\ntrial, as the case may be, that there are not reasonable grounds for believing that the\naccused has committed a non-bailable offence, but that there are sufficient grounds for\nfurther inquiry into his guilt, the accused shall, subject to the provisions of section 492 and\npending such inquiry, be released on bail, or, at the discretion of such officer or Court, on\nthe execution by him of a bond for his appearance as hereinafter provided.",
+        "reason": "Gazette page 145 (bnss_gaz.pdf) and the NCRB Sankalan (ncrb_bnss.pdf, page 245): these words are the end of sub-section (2), which reads 'at the discretion of such officer or Court, on the execution by him of a bond ...', and stands before (3)."
+      }
+    ]
+  },
+  "tpa": {
+    "source": "The Transfer of Property (Amendment) Act, 2002 (3 of 2003), section 2, from two unofficial copies: https://lawsisto.com/Read-Central-Act/575/THE-TRANSFER-OF-PROPERTY-AMENDMENT-ACT-2002 and https://indiankanoon.org/doc/170080/ . The International Insolvency Institute print (tpa_ila.pdf) has the section as it stood before. Each copy has scan slips; where they differ, the reading that agrees with the old text is taken.",
+    "replacements": [
+      {
+        "section": "106",
+        "find": "In the absence",
+        "replace": "(1) In the absence",
+        "reason": "Both unofficial copies of the Transfer of Property (Amendment) Act, 2002 (addresses in `source`) show section 106 substituted. The substituted section is divided into sub-sections; this is (1)."
+      },
+      {
+        "section": "106",
+        "find": "immoveable property for agricultural",
+        "replace": "immovable\nproperty for agricultural",
+        "reason": "Both unofficial copies of the Transfer of Property (Amendment) Act, 2002 (addresses in `source`) show section 106 substituted. It spells 'immovable'."
+      },
+      {
+        "section": "106",
+        "find": "immoveable property for any other purpose",
+        "replace": "immovable property for any other purpose",
+        "reason": "Both unofficial copies of the Transfer of Property (Amendment) Act, 2002 (addresses in `source`) show section 106 substituted. It spells 'immovable'."
+      },
+      {
+        "section": "106",
+        "find": "by six months' notice expiring with the end of a year of the tenancy",
+        "replace": "by six months' notice",
+        "reason": "Both unofficial copies of the Transfer of Property (Amendment) Act, 2002 (addresses in `source`) show section 106 substituted. A yearly lease's notice no longer has to expire with the end of a year of the tenancy."
+      },
+      {
+        "section": "106",
+        "find": "by fifteen days' notice expiring with the end of a month of the tenancy. Every notice under this section must",
+        "replace": "by fifteen days' notice.\n(2) Notwithstanding anything contained in any other law for the time being in force, the period mentioned in sub-section (1) shall commence from the date of receipt of notice.\n(3) A notice under sub-section (1) shall not be deemed to be invalid merely because the period mentioned therein falls short of the period specified under that sub-section, where a suit or proceeding is filed after the expiry of the period mentioned in that sub-section.\n(4) Every notice under sub-section (1) must",
+        "reason": "Both unofficial copies of the Transfer of Property (Amendment) Act, 2002 (addresses in `source`) show section 106 substituted. A monthly lease's notice no longer has to expire with the end of a month; (2) and (3) are new, and the old requirement of writing is (4). Slips not followed: Lawsisto has 'subjection (1)' in (3); Kanoon has 'b fifteen days'' and 't at sub-section', and drops words from (4)."
+      }
+    ]
+  }
+}

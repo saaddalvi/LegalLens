@@ -1,33 +1,47 @@
 """Recorded fixes to a source's section records, for defects found by checking it against others.
 
-A patch set is `{"replacements": [...], "texts": [...], "insertions": [...]}`. A replacement
-names a section and a `find` text that must occur once in the section's text; a text patch
-fills in a section the source printed with no text; an insertion adds a whole section the
-source lost, after the section named in `after`. Each patch carries a `reason`
-(unused here) saying what the other source showed. A patch that no longer fits is an error:
-the source changed or the patch was wrong.
+A patch set is `{"replacements": [...], "texts": [...], "insertions": [...], "endings": [...]}`,
+applied in that order. A replacement names a section and a `find` text that must occur once in
+the section's text; a text patch fills in a section the source printed with no text; an
+insertion adds a whole section the source lost, after the section named in `after`; an ending
+removes words from the end of a section's text, such as the next one's heading. Each patch
+carries a `reason` (unused here) saying what the other source showed. A patch that no longer
+fits is an error: the source changed or the patch was wrong.
 """
 
 import re
 
 
+def _flexible(find: str) -> str:
+    # the source wraps lines mid-phrase, so any run of whitespace matches a space
+    return r"\s+".join(map(re.escape, find.split()))
+
+
+def replace_once(text: str, find: str, new: str, where: str) -> str:
+    """`text` with its one occurrence of `find` replaced; `where` opens the error otherwise."""
+    found = re.compile(_flexible(find))
+    n = len(found.findall(text))
+    if n != 1:
+        raise ValueError(f"{where}: patch text {find!r} found {n} times, expected 1")
+    return found.sub(lambda _: new, text)
+
+
 def apply_record_patches(records: list[dict], patches: dict) -> list[dict]:
     out = [dict(r) for r in records]
     by_section = {r["section"]: r for r in out}
-    for p in patches.get("replacements", []):
-        rec = by_section.get(p["section"])
-        if rec is None:
+
+    def named(p: dict) -> dict:
+        if p["section"] not in by_section:
             raise ValueError(
                 f"patch names section {p['section']}, which is not in the source"
             )
-        # the source wraps lines mid-phrase, so any run of whitespace matches a space
-        found = re.compile(r"\s+".join(map(re.escape, p["find"].split())))
-        n = len(found.findall(rec["text"]))
-        if n != 1:
-            raise ValueError(
-                f"section {p['section']}: patch text {p['find']!r} found {n} times, expected 1"
-            )
-        rec["text"] = found.sub(lambda _, new=p["replace"]: new, rec["text"])
+        return by_section[p["section"]]
+
+    for p in patches.get("replacements", []):
+        rec = named(p)
+        rec["text"] = replace_once(
+            rec["text"], p["find"], p["replace"], f"section {p['section']}"
+        )
     for p in patches.get("texts", []):
         rec = by_section.get(p["section"])
         if rec is None or rec["text"].strip():
@@ -48,4 +62,13 @@ def apply_record_patches(records: list[dict], patches: dict) -> list[dict]:
         rec = {k: p[k] for k in ("section", "chapter", "title", "text")}
         out.insert(after + 1, rec)
         by_section[p["section"]] = rec
+    for p in patches.get("endings", []):
+        rec = named(p)
+        found = re.search(rf"\s*{_flexible(p['text'])}\s*\Z", rec["text"])
+        if found is None or found.start() == 0:
+            raise ValueError(
+                f"section {p['section']}: ending {p['text']!r} must end the text"
+                " and leave some of it"
+            )
+        rec["text"] = rec["text"][: found.start()]
     return out

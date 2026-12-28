@@ -2,7 +2,7 @@
   "sources": "Pinned by sha256 in legallens/ingestion/sources.py (CRIMINAL_PDFS); the PDFs are gitignored in backend/data/raw/criminal/.",
   "verified_against": "scripts/verify_criminal_codes.py: section counts and numbering; the NCRB Sankalan compilations' own index and re-printed Act text for BNS, BNSS and BSA; the CrPC PDF's and the Evidence Act PDF's tables of contents; the BNSS-CrPC, BSA-IEA and BNS-IPC corresponding-section tables; the IPC against two older copies (see ipc_verification). NOT yet verified against India Code (ticket 08, last checkbox).",
   "notes": [
-    "No patches to the source text are needed: the adapters' output matched every independent check except the four accepted differences below.",
+    "The adapters' output matched every independent check except the four accepted differences below, which need no correction. One section's text did need one: the text layer of the BNSS Gazette puts all of section 480(2) except its last line after 480(5), leaving that last line alone before (3). sources/act_patches.json puts it back, as Gazette page 145 and the NCRB copy print it.",
     "BNS, BNSS and BSA are the Gazette of India Extraordinary prints (Nos. 250883, 250884, 250882). Side-headings and Act-citation margin notes are stripped, so a Chunk is the section's operative text without its marginal title; BNS and BNSS carry no titles in the Chunk.",
     "The Gazette PDFs break a few words mid-token where the text layer is irregular (for example 'either d escription' in BNS 323). The Chunk keeps the split; it does not change meaning but slightly lowers lexical match.",
     "The CrPC is the India Code consolidated text with State amendments, footnotes and amendment markers removed, so a Chunk is the central Act's text only. Its 535 Chunks include 105-I and 265-I (printed hyphenated in the PDF, stored as 105I and 265I).",
@@ -27,8 +27,7 @@
     },
     "bnss": {
       "1": "The Gazette reads 'Chapters IX, XI and XII'; the NCRB copy drops 'XI'. Our Chunk follows the Gazette.",
-      "359": "Compounding tables: the two PDFs flatten the table cells in different orders, so in-order word recall is low although the words are present.",
-      "480": "The NCRB copy lays out sub-sections (2) to (5) in a different order across a page break; the same words are present in both PDFs."
+      "359": "Compounding tables: the two PDFs flatten the table cells in different orders, so in-order word recall is low although the words are present."
     }
   },
   "not_in_mapping_table": {

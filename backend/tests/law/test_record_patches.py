@@ -127,3 +127,37 @@ def test_text_is_filled_in_only_where_the_source_has_none():
     assert out[1]["text"] == "Rep. by Act 26."
     with pytest.raises(ValueError, match="58"):
         apply_record_patches(recs, spec(texts=[{"section": "58", "text": "other"}]))
+
+
+def rec(section, text):
+    return {"section": section, "chapter": "", "title": "", "text": text}
+
+
+def test_an_ending_is_removed_only_from_the_end():
+    recs = [rec("23", "Void agreements are listed.\nVoid agreements")]
+    out = apply_record_patches(
+        recs, spec(endings=[{"section": "23", "text": "Void agreements"}])
+    )
+    assert out[0]["text"] == "Void agreements are listed."
+
+
+def test_an_ending_matches_across_a_line_break():
+    out = apply_record_patches(
+        [rec("23", "Listed.\nVoid\nagreements\n")],
+        spec(endings=[{"section": "23", "text": "Void agreements"}]),
+    )
+    assert out[0]["text"] == "Listed."
+
+
+@pytest.mark.parametrize("text", ["Void agreements are listed.", "Void agreements"])
+def test_an_ending_that_does_not_fit_is_an_error(text):
+    with pytest.raises(ValueError, match="23"):
+        apply_record_patches(
+            [rec("23", text)],
+            spec(endings=[{"section": "23", "text": "Void agreements"}]),
+        )
+
+
+def test_an_ending_for_a_missing_section_is_an_error():
+    with pytest.raises(ValueError, match="999"):
+        apply_record_patches(RECORDS, spec(endings=[{"section": "999", "text": "x"}]))
