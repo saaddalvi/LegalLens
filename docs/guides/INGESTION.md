@@ -145,11 +145,11 @@ Until 26 December 2026 the notes were told from the law by length (24 characters
 
 ### 2.3 Code of Criminal Procedure (`crpc_sections`)
 
-India Code PDF. The adapter skips the table of contents (its headings lack the `.—` before the text), the **footnotes under each page's rule**, **State amendment blocks**, and amendment markers (`1[` and `]`). The result is the **central Act's text only**. Includes lettered insertions such as `41A` and `105A`-`105L`; `105-I` and `265-I` are printed hyphenated in the PDF and are stored as `105I` and `265I`. 535 Chunks.
+India Code PDF. The adapter skips the table of contents (its headings lack the `.—` before the text), the **footnotes under each page's rule**, **State amendment blocks**, amendment markers (`1[` and `]`) and the stars that stand for deleted words (`3***`). A line of digits is a page number only at the top of a page; further down it is text (`358` in the table of section 320). The result is the **central Act's text only**. Includes lettered insertions such as `41A` and `105A`-`105L`; `105-I` and `265-I` are printed hyphenated in the PDF and are stored as `105I` and `265I`. 535 Chunks.
 
 ### 2.4 Indian Evidence Act (`iea_sections`)
 
-India Code consolidated text. Skips the contents list (everything before the preamble), footnotes, page numbers, PART headings and amendment markers. A heading counts only if it is **the next section number and has the `––` between title and text** (with a fallback for section 86, where the PDF leaves two spaces instead, and for a footnote digit glued onto the number). 185 Chunks: 167 numbered sections plus 18 lettered insertions (22A, 45A, 47A, 53A, 65A, 65B, 67A, 73A, 81A, 85A-85C, 88A, 90A, 111A, 113A, 113B, 114A). Section 2 (and 22A, 82, 88, 113, 166) are kept as repealed or deleted Chunks. Footnote reference digits inside text (`Judges 9 and Magistrates 10`) stay, because they cannot be told from real numbers safely.
+India Code consolidated text. Skips the contents list (everything before the preamble), footnotes, page numbers, PART headings, the State amendment after section 114A (from `STATE AMENDMENT` to its `[Vide …]` line; one that never closes is an error), amendment markers (`2[`, `10 [`) and the stars that stand for deleted words. A heading counts only if it is **the next section number and has the `––` between title and text** (with a fallback for section 86, where the PDF leaves two spaces instead, and for a footnote digit glued onto the number). 185 Chunks: 167 numbered sections plus 18 lettered insertions (22A, 45A, 47A, 53A, 65A, 65B, 67A, 73A, 81A, 85A-85C, 88A, 90A, 111A, 113A, 113B, 114A). Section 2 (and 22A, 82, 88, 113, 166) are kept as repealed or deleted Chunks. Footnote reference digits inside text (`Judges 9 and Magistrates 10`) stay, because they cannot be told from real numbers safely.
 
 ### 2.5 Indian Penal Code (`kanoon_ipc_sections` + `repair_kanoon`)
 
@@ -178,7 +178,8 @@ The Legislative Department print puts each section as `27. Agreement in restrain
 
 - starts after the date line `[25th April, 1872.]`, so the contents list is skipped;
 - drops page numbers, the mirror's footer line and the footnotes under each page's line of spaces;
-- removes amendment marks (`2[` … `]`), the stars that stand for repealed text (`3*****`) and footnote digits glued to words (`arbitration4.`) or to a section number (`1151.` is 151);
+- drops the State amendments (Uttar Pradesh's, after sections 5 and 55), as for the Evidence Act;
+- removes amendment marks (`2[` … `]`), the stars that stand for repealed text (`3*****`) and footnote digits glued to words (`arbitration4.`), to a full stop that ends a line (`joint promisors.1`) or to a section number (`1151.` is 151);
 - accepts a heading only if it is the next section number (`follows()`), and lets a title wrap over up to three lines;
 - leaves out repealed sections (entries like `76.[…] Rep. by s. 65`) and the repealed Chapters VII and XI, and stops at the repealed Schedule. A section's unnumbered paragraphs (section 1's "Extent, Commencement") stay in its text.
 

@@ -1,5 +1,7 @@
 """India Code CrPC text -> section records, on short excerpts of real pypdf output."""
 
+import pytest
+
 from legallens.law.ingestion.pdf_text import crpc_sections
 
 TOC_AND_START = """ 
@@ -41,7 +43,9 @@ In section 12, in sub-section (3), add the following:—
 13. This state-inserted paragraph looks like a heading but is not.—(4) text. 
 [Vide Assam Act 13 of 1964, s. 2.] 
 13. Special Judicial Magistrates.—(1) The High Court may confer powers. 
-79 
+"""
+
+PAGE_BODY_3 = """79 
 CHAPTER VIIA 
 QUESTIONS OF PRIVILEGE 
 14. Local jurisdiction.—(1) The High Court may define local limits. 
@@ -52,7 +56,12 @@ THE FIRST SCHEDULE.–CLASSIFICATION OF OFFENCES.
 
 def records():
     return crpc_sections(
-        [TOC_AND_START, PAGE_BODY_1, PAGE_BODY_2.replace("<<ignored>>\n", "")]
+        [
+            TOC_AND_START,
+            PAGE_BODY_1,
+            PAGE_BODY_2.replace("<<ignored>>\n", ""),
+            PAGE_BODY_3,
+        ]
     )
 
 
@@ -136,3 +145,55 @@ def test_hyphenated_section_numbers_are_normalised():
         + "\n105H. Forfeiture.—(1) Text.\n105-I. Fine in lieu of forfeiture.—(1) Where the Court makes a declaration.\n105J. Certain transfers.—(1) Text."
     ]
     assert [r["section"] for r in crpc_sections(pages)][-3:] == ["105H", "105I", "105J"]
+
+
+def sections_from(first: int, text: str) -> dict[str, dict]:
+    """Sections of `text`, whose first section is `first`, after stand-ins for those before."""
+    before = "\n".join(f"{n}. Section {n}.—Text {n}." for n in range(1, first))
+    return {r["section"]: r for r in crpc_sections([before, text])}
+
+
+@pytest.mark.parametrize(
+    "line, chapter",
+    [
+        ("2[CHAPTER VIIA ", "Chapter VIIA"),
+        ("1[CHAPTER XXIA ", "Chapter XXIA"),
+        ("CHAPTER XXXVI1 ", "Chapter XXXVI"),
+    ],
+)
+def test_a_chapter_heading_with_an_amendment_mark_starts_a_chapter(line, chapter):
+    recs = sections_from(
+        2, f"2. Before.—Text two.\n{line}\nPLEA BARGAINING \n3. After.—Text three."
+    )
+    assert recs["2"]["text"] == "Text two."
+    assert recs["3"]["chapter"] == chapter
+
+
+def test_a_line_of_digits_inside_a_page_is_kept():
+    # Page 140: the last cell of a row of the table in section 320 is a line of its own.
+    page = """139 
+ 
+320. Compounding of offences.—(1) The offences specified in the Table may be compounded:— 
+Assault or use of criminal force. 352, The person assaulted or to whom 
+ 355, criminal force is used. 
+ 358  
+Theft. 379 The owner of the property stolen. """
+    recs = sections_from(320, page)
+    assert "\n355, criminal force is used.\n358\nTheft. 379" in recs["320"]["text"]
+    assert recs["319"]["text"] == "Text 319."  # the page number is not
+
+
+def test_deleted_words_leave_no_stars():
+    recs = sections_from(
+        110,
+        """110. Security for good behaviour from habitual offenders.—(1) (g) the Customs Act, 1962 (52 of 1962); 3*** 
+(h) any other Act. 
+176. Inquiry by Magistrate into cause of death.—(1) 2[3*** when the case is of the nature referred to] 
+416. Postponement of capital sentence on pregnant woman.—If a woman is found to be 
+pregnant, the High Court shall 1[****], commute the sentence to imprisonment for life. """,
+    )
+    assert "(52 of 1962);\n(h) any other Act." in recs["110"]["text"]
+    assert " ".join(recs["176"]["text"].split()) == (
+        "(1) when the case is of the nature referred to"
+    )
+    assert "*" not in recs["416"]["text"] and "1" not in recs["416"]["text"]

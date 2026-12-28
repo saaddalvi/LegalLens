@@ -1,6 +1,8 @@
 """Indian Contract Act text (Legislative Department print) -> section records, on excerpts of
 real pypdf output."""
 
+import pytest
+
 from legallens.law.ingestion.pdf_text import contract_act_sections
 
 RULE = " " * 59  # the blank line of spaces that precedes a page's footnotes
@@ -229,3 +231,45 @@ def test_a_footnote_mark_glued_to_the_section_number_is_dropped():
     sections = _sections(TOC, PAGE_START, page)
     assert [s for s in sections if s not in ("1", "2")] == ["150", "151", "152"]
     assert sections["151"]["title"] == "Care to be taken by bailee"
+
+
+# A footnote mark after the last full stop, then what Uttar Pradesh changed in the section.
+PAGE_STATE_AMENDMENT = """25
+
+55. Effect of failure to perform at fixed time.—The promisee cannot claim compensation
+unless, at the time of such acceptance, he gives notice to the promisor of his intention to do so.2
+STATE AMENDMENT
+Uttar Pradesh
+Amendment of section 55.—In section 55 of the Principal Act, in the third paragraph, for the words
+“where at the time of such acceptance he has waived his right to do so” shall be substituted.”
+[Vide Uttar Pradesh 57 of 1976, s. 26]
+56. Agreement to do impossible act.—An agreement to do an act impossible in itself is void.
+"""
+
+
+def test_a_state_amendment_is_left_out_and_the_act_goes_on():
+    sections = _sections(TOC, PAGE_START, PAGE_STATE_AMENDMENT)
+    assert list(sections) == ["1", "2", "55", "56"]
+    assert "STATE AMENDMENT" not in sections["55"]["text"]
+    assert "Uttar Pradesh" not in sections["55"]["text"]
+    assert sections["56"]["text"].startswith("An agreement to do an act impossible")
+
+
+def test_a_state_amendment_that_never_closes_is_an_error():
+    with pytest.raises(ValueError, match="STATE AMENDMENT"):
+        _sections(TOC, PAGE_START, PAGE_STATE_AMENDMENT.replace("s. 26]", "s. 26"))
+
+
+def test_a_footnote_digit_after_a_full_stop_is_dropped():
+    page = """23
+
+44. Effect of release of one joint promisor.—A release does not free him from responsibility to the other
+joint promisors.1
+45. Devolution of joint rights.—In 1872 the right rests with the representatives of all jointly.2
+"""
+    sections = _sections(TOC, PAGE_START, page, PAGE_STATE_AMENDMENT)
+    assert sections["44"]["text"].endswith("the other\njoint promisors.")
+    assert sections["45"]["text"] == (
+        "In 1872 the right rests with the representatives of all jointly."
+    )
+    assert sections["55"]["text"].endswith("his intention to do so.")
