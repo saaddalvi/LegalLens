@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 
 from ..core.embeddings import VoyageEmbedder
+from ..core.models import Provision
 from .corpus import Corpus
 from .ingestion import (
     Report,
@@ -39,6 +40,38 @@ from .ingestion.sources import (
 BACKEND_DIR = Path(__file__).resolve().parents[3]
 
 
+def read_sources(raw_dir: Path, patches: Path) -> dict:
+    """The keyword arguments for `parse_all`. Fetches the Constitution dataset if it is missing;
+    raises FileNotFoundError if a PDF is."""
+    records = fetch_constitution(raw_dir / "constitution_of_india.json")
+    criminal_codes, mappings = load_criminal_codes(raw_dir)
+    return {
+        "constitution_records": records,
+        "patches": load_patches(patches),
+        "criminal_codes": criminal_codes,
+        "mappings": mappings,
+        "everyday_acts": load_everyday_acts(raw_dir),
+    }
+
+
+def parse_all(
+    constitution_records: list[dict],
+    patches: list[dict],
+    criminal_codes: dict[str, list[dict]] | None = None,
+    mappings: list[dict] | None = None,
+    everyday_acts: dict[str, list[dict]] | None = None,
+) -> list[Provision]:
+    """`criminal_codes` maps an Act key (ipc, crpc, iea, bns, bnss, bsa) to section records;
+    `everyday_acts` does the same for the Contract Act and the consumer, tenancy and labour Acts
+    (contract, cpa, tpa, mta, wages, ir, ss, osh)."""
+    provisions = parse_constitution(constitution_records, patches)
+    for key, records in (criminal_codes or {}).items():
+        provisions += parse_criminal_code(key, records)
+    for key, records in (everyday_acts or {}).items():
+        provisions += parse_everyday_act(key, records)
+    return apply_mappings(provisions, mappings or [])
+
+
 def build(
     corpus: Corpus,
     constitution_records: list[dict],
@@ -48,15 +81,10 @@ def build(
     required_acts: list[str] | None = None,
     everyday_acts: dict[str, list[dict]] | None = None,
 ) -> Report:
-    """`criminal_codes` maps an Act key (ipc, crpc, iea, bns, bnss, bsa) to section records;
-    `everyday_acts` does the same for the Contract Act and the consumer, tenancy and labour Acts
-    (contract, cpa, tpa, mta, wages, ir, ss, osh)."""
-    provisions = parse_constitution(constitution_records, patches)
-    for key, records in (criminal_codes or {}).items():
-        provisions += parse_criminal_code(key, records)
-    for key, records in (everyday_acts or {}).items():
-        provisions += parse_everyday_act(key, records)
-    provisions = apply_mappings(provisions, mappings or [])
+    """Parse the sources (see `parse_all`), store them and report on what was stored."""
+    provisions = parse_all(
+        constitution_records, patches, criminal_codes, mappings, everyday_acts
+    )
     corpus.add(provisions)
     return build_report(provisions, required=required_acts or [])
 
@@ -87,10 +115,8 @@ def main() -> int:
         print(f"Refusing to replace {out}: it is not a Chroma store", file=sys.stderr)
         return 2
 
-    records = fetch_constitution(args.raw_dir / "constitution_of_india.json")
     try:
-        criminal_codes, mappings = load_criminal_codes(args.raw_dir)
-        everyday_acts = load_everyday_acts(args.raw_dir)
+        sources = read_sources(args.raw_dir, args.patches)
     except FileNotFoundError as e:
         print(e, file=sys.stderr)
         return 2
@@ -101,16 +127,12 @@ def main() -> int:
     corpus = Corpus(staging, VoyageEmbedder())
     report = build(
         corpus,
-        records,
-        load_patches(args.patches),
-        criminal_codes,
-        mappings,
+        **sources,
         required_acts=[
             CONSTITUTION,
             *(a.name for a in CRIMINAL_ACTS.values()),
             *(a.name for a in EVERYDAY_ACTS.values()),
         ],
-        everyday_acts=everyday_acts,
     )
 
     for act, n in sorted(report.counts.items()):
