@@ -94,6 +94,9 @@ After "Label:", type one of these words:
 - unsupported: the law below neither states nor implies the claim
 
 Use only the law shown, including the line under its name, which says whether that law is in force.
+That line may also hold a note: that part of the law is not in force or has no effect yet, that a
+later rule or order changes its effect, or that a court has struck part of it down. The note counts
+as part of the law shown.
 Do not use what you know of the law: a claim can be true and still be unsupported here.
 Change nothing but the labels. You may leave a label empty: that claim is then not counted.
 

@@ -11,6 +11,7 @@ from legallens.core.llm import (
     GeminiLLM,
     NoPoints,
     ProvisionRef,
+    RelevanceScore,
     RewrittenQuery,
     ScopeDecision,
     _LawOut,
@@ -54,10 +55,10 @@ def test_in_force_provision_is_left_unmarked():
 def test_the_prompt_gives_a_provisions_note_apart_from_its_text():
     note = "Sub-section (2) is not in force."
     assert GeminiLLM._format([provision("in_force", note=note)]) == (
-        f"[Act: Model Tenancy Act | Section: 11] (note: {note}) Deposit."
+        f"[Act: Model Tenancy Act | Section: 11]\nnote: {note}\nDeposit."
     )
     assert GeminiLLM._format([provision("model", note=note)]) == (
-        f"[Act: Model Tenancy Act | Section: 11] (model) (note: {note}) Deposit."
+        f"[Act: Model Tenancy Act | Section: 11] (model)\nnote: {note}\nDeposit."
     )
 
 
@@ -73,6 +74,27 @@ def test_prompt_tells_the_llm_what_a_note_is():
         "Whenever you rely on the part a note concerns, say what the note says, its"
         " exceptions included, and never state that part's words alone as the law today."
     ) in prompt
+
+
+def test_the_grader_is_shown_a_note_and_told_what_it_is():
+    prompts = []
+
+    class GradeChat:
+        def with_structured_output(self, schema):
+            def run(prompt):
+                prompts.append(prompt)
+                return RelevanceScore(score=1.0)
+
+            return RunnableLambda(run)
+
+    note = "Sub-section (2) is not in force."
+    llm_of(GradeChat()).grade("q", [provision("in_force", note=note)])
+    assert f"\nnote: {note}\nDeposit." in prompts[0]
+    assert (
+        'A "note" on a Provision is LegalLens\'s own, not statute text: it says that part'
+        " of the Provision is not in force or has no effect yet, that a later rule or"
+        " order changes its effect, or that a court has struck part of it down."
+    ) in " ".join(prompts[0].split())
 
 
 def test_prompt_tells_the_llm_a_model_act_is_a_template_to_check_against_state_law():

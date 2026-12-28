@@ -266,6 +266,9 @@ Latest question: {query}"""
 
 _GRADE_PROMPT = """Rate from 0.0 to 1.0 how well the Provisions below answer the question
 (1.0 = they directly answer it, 0.5 = partly relevant or incomplete, 0.0 = irrelevant).
+A "note" on a Provision is LegalLens's own, not statute text: it says that part of the Provision
+is not in force or has no effect yet, that a later rule or order changes its effect, or that a
+court has struck part of it down.
 
 Provisions:
 {provisions}
@@ -339,8 +342,8 @@ class GeminiLLM:
             "\n\n".join(
                 f"[Act: {p.act} | Section: {p.number}]"
                 + (f" ({p.status})" if p.status != "in_force" else "")
-                + (f" (note: {p.note})" if p.note else "")
-                + f" {p.text}"
+                + (f"\nnote: {p.note}\n" if p.note else " ")
+                + p.text
                 for p in provisions
             )
             or "(none)"

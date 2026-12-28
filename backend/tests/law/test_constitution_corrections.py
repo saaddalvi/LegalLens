@@ -258,7 +258,7 @@ def test_168_lists_tamil_nadu_and_says_the_words_are_not_in_force(articles):
             ["(5) The Order of the Administrative Tribunal", "Provided that the State"],
             (
                 "Clause (5), with its proviso, has no effect: the Supreme Court declared"
-                " it unconstitutional (P. Sambamurthy v. State of Andhra Pradesh, 1987)."
+                " it unconstitutional (P. Sambamurthy v. State of Andhra Pradesh, 1986)."
             ),
         ),
     ],

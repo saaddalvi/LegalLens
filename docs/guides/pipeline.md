@@ -207,7 +207,7 @@ The final list is `named + semantic + superseding`. It is usually about 10 whole
 
 *Skipped in plain-RAG mode (`crag=False`).*
 
-`GeminiLLM.grade()` shows Gemini the retrieved Provisions (each formatted as `[Act: ... | Section: ...] text`, with `(repealed)` or `(model)` before the text when the Status is not in force) and the Query, and asks for a single relevance score from 0.0 to 1.0:
+`GeminiLLM.grade()` shows Gemini the retrieved Provisions (each formatted as `[Act: ... | Section: ...] text`, with `(repealed)` or `(model)` before the text when the Status is not in force, and any note on a line of its own above the text) and the Query, and asks for a single relevance score from 0.0 to 1.0:
 
 - 1.0: they directly answer it
 - 0.5: partly relevant or incomplete
