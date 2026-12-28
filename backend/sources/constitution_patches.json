@@ -1,6 +1,6 @@
 {
   "source": "civictech-India/constitution-of-india @ 48871da69fd03cf2f85aa845f0f99da815adf17b",
-  "verified_against": "Constitution of India, Ministry of Law and Justice, as on 1 May 2024 (coi_2024.pdf, sha256 819ba7adc5e5ae4063f26c82472283ba682ddb662e5a7f864cf26984d99b26ed), by scripts/verify_constitution.py; the words of the One Hundred and Sixth and One Hundred and Seventh Amendments from their Gazette copies (a106.pdf and a107.pdf); until December 2026 the edition as on May 2022 (India Code CDN PDF, sha256 4699ff98cece2142f96ce0dba62539e8219e658ba6b595efcb666caf2fcea26d)",
+  "verified_against": "Constitution of India, Ministry of Law and Justice, as on 1 May 2024 (coi_2024.pdf, sha256 819ba7adc5e5ae4063f26c82472283ba682ddb662e5a7f864cf26984d99b26ed), by scripts/verify_constitution.py; the words of the One Hundred and Sixth and One Hundred and Seventh Amendments from their Gazette copies (a106.pdf and a107.pdf); those of the Kerala (Alteration of Name) Act, 2026 from its Gazette copy (CG-DL-E-14082026-275472); until December 2026 the edition as on May 2022 (India Code CDN PDF, sha256 4699ff98cece2142f96ce0dba62539e8219e658ba6b595efcb666caf2fcea26d)",
   "notes": [
     "Articles 124 and 222 keep the dataset's pre-NJAC text: the official text shows the Ninety-ninth Amendment version, which the Supreme Court struck down (AIR 2016 SC 117), so the dataset text is the operative law.",
     "Articles 124A, 124B and 124C (National Judicial Appointments Commission) are deliberately not added: inserted by the Ninety-ninth Amendment and struck down by the Supreme Court.",
@@ -8,7 +8,7 @@
     "Article 370 holds the one paragraph operative since 6 August 2019 (C.O. 273), which the official PDF prints in Appendix III and in a note. The PDF still prints the old clauses as the Article itself; they are no longer operative, so they are not here.",
     "Three Articles keep our word where the 2024 edition has a slip: \"in respect to leave\" in Article 221 (clause (2) itself and Articles 125 and 148 have \"in respect of\", and the Supreme Court quotes 221 so in AIR 1972 SC 2405), \"in matters or promotion\" in 335, and \"the Government of State\" in 361B (the Gazette of the Ninety-first Amendment has \"a State\").",
     "Article 243ZK follows the 2024 edition: \"on the expiry of the office of members\". The edition as on 10 September 2026 has the same; the edition as on May 2022 has \"expiry of the term of the office\" (PDF page 170 of each). The Gazette of the Ninety-seventh Amendment was not seen.",
-    "Commencement: the One Hundred and Sixth Amendment on 16 April 2026, by the footnotes of the official Constitution as on 10 September 2026 (PDF pages 144, 221, 223 and 224); the One Hundred and Seventh on 12 December 2026, by S.O. 6787(E) (Gazette ID CG-DL-E-12122026-278700). The Acts themselves and the 2024 edition give neither date.",
+    "Commencement: the One Hundred and Sixth Amendment on 16 April 2026, by the footnotes of the official Constitution as on 10 September 2026 (PDF pages 144, 221, 223 and 224); the One Hundred and Seventh on 12 December 2026, by S.O. 6787(E) (Gazette ID CG-DL-E-12122026-278700). The Acts themselves and the 2024 edition give neither date. The Kerala (Alteration of Name) Act on 25 August 2026, by S.O. 4712(E) (CG-DL-E-25082026-275738).",
     "Preamble (article 0 in the dataset) is not an Article and is not ingested."
   ],
   "patches": [
@@ -956,6 +956,20 @@
       "find": "thereof in the Hindi language.]",
       "replace": "thereof in the Hindi language.",
       "reason": "Half of an amendment bracket left in the dataset (coi_2024.pdf page 283)"
+    },
+    {
+      "op": "edit",
+      "number": "31A",
+      "find": "Tamil Nadu and Kerala, any",
+      "replace": "Tamil Nadu and Keralam, any",
+      "reason": "'Keralam' substituted for 'Kerala' in clause (2)(a)(i) by the Kerala (Alteration of Name) Act, 2026 (18 of 2026, Gazette ID CG-DL-E-14082026-275472), section 4, PDF page 2; in force since 25 August 2026 by S.O. 4712(E), CG-DL-E-25082026-275738"
+    },
+    {
+      "op": "edit",
+      "number": "290A",
+      "find": "State of Kerala every",
+      "replace": "State of Keralam every",
+      "reason": "'Keralam' substituted for 'Kerala' by the Kerala (Alteration of Name) Act, 2026 (18 of 2026, Gazette ID CG-DL-E-14082026-275472), section 5, PDF page 2; in force since 25 August 2026 by S.O. 4712(E), CG-DL-E-25082026-275738"
     }
   ],
   "excluded_from_corpus": [
@@ -970,7 +984,9 @@
     "31": "official marks omission as 'Omitted', dataset as 'Rep.'",
     "70": "one-word wording difference in the dataset ('provisions' for 'provision')",
     "31D": "official marks omission as 'Omitted', dataset as 'Rep.'",
-    "32A": "official marks omission as 'Omitted', dataset as 'Rep.'"
+    "32A": "official marks omission as 'Omitted', dataset as 'Rep.'",
+    "31A": "the edition is older than the Kerala (Alteration of Name) Act, 2026 (18 of 2026), in force since 25 August 2026, and prints 'Kerala' for 'Keralam'",
+    "290A": "the edition is older than the Kerala (Alteration of Name) Act, 2026 (18 of 2026), in force since 25 August 2026, and prints 'Kerala' for 'Keralam'"
   },
   "accepted_missing_words": {
     "60": "the PDF prints the two forms of the oath one under the other, so its words come in another order; ours has both",

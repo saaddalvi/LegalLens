@@ -98,7 +98,7 @@ Why pin by hash: the build must be reproducible. A silently different PDF would 
 - The IPC is **not official**. India Code no longer lists it (repealed 1 July 2024), its older copy predates the 2013 and 2018 amendments, and the third copy (about 2016) lacks 376AB, 376DA, 376DB and 376E. The Kanoon print is the only one both complete and current.
 - The Transfer of Property Act and Model Tenancy Act prints are unofficial.
 - The Indian Contract Act is the Legislative Department's text, but the PDF comes from a third-party mirror, not from India Code or the Department (both unreachable), and its body text has not been diffed against an independent copy. Its 192 live sections are checked against the print's own contents list. Sale of goods (Chapter VII, sections 76-123) and partnership (Chapter XI, 239-266) are repealed and have no text, so they are not Provisions.
-- The four Labour Codes and the Consumer Protection Act are the Gazette prints **as enacted**, so they carry no later amendments. The Labour Codes were brought into force on 21 November 2025 (per India Code and press reports; not checked against the Gazette notification itself), so they are stored as `in_force`.
+- The four Labour Codes and the Consumer Protection Act are the Gazette prints **as enacted**, so they carry no later amendments; recorded patches make those of 2026 (Consumer Protection Act section 55, Industrial Relations Code sections 44 and 104). The Labour Codes were brought into force on 21 November 2025 (per India Code and press reports; not checked against the Gazette notification itself), so they are stored as `in_force`.
 - The Acts the Labour Codes replaced (for example the Minimum Wages Act 1948) are not in the Corpus, so no repealed-to-superseding link is recorded for them.
 
 ---
@@ -266,7 +266,7 @@ A change to the words of the law is recorded **only where both older IPC copies 
 
 ### Any Act (`backend/sources/act_patches.json`)
 
-The same operations, listed under each Act's key, applied after its adapter (and after the IPC's own patches). Errors name the Act and section. The corrections are checked against the source page named in each `reason`: for example the headings left at the end of sections, footnote numbers, and the corrigenda to the Code on Social Security.
+The same operations, listed under each Act's key, applied after its adapter (and after the IPC's own patches). Errors name the Act and section. The corrections are checked against the source page named in each `reason`: for example the headings left at the end of sections, footnote numbers, the corrigenda to the Code on Social Security, and the amendments made by Acts of 2026.
 
 ---
 

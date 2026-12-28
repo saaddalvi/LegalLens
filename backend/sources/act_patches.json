@@ -454,5 +454,45 @@
         "reason": "A misprint on page 90 of ss_prs.pdf; page 89 of the India Code copy (ss_ic.pdf) prints 'competent'."
       }
     ]
+  },
+  "cpa": {
+    "source": "The Gazette print (cpa_prs.pdf), brought up to the Acts that have amended it; each reason names the Act.",
+    "replacements": [
+      {
+        "section": "55",
+        "find": "the age of sixty-seven years. (2) Neither",
+        "replace": "the age of sixty-seven years.\n(1A) Notwithstanding anything contained in this Act, the qualifications, manner of\nselection, appointment, salaries and allowances, resignation, removal and other conditions\nof service and eligibility for reappointment of a President and members of the National\nCommission under this Act shall be governed by the provisions of the Tribunals Reforms Act,\n2026.\n(2) Neither",
+        "reason": "Sub-section (1A) as substituted by the Tribunals Reforms Act, 2026 (17 of 2026, Gazette ID CG-DL-E-13082026-275447), Second Schedule, item 12, PDF page 14. In force since 25 August 2026: S.O. 4713(E), CG-DL-E-25082026-275749. The Tribunals Reforms Act, 2021 (33 of 2021), section 30, had first inserted a (1A)."
+      }
+    ]
+  },
+  "ir": {
+    "source": "The Gazette print (ir_prs.pdf), brought up to the Acts that have amended it; each reason names the Act.",
+    "replacements": [
+      {
+        "section": "44",
+        "find": "(4) The qualifications for appointment, method of recruitment, term of office, salaries and allowances, resignation, removal and the other terms of conditions of service of the Judicial Member and the Administrative Member of the Tribunal constituted by the Central Government shall be in accordance with the rules made under section 184 of the Finance Act, 2017: Provided that a person who has held a post below the rank of Joint Secretary to the Government of India or an equivalent rank in the Central Government or a State Government, shall not be eligible to be appointed as an Administrative Member of the Tribunal.",
+        "replace": "(4) Notwithstanding anything contained in this Act, the qualifications, manner of\nselection, appointment, salaries and allowances, resignation, removal and other conditions\nof service and eligibility for reappointment of Judicial Member and Administrative Member\nof an Industrial Tribunal under this Act shall be governed by the provisions of the Tribunals\nReforms Act, 2026.",
+        "reason": "Sub-section (4) as substituted by the Tribunals Reforms Act, 2026 (17 of 2026, Gazette ID CG-DL-E-13082026-275447), Second Schedule, item 13(a), PDF page 14; the new one has no proviso. In force since 25 August 2026: S.O. 4713(E), CG-DL-E-25082026-275749."
+      },
+      {
+        "section": "44",
+        "find": "occurs in a National Industrial Tribunal or a Tribunal, then, such vacancy shall be filled up in such manner as may be prescribed, without prejudice to the provisions of sub-section (4) or sub-section (5), as the case may be, and the proceeding shall be continued before such National Industrial Tribunal or Tribunal, as the case may be, from the stage",
+        "replace": "occurs in a National\nIndustrial Tribunal or the Tribunal constituted by the State Government under\nsub-section (1), then, such vacancy shall be filled up in such manner as may be prescribed,\nwithout prejudice to sub-section (5), and the proceeding shall be continued before such\nNational Industrial Tribunal or the Tribunal constituted by the State Government,\nfrom the stage",
+        "reason": "Sub-section (9) as substituted by the Tribunals Reforms Act, 2026 (17 of 2026, Gazette ID CG-DL-E-13082026-275447), Second Schedule, item 13(b), PDF page 14; its other words are unchanged. In force since 25 August 2026: S.O. 4713(E), CG-DL-E-25082026-275749."
+      },
+      {
+        "section": "104",
+        "find": "(1) In the notification issued under sub-section ( 3) of section 1 for the commencement of any provision of this Code, the Central Government may specify that the provisions of— (a)",
+        "replace": "(1) The following enactments shall stand repealed on and from the date appointed in\nthe notification issued under sub-section (3) of section 1, namely:—\n(a)",
+        "reason": "Sub-section (1) as substituted by the Industrial Relations Code (Amendment) Act, 2026 (1 of 2026, Gazette ID CG-DL-E-16022026-270186), section 2, PDF page 2. Deemed to be in force since 21 November 2025."
+      },
+      {
+        "section": "104",
+        "find": "(c) the Industrial Disputes Act, 1947, shall stand repealed with effect from the date appointed in the notification in this behalf and the remaining provisions of the enactments referred to in clauses (a) to (c) shall remain in force till they are repealed by like notifications in the like manner.",
+        "replace": "(c) the Industrial Disputes Act, 1947.\n(1A) Notwithstanding such repeal under sub-section (1), the functioning of the Tribunals\nand statutory authorities functioning under the Acts so repealed shall continue to function\ntill such Tribunals and other statutory authorities becomes functional under this Code.",
+        "reason": "The end of sub-section (1), and sub-section (1A), as substituted by the same section of the Industrial Relations Code (Amendment) Act, 2026. 'becomes' is the Gazette's own word."
+      }
+    ]
   }
 }

@@ -272,7 +272,7 @@ Personal details a user types into a Query can reach Gemini, Voyage and, through
 **Sources**
 
 - The IPC, Transfer of Property Act and Model Tenancy Act texts are unofficial prints. The IPC, CrPC and IEA are not yet checked against India Code, and India Code was unreachable for several Acts (see `sources/criminal_codes.json` and `sources/everyday_acts.json`).
-- The Gazette-print Acts are as enacted, so they carry no later amendments.
+- The Gazette-print Acts are as enacted, so they carry no later amendments except those recorded in `backend/sources/act_patches.json`.
 - Only Chapter V (leases) of the Transfer of Property Act is included.
 - The Model Tenancy Act is a template; the prompts tell the model to say so when citing it.
 

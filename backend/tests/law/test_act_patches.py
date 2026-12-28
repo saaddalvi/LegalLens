@@ -113,3 +113,75 @@ def test_amendment_notes_and_side_headings_are_not_in_the_text():
     assert "to the opposite party; (e) the Rent Court" in flat("mta", "35")
     assert "prescribed, by–– (a) delivering" in flat("mta", "38")
     assert section("crpc", "378").count("under clause (a)] or an order") == 2
+
+
+@needs_pdfs
+@pytest.mark.parametrize(
+    "act, number, gone, present",
+    [
+        (
+            "cpa",
+            "55",
+            [],
+            [
+                (
+                    "the age of sixty-seven years. (1A) Notwithstanding anything contained in this Act,"
+                    " the qualifications, manner of selection, appointment, salaries and allowances,"
+                    " resignation, removal and other conditions of service and eligibility for"
+                    " reappointment of a President and members of the National Commission under this"
+                    " Act shall be governed by the provisions of the Tribunals Reforms Act, 2026."
+                    " (2) Neither the salary"
+                ),
+            ],
+        ),
+        (
+            "ir",
+            "44",
+            [
+                "the Finance Act, 2017",
+                "below the rank of Joint Secretary",
+                "or a Tribunal, then",
+                "sub-section (4) or sub-section (5)",
+            ],
+            [
+                (
+                    "single Administrative Member. (4) Notwithstanding anything contained in this Act,"
+                    " the qualifications, manner of selection, appointment, salaries and allowances,"
+                    " resignation, removal and other conditions of service and eligibility for"
+                    " reappointment of Judicial Member and Administrative Member of an Industrial"
+                    " Tribunal under this Act shall be governed by the provisions of the Tribunals"
+                    " Reforms Act, 2026. (5) The term of office"
+                ),
+                (
+                    "(9) If, for any reason, a vacancy (other than a temporary absence) occurs in a"
+                    " National Industrial Tribunal or the Tribunal constituted by the State Government"
+                    " under sub-section (1), then, such vacancy shall be filled up in such manner as"
+                    " may be prescribed, without prejudice to sub-section (5), and the proceeding shall"
+                    " be continued before such National Industrial Tribunal or the Tribunal constituted"
+                    " by the State Government, from the stage at which the vacancy is filled. (10) The"
+                ),
+            ],
+        ),
+        (
+            "ir",
+            "104",
+            ["may specify that the provisions of", "repealed by like notifications"],
+            [
+                (
+                    "(1) The following enactments shall stand repealed on and from the date appointed in"
+                    " the notification issued under sub-section (3) of section 1, namely:— (a) the"
+                    " Trade Unions Act, 1926; (b) the Industrial Employment (Standing Orders) Act,"
+                    " 1946; and (c) the Industrial Disputes Act, 1947. (1A) Notwithstanding such repeal"
+                    " under sub-section (1), the functioning of the Tribunals and statutory authorities"
+                    " functioning under the Acts so repealed shall continue to function till such"
+                    " Tribunals and other statutory authorities becomes functional under this Code."
+                    " (2) Notwithstanding such repeal"
+                ),
+            ],
+        ),
+    ],
+)
+def test_the_acts_of_2026_are_applied(act, number, gone, present):
+    text = flat(act, number)
+    assert [words for words in gone if words in text] == []
+    assert [words for words in present if words not in text] == []

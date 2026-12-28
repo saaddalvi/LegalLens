@@ -79,7 +79,7 @@ lead to its sources. A Marker means the model says the Point rests on that sourc
 | Work | Code on Wages (69), Industrial Relations Code (104), Code on Social Security (164), Occupational Safety, Health and Working Conditions Code (143) |
 
 Other topics, such as RTI, divorce or GST, are not in the Corpus and go to the web Fallback, which tries official domains first.
-Some texts are unofficial prints, and several Acts are the text as enacted, without later amendments.
+Some texts are unofficial prints, and several Acts are the text as enacted, with later amendments added from the Gazette.
 [docs/guides/INGESTION.md](docs/guides/INGESTION.md) lists each source and how it was checked.
 
 ## Tech stack

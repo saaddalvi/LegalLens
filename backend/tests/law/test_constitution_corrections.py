@@ -299,8 +299,14 @@ def test_no_article_keeps_a_footnote_mark(articles):
         ("243ZO", "such members", "business with such member. (2)"),
         ("243ZO", "members of the management", "of members in the management of"),
         # new names
+        ("31A", "Kerala,", "the States of Tamil Nadu and Keralam, any janmam right;"),
         ("164", "Orissa", "Madhya Pradesh and Odisha"),
         ("273", "Orissa", "Assam, Bihar, Odisha and West Bengal"),
+        (
+            "290A",
+            "Kerala ",
+            "Fund of the State of Keralam every year to the Travancore",
+        ),
     ],
 )
 def test_a_wrong_word_is_gone_and_the_right_one_is_there(
