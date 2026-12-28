@@ -125,7 +125,8 @@ class LLM(Protocol):
         history: Sequence[LawTurn] = ...,
     ) -> Generation:
         """Answer in `language` ("en" or "hi"); Citations still refer to English Provisions.
-        `history` is the earlier turns of a Follow-up's Law conversation."""
+        `history` is the earlier turns of a Follow-up's Law conversation.
+        Never without Points: raises AnsweringCallFailed."""
         ...
 
     def classify(self, query: str, history: Sequence[LawTurn] = ...) -> ScopeDecision:
@@ -273,10 +274,15 @@ query that uses precise legal terms and names the relevant Indian statute if cle
 Question: {query}"""
 
 
+class NoPoints(Exception):
+    """The model's reply had no Point with any text in it."""
+
+
 class AnsweringCallFailed(Exception):
     """The model call that writes an answer failed, on the backup model too when there is one:
-    an error status, a timeout, or a reply that could not be read. The original error is the
-    `__cause__`; its text is left out of this one's, since it can quote the reply."""
+    an error status, a timeout, a reply that could not be read, or a reply with no Points,
+    twice. The original error is the `__cause__`; its text is left out of this one's, since it
+    can quote the reply."""
 
     def __init__(self):
         super().__init__("the model call that writes the answer failed")
@@ -299,11 +305,17 @@ class GeminiLLM:
         return self._gemini.fallback_model_name
 
     def _write_answer(self, schema, prompt: str) -> Generation:
-        try:
-            out = self._gemini.ask(schema, prompt)
-        except Exception as exc:
-            raise AnsweringCallFailed() from exc
-        return out.to_generation()
+        """Asks once more when the answer has no Points. A call that raises is not made again:
+        `Gemini` has already retried it."""
+        for _ in range(2):
+            try:
+                out = self._gemini.ask(schema, prompt)
+            except Exception as exc:
+                raise AnsweringCallFailed() from exc
+            gen = out.to_generation()
+            if gen.points:
+                return gen
+        raise AnsweringCallFailed() from NoPoints()
 
     @staticmethod
     def _format_sources(sources: list[FallbackSource]) -> str:

@@ -233,7 +233,7 @@ With `crag=False` the pipeline skips grading and the Fallback: scope check, retr
 
 The line holds no user id or conversation id. Other log messages sit beside it:
 
-- **`/ask`**, its web Fallback included, logs full tracebacks (`log.exception`). The request log line never carries the Query, but this code does not scrub whatever a failing library puts in its error message.
+- **`/ask`**, its web Fallback included, logs a failure as the types of its errors, any HTTP status, and the file and line (`error_summary` in `core/errors.py`). It leaves out the messages and the traceback, because an error can quote the Query or the model's reply. Only an embedding error keeps its message, which never quotes the texts sent.
 - A refused sign-in token logs the reason, not the token. The web server's own access log records request paths, which include conversation ids.
 
 ---

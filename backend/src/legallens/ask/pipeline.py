@@ -10,6 +10,7 @@ import logging
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
+from ..core.errors import error_summary
 from ..core.language import Language, detect_language
 from ..core.llm import LLM, AnsweringCallFailed, Generation, ScopeDecision
 from ..core.models import (
@@ -163,8 +164,8 @@ class Pipeline:
         rewrite fails: a vaguer search is better than no answer."""
         try:
             rewritten = self._llm.standalone_law_query(self._query, self._history)
-        except Exception:
-            log.exception("follow-up rewrite failed")
+        except Exception as exc:  # noqa: BLE001
+            log.error("follow-up rewrite failed: %s", error_summary(exc))
             self._report.rewrite_failed = True
             return self._query
         return rewritten.strip() or self._query
@@ -199,8 +200,8 @@ class Pipeline:
         """Rewrite the Query and run the Fallback; any provider failure yields no sources."""
         try:
             return self._fallback.search(self._llm.rewrite(search_query))
-        except Exception:  # any provider failure
-            log.exception("web Fallback failed")
+        except Exception as exc:  # noqa: BLE001 (any provider failure)
+            log.error("web Fallback failed: %s", error_summary(exc))
             return []
 
     def _answer_from(
@@ -269,8 +270,7 @@ class Pipeline:
         except AnsweringCallFailed as exc:
             if failed:
                 raise
-            # Type only: the error may quote the model's reply.
-            log.warning("rewrite failed, first answer kept: %s", _error_name(exc))
+            log.warning("rewrite failed, first answer kept: %s", error_summary(exc))
             return gen, checked
         rewrite_checked = check(rewrite)
         if unshown and (
@@ -282,13 +282,6 @@ class Pipeline:
         self._decisions.citation_blocked = True
         log.warning("answer blocked: a reference could not be verified after a rewrite")
         return None
-
-
-def _error_name(exc: Exception) -> str:
-    """The error's type, or for a failed answering call the type of what made it fail."""
-    if isinstance(exc, AnsweringCallFailed) and exc.__cause__:
-        exc = exc.__cause__
-    return type(exc).__name__
 
 
 def _worse_supported(rewrite: CheckedPoints, first: CheckedPoints) -> bool:

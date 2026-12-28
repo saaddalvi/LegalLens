@@ -642,10 +642,13 @@ def test_a_hallucination_rewritten_without_sources_keeps_the_rewrite(ask_wages):
     assert rechecks(answered) == (True, False, False)
 
 
+EMPTY = "empty"  # a reply with no Points
+
+
 class ScriptedChat:
     """Gemini's chat model, for a real GeminiLLM: finds every Query in scope and answered by
-    the Provisions, then answers with the given sources in turn. An exception among them is
-    raised."""
+    the Provisions, then answers with the given sources in turn. EMPTY among them is an
+    answer with no Points, and an exception is raised."""
 
     def __init__(self, *replies):
         self.replies = list(replies)
@@ -659,6 +662,8 @@ class ScriptedChat:
             reply = self.replies.pop(0)
             if isinstance(reply, Exception):
                 raise reply
+            if reply == EMPTY:
+                return schema.model_validate({"points": []})
             point = {"text": "First.", "provisions": reply, "web_sources": []}
             return schema.model_validate({"points": [point]})
 
@@ -688,6 +693,28 @@ def test_a_failed_rewrite_of_a_hallucination_fails_the_request(ask_wages):
     with pytest.raises(StageFailed) as caught:
         ask_wages(gemini(ScriptedChat([GHOST], TIMEOUT)))
     assert caught.value.stage == "citation_recheck"
+
+
+def test_an_empty_answer_is_neither_saved_nor_cached(make_answerer, caplog):
+    cache, saved = AnswerCache(), []
+    answerer = make_answerer(gemini(ScriptedChat(EMPTY, EMPTY)), cache=cache)
+    with pytest.raises(StageFailed) as caught:
+        ask(answerer, save=saved.append)
+    assert caught.value.stage == "generation"
+    assert saved == [] and cache.get(QUERY) is None
+    assert "AnsweringCallFailed <- NoPoints" in caplog.text
+
+
+def test_a_hallucination_with_an_empty_rewrite_fails_the_request(ask_wages):
+    with pytest.raises(StageFailed) as caught:
+        ask_wages(gemini(ScriptedChat([GHOST], EMPTY, EMPTY)))
+    assert caught.value.stage == "citation_recheck"
+
+
+def test_an_empty_rewrite_leaves_a_usable_first_answer(ask_wages):
+    _, answered = ask_wages(gemini(ScriptedChat([SHOWN, NOT_SHOWN], EMPTY, EMPTY)))
+    assert answered.response.answer == "First."
+    assert rechecks(answered) == (False, True, False)
 
 
 def test_an_error_that_is_not_the_models_fails_the_request(ask_wages):
@@ -1057,3 +1084,68 @@ def test_only_the_last_turns_reach_the_model(make_answerer):
     ]
     ask(make_answerer(Listening()), history=turns)
     assert got == [str(n) for n in range(2, HISTORY_TURNS + 2)]
+
+
+# ── What a failure leaves in the log ───────────────────────────────────────
+
+
+class QuotingLLM(FakeLLM):
+    """Fails in the one method named, with an error that quotes the Query, as a parsing error
+    quotes the model's reply."""
+
+    def __init__(self, *, score, fails):
+        super().__init__(score)
+        self.fails = fails
+
+    def _fail_if(self, method):
+        if method == self.fails:
+            raise ValueError(f"cannot parse: {QUERY}")
+
+    def classify(self, query, history=()):
+        self._fail_if("classify")
+        return super().classify(query, history)
+
+    def standalone_law_query(self, query, history):
+        self._fail_if("standalone_law_query")
+        return query
+
+    def grade(self, query, provisions):
+        self._fail_if("grade")
+        return super().grade(query, provisions)
+
+    def rewrite(self, query):
+        self._fail_if("rewrite")
+        return super().rewrite(query)
+
+    def generate(self, *args, **kwargs):
+        self._fail_if("generate")
+        return super().generate(*args, **kwargs)
+
+
+@pytest.mark.parametrize(
+    ("fails", "stage"),
+    [("classify", "scope_check"), ("grade", "grading"), ("generate", "generation")],
+)
+def test_a_failed_stage_is_logged_without_what_its_error_quotes(
+    make_answerer, caplog, fails, stage
+):
+    with pytest.raises(StageFailed):
+        ask(make_answerer(QuotingLLM(score=0.9, fails=fails)))
+    assert QUERY not in caplog.text
+    assert f"answering failed in stage {stage}: ValueError at " in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("fails", "history", "logged"),
+    [
+        ("standalone_law_query", EARLIER, "follow-up rewrite failed"),
+        ("rewrite", (), "web Fallback failed"),
+    ],
+)
+def test_a_failure_the_answer_survives_is_logged_without_what_it_quotes(
+    make_answerer, caplog, fails, history, logged
+):
+    answered = ask(make_answerer(QuotingLLM(score=0.5, fails=fails)), history=history)
+    assert answered.response.answer
+    assert QUERY not in caplog.text
+    assert f"{logged}: ValueError at " in caplog.text
