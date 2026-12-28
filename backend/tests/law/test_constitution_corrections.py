@@ -271,6 +271,51 @@ def test_words_a_court_struck_down_stay_and_a_note_says_so(
     assert notes_on(articles)[number] == note
 
 
+CO_OPERATIVES = (
+    "This Part (IXB) applies only to multi-State co-operative societies. In 2021 the"
+    " Supreme Court held that it has no effect for other co-operative societies, in a"
+    " State or a Union territory (Union of India v. Rajendra N. Shah)."
+)
+
+
+def tribunals(clause):
+    return (
+        f"Clause {clause} has no effect as far as it shuts out the High Courts under"
+        " Articles 226 and 227 and the Supreme Court under Article 32: the Supreme Court"
+        " declared it unconstitutional to that extent (L. Chandra Kumar, 1997)."
+    )
+
+
+@pytest.mark.parametrize(
+    "number, limited, note",
+    [
+        (
+            "124",
+            "of not more than seven other Judges",
+            (
+                "In clause (1), the number of other Judges is now thirty-seven, not seven,"
+                " by the Supreme Court (Number of Judges) Act, 1956, as amended by Act 14"
+                " of 2026, in force from 16 May 2026."
+            ),
+        ),
+        ("323A", "(d) exclude the jurisdiction of all courts", tribunals("(2)(d)")),
+        ("323B", "(d) exclude the jurisdiction of all courts", tribunals("(3)(d)")),
+    ],
+)
+def test_words_that_are_limited_stay_and_a_note_says_so(
+    articles, number, limited, note
+):
+    assert limited in words(articles[number])
+    assert notes_on(articles)[number] == note
+
+
+def test_every_article_on_co_operative_societies_says_which_it_applies_to(articles):
+    noted = notes_on(articles)
+    part = [n for n, a in articles.items() if a.chapter == "Part IXB"]
+    assert part == [f"243Z{c}" for c in "HIJKLMNOPQRST"]
+    assert {noted[n] for n in part} == {CO_OPERATIVES}
+
+
 def test_no_article_keeps_a_footnote_mark(articles):
     marked = [n for n, a in articles.items() if re.search(r"\b\d{1,2} ?\[", a.text)]
     unpaired = [
