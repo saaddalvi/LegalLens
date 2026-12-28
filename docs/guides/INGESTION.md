@@ -293,7 +293,7 @@ The same operations, listed under each Act's key, applied after its adapter (and
 
 ### Notes (`backend/sources/provision_notes.json`, `law/ingestion/notes.py`)
 
-A note is LegalLens's own words on a Provision, not part of its text. It says that part of the Provision is not in force or has no effect yet, that a later rule or order changes its effect, or that a court has struck part of it down. Each entry has `act`, `number`, `note`, `checked` (the date) and `source` (what it was checked against, and what was not read). A note for a Provision that does not exist, or a second note for one Provision, **fails the build**.
+A note is LegalLens's own words on a Provision, not part of its text. It says that part of the Provision is not in force or has no effect yet, that a later Act, rule or order changes its effect, or that a court has struck part of it down. Each entry has `act`, `number`, `note`, `checked` (the date) and `source` (what it was checked against, and what was not read). A note for a Provision that does not exist, or a second note for one Provision, **fails the build**.
 
 The file lists which Provisions have one. There is a note only where LegalLens found the need for one, so a Provision without a note may still be affected by a rule, a notification or a court ruling.
 
@@ -412,7 +412,7 @@ Steps:
 1. **Safety check:** if `--out` exists but is not a Chroma store (no `chroma.sqlite3`), exit 2 without touching it.
 2. **Fetch the Constitution** (hash-checked, see 1.1).
 3. **Load all PDFs** (`load_criminal_codes`, `load_everyday_acts`), each checked by hash, then run through its adapter. The IPC gets `ipc_patches.json` applied, and then every statute gets its part of `act_patches.json`. The three mapping tables are parsed. A missing PDF prints which file and where to put it, and exits 2.
-4. **Parse**, `parse_all()`: `parse_constitution` (with patches), `parse_criminal_code` for each of six Acts, `parse_everyday_act` for each of eight, `apply_mappings`, `apply_notes` (the notes in `backend/sources/provision_notes.json` on Provisions that are partly not in force or without effect yet, whose effect a later rule or order changes, or that a court has struck down in part).
+4. **Parse**, `parse_all()`: `parse_constitution` (with patches), `parse_criminal_code` for each of six Acts, `parse_everyday_act` for each of eight, `apply_mappings`, `apply_notes` (the notes in `backend/sources/provision_notes.json` on Provisions that are partly not in force or without effect yet, whose effect a later Act, rule or order changes, or that a court has struck down in part).
 5. **Report**, `build_report()`: print Chunk counts per Act and any `WARNING:` lines. With any warning: exit 1, with nothing embedded and **the existing store left alone**.
 6. **Embed and store in a staging directory** beside the target (`<out>.building`), removing any previous staging directory first: `Corpus.add` (split, embed, upsert). A real `VoyageEmbedder` is used, so the build needs `VOYAGE_API_KEY` and, without a payment method on the Voyage account, takes about 80 minutes.
 7. **Swap:** delete the old store, rename staging into place, and print `Built Corpus at … (N Chunks stored)`.
@@ -460,7 +460,7 @@ python scripts/smoke_retrieval.py      # needs the built store
 
 **Correct any statute's text:** add the same kind of entry under the Act's key (`bns`, `crpc`, `cpa` and so on) in `backend/sources/act_patches.json`, with a `reason` naming the source page. Copy the words from that page. If the change is an amendment, record it under the Act's `amendments` in `currency.json`, with its commencement.
 
-**Record a note:** add `act`, `number`, `note`, `checked` and `source` to `backend/sources/provision_notes.json`. Say what is not in force, what a later rule or order changes, or what a court has struck down, and what applies now. Keep the Act's text as it is. In `source`, name what the note rests on and its page: the notification or rule, or the judgment or the footnote that reports it. Say what you did not read. Rebuild.
+**Record a note:** add `act`, `number`, `note`, `checked` and `source` to `backend/sources/provision_notes.json`. Say what is not in force, what a later Act, rule or order changes, or what a court has struck down, and what applies now. Keep the Act's text as it is. In `source`, name what the note rests on and its page: the Act, notification or rule, or the judgment or the footnote that reports it. Say what you did not read. Rebuild.
 
 **Check the notes again** after a delimitation, a new notification, rule or limit, or a commencement: some say "yet" or "now", and nothing in the build notices when that stops being true. Correct or remove the note, give it a new `checked` date, and rebuild.
 

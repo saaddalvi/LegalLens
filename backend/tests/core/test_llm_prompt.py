@@ -67,7 +67,7 @@ def test_prompt_tells_the_llm_what_a_note_is():
     prompt = " ".join(_PROMPT.split())
     assert (
         "It says that part of the Provision is not in force or has no effect yet, that a"
-        " later rule or order changes its effect, or that a court has struck part of it"
+        " later Act, rule or order changes its effect, or that a court has struck part of it"
         " down."
     ) in prompt
     assert (
@@ -92,7 +92,7 @@ def test_the_grader_is_shown_a_note_and_told_what_it_is():
     assert f"\nnote: {note}\nDeposit." in prompts[0]
     assert (
         'A "note" on a Provision is LegalLens\'s own, not statute text: it says that part'
-        " of the Provision is not in force or has no effect yet, that a later rule or"
+        " of the Provision is not in force or has no effect yet, that a later Act, rule or"
         " order changes its effect, or that a court has struck part of it down."
     ) in " ".join(prompts[0].split())
 

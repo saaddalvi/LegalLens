@@ -354,7 +354,7 @@ def test_the_judge_is_told_the_repeal_date_of_the_old_codes_only():
             in prompt
         )
     assert (
-        "any note that part of it is not in force or has no effect yet, that a later rule"
+        "any note that part of it is not in force or has no effect yet, that a later Act, rule"
         " or order changes its effect, or that a court has struck part of it down."
     ) in " ".join(prompt.split())
 

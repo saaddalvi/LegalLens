@@ -546,8 +546,8 @@ to see a lawyer, and restatements of the question. For each claim:
   none.
 The line under each Provision's name gives its Status, what replaced it or what it replaces, any
 repeal date, and any note that part of it is not in force or has no effect yet, that a later
-rule or order changes its effect, or that a court has struck part of it down. That line counts as
-part of the Provision. Use only what is written below, never what you know of the law.
+Act, rule or order changes its effect, or that a court has struck part of it down. That line counts
+as part of the Provision. Use only what is written below, never what you know of the law.
 
 Answer:
 {points}

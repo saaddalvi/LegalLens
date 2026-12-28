@@ -1,6 +1,6 @@
 """LegalLens's own notes on Provisions (sources/provision_notes.json).
 
-A note says that part of a Provision is not in force or has no effect yet, that a later rule or
+A note says that part of a Provision is not in force or has no effect yet, that a later Act, rule or
 order changes its effect, or that a court has struck part of it down. Each names its Provision by
 `act` and `number`, and records when and against what it was `checked` (`source`).
 """
