@@ -65,7 +65,7 @@ The stream sends each **Stage** to the browser as a server-sent event.
 - **Frontend:** Next.js 16, React 19, TypeScript, Tailwind 4, `@clerk/nextjs`, Vitest.
 - **Deploy (live):** frontend on Vercel, backend on Railway as a Docker image, database on Neon.
 
-**Deployment status, honestly:** live since 25 December 2026, with the full Corpus of 3,693 Provisions. The first plan was a Hugging Face Docker Space, but creating one returned HTTP 402 (it now needs a paid plan; [ticket notes](../../.scratch/launch-readiness/issues/07-deploy-to-vercel-and-hugging-face.md)). Render was next: on 20 December 2026 the image was run locally under its free memory limit. The backend went to Railway instead, whose Free plan allows about the same memory (0.5 GB) and more CPU (1 vCPU against 0.1). A push to GitHub redeploys the frontend but not the backend, which needs a new image.
+**Deployment status, honestly:** live since 25 December 2026, with the full Corpus. The corrections to the statute text made in late December 2026 reach it only with a rebuild and a new image. The first plan was a Hugging Face Docker Space, but creating one returned HTTP 402 (it now needs a paid plan; [ticket notes](../../.scratch/launch-readiness/issues/07-deploy-to-vercel-and-hugging-face.md)). Render was next: on 20 December 2026 the image was run locally under its free memory limit. The backend went to Railway instead, whose Free plan allows about the same memory (0.5 GB) and more CPU (1 vCPU against 0.1). A push to GitHub redeploys the frontend but not the backend, which needs a new image.
 
 ## 5. How requests flow
 
@@ -107,12 +107,12 @@ Full detail: [AUTH_AND_DATABASE.md](AUTH_AND_DATABASE.md).
 
 ## 6. The data
 
-**The Corpus: 3,693 Provisions across 15 Acts**
+**The Corpus: 3,696 Provisions across 15 Acts**
 - **Criminal:** IPC, CrPC, Indian Evidence Act (all repealed), BNS, BNSS, BSA (in force), with mapping tables linking old and new sections.
 - **Constitution of India** (Articles).
 - **Everyday law:** Indian Contract Act, Consumer Protection Act, Transfer of Property Act, Model Tenancy Act (Status `model`, a template States may adopt), Code on Wages, Industrial Relations Code, Code on Social Security, OSH Code.
 
-**Ingestion** (`law/ingestion/`): a parser per Act family, hash-checked pinned sources, manual patch files for known errors, and an **ingestion report** that makes the build exit non-zero if a count falls outside its expected range. Verification scripts check text against official PDFs. See [INGESTION.md](INGESTION.md).
+**Ingestion** (`law/ingestion/`): a parser per Act family, hash-checked pinned sources, manual patch files for known errors, and an **ingestion report** that makes the build exit non-zero if a count falls outside its expected range or a Provision's text looks wrong. Verification scripts check text against official PDFs. See [INGESTION.md](INGESTION.md).
 
 **User data** (Postgres, 7 Alembic migrations): `users`, `law_conversations`, `law_messages`. Migrations 2 to 5 built the Contract tables and 7 drops them. See [DATA_FLOW.md](DATA_FLOW.md).
 

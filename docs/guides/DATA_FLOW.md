@@ -32,11 +32,11 @@ flowchart LR
 
 ## 1. Data used
 
-### 1.1 The Corpus: 3,693 Provisions across 15 Acts
+### 1.1 The Corpus: 3,696 Provisions across 15 Acts
 
 | Act | Status | Provisions | Source |
 |---|---|---|---|
-| Constitution of India | in force (34 omitted or repealed Articles are `repealed`) | 499 | Open dataset `civictech-India/constitution-of-india`, pinned to a commit and a SHA-256 hash, then corrected by `sources/constitution_patches.json` |
+| Constitution of India | in force (34 omitted or repealed Articles are `repealed`) | 502 | Open dataset `civictech-India/constitution-of-india`, pinned to a commit and a SHA-256 hash, then corrected by `sources/constitution_patches.json` |
 | Bharatiya Nyaya Sanhita (BNS) | in force | 358 | Gazette of India Extraordinary 250883 |
 | Bharatiya Nagarik Suraksha Sanhita (BNSS) | in force | 531 | Gazette of India Extraordinary 250884 |
 | Bharatiya Sakshya Adhiniyam (BSA) | in force | 170 | Gazette of India Extraordinary 250882 |
@@ -106,10 +106,10 @@ Run with `cd backend && python -m legallens.build_corpus` (`backend/src/legallen
 
 1. **Fetch and verify.** The Constitution dataset is downloaded (hash-checked). The criminal-law and everyday-law PDFs are read from `data/raw/` and each is hash-checked.
 2. **Extract text.** `law/ingestion/pdf_text.py` turns each PDF into section records of the form `{section, chapter, text}`. There is one adapter per source layout: Gazette prints (BNS, BNSS, BSA, the Consumer Protection Act and the four Labour Codes), the Indian Contract Act, CrPC and IEA from India Code, the IPC from Indian Kanoon, the Transfer of Property Act's lease chapter, and the Model Tenancy Act. The adapters strip page furniture, side-headings, footnotes and amendment marks.
-3. **Patch.** `law/ingestion/record_patches.py` (IPC) and the Constitution patch file apply recorded corrections. A patch that no longer matches is an error, not a silent skip.
+3. **Patch.** `law/ingestion/record_patches.py` (statutes: `ipc_patches.json` and `act_patches.json`) and the Constitution patch file apply recorded corrections. A patch that no longer matches is an error, not a silent skip.
 4. **Parse into Provisions.** `law/ingestion/constitution.py`, `criminal_codes.py` and `everyday_acts.py` turn records into `Provision` objects (Act, chapter, number, Status, text). **One Section or Article is one Provision** (ADR 0002). Duplicate numbers are an error. The Constitution's Preamble is not ingested.
 5. **Assign Status.** The old codes are `repealed`, as are Constitution Articles whose text says they are omitted or repealed. The new codes and the other Acts are `in_force`, and the Model Tenancy Act is `model`.
-6. **Link old to new.** The NCRB tables are parsed (`law/ingestion/mapping_tables.py`). Each repealed Provision gets `superseded_by` (for example IPC 302 to BNS 103) and each in-force one gets `supersedes`. A mapping that names a Provision that does not exist is an error. A Provision that is not wholly in force then gets a note (`sources/provision_notes.json`), kept apart from its text.
+6. **Link old to new.** The NCRB tables are parsed (`law/ingestion/mapping_tables.py`). Each repealed Provision gets `superseded_by` (for example IPC 302 to BNS 103) and each in-force one gets `supersedes`. A mapping that names a Provision that does not exist is an error. A Provision that is not wholly in force, or whose effect a later rule or order changes, then gets a note where LegalLens found this (`sources/provision_notes.json`), kept apart from its text.
 7. **Split long Provisions.** A Provision over 800 characters is split at line ends into pieces, because the embedding model reads only about 512 tokens (ADR 0002 amendment).
 8. **Embed.** Each piece is embedded by Voyage (`voyage-4-large`, input type `document`), in requests of at most 12,000 characters. Queries later use input type `query`.
 9. **Store.** Pieces go into a Chroma collection (`provisions`, cosine distance). The first piece of each Provision carries the whole verbatim text, so a Provision can be fetched whole by `(Act, number)`. The build writes to a `.building` directory.

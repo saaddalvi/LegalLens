@@ -21,11 +21,13 @@ cd backend && python -m legallens.build_corpus
 
 Entry point: `backend/src/legallens/law/build_corpus.py` (`python -m legallens.build_corpus` goes through a thin shim at `backend/src/legallens/build_corpus.py`). The package `backend/src/legallens/law/ingestion/` holds everything else.
 
-**Result:** 3,693 Provisions across 15 Acts (the Constitution and 14 statutes), stored as 6,604 searchable pieces in a local Chroma vector store at `backend/data/chroma` (gitignored). By Status: 2,317 `in_force`, 1,329 `repealed` and 47 `model`.
+**Result:** the sources now build to 3,696 Provisions across 15 Acts (the Constitution and 14 statutes), which split into 6,606 searchable pieces in a local Chroma vector store at `backend/data/chroma` (gitignored). By Status: 2,320 `in_force`, 1,329 `repealed` and 47 `model`. A store built before the corrections of late December 2026 still holds the old text; `scripts/verify_store.py` says whether a store matches the sources.
+
+**Left out:** every Schedule. So the Corpus cannot say which offences are bailable or which court tries them (the First Schedule of the BNSS does), or which establishments each Chapter of the Code on Social Security applies to (its First Schedule does).
 
 | Act | Provisions | Status stored | Source |
 |---|---|---|---|
-| Constitution of India | 499 | `in_force` (or `repealed` for omitted Articles) | civictech-India JSON dataset + patches |
+| Constitution of India | 502 | `in_force` (or `repealed` for omitted Articles) | civictech-India JSON dataset + patches |
 | Indian Penal Code | 575 | `repealed` | Indian Kanoon PDF + patches |
 | Code of Criminal Procedure | 535 | `repealed` | India Code PDF |
 | Indian Evidence Act | 185 | `repealed` | India Code PDF |
@@ -41,7 +43,7 @@ Entry point: `backend/src/legallens/law/build_corpus.py` (`python -m legallens.b
 | Code on Social Security | 164 | `in_force` | Gazette PDF (via PRS) |
 | Occupational Safety, Health and Working Conditions Code | 143 | `in_force` | Gazette PDF (via PRS) |
 
-The counts are the exact expected totals enforced by the build (see [Validation](#5-validation)). The Constitution is held to a range (480 to 520); the built Corpus has 499.
+The counts are the exact expected totals enforced by the build (see [Validation](#5-validation)). The Constitution is held to a range (480 to 520); it now has 502, of which 34 are `repealed`.
 
 ---
 
@@ -96,10 +98,31 @@ Why pin by hash: the build must be reproducible. A silently different PDF would 
 **Provenance caveats** (recorded in `backend/sources/criminal_codes.json` and `everyday_acts.json`):
 
 - The IPC is **not official**. India Code no longer lists it (repealed 1 July 2024), its older copy predates the 2013 and 2018 amendments, and the third copy (about 2016) lacks 376AB, 376DA, 376DB and 376E. The Kanoon print is the only one both complete and current.
-- The Transfer of Property Act and Model Tenancy Act prints are unofficial.
+- The Transfer of Property Act and Model Tenancy Act prints are unofficial. The Transfer of Property Act print also has section 106 as it stood before 2003; a recorded patch gives it the current text, from two unofficial copies.
 - The Indian Contract Act is the Legislative Department's text, but the PDF comes from a third-party mirror, not from India Code or the Department. All sections matched India Code's undated copy when compared once, on 28 December 2026. Its 192 live sections are checked against the print's own contents list. Sale of goods (Chapter VII, sections 76-123) and partnership (Chapter XI, 239-266) are repealed and have no text, so they are not Provisions.
-- The four Labour Codes and the Consumer Protection Act are the Gazette prints **as enacted**, so they carry no later amendments; recorded patches make those of 2026 (Consumer Protection Act section 55, Industrial Relations Code sections 44 and 104). The Labour Codes were brought into force on 21 November 2025 (S.O. 5319(E) to 5322(E), the first as corrected by S.O. 5936(E) of 19 December 2025), so they are stored as `in_force`.
+- The four Labour Codes and the Consumer Protection Act are the Gazette prints **as enacted**, so they hold no later amendment of their own accord: recorded patches add those of 2026 (Consumer Protection Act section 55, Industrial Relations Code sections 44 and 104).
+- The four Labour Codes are stored as `in_force`. Most of their provisions started on 21 November 2025 (S.O. 5319(E) to 5322(E), the first as corrected by S.O. 5936(E) of 19 December 2025). Some started earlier. In the Code on Social Security, section 142 started on 3 May 2021 (S.O. 1730(E)), and parts of sections 15, 16, 143 and 164 on 3 May 2023 (S.O. 2060(E)), several only for the Employees' Pension Scheme, 1995. In the Code on Wages, parts of sections 42, 67 and 69 started on 18 December 2020 (S.O. 4604(E)); the words of sections 42 and 67 on State Advisory Boards are still not in force, and notes say so.
 - The Acts the Labour Codes replaced (for example the Minimum Wages Act 1948) are not in the Corpus, so no repealed-to-superseding link is recorded for them.
+
+### 1.3 What date each text is current to
+
+`backend/sources/currency.json` records this for each Act in force, with the copies used and each commencement notification. A date here is the date of the newest official text ours was compared with, or of a later amendment made from the Gazette. It is not today's date. On 28 December 2026, amending Acts were searched up to No. 25 of 2026. Notifications, which can also change what applies, were searched in only part of the Gazette of 2026, and not from 1 September to 11 December.
+
+| Act | Current to | Amended here from the amending Act | Not confirmed |
+|---|---|---|---|
+| Constitution of India | 12 December 2026 | 106th and 107th Amendments; Kerala (Alteration of Name) Act, 2026 (31A, 290A) | |
+| Bharatiya Nyaya Sanhita | 6 October 2025 | | That section 106(2) is still not in force rests on web searches and the Gazette of December 2026 |
+| Bharatiya Nagarik Suraksha Sanhita | 6 October 2025 | | |
+| Bharatiya Sakshya Adhiniyam | 6 October 2025 | | |
+| Indian Contract Act | no date | | India Code's copy is undated (footnotes up to Act 34 of 2019); some Acts of 2019 to 2025 were not read; the Mediation Act, 2023 would change section 28 |
+| Consumer Protection Act | 1 September 2026 | Tribunals Reforms Act, 2026 (55) | The Mediation Act, 2023 would change several sections and omit Chapter V |
+| Transfer of Property Act | no date | Amendment Act of 2002 (106) | India Code's copy is undated (file made July 2023); some Acts of 2019 to 2025 were not read |
+| Code on Wages | 21 November 2025 | | |
+| Industrial Relations Code | 1 September 2026 | Amendment Act of 2026 (104); Tribunals Reforms Act, 2026 (44) | |
+| Code on Social Security | 21 November 2025 | | |
+| Occupational Safety, Health and Working Conditions Code | 28 November 2025 | | |
+
+No commencement of the Mediation Act's changes was found, so our text is without them and may be out of date. The repealed codes no longer change, and the Model Tenancy Act is a template, so neither is listed.
 
 ---
 
@@ -266,7 +289,13 @@ A change to the words of the law is recorded **only where both older IPC copies 
 
 ### Any Act (`backend/sources/act_patches.json`)
 
-The same operations, listed under each Act's key, applied after its adapter (and after the IPC's own patches). Errors name the Act and section. The corrections are checked against the source page named in each `reason`: for example the headings left at the end of sections, footnote numbers, the corrigenda to the Code on Social Security, and the amendments made by Acts of 2026.
+The same operations, listed under each Act's key, applied after its adapter (and after the IPC's own patches). Errors name the Act and section. The corrections are checked against the source page named in each `reason`: for example the headings left at the end of sections, footnote numbers, the corrigenda to the Code on Social Security, and the amendments made by Acts of 2026. Where the pinned print lacks words of the law, the `reason` names the copy they came from; for CrPC sections 110 and 125 it is an unofficial one.
+
+### Notes (`backend/sources/provision_notes.json`, `law/ingestion/notes.py`)
+
+A note is LegalLens's own words on a Provision, not part of its text. It says that part of the Provision is not in force or has no effect yet, or that a later rule or order changes its effect. Each entry has `act`, `number`, `note`, `checked` (the date) and `source` (what it was checked against, and what was not read). A note for a Provision that does not exist, or a second note for one Provision, **fails the build**.
+
+Twelve Provisions have one: BNS 106; Constitution 168, 239AA, 330A and 332A; Code on Wages 42 and 67; Consumer Protection Act 1, 34, 47 and 58; Code on Social Security 16. There is a note only where LegalLens found the need for one, so a Provision without a note may still be affected by a rule or notification.
 
 ---
 
@@ -283,23 +312,32 @@ Validation happens in two layers: inside every build, and in separate verify scr
 - A **required Act with no Chunks at all** (a build that silently lost a whole Act). `build_corpus` requires the Constitution and all 14 statutes.
 - Duplicate `(act, number)`.
 - Any Provision with empty text.
+- A **State amendment** (`STATE AMENDMENT` or `[Vide`) or a **footnote mark** (a number before `[`) in the text.
+- A **square bracket without its pair**.
+- **Sub-sections out of order**: one numbered lower than the one before it, other than (1), which starts a new list.
+
+A footnote digit with no bracket after it is not caught.
+
+The report comes **after** the embedding, which is paid and takes about 80 minutes. So run `pytest tests/law/test_criminal_sources.py` first: one of its tests parses all the sources and runs the same report, with every Act required. It is skipped if a source file is missing, so see that it passed.
 
 On top of that, the parsers themselves raise on duplicate numbers, unparseable numbers, patches that no longer fit and mappings naming missing Provisions.
 
 ### 5.2 Verify scripts (`backend/scripts/`, run on demand)
 
-The three `verify_*` scripts re-parse the pinned sources with the same code as the build; they do not read the Chroma store. `smoke_retrieval.py` does the opposite: it searches the built store.
+`verify_constitution.py`, `verify_criminal_codes.py` and `verify_everyday_acts.py` re-parse the pinned sources with the same code as the build; they do not read the Chroma store. `verify_store.py` and `smoke_retrieval.py` read the built store.
 
 | Script | Checks |
 |---|---|
 | `verify_constitution.py` | At least 97% of each Article's words appear **in order** in the official PDF of 1 May 2024 (`data/raw/coi_2024.pdf`, checked by hash), **no words the PDF prints between two of ours are missing**, no official Article is missing, and each of ours is found in the PDF. Exceptions are listed in `constitution_patches.json`; one in `accepted_missing_words` that no longer applies, or one there or in `not_in_edition` without a reason, fails. **Cannot** detect words lost at the very start or end of an Article, or official words that stand in place of other words of ours: those are not reported, however many, and the 97% counts only our own words. |
-| `verify_criminal_codes.py` | Counts and gap-free numbering; section numbers against an independent index (NCRB's own index for BNS/BNSS/BSA; CrPC and IEA tables of contents); for BNS/BNSS/BSA, every word of each Chunk in order in the NCRB's separately extracted reprint, **no words of the reprint missing from the Chunk**, and every Chunk ending a sentence (accepted differences are listed in `criminal_codes.json`); mapping coverage in both directions (every section is a mapping target/source, `New Section`, `Deleted`, or listed as absent from the table); IPC compared word for word with two older copies, **failing if the list of unverified sections changes**. |
-| `verify_everyday_acts.py` | CPA, Model Tenancy Act and the four Labour Codes: section and chapter totals against the published ones, gap-free numbering. Code on Social Security: section numbers against the "Arrangement of Sections" of the India Code copy as on 21 Nov 2025. Transfer of Property Act: exactly 105-117 + 114A in Chapter V. Indian Contract Act: exactly the live sections (1-75 with 19A, 124-238 with 178A), the expected chapters, the same numbers in the same order as the print's own contents list, the operative words of ss.27 and 74, and no stray markers (of the contents-list titles, only those of 27 and 74 are checked). CPA and the four Labour Codes: every Chunk ends a sentence. All Acts: no leftover Gazette furniture or footnotes (amendment marks are checked for the Transfer of Property Act and Contract Act). Run it from `backend/` (its default `--raw-dir` is relative). |
+| `verify_criminal_codes.py` | Counts and gap-free numbering; section numbers against an independent index (NCRB's own index for BNS/BNSS/BSA; CrPC and IEA tables of contents); for BNS/BNSS/BSA, every word of each Chunk in order in the NCRB's separately extracted reprint, and **no words of the reprint missing from the Chunk** (accepted differences are listed in `criminal_codes.json`); for all six, every Chunk ending a sentence, apart from those in `no_sentence_end`; mapping coverage in both directions (every section is a mapping target/source, `New Section`, `Deleted`, or listed as absent from the table); IPC compared word for word with two older copies, **failing if the list of unverified sections changes**. |
+| `verify_everyday_acts.py` | CPA, Model Tenancy Act and the four Labour Codes: section and chapter totals against the published ones, gap-free numbering. Code on Social Security: section numbers against the "Arrangement of Sections" of the India Code copy as on 21 Nov 2025. Transfer of Property Act: exactly 105-117 + 114A in Chapter V. Indian Contract Act: exactly the live sections (1-75 with 19A, 124-238 with 178A), the expected chapters, the same numbers in the same order as the print's own contents list, the operative words of ss.27 and 74, and no stray markers (of the contents-list titles, only those of 27 and 74 are checked). All eight: every Chunk ends a sentence, and no leftover Gazette furniture or footnotes (amendment marks are checked for the Transfer of Property Act and Contract Act). Run it from `backend/` (its default `--raw-dir` is relative). |
+| `verify_store.py` | That the built store (`--store`, else `$CHROMA_PATH`, else `backend/data/chroma`) holds the same Provisions, field by field, as the sources parse to now. It reads a copy of the store and embeds nothing. It reads stored Provisions only, **not the search pieces or vectors**. Exits 0 if they match, 1 if they differ, 2 if the store or the sources cannot be read. |
+| `corpus_diff.py` | Not a check of the store: `save FILE` before a change to a parser or source and `compare FILE` after it lists each Provision the change touched. |
 | `smoke_retrieval.py` | With the Voyage API (`VOYAGE_API_KEY`) and the store at `CHROMA_PATH`: Contract Act s.27 and s.74 are each in the top 10 for one plain-language Query. On an empty store it seeds the sample fixture (see [section 8](#8-after-the-build)) and fails. |
 
 ### 5.3 What is NOT verified
 
-Stated plainly in the source files so it is not mistaken for verified text:
+Stated plainly so it is not mistaken for verified text:
 
 - **Compared with India Code only once, not by the scripts:** the text of the BNS, BNSS, BSA, CPA, Contract Act, Transfer of Property Act (Chapter V) and the four Labour Codes, section by section on 28 December 2026. `backend/sources/currency.json` names the copies and the date each Act is current to.
 - **Not compared with India Code's own text:** the IPC as it stood in 2022. The CrPC and IEA are India Code prints themselves.
@@ -308,6 +346,13 @@ Stated plainly in the source files so it is not mistaken for verified text:
 - **IPC:** 65 sections match only the 2016 copy and 28 match neither older copy (amended or added after 2016, repealed-section notes, small wording differences). For those, only the Kanoon print supports the text. The exact lists are `ipc_verification.only_2016_copy` and `neither_copy` in `criminal_codes.json`.
 - **Model Tenancy Act:** only checked for 47 sections in 8 chapters, numbered 1..47 without a gap (side-heading removal is exercised by the adapter's tests). It is not on India Code.
 - **Words lost inside a section of the CPA or a Labour Code:** there is no second copy that the scripts compare their text with, so only a lost ending would show.
+- **Words split by the Gazette's text layer**, such as `either d escription`, are left as the PDF has them.
+- **Transfer of Property Act section 106** matches India Code's copy, but was not checked against the Gazette of the 2002 Act.
+- **Consumer Protection Act section 38(5):** ours says "sub-sections (1) and (2)", as the Gazette print does. India Code's copy prints "(2) and (3)" in brackets, with no footnote, and no amendment or corrigendum was found.
+- **The notes on Code on Wages 42 and 67** rest on LegalLens's comparison of two notifications, one of which was read only as India Code's footnote.
+- **Court rulings** are not in the Corpus. The 2024 edition's footnotes say that words in Article 31C, clauses (4) and (5) of Article 368 and clause (5) of Article 371D with its proviso were held invalid; they are shown without a note.
+- **Later changes:** the limits in [section 1.3](#13-what-date-each-text-is-current-to), and notifications in general, which are not in the Corpus.
+- **Answers already saved** keep the text they were given.
 
 ---
 
@@ -346,7 +391,7 @@ Writes are **upserts in batches of 1,000** because Chroma rejects a single upser
 
 Chosen on 2026-12-02 (ADR 0007) over `Qwen/Qwen3-Embedding-0.6B`, the local model used until then, by measurement on the golden set: Recall@10 of 95% against 84% for Qwen3 on the 30 retrieval cases (Hindi 100% against 67%), and no 1.1 GB model or torch in the image, so the backend fits a 512 MB host. The cost is time and a key: without a payment method on the Voyage account (10,000 tokens a minute) the full build takes about 80 minutes, against about 4 for Qwen3 on an Apple-silicon laptop. Qwen3 itself had been chosen over `multilingual-e5-small/base/large` and `bge-m3` (23 of 26 retrieval cases, up from 20 for e5-small); that comparison is ADR 0003. The ADR 0003 measurements were taken on the 3,501-Provision Corpus, before the Indian Contract Act was added; the ticket that added it records that raw retrieval stayed at 23 of 26. None of the golden-set cases expects a Contract Act Provision, so its retrieval is covered only by `smoke_retrieval.py`.
 
-`scripts/compare_embeddings.py MODEL (whole|pieces)` scores a model on those 26 cases by plain vector similarity. It reads the Provisions from `backend/data/chroma` and leaves them as they are, so a rerun now covers 3,693 Provisions and need not match the ADR's table exactly.
+`scripts/compare_embeddings.py MODEL (whole|pieces)` scores a model on those 26 cases by plain vector similarity. It reads the Provisions from `backend/data/chroma` and leaves them as they are, so a rerun covers whatever that store holds and need not match the ADR's table exactly.
 
 ### 6.4 Search
 
@@ -368,10 +413,10 @@ Steps:
 
 1. **Safety check:** if `--out` exists but is not a Chroma store (no `chroma.sqlite3`), exit 2 without touching it.
 2. **Fetch the Constitution** (hash-checked, see 1.1).
-3. **Load all PDFs** (`load_criminal_codes`, `load_everyday_acts`), each checked by hash, then run through its adapter. The IPC also gets `ipc_patches.json` applied. The three mapping tables are parsed. A missing PDF prints which file and where to put it, and exits 2.
+3. **Load all PDFs** (`load_criminal_codes`, `load_everyday_acts`), each checked by hash, then run through its adapter. The IPC gets `ipc_patches.json` applied, and then every statute gets its part of `act_patches.json`. The three mapping tables are parsed. A missing PDF prints which file and where to put it, and exits 2.
 4. **Build in a staging directory** beside the target (`<out>.building`), removing any previous staging directory first. A real `VoyageEmbedder` is used, so the build needs `VOYAGE_API_KEY` and, without a payment method on the Voyage account, takes about 80 minutes.
 5. **`build()`**: `parse_constitution` (with patches), `parse_criminal_code` for each of six Acts, `parse_everyday_act` for each of eight, `apply_mappings`, `apply_notes` (the notes in `backend/sources/provision_notes.json` on Provisions that are partly not in force or without effect yet, or whose effect a later rule or order changes), `Corpus.add` (split, embed, upsert), then `build_report`.
-6. Print Chunk counts per Act and any `WARNING:` lines.
+6. Print Chunk counts per Act and any `WARNING:` lines. This is after the embedding, so run the test in [section 5.1](#51-during-the-build-lawingestionreportpy) before a build.
 7. **Swap only a clean result.** With any warning: exit 1, **leave the existing store alone** and keep the rejected build in the staging directory for inspection. Otherwise delete the old store, rename staging into place, and print `Built Corpus at … (N Chunks stored)`.
 
 Exit codes: `0` built, `1` validation warnings (nothing replaced), `2` missing PDF or `--out` is not a Chroma store. Other failures (a hash mismatch, a failed dataset download, a patch that no longer fits, a mapping naming a missing Provision) are uncaught exceptions: a traceback, exit status 1, and the existing store left as it was.
@@ -383,17 +428,20 @@ The build always rebuilds **from scratch**. There is no incremental update. A ba
 ## 8. After the build
 
 - **Sample fixture:** if the store is empty, the app (not the build; anything that calls `default_corpus()`) seeds 3 sample Provisions from `backend/fixtures/sample_provisions.json` (Articles 14 and 21, IPC 302) so a fresh clone runs. Setting `REQUIRE_CORPUS=1` turns that into an error instead. `GET /ready` reports `"fixture": true` when only the sample is loaded.
-- **Deployment:** the Corpus and PDFs are gitignored, so a fresh clone cannot build the image. `backend/scripts/deploy_image.py IMAGE` builds it locally for `linux/amd64`, and pushes it only with `--push`; Railway runs the pushed image. It **refuses to ship an empty Corpus or the sample fixture**. The image bakes in the store (so a rebuilt Corpus needs a new image) and no embedding model, and sets `CHROMA_PATH`, `REQUIRE_CORPUS=1` and `WARM_START=1`. `scripts/deploy-wizard.sh` runs the build and push among its steps. As of 20 December 2026 there is no live deployment.
+- **Deployment:** the Corpus and PDFs are gitignored, so a fresh clone cannot build the image. `backend/scripts/deploy_image.py IMAGE` builds it locally for `linux/amd64`, and pushes it only with `--push`; Railway runs the pushed image. It **refuses to ship an empty Corpus or the sample fixture**. The image bakes in the store (so a rebuilt Corpus needs a new image) and no embedding model, and sets `CHROMA_PATH`, `REQUIRE_CORPUS=1` and `WARM_START=1`. `scripts/deploy-wizard.sh` runs the build and push among its steps. The app has been live since 25 December 2026; a push to GitHub does not rebuild the backend's image.
 - **Reading it back:** the `/acts`, `/acts/{act}` and `/provision/{act}/{number}` routes read the Corpus directly (see [API_ROUTES.md](API_ROUTES.md)); answering an `/ask` Query searches it (see [pipeline.md](pipeline.md)). The Hallucinated-citation check looks Provisions up in this store: any Provision an answer names that was not among those shown to the model (only when some Provisions were shown).
 
 ---
 
 ## 9. Common tasks
 
-**Rebuild after changing a parser, patch or the embedding model**
+**Rebuild after changing a parser, patch, note or the embedding model**
 
 ```bash
-cd backend && python -m legallens.build_corpus
+cd backend
+pytest tests/law/test_criminal_sources.py   # must pass, not skip: the build reports only after embedding
+python -m legallens.build_corpus
+python scripts/verify_store.py
 ```
 
 Changing the embedding model needs only this build. Vectors from different models can have the same width, so a stale store gives wrong rankings without an error.
@@ -405,12 +453,17 @@ cd backend
 python scripts/verify_constitution.py  # needs data/raw/coi_2024.pdf
 python scripts/verify_criminal_codes.py
 python scripts/verify_everyday_acts.py
+python scripts/verify_store.py          # needs the built store
 python scripts/smoke_retrieval.py      # needs the built store
 ```
 
 **Add a correction to the Constitution:** add an entry to `backend/sources/constitution_patches.json` with `op`, `number`, `reason`, what you verified it against, and `text` (or `find` and `replace` for an `edit`, the best choice for a few words). Rebuild, then run `verify_constitution.py`.
 
-**Fix an IPC defect:** add a `replacements` / `texts` / `insertions` entry to `backend/sources/ipc_patches.json` with a `reason`, only where the older copies agree. Rebuild, then re-run `verify_criminal_codes.py` (it fails if the unverified-sections list changes, so update `criminal_codes.json` to match).
+**Fix an IPC defect:** add a `replacements` / `texts` / `insertions` / `endings` entry to `backend/sources/ipc_patches.json` with a `reason`, only where the older copies agree. Rebuild, then re-run `verify_criminal_codes.py` (it fails if the unverified-sections list changes, so update `criminal_codes.json` to match).
+
+**Correct any statute's text:** add the same kind of entry under the Act's key (`bns`, `crpc`, `cpa` and so on) in `backend/sources/act_patches.json`, with a `reason` naming the source page. Copy the words from that page. If the change is an amendment, record it under the Act's `amendments` in `currency.json`, with its commencement.
+
+**Record a note:** add `act`, `number`, `note`, `checked` and `source` to `backend/sources/provision_notes.json`. Say what is not in force, or what a later rule or order changes and what applies now. Keep the Act's text as it is. In `source`, name the notification or rule and its page, and say what you did not read. Rebuild.
 
 **Add a new Act**
 
@@ -422,9 +475,9 @@ python scripts/smoke_retrieval.py      # needs the built store
 6. Add the Act and its aliases to the frontend's copy, `frontend/src/lib/act-names.json`; `backend/tests/law/test_frontend_names.py` fails until it matches `ACT_ALIASES`.
 7. Add a verify check (for an everyday Act, `verify_everyday_acts.py` expects an entry in `PUBLISHED` or its own branch), record provenance in `backend/sources/*.json`, rebuild, and add Queries to `backend/evaluation/golden_set.json`.
 
-**Tests:** `cd backend && pytest`. Law tests live in `backend/tests/law/`. Ingestion tests: `test_ingestion.py`, `test_criminal_ingestion.py`, `test_criminal_sources.py`, `test_everyday_ingestion.py`, the per-source adapter tests (`test_gazette_adapter.py`, `test_gazette_margin_notes.py`, `test_crpc_adapter.py`, `test_iea_adapter.py`, `test_ipc_kanoon_adapter.py`, `test_tpa_adapter.py`, `test_model_tenancy_adapter.py`, `test_everyday_gazette_adapter.py`, `test_contract_act_adapter.py`), the mapping tests (`test_mapping_table.py`, `test_bns_table.py`, `test_bsa_table.py`), `test_record_patches.py`, `test_refs.py`, `test_long_provisions.py` and `test_embeddings.py`. `test_constitution_endpoint.py`, `test_repeal_endpoint.py` and `test_everyday_endpoint.py` run `build()` and query the result through the API; `test_ready.py` covers the sample fixture and `REQUIRE_CORPUS`. The adapter and table tests mostly keep their PDF excerpts inline; shared JSON records are in `backend/tests/fixtures/`.
+**Tests:** `cd backend && pytest`. Law tests live in `backend/tests/law/`. Ingestion tests: `test_ingestion.py`, `test_criminal_ingestion.py`, `test_criminal_sources.py`, `test_everyday_ingestion.py`, the per-source adapter tests (`test_gazette_adapter.py`, `test_gazette_margin_notes.py`, `test_crpc_adapter.py`, `test_iea_adapter.py`, `test_ipc_kanoon_adapter.py`, `test_tpa_adapter.py`, `test_model_tenancy_adapter.py`, `test_everyday_gazette_adapter.py`, `test_contract_act_adapter.py`), the mapping tests (`test_mapping_table.py`, `test_bns_table.py`, `test_bsa_table.py`), `test_record_patches.py`, `test_act_patches.py`, `test_constitution_corrections.py`, `test_notes.py`, `test_compare.py`, `test_corpus_diff.py`, `test_verify_store.py`, `test_browse.py`, `test_refs.py`, `test_long_provisions.py` and `test_embeddings.py`. `test_constitution_endpoint.py`, `test_repeal_endpoint.py` and `test_everyday_endpoint.py` run `build()` and query the result through the API; `test_ready.py` covers the sample fixture and `REQUIRE_CORPUS`. The adapter and table tests mostly keep their PDF excerpts inline; shared JSON records are in `backend/tests/fixtures/`.
 
-Only `test_criminal_sources.py` and `test_gazette_margin_notes.py` parse real PDFs (skipped when they are absent). For the everyday Acts the latter checks one section of each Gazette print: `verify_everyday_acts.py` and the build's counts are what check the rest.
+`test_criminal_sources.py`, `test_act_patches.py`, `test_notes.py` and `test_gazette_margin_notes.py` parse real PDFs, and `test_constitution_corrections.py` reads the real dataset (each such test is skipped when its file is absent). For the everyday Acts `test_gazette_margin_notes.py` checks one section of each Gazette print: `verify_everyday_acts.py` and the build's counts are what check the rest.
 
 ---
 
@@ -439,15 +492,18 @@ Only `test_criminal_sources.py` and `test_gazette_margin_notes.py` parse real PD
 | `backend/src/legallens/law/ingestion/everyday_acts.py` | `EVERYDAY_ACTS` |
 | `backend/src/legallens/law/ingestion/pdf_text.py` | PDF text extraction and the per-source adapters |
 | `backend/src/legallens/law/ingestion/mapping_tables.py` | NCRB corresponding-section table parsers |
-| `backend/src/legallens/law/ingestion/record_patches.py` | Patch applier for section records (IPC) |
-| `backend/src/legallens/law/ingestion/report.py` | Count ranges and build warnings |
+| `backend/src/legallens/law/ingestion/record_patches.py` | Patch applier for section records (the IPC's and every Act's) |
+| `backend/src/legallens/law/ingestion/notes.py` | Puts each note on its Provision |
+| `backend/src/legallens/law/ingestion/compare.py` | Word-by-word comparison, for the verify scripts |
+| `backend/src/legallens/law/ingestion/report.py` | Count ranges and the build's refusals |
 | `backend/src/legallens/law/corpus.py` | Piece splitting, Chroma store, `get` / `search` / listing |
 | `backend/src/legallens/core/embeddings.py` | `VoyageEmbedder` |
 | `backend/src/legallens/law/refs.py` | Act aliases, reference formatting and parsing, `find_references` |
 | `backend/sources/*.json` | Recorded patches, notes on Provisions, verification notes, accepted differences, and the date each Act's text is current to (`currency.json`) |
 | `backend/data/raw/` | Source PDFs and dataset (gitignored) |
 | `backend/data/chroma/` | Built Corpus (gitignored) |
-| `backend/scripts/verify_*.py` | Checks of the parsed text against independent evidence |
+| `backend/scripts/verify_*.py` | Checks of the parsed text against independent evidence, and of the built store against the parse |
+| `backend/scripts/corpus_diff.py` | Which Provisions a change to parsers or sources touches |
 | `backend/scripts/smoke_retrieval.py` | Retrieval check for Contract Act ss.27 and 74 on the built store |
 | `backend/scripts/compare_embeddings.py` | Embedding-model comparison |
 | `backend/scripts/deploy_image.py` | Builds the backend image, with the Corpus, for deployment |

@@ -11,8 +11,10 @@ from .criminal_codes import CriminalAct, parse_section_records
 # by scripts/verify_everyday_acts.py. The Transfer of Property Act is Chapter V only (leases,
 # sections 105-117 and the inserted 114A). The Indian Contract Act is the 192 sections in the
 # Legislative Department print: 1-75 and 124-238 with the inserted 19A and 178A (Chapter VII,
-# sale of goods, and Chapter XI, partnership, were repealed and have no text). All are stored as in force except the Model Tenancy Act ("model"); the four
-# Labour Codes were brought into force on 21 November 2025.
+# sale of goods, and Chapter XI, partnership, were repealed and have no text). All are stored as
+# in force except the Model Tenancy Act ("model"). The four Labour Codes came into force on 21
+# November 2025, but parts of the Code on Social Security started on 3 May 2021 and 3 May 2023,
+# and parts of the Code on Wages on 18 December 2020.
 EVERYDAY_ACTS: dict[str, CriminalAct] = {
     "contract": CriminalAct("Indian Contract Act", "in_force", (192, 192)),
     "cpa": CriminalAct("Consumer Protection Act", "in_force", (107, 107)),

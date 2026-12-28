@@ -14,7 +14,7 @@ EXPECTED_COUNTS: dict[str, tuple[int, int]] = {
     ACT: (
         480,
         520,
-    ),  # 395 original Articles plus lettered insertions; the built Corpus has 499
+    ),  # 395 original Articles plus lettered insertions; the sources give 502
     **{a.name: a.expected_count for a in CRIMINAL_ACTS.values()},
     **{a.name: a.expected_count for a in EVERYDAY_ACTS.values()},
 }

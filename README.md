@@ -67,11 +67,11 @@ lead to its sources. A Marker means the model says the Point rests on that sourc
 
 ## What law it covers
 
-3,693 Provisions from 15 Acts:
+3,696 Provisions from 15 Acts:
 
 | Area | Acts (Provisions) |
 |---|---|
-| Constitution | Constitution of India (499) |
+| Constitution | Constitution of India (502) |
 | Criminal law in force | Bharatiya Nyaya Sanhita (358), Bharatiya Nagarik Suraksha Sanhita (531), Bharatiya Sakshya Adhiniyam (170) |
 | Criminal law, repealed | Indian Penal Code (575), Code of Criminal Procedure (535), Indian Evidence Act (185), linked to their replacements where there is one |
 | Contracts and consumers | Indian Contract Act (192), Consumer Protection Act (107) |
@@ -413,6 +413,11 @@ label claims by hand to check the judge.
 ## Limits
 
 - The Corpus holds only the Acts above, with no case law or State amendments.
+- Schedules are left out, so the Corpus cannot say which offences are bailable or which court tries them.
+- Each Act is current to the date in [INGESTION.md](docs/guides/INGESTION.md#13-what-date-each-text-is-current-to), not to
+  today. The Contract Act and the Transfer of Property Act have no confirmed date.
+- Notifications and rules are not in the Corpus. A note on a Provision marks law that is not in force or that a later
+  rule or order changes, but only where LegalLens found it.
 - Answers on topics outside the Corpus rest on web pages, which are listed as sources but not checked as Citations are.
 - "What can I do?" Queries are the weakest: retrieval finds 75% of their expected Provisions, and CRAG got 2 of 4 right
   in the latest run.
