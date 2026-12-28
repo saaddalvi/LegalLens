@@ -312,7 +312,7 @@ A source no Point names has no number: a Superseding provision LegalLens added, 
 
 Markers come from the Points. The links on Provision names inside the text do not: the frontend finds those mentions itself. `readMentions` (`lib/answer-reading.ts`) does it for a whole answer, paragraph by paragraph, with `lib/mentions.ts`:
 
-1. `splitMentions` runs three regular expressions: Act then number ("IPC 302", "BNS section 103", "Indian Contract Act, Section 74"), number then Act ("section 103 of the BNS", "धारा 103 BNS"), and Articles ("Article 21", "अनुच्छेद 21", always the Constitution).
+1. `splitMentions` runs three regular expressions: Act then number ("IPC 302", "BNS section 103", "भारतीय न्याय संहिता की धारा 103", "Indian Contract Act, Section 74"), number then Act ("section 103 of the BNS", "धारा 103 BNS"), and Articles ("Article 21", "अनुच्छेद 21", always the Constitution).
 2. **Only Provisions in this answer's own Citation list match** (plus the repealed ones those Citations point back to), so every chip has somewhere to go and nothing unverified is turned into a link. The number is compared without regard to letter case, and the card's own spelling is used.
 3. Overlaps are resolved by keeping the earlier, longer match.
 

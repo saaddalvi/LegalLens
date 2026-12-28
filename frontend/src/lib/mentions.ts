@@ -1,8 +1,8 @@
 // Finds mentions of cited Provisions in answer text, such as "BNS 103" or
 // "Article 21". Only Provisions in the answer's own Citation list match, so a
-// chip always has a card to open. Act names are not translated in answers, so
-// the same patterns serve English and Hindi text; only the section word
-// ("section" / "धारा", "Article" / "अनुच्छेद") differs.
+// chip always has a card to open. The same patterns serve English and Hindi text:
+// the aliases hold each Act's names in both, and the section word may be either
+// ("section" / "धारा", "Article" / "अनुच्छेद").
 
 import type { Citation } from "./ask-types";
 import { ACT_ALIASES, CONSTITUTION, parseRefs, provisionKey, type ProvisionKey } from "./provision-names";
@@ -15,11 +15,12 @@ const ALIAS = [...ALIAS_TO_ACT.keys()].sort((a, b) => b.length - a.length).map(e
 const NUMBER = "(\\d+[a-z]{0,3})";
 const SECTION = "(?:sections?|sec\\.?|s\\.|धारा)";
 const ARTICLE = "(?:articles?|अनुच्छेद)";
+const OF = "(?:(?:की|के|का)\\s+)?"; // the "of" of "BNS की धारा 103"
 
-// "IPC 302", "BNS section 103", "Constitution of India, Section 22". A comma is
+// "IPC 302", "BNS section 103", "BNS की धारा 103", "Constitution of India, Section 22". A comma is
 // only allowed before the section word, so "BNS, 5 people" does not match.
 const ACT_FIRST = new RegExp(
-  `(?<!\\w)(${ALIAS})(?:\\s*,\\s*${SECTION}\\s*|\\s*(?:${SECTION}\\s*)?)${NUMBER}(?!\\w)`,
+  `(?<!\\w)(${ALIAS})(?:\\s*,\\s*${SECTION}\\s*|\\s*(?:${OF}${SECTION}\\s*)?)${NUMBER}(?!\\w)`,
   "gi",
 );
 // "section 103 of the BNS", "धारा 103 BNS"

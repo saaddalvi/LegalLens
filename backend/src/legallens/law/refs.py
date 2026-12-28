@@ -4,28 +4,103 @@ import re
 
 CONSTITUTION = "Constitution of India"  # the only Act whose Provisions are Articles
 
-# Aliases people use for each Act, longest first so "code of criminal procedure" beats "crpc".
+# Aliases people use for each Act, in English and Hindi. The Evidence Act of 1872 and the Bharatiya
+# Sakshya Adhiniyam have the same Hindi name: alone it is the Act in force, and with the year 1872
+# the old one.
 ACT_ALIASES: dict[str, tuple[str, ...]] = {
-    CONSTITUTION: ("constitution of india", "constitution"),
-    "Indian Penal Code": ("indian penal code", "i.p.c.", "ipc"),
-    "Code of Criminal Procedure": ("code of criminal procedure", "cr.p.c.", "crpc"),
-    "Indian Evidence Act": ("indian evidence act", "evidence act", "iea"),
-    "Bharatiya Nyaya Sanhita": ("bharatiya nyaya sanhita", "bns"),
+    CONSTITUTION: (
+        "constitution of india",
+        "constitution",
+        "भारत का संविधान",
+        "संविधान",
+    ),
+    "Indian Penal Code": (
+        "indian penal code",
+        "i.p.c.",
+        "ipc",
+        "भारतीय दंड संहिता",
+        "भारतीय दण्ड संहिता",
+        "आईपीसी",
+    ),
+    "Code of Criminal Procedure": (
+        "code of criminal procedure",
+        "cr.p.c.",
+        "crpc",
+        "दंड प्रक्रिया संहिता",
+        "दण्ड प्रक्रिया संहिता",
+        "सीआरपीसी",
+    ),
+    "Indian Evidence Act": (
+        "indian evidence act",
+        "evidence act",
+        "iea",
+        "भारतीय साक्ष्य अधिनियम, 1872",
+        "भारतीय साक्ष्य अधिनियम 1872",
+        "एविडेंस एक्ट",
+    ),
+    "Bharatiya Nyaya Sanhita": (
+        "bharatiya nyaya sanhita",
+        "bns",
+        "भारतीय न्याय संहिता",
+        "बीएनएस",
+    ),
     "Bharatiya Nagarik Suraksha Sanhita": (
         "bharatiya nagarik suraksha sanhita",
         "bnss",
+        "भारतीय नागरिक सुरक्षा संहिता",
+        "बीएनएसएस",
     ),
-    "Bharatiya Sakshya Adhiniyam": ("bharatiya sakshya adhiniyam", "bsa"),
-    "Indian Contract Act": ("indian contract act", "contract act"),
-    "Consumer Protection Act": ("consumer protection act",),
-    "Transfer of Property Act": ("transfer of property act", "tpa"),
-    "Model Tenancy Act": ("model tenancy act", "mta"),
-    "Code on Wages": ("code on wages",),
-    "Industrial Relations Code": ("industrial relations code",),
-    "Code on Social Security": ("code on social security",),
+    "Bharatiya Sakshya Adhiniyam": (
+        "bharatiya sakshya adhiniyam",
+        "bsa",
+        "भारतीय साक्ष्य अधिनियम",
+        "बीएसए",
+    ),
+    "Indian Contract Act": (
+        "indian contract act",
+        "contract act",
+        "भारतीय संविदा अधिनियम",
+        "संविदा अधिनियम",
+    ),
+    "Consumer Protection Act": (
+        "consumer protection act",
+        "उपभोक्ता संरक्षण अधिनियम",
+    ),
+    "Transfer of Property Act": (
+        "transfer of property act",
+        "tpa",
+        "संपत्ति अंतरण अधिनियम",
+        "सम्पत्ति अन्तरण अधिनियम",
+        "संपत्ति अन्तरण अधिनियम",
+        "सम्पत्ति अंतरण अधिनियम",
+    ),
+    "Model Tenancy Act": (
+        "model tenancy act",
+        "mta",
+        "आदर्श किरायेदारी अधिनियम",
+        "मॉडल टेनेंसी एक्ट",
+    ),
+    "Code on Wages": (
+        "code on wages",
+        "मजदूरी संहिता",
+        "मज़दूरी संहिता",
+        "वेतन संहिता",
+        "कोड ऑन वेजेज",
+    ),
+    "Industrial Relations Code": (
+        "industrial relations code",
+        "औद्योगिक संबंध संहिता",
+        "औद्योगिक सम्बन्ध संहिता",
+    ),
+    "Code on Social Security": (
+        "code on social security",
+        "सामाजिक सुरक्षा संहिता",
+    ),
     "Occupational Safety, Health and Working Conditions Code": (
         "occupational safety, health and working conditions code",
         "osh code",
+        "व्यावसायिक सुरक्षा, स्वास्थ्य और कार्य स्थिति संहिता",
+        "व्यावसायिक सुरक्षा, स्वास्थ्य एवं कार्य दशाएं संहिता",
     ),
 }
 
@@ -37,10 +112,11 @@ _NUMBER = r"(\d+[a-z]{0,3})"
 _SECTION = r"(?:sections?|sec\.?|s\.|धारा)"
 _ARTICLE = r"(?:articles?|art\.?|अनुच्छेद)"
 _WORD = rf"(?:{_SECTION}|{_ARTICLE})"
+_OF = r"(?:(?:की|के|का)\s+)?"  # the "of" of "IPC की धारा 302"
 
-# "IPC 302", "IPC section 302", "Constitution of India 21"
+# "IPC 302", "IPC section 302", "IPC की धारा 302", "Constitution of India 21"
 _ACT_FIRST = re.compile(
-    rf"(?<!\w)({_ALIAS})\s*(?:{_WORD}\s*)?{_NUMBER}\b", re.IGNORECASE
+    rf"(?<!\w)({_ALIAS})\s*(?:{_OF}{_WORD}\s*)?{_NUMBER}\b", re.IGNORECASE
 )
 # "section 302 of the IPC", "section 302 IPC". It needs the word, so that "100 BNS 101" is not
 # read as BNS 100.
@@ -108,9 +184,11 @@ def find_references(query: str) -> list[tuple[str, str]]:
 
     for m in _ACT_FIRST.finditer(query):
         keep(m, _ALIAS_TO_ACT[m.group(1).lower()], m.group(2))
+    # In "IPC section 302 BNS section 103" the 302 is already the IPC's, so not the BNS's too.
     for m in _NUMBER_FIRST.finditer(query):
-        keep(m, _ALIAS_TO_ACT[m.group(2).lower()], m.group(1))
-    # These two read less from the text, so they give way to what is already found: in "section
+        if not any(start <= m.start() < end for start, end, *_ in found):
+            keep(m, _ALIAS_TO_ACT[m.group(2).lower()], m.group(1))
+    # The next two read less from the text, so they give way to what is already found: in "section
     # 302 IPC, section 103 BNS" the comma does not make an IPC 103.
     for m in _ACT_COMMA.finditer(query):
         if not overlaps(m) and not _AFTER_NUMBER.search(query, 0, m.start()):
