@@ -8,8 +8,8 @@ How the **Corpus** is built: where each **Act** comes from, how its text becomes
  pinned sources                  adapters / parsers              records → Provisions             store
  ──────────────                  ──────────────────              ────────────────────             ─────
  Constitution JSON (GitHub) ──▶  parse_constitution  ──────────▶ ┐
- 6 criminal-law PDFs        ──▶  pdf_text adapters  ──▶ section  │  Provision objects ─▶ apply_mappings ─▶ build_report ─▶ Corpus.add
- 8 everyday-law PDFs        ──▶  pdf_text adapters      records ─┘  (one per Section)    (old ⇄ new links)  (count checks)   (split → embed → Chroma)
+ 6 criminal-law PDFs        ──▶  pdf_text adapters  ──▶ section  │  Provision objects ─▶ apply_mappings ─▶ apply_notes ─▶ Corpus.add ─▶ build_report
+ 8 everyday-law PDFs        ──▶  pdf_text adapters      records ─┘  (one per Section)    (old ⇄ new links)  (provision notes) (split → embed)  (counts and text)
  3 NCRB mapping tables      ──▶  mapping_tables parsers ────────────────────────────────▶ ┘
 ```
 
@@ -100,13 +100,13 @@ Why pin by hash: the build must be reproducible. A silently different PDF would 
 - The IPC is **not official**. India Code no longer lists it (repealed 1 July 2024), its older copy predates the 2013 and 2018 amendments, and the third copy (about 2016) lacks 376AB, 376DA, 376DB and 376E. The Kanoon print is the only one both complete and current.
 - The Transfer of Property Act and Model Tenancy Act prints are unofficial. The Transfer of Property Act print also has section 106 as it stood before 2003; a recorded patch gives it the current text, from two unofficial copies.
 - The Indian Contract Act is the Legislative Department's text, but the PDF comes from a third-party mirror, not from India Code or the Department. All sections matched India Code's undated copy when compared once, on 28 December 2026. Its 192 live sections are checked against the print's own contents list. Sale of goods (Chapter VII, sections 76-123) and partnership (Chapter XI, 239-266) are repealed and have no text, so they are not Provisions.
-- The four Labour Codes and the Consumer Protection Act are the Gazette prints **as enacted**, so they hold no later amendment of their own accord: recorded patches add those of 2026 (Consumer Protection Act section 55, Industrial Relations Code sections 44 and 104).
+- The four Labour Codes and the Consumer Protection Act are the Gazette prints **as enacted**, so the prints carry no later amendments. Recorded patches add those of 2026 (Consumer Protection Act section 55, Industrial Relations Code sections 44 and 104).
 - The four Labour Codes are stored as `in_force`. Most of their provisions started on 21 November 2025 (S.O. 5319(E) to 5322(E), the first as corrected by S.O. 5936(E) of 19 December 2025). Some started earlier. In the Code on Social Security, section 142 started on 3 May 2021 (S.O. 1730(E)), and parts of sections 15, 16, 143 and 164 on 3 May 2023 (S.O. 2060(E)), several only for the Employees' Pension Scheme, 1995. In the Code on Wages, parts of sections 42, 67 and 69 started on 18 December 2020 (S.O. 4604(E)); the words of sections 42 and 67 on State Advisory Boards are still not in force, and notes say so.
 - The Acts the Labour Codes replaced (for example the Minimum Wages Act 1948) are not in the Corpus, so no repealed-to-superseding link is recorded for them.
 
 ### 1.3 What date each text is current to
 
-`backend/sources/currency.json` records this for each Act in force, with the copies used and each commencement notification. A date here is the date of the newest official text ours was compared with, or of a later amendment made from the Gazette. It is not today's date. On 28 December 2026, amending Acts were searched up to No. 25 of 2026. Notifications, which can also change what applies, were searched in only part of the Gazette of 2026, and not from 1 September to 11 December.
+`backend/sources/currency.json` records this for each Act in force, with the copies used, the amendments made here and when each came into force. A date here is the date of the newest official text ours was compared with, or of a later amendment made from the Gazette. It is not today's date. On 28 December 2026, amending Acts were searched up to No. 25 of 2026. Notifications, which can also change what applies, were searched in only part of the Gazette of 2026, and not from 1 September to 11 December.
 
 | Act | Current to | Amended here from the amending Act | Not confirmed |
 |---|---|---|---|
@@ -318,7 +318,7 @@ Validation happens in two layers: inside every build, and in separate verify scr
 
 A footnote digit with no bracket after it is not caught.
 
-The report comes **after** the embedding, which is paid and takes about 80 minutes. So run `pytest tests/law/test_criminal_sources.py` first: one of its tests parses all the sources and runs the same report, with every Act required. It is skipped if a source file is missing, so see that it passed.
+The report comes **after** the embedding, which takes about 80 minutes without a payment method on the Voyage account. So run `pytest tests/law/test_criminal_sources.py` first: one of its tests parses all the sources and runs the same report, with every Act required. It is skipped if a source file is missing, so see that it passed.
 
 On top of that, the parsers themselves raise on duplicate numbers, unparseable numbers, patches that no longer fit and mappings naming missing Provisions.
 

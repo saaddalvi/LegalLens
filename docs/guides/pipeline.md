@@ -424,7 +424,7 @@ These are small samples (for example, 5 poor-retrieval cases), so treat single-c
 - **Web-only answers carry no Citations**, so their claims cannot be verified against the Corpus. The check only confirms that each web source a Point names was shown to the model. The Trust label and the source links are the other safeguards.
 - **Citation matching is exact** on the Act name and number as stored, so the prompt tells the model to copy both exactly.
 - **Cache and rate limiter are per process and in memory**, so they reset on restart and are not shared across instances.
-- Source-text caveats (unofficial prints for some Acts, Gazette prints that carry only the later amendments recorded here) are listed in [DATA_FLOW.md](DATA_FLOW.md).
+- Source-text caveats (unofficial prints for some Acts, Gazette prints that carry only the later amendments recorded in `backend/sources/act_patches.json`) are listed in [DATA_FLOW.md](DATA_FLOW.md).
 
 ## 9. Configuration reference
 

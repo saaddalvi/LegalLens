@@ -416,8 +416,8 @@ label claims by hand to check the judge.
 - Schedules are left out, so the Corpus cannot say which offences are bailable or which court tries them.
 - Each Act is current to the date in [INGESTION.md](docs/guides/INGESTION.md#13-what-date-each-text-is-current-to), not to
   today. The Contract Act and the Transfer of Property Act have no confirmed date.
-- Notifications and rules are not in the Corpus. A note on a Provision marks law that is not in force or that a later
-  rule or order changes, but only where LegalLens found it.
+- Notifications and rules are not in the Corpus. A note on a Provision says that part of it is not in force or has
+  no effect yet, or that a later rule or order changes its effect, but only where LegalLens found this.
 - Answers on topics outside the Corpus rest on web pages, which are listed as sources but not checked as Citations are.
 - "What can I do?" Queries are the weakest: retrieval finds 75% of their expected Provisions, and CRAG got 2 of 4 right
   in the latest run.
