@@ -414,7 +414,7 @@ label claims by hand to check the judge.
 
 - The Corpus holds only the Acts above, with no case law or State amendments.
 - Schedules are left out, so the Corpus cannot say which offences are bailable or which court tries them.
-- Each Act is current to the date in [INGESTION.md](docs/guides/INGESTION.md#13-what-date-each-text-is-current-to), not to
+- Each Act in force is current to the date in [INGESTION.md](docs/guides/INGESTION.md#13-what-date-each-text-is-current-to), not to
   today. The Contract Act and the Transfer of Property Act have no confirmed date.
 - Notifications and rules are not in the Corpus. A note on a Provision says that part of it is not in force or has
   no effect yet, or that a later rule or order changes its effect, but only where LegalLens found this.

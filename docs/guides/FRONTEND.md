@@ -458,7 +458,7 @@ Put these in `frontend/.env.local` (git-ignored):
 | `CLERK_SECRET_KEY` | Clerk on the Next server | Secret |
 | `NEXT_PUBLIC_API_URL` | `lib/api-url.ts` and `lib/law-api.ts` | Default `http://localhost:8000`. Defined separately in both files |
 
-`NEXT_PUBLIC_` values are fixed at build time, so changing one needs a rebuild. The backend must list the site's origin in `CORS_ORIGINS` and `CLERK_AUTHORIZED_PARTIES` (both default to `http://localhost:3000`). The planned deployment is Vercel with root directory `frontend` (see `README.md` and `scripts/deploy-wizard.sh`).
+`NEXT_PUBLIC_` values are fixed at build time, so changing one needs a rebuild. The backend must list the site's origin in `CORS_ORIGINS` and `CLERK_AUTHORIZED_PARTIES` (both default to `http://localhost:3000`). The live site is deployed on Vercel with root directory `frontend` (see `README.md` and `scripts/deploy-wizard.sh`).
 
 ---
 

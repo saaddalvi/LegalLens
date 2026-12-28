@@ -112,7 +112,7 @@ Full detail: [AUTH_AND_DATABASE.md](AUTH_AND_DATABASE.md).
 - **Constitution of India** (Articles).
 - **Everyday law:** Indian Contract Act, Consumer Protection Act, Transfer of Property Act, Model Tenancy Act (Status `model`, a template States may adopt), Code on Wages, Industrial Relations Code, Code on Social Security, OSH Code.
 
-**Ingestion** (`law/ingestion/`): a parser per Act family, hash-checked pinned sources, manual patch files for known errors, and an **ingestion report** that makes the build exit non-zero if a count falls outside its expected range or a Provision's text looks wrong. Verification scripts check text against official PDFs. See [INGESTION.md](INGESTION.md).
+**Ingestion** (`law/ingestion/`): a parser per Act family, hash-checked pinned sources, manual patch files for known errors, and an **ingestion report** that makes the build exit non-zero if a count falls outside its expected range or a Provision's text looks wrong. Verification scripts check parts of the text against official PDFs and other copies; for some Acts, such as the Consumer Protection Act and the Labour Codes, they compare no second copy of the text. See [INGESTION.md](INGESTION.md).
 
 **User data** (Postgres, 7 Alembic migrations): `users`, `law_conversations`, `law_messages`. Migrations 2 to 5 built the Contract tables and 7 drops them. See [DATA_FLOW.md](DATA_FLOW.md).
 
@@ -235,7 +235,7 @@ Limits to state:
 
 ## 8. Engineering quality (talking points)
 
-- **Tests:** 47 backend test files (pytest, about 550 test functions) plus 12 frontend test files (Vitest, Testing Library). The LLM, embedder, web search and token verifier are behind interfaces, so tests inject fakes. Database tests use a real Postgres with pgvector, **skip** without one, and drop its `public` schema. There is **no CI** configuration in the repo.
+- **Tests:** 58 backend test files (pytest, 674 test functions) plus 17 frontend test files (Vitest, Testing Library). The LLM, embedder, web search and token verifier are behind interfaces, so tests inject fakes. Database tests use a real Postgres with pgvector, **skip** without one, and drop its `public` schema. There is **no CI** configuration in the repo.
 - **Rate limiting:** two sliding windows per user, HTTP 429 with `Retry-After`. A rejected request is not counted, so retrying early does not extend the wait.
 - **Answer cache** (in-memory, TTL); answers labelled `none` (such as "cannot answer", but not refusals) are never cached, and Follow-ups skip it.
 - **Streaming and cancellation:** if the reader leaves, work stops at the next Stage or await and no conversation turn is saved. Keepalive comments stop proxies timing out.

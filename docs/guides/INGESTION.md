@@ -101,28 +101,28 @@ Why pin by hash: the build must be reproducible. A silently different PDF would 
 - The Transfer of Property Act and Model Tenancy Act prints are unofficial. The Transfer of Property Act print also has section 106 as it stood before 2003; a recorded patch gives it the current text, from two unofficial copies.
 - The Indian Contract Act is the Legislative Department's text, but the PDF comes from a third-party mirror, not from India Code or the Department. All sections matched India Code's undated copy when compared once, on 28 December 2026. Its 192 live sections are checked against the print's own contents list. Sale of goods (Chapter VII, sections 76-123) and partnership (Chapter XI, 239-266) are repealed and have no text, so they are not Provisions.
 - The four Labour Codes and the Consumer Protection Act are the Gazette prints **as enacted**, so the prints carry no later amendments. Recorded patches add those of 2026 (Consumer Protection Act section 55, Industrial Relations Code sections 44 and 104).
-- The four Labour Codes are stored as `in_force`. Most of their provisions started on 21 November 2025 (S.O. 5319(E) to 5322(E), the first as corrected by S.O. 5936(E) of 19 December 2025). Some started earlier. In the Code on Social Security, section 142 started on 3 May 2021 (S.O. 1730(E)), and parts of sections 15, 16, 143 and 164 on 3 May 2023 (S.O. 2060(E)), several only for the Employees' Pension Scheme, 1995. In the Code on Wages, parts of sections 42, 67 and 69 started on 18 December 2020 (S.O. 4604(E)); the words of sections 42 and 67 on State Advisory Boards are still not in force, and notes say so.
+- The four Labour Codes are stored as `in_force`. Most of their provisions started on 21 November 2025 (S.O. 5319(E) to 5322(E), the first as corrected by S.O. 5936(E) of 19 December 2025). Some started earlier. In the Code on Social Security, section 142 started on 3 May 2021 (S.O. 1730(E)), and parts of sections 15, 16, 143 and 164 on 3 May 2023 (S.O. 2060(E)), several only for the Employees' Pension Scheme, 1995 (S.O. 2060(E) was read only as a reproduction, on TaxGuru; India Code's footnote confirms the notification). In the Code on Wages, parts of sections 42, 67 and 69 started on 18 December 2020 (S.O. 4604(E)); the words on State Advisory Boards in section 42(10) and (11) and section 67(2)(s) and (t) are not in force, so far as the notifications found show, and notes say so.
 - The Acts the Labour Codes replaced (for example the Minimum Wages Act 1948) are not in the Corpus, so no repealed-to-superseding link is recorded for them.
 
 ### 1.3 What date each text is current to
 
-`backend/sources/currency.json` records this for each Act in force, with the copies used, the amendments made here and when each came into force. A date here is the date of the newest official text ours was compared with, or of a later amendment made from the Gazette. It is not today's date. On 28 December 2026, amending Acts were searched up to No. 25 of 2026. Notifications, which can also change what applies, were searched in only part of the Gazette of 2026, and not from 1 September to 11 December.
+`backend/sources/currency.json` records this for each Act in force, with the copies used, the amendments made here and when each came into force. A date here is the date of the newest official text ours was compared with, or of a later amendment made from the Gazette. It is not today's date. On 28 December 2026, amending Acts were searched up to No. 25 of 2026. Notifications, which can also change what applies, were searched in only part of the Gazette of 2026, and not at all from 1 September to 11 December.
 
 | Act | Current to | Amended here from the amending Act | Not confirmed |
 |---|---|---|---|
 | Constitution of India | 12 December 2026 | 106th and 107th Amendments; Kerala (Alteration of Name) Act, 2026 (31A, 290A) | |
-| Bharatiya Nyaya Sanhita | 6 October 2025 | | That section 106(2) is still not in force rests on web searches and the Gazette of December 2026 |
+| Bharatiya Nyaya Sanhita | 6 October 2025 | | That section 106(2) is still not in force rests on web searches and the Gazette of December 2026; the Gazette was searched only in part before September |
 | Bharatiya Nagarik Suraksha Sanhita | 6 October 2025 | | |
 | Bharatiya Sakshya Adhiniyam | 6 October 2025 | | |
 | Indian Contract Act | no date | | India Code's copy is undated (footnotes up to Act 34 of 2019); some Acts of 2019 to 2025 were not read; the Mediation Act, 2023 would change section 28 |
 | Consumer Protection Act | 1 September 2026 | Tribunals Reforms Act, 2026 (55) | The Mediation Act, 2023 would change several sections and omit Chapter V |
 | Transfer of Property Act | no date | Amendment Act of 2002 (106) | India Code's copy is undated (file made July 2023); some Acts of 2019 to 2025 were not read |
-| Code on Wages | 21 November 2025 | | |
+| Code on Wages | 21 November 2025 | | That the words on State Advisory Boards in 42(10), (11) and 67(2)(s), (t) are not in force is LegalLens's own comparison of two notifications, one read only as India Code's footnote |
 | Industrial Relations Code | 1 September 2026 | Amendment Act of 2026 (104); Tribunals Reforms Act, 2026 (44) | |
 | Code on Social Security | 21 November 2025 | | |
 | Occupational Safety, Health and Working Conditions Code | 28 November 2025 | | |
 
-No commencement of the Mediation Act's changes was found, so our text is without them and may be out of date. The repealed codes no longer change, and the Model Tenancy Act is a template, so neither is listed.
+No commencement of the Mediation Act's changes was found. But India Code's copy of that Act, which lists what has started, is as on 6 October 2025, and the Gazette was searched only in part since. So our text is without the changes and may be out of date. The repealed codes no longer change, and the Model Tenancy Act is a template, so neither is listed.
 
 ---
 
@@ -295,7 +295,7 @@ The same operations, listed under each Act's key, applied after its adapter (and
 
 A note is LegalLens's own words on a Provision, not part of its text. It says that part of the Provision is not in force or has no effect yet, or that a later rule or order changes its effect. Each entry has `act`, `number`, `note`, `checked` (the date) and `source` (what it was checked against, and what was not read). A note for a Provision that does not exist, or a second note for one Provision, **fails the build**.
 
-Twelve Provisions have one: BNS 106; Constitution 168, 239AA, 330A and 332A; Code on Wages 42 and 67; Consumer Protection Act 1, 34, 47 and 58; Code on Social Security 16. There is a note only where LegalLens found the need for one, so a Provision without a note may still be affected by a rule or notification.
+The file lists which Provisions have one. There is a note only where LegalLens found the need for one, so a Provision without a note may still be affected by a rule or notification.
 
 ---
 
@@ -372,7 +372,7 @@ A Provision is still one unit everywhere outside the store: `get`, `count`, `lis
 |---|---|
 | id | `"<act>|<number>|<piece index>"`, for example `Constitution of India|21A|0` |
 | document | the piece's text |
-| embedding | vector from the local embedder |
+| embedding | vector from Voyage (see 6.3) |
 | metadata | `act`, `chapter`, `number`, `status`, `superseded_by` (`""` if none), `supersedes` (`""` if none), `note` (`""` if none), `piece` (index) |
 | metadata `text` | **only on piece 0**: the whole verbatim Provision |
 
@@ -419,7 +419,7 @@ Steps:
 6. Print Chunk counts per Act and any `WARNING:` lines. This is after the embedding, so run the test in [section 5.1](#51-during-the-build-lawingestionreportpy) before a build.
 7. **Swap only a clean result.** With any warning: exit 1, **leave the existing store alone** and keep the rejected build in the staging directory for inspection. Otherwise delete the old store, rename staging into place, and print `Built Corpus at … (N Chunks stored)`.
 
-Exit codes: `0` built, `1` validation warnings (nothing replaced), `2` missing PDF or `--out` is not a Chroma store. Other failures (a hash mismatch, a failed dataset download, a patch that no longer fits, a mapping naming a missing Provision) are uncaught exceptions: a traceback, exit status 1, and the existing store left as it was.
+Exit codes: `0` built, `1` validation warnings (nothing replaced), `2` missing PDF, `--out` is not a Chroma store, or `VOYAGE_API_KEY` is not set. Other failures (a hash mismatch, a failed dataset download, a patch that no longer fits, a mapping naming a missing Provision) are uncaught exceptions: a traceback, exit status 1, and the existing store left as it was.
 
 The build always rebuilds **from scratch**. There is no incremental update. A bad parse can never destroy a good store.
 
@@ -465,6 +465,8 @@ python scripts/smoke_retrieval.py      # needs the built store
 
 **Record a note:** add `act`, `number`, `note`, `checked` and `source` to `backend/sources/provision_notes.json`. Say what is not in force, or what a later rule or order changes and what applies now. Keep the Act's text as it is. In `source`, name the notification or rule and its page, and say what you did not read. Rebuild.
 
+**After any of these, or a new Act:** if the date an Act's text is current to has changed, or what is unconfirmed about it, update `backend/sources/currency.json` and the table in [section 1.3](#13-what-date-each-text-is-current-to), which is copied from it by hand.
+
 **Add a new Act**
 
 1. Put the PDF in `backend/data/raw/…` and pin it by sha256 in `law/ingestion/sources.py`.
@@ -474,6 +476,7 @@ python scripts/smoke_retrieval.py      # needs the built store
 5. If it replaces an old Act, add a mapping-table parser and feed it to `apply_mappings`.
 6. Add the Act and its aliases to the frontend's copy, `frontend/src/lib/act-names.json`; `backend/tests/law/test_frontend_names.py` fails until it matches `ACT_ALIASES`.
 7. Add a verify check (for an everyday Act, `verify_everyday_acts.py` expects an entry in `PUBLISHED` or its own branch), record provenance in `backend/sources/*.json`, rebuild, and add Queries to `backend/evaluation/golden_set.json`.
+8. An Act in force also needs an entry in `backend/sources/currency.json` and a row in section 1.3's table: `test_every_act_in_force_says_what_date_it_is_current_to` (in `test_act_patches.py`) fails without the entry.
 
 **Tests:** `cd backend && pytest`. Law tests live in `backend/tests/law/`. Ingestion tests: `test_ingestion.py`, `test_criminal_ingestion.py`, `test_criminal_sources.py`, `test_everyday_ingestion.py`, the per-source adapter tests (`test_gazette_adapter.py`, `test_gazette_margin_notes.py`, `test_crpc_adapter.py`, `test_iea_adapter.py`, `test_ipc_kanoon_adapter.py`, `test_tpa_adapter.py`, `test_model_tenancy_adapter.py`, `test_everyday_gazette_adapter.py`, `test_contract_act_adapter.py`), the mapping tests (`test_mapping_table.py`, `test_bns_table.py`, `test_bsa_table.py`), `test_record_patches.py`, `test_act_patches.py`, `test_constitution_corrections.py`, `test_notes.py`, `test_compare.py`, `test_corpus_diff.py`, `test_verify_store.py`, `test_browse.py`, `test_refs.py`, `test_long_provisions.py` and `test_embeddings.py`. `test_constitution_endpoint.py`, `test_repeal_endpoint.py` and `test_everyday_endpoint.py` run `build()` and query the result through the API; `test_ready.py` covers the sample fixture and `REQUIRE_CORPUS`. The adapter and table tests mostly keep their PDF excerpts inline; shared JSON records are in `backend/tests/fixtures/`.
 

@@ -63,7 +63,8 @@ Where the files live:
 | Data | Where | Used for |
 |---|---|---|
 | Corresponding-section tables (BNS to IPC, BNSS to CrPC, BSA to IEA) | NCRB "Sankalan" PDFs, `backend/data/raw/criminal/` | Linking each repealed Provision to the in-force one that replaced it (`superseded_by` / `supersedes`) |
-| Patches | `sources/constitution_patches.json`, `sources/ipc_patches.json` | Corrections to source text |
+| Patches | `sources/constitution_patches.json`, `sources/ipc_patches.json`, `sources/act_patches.json` | Corrections to source text |
+| Notes | `sources/provision_notes.json` | LegalLens's own words on a Provision: what is not in force or has no effect yet, or what a later rule or order changes |
 | Sample Corpus | `backend/fixtures/sample_provisions.json` | A 3-Provision stand-in so the app starts with no built Corpus. It is written into the empty store; `REQUIRE_CORPUS=1` forbids it |
 | Golden set | `backend/evaluation/golden_set.json` | 41 test Queries for the `/ask` evaluation |
 | Evaluation report | `backend/evaluation/report.md` | The saved results of the evaluation (section 3) |
