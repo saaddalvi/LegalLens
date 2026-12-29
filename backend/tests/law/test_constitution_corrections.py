@@ -293,9 +293,9 @@ def tribunals(clause):
             "124",
             "of not more than seven other Judges",
             (
-                "In clause (1), the number of other Judges is now thirty-seven, not seven,"
-                " by the Supreme Court (Number of Judges) Act, 1956, as amended by Act 14"
-                " of 2026, in force from 16 May 2026."
+                "In clause (1), the largest number of other Judges is now thirty-seven, not"
+                " seven, by the Supreme Court (Number of Judges) Act, 1956, as amended by"
+                " Act 14 of 2026, in force from 16 May 2026."
             ),
         ),
         ("323A", "(d) exclude the jurisdiction of all courts", tribunals("(2)(d)")),

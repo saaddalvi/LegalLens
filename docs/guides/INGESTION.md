@@ -295,7 +295,7 @@ The same operations, listed under each Act's key, applied after its adapter (and
 
 A note is LegalLens's own words on a Provision, not part of its text. It says that part of the Provision is not in force or has no effect yet, that a later Act, rule or order changes its effect, or that a court has struck part of it down. Each entry has `act`, `number`, `note`, `checked` (the date) and `source` (what it was checked against, and what was not read). A note for a Provision that does not exist, or a second note for one Provision, **fails the build**.
 
-The file lists which Provisions have one. There is a note only where LegalLens found the need for one, so a Provision without a note may still be affected by a rule, a notification or a court ruling.
+The file lists which Provisions have one. There is a note only where LegalLens found the need for one, so a Provision without a note may still be affected by a later Act, a rule, a notification or a court ruling.
 
 ---
 
@@ -348,7 +348,7 @@ Stated plainly so it is not mistaken for verified text:
 - **Transfer of Property Act section 106** matches India Code's copy, but was not checked against the Gazette of the 2002 Act.
 - **Consumer Protection Act section 38(5):** ours says "sub-sections (1) and (2)", as the Gazette print does. India Code's copy prints "(2) and (3)" in brackets, with no footnote, and no amendment or corrigendum was found.
 - **The notes on Code on Wages 42 and 67** rest on LegalLens's comparison of two notifications, one of which was read only as India Code's footnote.
-- **Court rulings** are not in the Corpus. Words that the official Constitution's footnotes say were struck down stay in the text, with a note: parts of Article 31C, clauses (4) and (5) of Article 368, and clause (5) of Article 371D with its proviso. Struck-down words of the 99th Amendment are not shown (see [section 4](#4-recorded-patches)). Rulings were looked for only in those footnotes, apart from two that also have notes: on tribunals (Articles 323A and 323B) and on co-operative societies (Articles 243ZH to 243ZT). So another Provision may be affected by a ruling that no note mentions.
+- **Court rulings** are not in the Corpus. Words that the official Constitution's footnotes say were struck down stay in the text, with a note: parts of Article 31C, clauses (4) and (5) of Article 368, and clause (5) of Article 371D with its proviso. Struck-down words of the 99th Amendment are not shown (see [section 4](#4-recorded-patches)). Rulings were looked for only in those footnotes, apart from three that notes also rest on: Property Owners Association (2024, on Article 31C), L. Chandra Kumar (1997, on tribunals, Articles 323A and 323B) and Rajendra N. Shah (2021, on co-operative societies, Articles 243ZH to 243ZT). So another Provision may be affected by a ruling that no note mentions.
 - **Later changes:** the limits in [section 1.3](#13-what-date-each-text-is-current-to), and notifications in general, which are not in the Corpus.
 - **Answers already saved** keep the text they were given.
 
@@ -462,7 +462,7 @@ python scripts/smoke_retrieval.py      # needs the built store
 
 **Record a note:** add `act`, `number`, `note`, `checked` and `source` to `backend/sources/provision_notes.json`. Say what is not in force, what a later Act, rule or order changes, or what a court has struck down, and what applies now. Keep the Act's text as it is. In `source`, name what the note rests on and its page: the Act, notification or rule, or the judgment or the footnote that reports it. Say what you did not read. Rebuild.
 
-**Check the notes again** after a delimitation, a new notification, rule or limit, or a commencement: some say "yet" or "now", and nothing in the build notices when that stops being true. Correct or remove the note, give it a new `checked` date, and rebuild.
+**Check the notes again** after a delimitation, an amending Act, a new notification, rule, limit or court ruling, or a commencement: some say "yet" or "now", and nothing in the build notices when that stops being true. Correct or remove the note, give it a new `checked` date, and rebuild.
 
 **After any of these, or a new Act:** if the date an Act's text is current to has changed, or what is unconfirmed about it, update `backend/sources/currency.json` and the table in [section 1.3](#13-what-date-each-text-is-current-to), which is copied from it by hand.
 
