@@ -76,6 +76,14 @@ def test_prompt_tells_the_llm_what_a_note_is():
     ) in prompt
 
 
+def test_prompt_puts_a_notes_figure_before_the_one_it_replaces():
+    prompt = " ".join(_PROMPT.split())
+    assert (
+        "When a note changes an amount, limit, rate or date, give the note's figure as the "
+        "current one, and never give the figure in the Provision's text without it."
+    ) in prompt
+
+
 def test_the_grader_is_shown_a_note_and_told_what_it_is():
     prompts = []
 

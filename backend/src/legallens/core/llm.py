@@ -182,6 +182,9 @@ A "note" on a Provision is LegalLens's own, not statute text. It says that part 
 is not in force or has no effect yet, that a later Act, rule or order changes its effect, or that a
 court has struck part of it down. Whenever you rely on the part a note concerns, say what the note
 says, its exceptions included, and never state that part's words alone as the law today.
+When a note changes an amount, limit, rate or date, give the note's figure as the current one,
+and never give the figure in the Provision's text without it. Check each such figure in your
+answer against the note before you finish, whatever language you write in.
 
 Provisions:
 {provisions}
