@@ -447,6 +447,7 @@ scripts/           the deploy wizard
 | Read | For |
 |---|---|
 | [GLOSSARY.md](GLOSSARY.md) | What each term means |
+| [HIGH_LEVEL_DESIGN.md](docs/guides/HIGH_LEVEL_DESIGN.md) | The whole system on one page: parts, flows, data, limits |
 | [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md) | Who it is for, product rules and visual design |
 | [docs/adr/](docs/adr/) | Why it is built this way |
 | [pipeline.md](docs/guides/pipeline.md) | How a Query is answered, step by step |
