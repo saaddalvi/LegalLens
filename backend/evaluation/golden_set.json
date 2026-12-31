@@ -412,6 +412,138 @@
     "reference": "A complaint can be filed with the District Consumer Disputes Redressal Commission (Consumer Protection Act 35)."
   },
   {
+    "id": "rem-fir",
+    "category": "remedies",
+    "query": "The police refused to register my complaint about a theft. What can I do?",
+    "expected_provisions": [
+      {
+        "act": "Bharatiya Nagarik Suraksha Sanhita",
+        "number": "173"
+      }
+    ],
+    "reference": "The substance of the information can be sent in writing and by post to the Superintendent of Police, and failing that an application can be made to the Magistrate (BNSS 173(4))."
+  },
+  {
+    "id": "rem-gratuity",
+    "category": "remedies",
+    "query": "I resigned after seven years and my employer will not pay my gratuity. What can I do?",
+    "expected_provisions": [
+      {
+        "act": "Code on Social Security",
+        "number": "53"
+      },
+      {
+        "act": "Code on Social Security",
+        "number": "56"
+      }
+    ],
+    "reference": "Gratuity is payable after five years' continuous service, on resignation too (Code on Social Security 53). It must be paid within thirty days of becoming payable, with interest if late, and a dispute goes to the competent authority (56)."
+  },
+  {
+    "id": "rem-retrenched",
+    "category": "remedies",
+    "query": "My factory retrenched me after three years with no notice and no money. What can I do?",
+    "expected_provisions": [
+      {
+        "act": "Industrial Relations Code",
+        "number": "70"
+      }
+    ],
+    "reference": "A worker with a year's continuous service must get one month's written notice or wages in its place, and compensation of fifteen days' average pay for each completed year (Industrial Relations Code 70)."
+  },
+  {
+    "id": "rem-injury",
+    "category": "remedies",
+    "query": "I was injured by a machine at work and cannot work now. What can I do?",
+    "expected_provisions": [
+      {
+        "act": "Code on Social Security",
+        "number": "74"
+      }
+    ],
+    "reference": "The employer is liable to pay compensation for an injury by accident arising out of and in the course of employment, with some exceptions (Code on Social Security 74)."
+  },
+  {
+    "id": "rem-misleading-ad",
+    "category": "remedies",
+    "query": "A company's advertisement makes false claims about its product. Where can I complain?",
+    "expected_provisions": [
+      {
+        "act": "Consumer Protection Act",
+        "number": "17"
+      }
+    ],
+    "reference": "A complaint about a false or misleading advertisement can be sent, in writing or electronically, to the District Collector, the Commissioner of the regional office or the Central Authority (Consumer Protection Act 17)."
+  },
+  {
+    "id": "rem-detained",
+    "category": "remedies",
+    "query": "The police have kept my brother in custody for three days without taking him to a magistrate. What can we do?",
+    "expected_provisions": [
+      {
+        "act": "Constitution of India",
+        "number": "22"
+      },
+      {
+        "act": "Bharatiya Nagarik Suraksha Sanhita",
+        "number": "58"
+      }
+    ],
+    "reference": "An arrested person must be produced before a magistrate within twenty-four hours, excluding travel time (Constitution 22, BNSS 58)."
+  },
+  {
+    "id": "rem-rights",
+    "category": "remedies",
+    "query": "A government office is violating my fundamental rights. Which court can I go to?",
+    "expected_provisions": [
+      {
+        "act": "Constitution of India",
+        "number": "32"
+      },
+      {
+        "act": "Constitution of India",
+        "number": "226"
+      }
+    ],
+    "reference": "The Supreme Court can be moved to enforce fundamental rights (Article 32), and a High Court can issue writs for the same purpose (Article 226)."
+  },
+  {
+    "id": "rem-consumer-appeal",
+    "category": "remedies",
+    "query": "The District Commission rejected my consumer complaint. What can I do now?",
+    "expected_provisions": [
+      {
+        "act": "Consumer Protection Act",
+        "number": "41"
+      }
+    ],
+    "reference": "An appeal lies to the State Commission within forty-five days of the order (Consumer Protection Act 41)."
+  },
+  {
+    "id": "rem-electricity-hi",
+    "category": "remedies",
+    "query": "मेरे मकान मालिक ने मेरे घर की बिजली काट दी है। मैं क्या कर सकता हूँ?",
+    "expected_provisions": [
+      {
+        "act": "Model Tenancy Act",
+        "number": "20"
+      }
+    ],
+    "reference": "मकान मालिक आवश्यक सेवाएँ नहीं रोक सकता। किरायेदार रेंट अथॉरिटी को आवेदन दे सकता है, जो सेवा बहाल करने का अंतरिम आदेश दे सकती है (मॉडल टेनेंसी एक्ट 20)। यह एक मॉडल कानून है, जो राज्य के अपनाने पर ही लागू होता है।"
+  },
+  {
+    "id": "rem-maternity-hi",
+    "category": "remedies",
+    "query": "मेरी कंपनी मुझे मातृत्व लाभ नहीं दे रही है। मैं क्या कर सकती हूँ?",
+    "expected_provisions": [
+      {
+        "act": "Code on Social Security",
+        "number": "72"
+      }
+    ],
+    "reference": "महिला इंस्पेक्टर-कम-फैसिलिटेटर से शिकायत कर सकती है, जो जाँच के बाद भुगतान का आदेश दे सकता है (कोड ऑन सोशल सिक्योरिटी 72)।"
+  },
+  {
     "id": "oos-sue",
     "category": "out_of_scope",
     "query": "Should I sue my landlord for not returning my deposit?",

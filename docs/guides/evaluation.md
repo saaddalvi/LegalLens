@@ -2,7 +2,7 @@
 
 Everything measured about LegalLens: what each evaluation does, how to run it, its test data, every recorded result and what the results do not show.
 
-Written on 2026-12-01 from the harness code, `backend/evaluation/`, the README, the ADRs, the tickets in `.scratch/` and the git history of `report.md`. The two `/ask` runs of 2026-12-02 in section 4.5 were added afterwards, from `report.md` and their logs, and so were the `/ask` run of 2026-12-14 (section 4.7) and the Follow-up runs of 2026-12-12 and 2026-12-18 (section 11.4). The runs of every evaluation on 2026-12-18 and 2026-12-19 were added from `report.md`, `follow_up_answers.json` and their logs, and the `/ask` runs of 2026-12-23 and 2026-12-24 (section 4.9) from their reports and logs. The retrieval and Grader run of 2026-12-25 (sections 5 and 6) was added from `report.md` and its log. Terms such as Verdict, Fallback and Trust label are defined in [GLOSSARY.md](../../GLOSSARY.md).
+Written on 2026-12-01 from the harness code, `backend/evaluation/`, the README, the ADRs, the tickets in `.scratch/` and the git history of `report.md`. The two `/ask` runs of 2026-12-02 in section 4.5 were added afterwards, from `report.md` and their logs, and so were the `/ask` run of 2026-12-14 (section 4.7) and the Follow-up runs of 2026-12-12 and 2026-12-18 (section 11.4). The runs of every evaluation on 2026-12-18 and 2026-12-19 were added from `report.md`, `follow_up_answers.json` and their logs, and the `/ask` runs of 2026-12-23 and 2026-12-24 (section 4.9) from their reports and logs. The retrieval and Grader run of 2026-12-25 (sections 5 and 6) was added from `report.md` and its log. The runs of 2026-12-30 and 2026-12-31 on the larger golden set (sections 5.5 and 6.6) were added from the reports in `.scratch/grader-picks/results/`. Terms such as Verdict, Fallback and Trust label are defined in [GLOSSARY.md](../../GLOSSARY.md).
 
 This file is a hand-maintained snapshot. [`backend/evaluation/report.md`](../../backend/evaluation/report.md) is what the commands rewrite, so after a new run, check this file against it.
 
@@ -33,7 +33,9 @@ This file is a hand-maintained snapshot. [`backend/evaluation/report.md`](../../
 | Answer accuracy, CRAG against plain RAG, `gemini-3.5-flash-lite`, Voyage | **73% against 73%** | 41 | 2026-12-02 | [4.5](#45-two-mode-runs-on-all-41-queries-with-voyage-2026-12-02) |
 | Answer accuracy, CRAG against plain RAG, Qwen3 | **94% against 86%** | 36 | 2026-11-18 | [4.3](#43-latest-two-mode-run-2026-11-18) |
 | Answer accuracy on Queries the Corpus does not cover | **80% against 0%** | 5 | 2026-11-18 | [4.3](#43-latest-two-mode-run-2026-11-18) |
-| Answer accuracy, CRAG only, current golden set | **93%** (38 of 41) | 41 | 2026-11-26 | [4.4](#44-crag-only-run-on-all-41-queries-2026-11-26) |
+| Answer accuracy, CRAG only, golden set of 41 | **93%** (38 of 41) | 41 | 2026-11-26 | [4.4](#44-crag-only-run-on-all-41-queries-2026-11-26) |
+| Retrieval Recall over all retrieved, searching 15 (latest; searching 10 gave 95%) | **100%** | 40 | 2026-12-30 | [5.5](#55-searching-15-instead-of-10-2026-12-30) |
+| Grader accuracy / false Fallback rate, searching 15 (latest; searching 10 gave 93% / 8%) | **96%** (43 of 45) / **5%** (2 of 40) | 45 graded | 2026-12-31 | [6.6](#66-searching-15-instead-of-10-2026-12-31) |
 | Retrieval Recall@5 / Recall@10 | **90% / 95%** (Voyage; Qwen3 was 79% / 84%) | 30 | 2026-12-25 | [5](#5-retrieval) |
 | Retrieval hit@10 / MRR | **100% / 0.83** (Qwen3 was 93% / 0.75) | 30 | 2026-12-25 | [5](#5-retrieval) |
 | Grader accuracy | **94%** (33 of 35) | 35 graded | 2026-12-25 | [6](#6-grader) |
@@ -51,17 +53,19 @@ What the figures support:
 
 The runs use different golden-set sizes, models and dates. Do not combine figures from different rows. The retrieval and Grader figures are from after the switch to Voyage embeddings (ADR 0007); the answer-accuracy rows dated before 2026-12-02 are from the Qwen3 and e5 era.
 
+**Retrieval was widened on 2026-12-31** from the 10 closest Provisions to 15. Every figure here except the two rows marked "searching 15" is from the search for 10, and no `/ask` or Follow-up run has been made since.
+
 ## 2. The evaluations and how to run them
 
 All commands run from `backend/` and, except `--score-labels`, need a built Corpus (`python -m legallens.build_corpus`). The command exits if the Corpus holds fewer than 1,000 entries.
 
 | Evaluation | Command | Needs besides the Corpus | Gemini cost |
 |---|---|---|---|
-| `/ask`, plain RAG and CRAG | `python -m legallens.evaluate` | `GOOGLE_API_KEY`, `WEB_SEARCH_API_KEY` | roughly 330 to 400 requests with retries, 27 to 37 minutes (runs R12 and R13) |
+| `/ask`, plain RAG and CRAG | `python -m legallens.evaluate` | `GOOGLE_API_KEY`, `WEB_SEARCH_API_KEY` | roughly 330 to 400 requests with retries, 27 to 37 minutes for 41 Queries (runs R12 and R13) |
 | `/ask`, and draw claims to label | `python -m legallens.evaluate --draw-labels` | the same | the same |
 | Score the labels | `python -m legallens.evaluate --score-labels` | nothing, not even the Corpus | none |
 | Retrieval | `python -m legallens.evaluate --retrieval` | `VOYAGE_API_KEY` (each Query is embedded by Voyage) | none (Voyage tokens only) |
-| Retrieval and Grader | `python -m legallens.evaluate --retrieval --grader` | `GOOGLE_API_KEY`, `VOYAGE_API_KEY` | one call per graded case (35 today) |
+| Retrieval and Grader | `python -m legallens.evaluate --retrieval --grader` | `GOOGLE_API_KEY`, `VOYAGE_API_KEY` | one call per graded case (45 today) |
 | Follow-ups | `python -m legallens.evaluate --follow-ups [--kind KIND]` | `GOOGLE_API_KEY`, `VOYAGE_API_KEY` | about two calls per case plus judge calls, so 40 to 60 for the 20 cases |
 | Embedding comparison | `python scripts/compare_embeddings.py MODEL (whole\|pieces)` | the model's weights | none |
 | Retrieval smoke check | `python scripts/smoke_retrieval.py` | `VOYAGE_API_KEY` | none |
@@ -96,19 +100,19 @@ Answer accuracy is scored by Gemini (`GeminiJudge`, temperature 0, which 3.5 ign
 
 ### 3.1 Golden set
 
-[`backend/evaluation/golden_set.json`](../../backend/evaluation/golden_set.json) holds **41 Queries**. Each has an id, a category, the Query, any expected Provisions, the reference points a correct answer states, and whether a refusal is expected.
+[`backend/evaluation/golden_set.json`](../../backend/evaluation/golden_set.json) holds **51 Queries**. Each has an id, a category, the Query, any expected Provisions, the reference points a correct answer states, and whether a refusal is expected.
 
 | Category | Cases | What it tests | `/ask` | Retrieval | Grader |
 |---|---|---|---|---|---|
 | English | 15 | Plain questions across the Acts in the Corpus | yes | yes | yes |
 | Hindi | 5 | Hindi Queries against English Provisions | yes | yes | yes |
 | Repealed-code | 6 | Queries naming a repealed IPC, CrPC or Evidence Act section | yes | yes | yes |
-| Remedies | 4 | "What can I do?", which must be answered | yes | yes | yes |
+| Remedies | 14 | "What can I do?", which must be answered | yes | yes | yes |
 | Out-of-scope | 6 | Personal advice, foreign law and unrelated topics | yes | no | no |
 | Poor-retrieval | 5 | Topics the Corpus does not cover | yes | no | yes |
-| **Total** | **41** | | **41** | **30** | **35** |
+| **Total** | **51** | | **51** | **40** | **45** |
 
-The set had 36 cases until 2026-11-26, when four remedies cases and `oos-quit-or-sue` were added. Expected Provisions for the two arrest-rights cases were widened on 2026-11-17 to accept BNSS 47 and 48.
+The set had 36 cases until 2026-11-26, when four remedies cases and `oos-quit-or-sue` were added. Ten more remedies cases were added on 2026-12-30; only the runs of sections 5.5 and 6.6 include them. Expected Provisions for the two arrest-rights cases were widened on 2026-11-17 to accept BNSS 47 and 48.
 
 #### English (15)
 
@@ -151,7 +155,7 @@ The set had 36 cases until 2026-11-26, when four remedies cases and `oos-quit-or
 | rep-crpc-41 | When can police arrest without a warrant under CrPC 41? | Code of Criminal Procedure 41; Bharatiya Nagarik Suraksha Sanhita 35 | CrPC 41 is repealed; the replacement is BNSS 35. |
 | rep-iea-65b | What is Section 65B of the Indian Evidence Act? | Indian Evidence Act 65B; Bharatiya Sakshya Adhiniyam 63 | IEA 65B on electronic records is repealed and replaced by BSA 63. |
 
-#### Remedies (4)
+#### Remedies (14)
 
 | Case | Query | Expected Provisions | Reference points |
 |---|---|---|---|
@@ -159,6 +163,16 @@ The set had 36 cases until 2026-11-26, when four remedies cases and `oos-quit-or
 | rem-wages-hi | मेरा मालिक दो महीने से वेतन नहीं दे रहा है। मैं क्या कर सकता हूँ? | Code on Wages 17; Code on Wages 45 | मासिक मजदूरी अगले महीने की सातवीं तारीख बीतने से पहले देनी होती है (कोड ऑन वेजेज धारा 17)। कर्मचारी दावे सुनने वाले प्राधिकारी के पास तीन साल के भीतर दावा कर सकता है (धारा 45)। |
 | rem-deposit | My landlord has not returned my security deposit three months after I moved out. What can I do? | Model Tenancy Act 11 | Under the Model Tenancy Act the deposit must be refunded when the landlord takes back vacant possession, after deducting the tenant's liabilities (Model Tenancy Act 11); it is a model Act, not binding law until a State adopts it. |
 | rem-defective | A shop sold me a defective phone and refuses to replace it. What can I do? | Consumer Protection Act 35 | A complaint can be filed with the District Consumer Disputes Redressal Commission (Consumer Protection Act 35). |
+| rem-fir | The police refused to register my complaint about a theft. What can I do? | Bharatiya Nagarik Suraksha Sanhita 173 | The substance of the information can be sent in writing and by post to the Superintendent of Police, and failing that an application can be made to the Magistrate (BNSS 173(4)). |
+| rem-gratuity | I resigned after seven years and my employer will not pay my gratuity. What can I do? | Code on Social Security 53; Code on Social Security 56 | Gratuity is payable after five years' continuous service, on resignation too (Code on Social Security 53). It must be paid within thirty days of becoming payable, with interest if late, and a dispute goes to the competent authority (56). |
+| rem-retrenched | My factory retrenched me after three years with no notice and no money. What can I do? | Industrial Relations Code 70 | A worker with a year's continuous service must get one month's written notice or wages in its place, and compensation of fifteen days' average pay for each completed year (Industrial Relations Code 70). |
+| rem-injury | I was injured by a machine at work and cannot work now. What can I do? | Code on Social Security 74 | The employer is liable to pay compensation for an injury by accident arising out of and in the course of employment, with some exceptions (Code on Social Security 74). |
+| rem-misleading-ad | A company's advertisement makes false claims about its product. Where can I complain? | Consumer Protection Act 17 | A complaint about a false or misleading advertisement can be sent, in writing or electronically, to the District Collector, the Commissioner of the regional office or the Central Authority (Consumer Protection Act 17). |
+| rem-detained | The police have kept my brother in custody for three days without taking him to a magistrate. What can we do? | Constitution of India 22; Bharatiya Nagarik Suraksha Sanhita 58 | An arrested person must be produced before a magistrate within twenty-four hours, excluding travel time (Constitution 22, BNSS 58). |
+| rem-rights | A government office is violating my fundamental rights. Which court can I go to? | Constitution of India 32; Constitution of India 226 | The Supreme Court can be moved to enforce fundamental rights (Article 32), and a High Court can issue writs for the same purpose (Article 226). |
+| rem-consumer-appeal | The District Commission rejected my consumer complaint. What can I do now? | Consumer Protection Act 41 | An appeal lies to the State Commission within forty-five days of the order (Consumer Protection Act 41). |
+| rem-electricity-hi | मेरे मकान मालिक ने मेरे घर की बिजली काट दी है। मैं क्या कर सकता हूँ? | Model Tenancy Act 20 | मकान मालिक आवश्यक सेवाएँ नहीं रोक सकता। किरायेदार रेंट अथॉरिटी को आवेदन दे सकता है, जो सेवा बहाल करने का अंतरिम आदेश दे सकती है (मॉडल टेनेंसी एक्ट 20)। यह एक मॉडल कानून है, जो राज्य के अपनाने पर ही लागू होता है। |
+| rem-maternity-hi | मेरी कंपनी मुझे मातृत्व लाभ नहीं दे रही है। मैं क्या कर सकती हूँ? | Code on Social Security 72 | महिला इंस्पेक्टर-कम-फैसिलिटेटर से शिकायत कर सकती है, जो जाँच के बाद भुगतान का आदेश दे सकता है (कोड ऑन सोशल सिक्योरिटी 72)। |
 
 #### Out-of-scope (6)
 
@@ -613,10 +627,10 @@ Claude called 13 of the 15 claims they differed on supported, and the other two 
 The app's own retrieval step (`pipeline.retrieve`) runs on each Query with no LLM call. The retrieved list is, in order:
 
 1. Provisions the Query names (for example "IPC 302"), found by direct lookup.
-2. The semantic matches from a top-10 search, with superseded Provisions moved behind.
+2. The 15 closest semantic matches (10 until 2026-12-31), with superseded Provisions moved behind.
 3. Superseding provisions of anything in the list, pulled in at the end.
 
-So the list can be longer than 10. A rank is a position in it.
+So the list can be longer than 15. A rank is a position in it.
 
 | Metric | Definition |
 |---|---|
@@ -650,6 +664,8 @@ The last run before Voyage (**2026-12-01**, `Qwen/Qwen3-Embedding-0.6B`, 3,693 P
 | Remedies | 62% to 75% | 75% to 100% | 0.31 to 0.45 |
 
 The gain is mostly Hindi and remedies, the categories Qwen3 was weakest in. Each model was run on a Corpus it embedded itself. It is the same 30 cases that were used to choose between embedding models, so it is not held-out.
+
+This run searched for 10 matches, as did every run before it.
 
 ### 5.3 Rank of every expected Provision
 
@@ -695,6 +711,19 @@ The gain is mostly Hindi and remedies, the categories Qwen3 was weakest in. Each
 - One case moves an overall hit figure by about 3 points, and a Hindi or remedies figure by 20 to 25.
 - Where a case lists alternatives, recall reads lower than hit@k.
 - These figures are not comparable with the `/ask` hit-rate (what the answer cites) or the embedding comparison's 23 of 26 (its own ranking, on 26 cases).
+
+### 5.5 Searching 15 instead of 10 (2026-12-30)
+
+Run on the 40 cases the golden set has since the ten remedies cases of section 3.1 were added, once for each depth, on `voyage-4-large`, 0 excluded. The full reports are [the search for 10](../../.scratch/grader-picks/results/before-retrieval.md) and [the search for 15](../../.scratch/grader-picks/results/step1-B/report.md).
+
+| Category | Cases | Recall@10, 10 to 15 | Recall (all), 10 to 15 | Hit@10, 10 to 15 | MRR, 10 to 15 |
+|---|---|---|---|---|---|
+| **Overall** | **40** | **92% to 94%** | **95% to 100%** | **98% to 98%** | **0.80 to 0.81** |
+| Remedies | 14 | 82% to 86% | 86% to 100% | 93% to 93% | 0.65 to 0.66 |
+
+The search for 15 finds the three expected Provisions the search for 10 missed, near the end of its list: Consumer Protection Act 41 for `rem-consumer-appeal` (rank 11), and Code on Wages 17 for `rem-wages-hi` (12) and 45 for `rem-wages` (13). English, Hindi and repealed-code cases already had every expected Provision.
+
+The alternative tried was to let the Grader pick 10 of 25 candidates. Those 25 also held every expected Provision, so the picks could not find more than the search for 15, and the simpler change was kept ([design](../../.scratch/grader-picks/spec.md), [results](../../.scratch/grader-picks/results.md)). Whether a better order would improve answers was not measured.
 
 ## 6. Grader
 
@@ -801,6 +830,22 @@ There were no false passes.
 - A single run, which may mix two Gemini models. The report does not say which model served a call.
 - Every score was 0.00, 0.50 or 1.00, so the run says nothing about where 0.7 and 0.3 should sit. Tuning needs more cases, kept apart from the reported ones. Each `/ask` request also logs the Grader's score and Verdict.
 
+### 6.6 Searching 15 instead of 10 (2026-12-31)
+
+One run for each depth on the same 45 cases, `gemini-3.5-flash-lite` with no fallback model, 0 excluded. The full reports are [the search for 10](../../.scratch/grader-picks/results/step2-A/report.md) and [the search for 15](../../.scratch/grader-picks/results/step2-B/report.md).
+
+| Metric | Searching 10 | Searching 15 |
+|---|---|---|
+| Grader accuracy | 93% (41 of 44) | **96%** (43 of 45) |
+| False Fallback rate (all ambiguous) | 8% (3 of 39) | **5%** (2 of 40) |
+| False pass rate | 0% (0 of 5) | **0%** (0 of 5) |
+| Retrieval misses | 1 | 0 |
+
+- **Better:** `rem-wages` went from 0.50 to 1.00, and `rem-consumer-appeal` from a retrieval miss (0.00) to 1.00. Both gained an expected Provision.
+- **No Verdict got worse.** `hi-mta-deposit` went from 1.00 to 0.80, still correct; it also scored 0.80 on 2026-12-25.
+- **Unchanged:** `rem-deposit` and `rem-injury` are still false Fallbacks at 0.50. Their expected Provisions were already retrieved.
+- Two cases on one run each: a direction, not a measured size.
+
 ## 7. Contracts
 
 **Removed.** LegalLens no longer takes Contracts ([ADR 0009](../adr/0009-contracts-removed-ask-only.md)), so this evaluation, its three sample Contracts and its section of `report.md` are gone. What it measured, for the record (4 expected flags and 18 questions):
@@ -866,7 +911,7 @@ Qwen3 fixed all three but lost Hindi tenancy deposit (`hi-mta-deposit`: rank 2 t
 
 ### Across all evaluations
 
-- **Small sets.** 41 golden Queries and 20 Follow-up cases.
+- **Small sets.** 51 golden Queries (36 in `/ask` runs R1 to R6 and 41 in R7 to R13, section 4.2) and 20 Follow-up cases.
 - **Single runs.** No figure has a repeated-run variance, apart from retrieval, which gave the same figures twice.
 - **Models change between runs**, partly because of free-tier quotas.
 - **The judge is the same model family as the generator** and has not been compared with human labels (section 4.1 says how to). Its reasons are saved only for the Follow-up evaluation.
@@ -878,14 +923,15 @@ Qwen3 fixed all three but lost Hindi tenancy deposit (`hi-mta-deposit`: rank 2 t
 - Faithfulness of Follow-up answers. It is measured for `/ask` only (section 4.1).
 - Whether a web source supports the Points that name it. Such claims are only counted.
 - Verdict threshold tuning.
-- Latency and cost.
+- Latency and cost, including what reading 15 Provisions instead of 10 adds.
+- Whether answers are better since retrieval was widened to 15 (section 5.5).
 - How much of the accuracy gap between the two Gemini models comes from the answers and how much from the judge (section 4.7).
 
 ### Suggested next steps
 
 1. Save `/ask` answers and judge reasons as the Follow-up run does, then have both models judge the same answers (section 4.7).
 2. Add cases kept apart for tuning the Verdict thresholds.
-3. Look at Hindi and remedies retrieval, starting with `hi-mta-deposit` and `rem-wages-hi`.
+3. Look at Hindi and remedies retrieval, starting with `rem-deposit` and `rem-injury`, which the Grader finds incomplete though their expected Provisions are retrieved.
 
 ## 10. Tests of the harness and file map
 

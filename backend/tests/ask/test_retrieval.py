@@ -7,7 +7,7 @@ from legallens.core.models import Provision
 
 
 def test_the_apps_own_link_to_an_article_finds_it_by_name(make_corpus):
-    """Twelve Provisions that repeat the question's words would otherwise crowd it out."""
+    """Seventeen Provisions that repeat the question's words would otherwise crowd it out."""
     crowd = [
         Provision(
             act="Code on Wages",
@@ -16,7 +16,7 @@ def test_the_apps_own_link_to_an_article_finds_it_by_name(make_corpus):
             status="in_force",
             text=f"what does article of the constitution of india say {n}",
         )
-        for n in range(1, 13)
+        for n in range(1, 18)
     ]
     found = retrieve(
         "What does Article 21 of the Constitution of India say?",

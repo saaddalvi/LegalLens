@@ -75,7 +75,7 @@ The stream sends each **Stage** to the browser as a server-sent event.
 
 1. **Language detection** (Hindi if most letters are Devanagari, else English).
 2. **Scope check:** Gemini classifies the Query as *in scope*, *not about Indian law*, or *personal advice* ("should I sue?"). The last two are politely refused with a suggested rephrasing. "What can I do?" is in scope: it gets the law and the remedies, never a choice among them.
-3. **Retrieval** (`retrieve`): Provisions the user names directly (e.g. "IPC 302") first, then the top 10 semantic matches. Matches that have a replacement rank behind current ones, and each repealed Provision pulls in its **Superseding provision** (IPC 302 → BNS 103).
+3. **Retrieval** (`retrieve`): Provisions the user names directly (e.g. "IPC 302") first, then the top 15 semantic matches. Matches that have a replacement rank behind current ones, and each repealed Provision pulls in its **Superseding provision** (IPC 302 → BNS 103).
 4. **Grading:** Gemini scores 0–1 how well the retrieved Provisions answer the Query → **Verdict**.
    - **Correct** → answer from the Corpus. Trust label `corpus`.
    - **Ambiguous** → Corpus Provisions *plus* web sources (`corpus_and_fallback`), or Corpus only if the search yields nothing.
@@ -172,11 +172,11 @@ Three models (e5-small, bge-m3, Qwen3-0.6B) compared on 26 retrieval cases with 
 
 ### 7d. Retrieval on its own (Recall@k)
 
-`python -m legallens.evaluate --retrieval` runs the app's own retrieval over the golden set and nothing else: no Gemini or web search key and no Gemini quota (it needs `VOYAGE_API_KEY`, since Voyage embeds each Query). It covers the **30 cases that have expected Provisions** and don't expect a refusal.
+`python -m legallens.evaluate --retrieval` runs the app's own retrieval over the golden set and nothing else: no Gemini or web search key and no Gemini quota (it needs `VOYAGE_API_KEY`, since Voyage embeds each Query). It covers the **40 cases that have expected Provisions** and don't expect a refusal (30 until ten remedies cases were added on 2026-12-30).
 
 - **Recall@k:** the share of a case's expected Provisions in the first k retrieved. **Recall over all retrieved:** the same over the whole list, which is what the Grader and generator are given.
 - **Hit@k:** at least one expected Provision in the first k. **MRR:** 1 / rank of the first expected Provision, 0 if none.
-- Each is averaged over cases. A rank is a position in the app's list: named Provisions, then matches from a top-10 search with superseded ones behind, then Superseding provisions pulled in (so it can exceed 10).
+- Each is averaged over cases. A rank is a position in the app's list: named Provisions, then the closest matches with superseded ones behind (15 since 2026-12-31, 10 in the run below), then Superseding provisions pulled in.
 
 **Run of 2026-12-02, Corpus embedded with `voyage-4-large` (Qwen3's figures of 2026-12-01 in brackets):**
 
@@ -189,7 +189,7 @@ Three models (e5-small, bge-m3, Qwen3-0.6B) compared on 26 retrieval cases with 
 | Remedies | 4 | 38% [25%] | 75% [62%] | 75% [62%] | 50% [25%] | 100% [75%] | 0.45 [0.31] |
 
 What to say:
-- English and Hindi retrieval find everything in the top five. The weak spot is "What can I do?" Queries: `rem-wages` finds Code on Wages 17 but not 45, `rem-wages-hi` finds 45 (rank 6) but not 17, and `rem-defective` finds its Provision only at rank 8.
+- English and Hindi retrieval find everything in the top five. The weak spot is "What can I do?" Queries: `rem-wages` finds Code on Wages 17 but not 45, `rem-wages-hi` finds 45 (rank 6) but not 17, and `rem-defective` finds its Provision only at rank 8. Searching 15 instead of 10 finds both missing ones: on the 40 cases Recall (all) went from 95% to 100% (evaluation guide, section 5.5).
 - The Hindi and remedies gains are the reason for the switch. Repealed-code goes from 92% at 10 to 100% over all retrieved because the Superseding provision is pulled in at rank 12 in `rep-ipc-302`.
 - It separates retrieval from the rest: the `/ask` hit-rate counts what the answer *cites*, so it also depends on the scope check, Verdict, generation and Citation check.
 
@@ -201,7 +201,7 @@ Limits to state:
 
 ### 7e. The Grader on its own
 
-`python -m legallens.evaluate --retrieval --grader` grades the same retrieved Provisions with the app's Grader and turns each score into a Verdict with the app's thresholds. No scope check, rewriter, Fallback, generation or Citation check. One Gemini call per case, **35 cases**: the 30 retrieval ones and the 5 poor-retrieval ones (never out-of-scope).
+`python -m legallens.evaluate --retrieval --grader` grades the same retrieved Provisions with the app's Grader and turns each score into a Verdict with the app's thresholds. No scope check, rewriter, Fallback, generation or Citation check. One Gemini call per case, **45 cases** (35 in the run below): the 40 retrieval ones and the 5 poor-retrieval ones (never out-of-scope).
 
 - **Labels:** *answerable* (at least one expected Provision retrieved; right Verdict is correct), *uncovered* (poor-retrieval; right Verdict is ambiguous or incorrect, either triggers the Fallback), *retrieval miss* (none retrieved; listed, not scored).
 - **Grader accuracy:** right Verdicts over answerable and uncovered cases. **False Fallback rate:** answerable cases not judged correct. **False pass rate:** uncovered cases judged correct.
