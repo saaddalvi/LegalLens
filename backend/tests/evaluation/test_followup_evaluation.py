@@ -90,8 +90,7 @@ def run_followup_evaluation(cases, *, corpus, llm, judge=None, answerer=None):
     return _evaluate(
         cases,
         corpus=corpus,
-        answerer=answerer
-        or Answerer(corpus=corpus, llm=llm, fallback=FakeFallback()),
+        answerer=answerer or Answerer(corpus=corpus, llm=llm, fallback=FakeFallback()),
         judge=judge or FakeJudge(),
     )
 
@@ -765,26 +764,37 @@ def _cited_answer() -> AskResponse:
         answer_language="en",
         trust_label="corpus",
         citations=[
-            Citation(act="Bharatiya Nyaya Sanhita", chapter="XVII", number="303",
-                     status="in_force", text="...")
+            Citation(
+                act="Bharatiya Nyaya Sanhita",
+                chapter="XVII",
+                number="303",
+                status="in_force",
+                text="...",
+            )
         ],
         fallback_sources=[],
     )
 
 
 def test_the_follow_up_judge_is_shown_the_provisions_cited_with_the_answer():
-    golden = GoldenCase(id="t", category="english", query="q", reference="under Section 303")
+    golden = GoldenCase(
+        id="t", category="english", query="q", reference="under Section 303"
+    )
     prompt = judge_prompt(golden, _cited_answer(), show_citations=True)
     assert "Bharatiya Nyaya Sanhita 303" in prompt
 
 
 def test_the_other_evaluations_judge_sees_the_answer_text_only():
-    golden = GoldenCase(id="t", category="english", query="q", reference="under Section 303")
+    golden = GoldenCase(
+        id="t", category="english", query="q", reference="under Section 303"
+    )
     prompt = judge_prompt(golden, _cited_answer(), show_citations=False)
     assert "Bharatiya Nyaya Sanhita 303" not in prompt
 
 
-def test_the_follow_up_command_gives_its_judge_the_citations(monkeypatch, tmp_path, make_corpus, gemini):
+def test_the_follow_up_command_gives_its_judge_the_citations(
+    monkeypatch, tmp_path, make_corpus, gemini
+):
     made = []
     monkeypatch.setattr(
         "legallens.evaluation.runner.GeminiJudge",

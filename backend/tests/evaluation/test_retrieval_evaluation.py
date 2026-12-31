@@ -76,7 +76,9 @@ def test_each_metric_is_averaged_over_cases(make_corpus):
     assert m.cases == 4
     assert m.recall_at_5 == approx((1 + 1 / 3 + 0 + 0) / 4)
     assert m.recall_at_10 == approx((1 + 2 / 3 + 0 + 1) / 4)
-    assert m.recall_all == m.recall_at_10  # no expected one was retrieved beyond the tenth
+    assert (
+        m.recall_all == m.recall_at_10
+    )  # no expected one was retrieved beyond the tenth
     assert m.hit_at_5 == 2 / 4
     assert m.hit_at_10 == 3 / 4
     assert m.mrr == approx((1 + 1 / 3 + 0 + 1 / 7) / 4)
@@ -240,7 +242,9 @@ def test_the_report_tabulates_the_figures_and_every_expected_provisions_rank(
 
 
 def test_a_run_with_nothing_to_measure_says_so_instead_of_scoring_zero(make_corpus):
-    report = report_of(make_corpus(SEVENTEEN), [case("poor", category="poor_retrieval")])
+    report = report_of(
+        make_corpus(SEVENTEEN), [case("poor", category="poor_retrieval")]
+    )
     assert row(report, "Overall") == ["Overall", "0"] + ["n/a"] * 6
     assert "Categories: none." in report
 
@@ -347,7 +351,9 @@ def test_the_measured_and_the_poor_retrieval_cases_are_graded_on_what_was_retrie
     make_corpus,
 ):
     grader = StubGrader()
-    result = run_retrieval_evaluation(MIXED, corpus=make_corpus(SEVENTEEN), grader=grader)
+    result = run_retrieval_evaluation(
+        MIXED, corpus=make_corpus(SEVENTEEN), grader=grader
+    )
     assert [o.case_id for o in result.grader_evaluation.outcomes] == [
         "measured",
         "poor",

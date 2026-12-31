@@ -171,7 +171,9 @@ class CitesNothingLLM(FakeLLM):
 
 
 @pytest.mark.parametrize(
-    ("score", "label"), [(0.9, "none"), (0.5, "fallback")], ids=["provisions_only", "provisions_and_web"]
+    ("score", "label"),
+    [(0.9, "none"), (0.5, "fallback")],
+    ids=["provisions_only", "provisions_and_web"],
 )
 def test_the_corpus_counts_towards_the_trust_label_only_when_cited(
     make_answerer, score, label
