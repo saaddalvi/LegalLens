@@ -43,7 +43,7 @@ flowchart TD
     API --> S{Scope check<br/>Gemini}
     S -->|out of scope| R[Refusal]
     S -->|in scope| FU[Follow-ups only: rewrite<br/>to stand alone, Gemini]
-    FU --> RET[Retrieve top 10<br/>Chroma + Voyage embeddings]
+    FU --> RET[Retrieve top 15<br/>Chroma + Voyage embeddings]
     RET --> G{Grader<br/>Gemini}
     G -->|correct| GEN[Generate<br/>Gemini]
     G -->|ambiguous: keep Provisions, add web| W[Web Fallback<br/>Tavily]
