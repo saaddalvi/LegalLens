@@ -54,7 +54,7 @@ def gamma(n: int) -> Provision:
     )
 
 
-PROVISIONS = [ranked(n) for n in range(1, 13)] + [gamma(n) for n in range(1, 13)]
+PROVISIONS = [ranked(n) for n in range(1, 18)] + [gamma(n) for n in range(1, 18)]
 HISTORY = [PinnedTurn(query="alpha first", answer="An answer about alpha.")]
 
 
@@ -125,7 +125,7 @@ def test_a_rewrite_that_recovers_a_provision_the_raw_query_misses(make_corpus):
     assert ranks(outcome.raw) == {
         "1": None,
         "2": None,
-    }  # "gamma" fills the ten with gamma
+    }  # "gamma" fills the fifteen with gamma
     assert result.overall.with_rewrite.recall_at_10 == 1
     assert result.overall.raw.recall_at_10 == 0
 
@@ -150,7 +150,7 @@ def test_recall_at_10_counts_only_the_first_ten_and_is_averaged_over_cases(make_
     result = run_followup_evaluation(
         [
             case("all", 1, 2, follow_up="x"),
-            case("some", 3, 12, follow_up="y"),
+            case("some", 3, 17, follow_up="y"),
         ],
         corpus=make_corpus(PROVISIONS),
         llm=llm,
@@ -164,7 +164,7 @@ def test_figures_are_broken_down_by_kind(make_corpus):
     result = run_followup_evaluation(
         [
             case("p", 1, follow_up="x"),
-            case("n", 12, follow_up="x", kind="named_provision"),
+            case("n", 17, follow_up="x", kind="named_provision"),
         ],
         corpus=make_corpus(PROVISIONS),
         llm=llm,
@@ -346,7 +346,7 @@ def test_the_section_states_the_run_the_figures_and_each_cases_rewrite_and_ranks
     text = run(
         make_corpus(PROVISIONS),
         [
-            case("recovers", 1, 12, follow_up="gamma", reference="r"),
+            case("recovers", 1, 17, follow_up="gamma", reference="r"),
             case("typo", 99, follow_up="gamma"),
         ],
     )
@@ -356,7 +356,7 @@ def test_the_section_states_the_run_the_figures_and_each_cases_rewrite_and_ranks
     assert "fake-embed" in text and "fake-gemini" in text
     assert "| Overall | 1 | 50% | 0% | 100% (1/1) | 100% (1/1) | 100% (1/1) |" in text
     assert (
-        "| recovers | alpha | English | Test Act 1: 1; Test Act 12: not retrieved |"
+        "| recovers | alpha | English | Test Act 1: 1; Test Act 17: not retrieved |"
         in text
     )
     assert "Excluded" in text and "typo: case-set error" in text
@@ -673,7 +673,7 @@ def test_the_section_breaks_every_figure_down_by_kind_with_counts(make_corpus):
         [
             case("p", 1, follow_up="x", reference="r"),
             case("h", 1, follow_up="हिन्दी", kind="hindi", reference="r"),
-            case("n", 12, follow_up="x", kind="named_provision"),
+            case("n", 17, follow_up="x", kind="named_provision"),
         ],
         corpus=make_corpus(PROVISIONS),
         llm=llm,

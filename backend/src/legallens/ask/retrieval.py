@@ -6,7 +6,7 @@ from ..core.models import Provision
 from ..law.corpus import Corpus
 from ..law.refs import find_references, split_refs
 
-TOP_K = 10  # the evaluation found expected Provisions ranked 6th-10th by the embeddings
+TOP_K = 15  # the evaluation found expected Provisions ranked as low as 13th
 
 # Verdict thresholds on the Grader's relevance score (recorded in ADR 0004).
 CORRECT_THRESHOLD = 0.7

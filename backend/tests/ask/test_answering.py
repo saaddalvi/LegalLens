@@ -187,7 +187,7 @@ def test_a_plain_rag_answer_that_cites_nothing_has_no_trust_label(make_answerer)
     assert r.trust_label == "none"
 
 
-def test_the_llm_sees_the_ten_best_matches(make_answerer):
+def test_the_llm_sees_the_fifteen_best_matches(make_answerer):
     wages = [
         Provision(
             act="Code on Wages",
@@ -196,11 +196,11 @@ def test_the_llm_sees_the_ten_best_matches(make_answerer):
             status="in_force",
             text=f"employer pays wages {n}",
         )
-        for n in range(1, 11)
+        for n in range(1, 17)
     ]
     llm = FakeLLM()
     ask(make_answerer(llm, provisions=wages), "employer pays wages")
-    assert len(llm.seen) == TOP_K == 10
+    assert len(llm.seen) == TOP_K == 15
 
 
 def test_a_repealed_provision_is_cited_with_its_status(make_answerer):
@@ -228,7 +228,7 @@ def test_a_long_provision_is_cited_whole_when_a_query_matches_one_part(make_answ
             status="in_force",
             text=f"A short note on phone theft, item {i}.",
         )
-        for i in range(12)
+        for i in range(17)
     ]
 
     class Wide(FakeEmbedder):
@@ -502,7 +502,7 @@ WAGES = [
         status="in_force",
         text=f"employer pays wages {n}",
     )
-    for n in range(1, 13)
+    for n in range(1, 18)
 ]
 SHOWN = ProvisionRef(act="Code on Wages", number="1")
 NOT_SHOWN = ProvisionRef(act=IPC_302.act, number=IPC_302.number)
