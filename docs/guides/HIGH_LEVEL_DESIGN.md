@@ -157,10 +157,12 @@ A first Query makes three Gemini calls on the straight path (scope, grade, gener
 flowchart LR
     S["Pinned sources<br/>17 PDFs and a JSON dataset"] --> P["Parse into Provisions,<br/>apply patches"]
     P --> M["Link repealed Provisions<br/>to replacements"]
-    M --> E["Split and embed<br/>with Voyage"]
+    M --> N["Add notes"]
+    N --> R{"Check the result:<br/>any warnings?"}
+    R -->|yes| KEEP["Embed nothing,<br/>keep the old Corpus"]
+    R -->|no| E["Split and embed<br/>with Voyage"]
     E --> ST["Staging Chroma store"]
-    ST -->|no warnings| LIVE["Replace the Corpus"]
-    ST -->|warnings| KEEP["Keep the old Corpus"]
+    ST --> LIVE["Replace the Corpus"]
     LIVE --> IMG["Bake into the<br/>Docker image"]
 ```
 
