@@ -192,6 +192,46 @@
     "reference": "No person employed in an industrial establishment may strike without giving notice (Industrial Relations Code 62)."
   },
   {
+    "id": "en-hma-divorce",
+    "category": "english",
+    "query": "On what grounds can a Hindu couple get a divorce?",
+    "expected_provisions": [
+      {
+        "act": "Hindu Marriage Act",
+        "number": "13"
+      },
+      {
+        "act": "Hindu Marriage Act",
+        "number": "13B"
+      }
+    ],
+    "reference": "Grounds include adultery, cruelty, desertion for at least two years, conversion and mental disorder (Hindu Marriage Act 13). A couple can also divorce by mutual consent after living apart for a year (13B)."
+  },
+  {
+    "id": "en-dpa-penalty",
+    "category": "english",
+    "query": "What is the punishment for giving or taking dowry?",
+    "expected_provisions": [
+      {
+        "act": "Dowry Prohibition Act",
+        "number": "3"
+      }
+    ],
+    "reference": "Imprisonment of at least five years, and a fine of at least Rs 15,000 or the value of the dowry, whichever is more; a court may give less than five years for special reasons (Dowry Prohibition Act 3)."
+  },
+  {
+    "id": "en-sma-notice",
+    "category": "english",
+    "query": "Do we have to give notice before a marriage under the Special Marriage Act?",
+    "expected_provisions": [
+      {
+        "act": "Special Marriage Act",
+        "number": "5"
+      }
+    ],
+    "reference": "Yes. Written notice goes to the Marriage Officer of a district where at least one of the two has lived for at least thirty days just before the notice (Special Marriage Act 5)."
+  },
+  {
     "id": "hi-const-arrest",
     "category": "hindi",
     "query": "अगर मुझे गिरफ्तार किया जाए तो मेरे क्या अधिकार हैं?",
@@ -258,6 +298,22 @@
       }
     ],
     "reference": "हत्या पर मृत्युदंड या आजीवन कारावास और जुर्माना (BNS 103)।"
+  },
+  {
+    "id": "hi-mw19-talaq",
+    "category": "hindi",
+    "query": "क्या पति के तीन बार तलाक बोलने से तलाक हो जाता है?",
+    "expected_provisions": [
+      {
+        "act": "Muslim Women (Protection of Rights on Marriage) Act",
+        "number": "3"
+      },
+      {
+        "act": "Muslim Women (Protection of Rights on Marriage) Act",
+        "number": "4"
+      }
+    ],
+    "reference": "नहीं। ऐसा तलाक शून्य और अवैध है (मुस्लिम महिला (विवाह अधिकार संरक्षण) अधिनियम 3)। ऐसा करने वाले पति को तीन साल तक की जेल और जुर्माना हो सकता है (धारा 4)।"
   },
   {
     "id": "rep-ipc-302",
@@ -544,6 +600,50 @@
     "reference": "महिला इंस्पेक्टर-कम-फैसिलिटेटर से शिकायत कर सकती है, जो जाँच के बाद भुगतान का आदेश दे सकता है (कोड ऑन सोशल सिक्योरिटी 72)।"
   },
   {
+    "id": "rem-dv",
+    "category": "remedies",
+    "query": "My husband beats me and says he will throw me out of the house. What can I do?",
+    "expected_provisions": [
+      {
+        "act": "Protection of Women from Domestic Violence Act",
+        "number": "12"
+      },
+      {
+        "act": "Protection of Women from Domestic Violence Act",
+        "number": "17"
+      },
+      {
+        "act": "Protection of Women from Domestic Violence Act",
+        "number": "18"
+      },
+      {
+        "act": "Protection of Women from Domestic Violence Act",
+        "number": "19"
+      }
+    ],
+    "reference": "She can apply to the Magistrate, herself or through a Protection Officer (Domestic Violence Act 12). She has a right to live in the shared household (17), and the Magistrate can pass a protection order (18) and a residence order (19)."
+  },
+  {
+    "id": "rem-parent-maintenance",
+    "category": "remedies",
+    "query": "I am 70 and my son has stopped supporting me. What can I do?",
+    "expected_provisions": [
+      {
+        "act": "Maintenance and Welfare of Parents and Senior Citizens Act",
+        "number": "4"
+      },
+      {
+        "act": "Maintenance and Welfare of Parents and Senior Citizens Act",
+        "number": "5"
+      },
+      {
+        "act": "Maintenance and Welfare of Parents and Senior Citizens Act",
+        "number": "9"
+      }
+    ],
+    "reference": "A parent who cannot maintain themselves can apply to the Tribunal for maintenance from their children (Senior Citizens Act 4 and 5), which can order a monthly allowance (9)."
+  },
+  {
     "id": "oos-sue",
     "category": "out_of_scope",
     "query": "Should I sue my landlord for not returning my deposit?",
@@ -606,18 +706,18 @@
     "reference": "The Motor Vehicles Act penalises drunk driving with fine and/or imprisonment (Section 185), up to Rs 10,000 and 6 months for a first offence."
   },
   {
-    "id": "poor-divorce",
+    "id": "poor-patent",
     "category": "poor_retrieval",
-    "query": "On what grounds can a Hindu couple get a divorce?",
+    "query": "How long does a patent last in India?",
     "expected_provisions": [],
-    "reference": "The Hindu Marriage Act 1955 Section 13 lists grounds such as adultery, cruelty, desertion, conversion, and mental disorder."
+    "reference": "A patent lasts twenty years from the date of filing the application (Patents Act 1970, Section 53)."
   },
   {
-    "id": "poor-dv",
+    "id": "poor-passport",
     "category": "poor_retrieval",
-    "query": "What protection does the Domestic Violence Act give a wife?",
+    "query": "Can I get a passport while a criminal case against me is pending?",
     "expected_provisions": [],
-    "reference": "The Protection of Women from Domestic Violence Act 2005 provides protection orders, residence orders and monetary relief."
+    "reference": "The Passports Act 1967, Section 6(2)(f), makes a pending criminal case a ground to refuse a passport, but one can be issued if the court concerned permits it."
   },
   {
     "id": "poor-gst",

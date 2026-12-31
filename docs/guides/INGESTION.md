@@ -9,7 +9,7 @@ How the **Corpus** is built: where each **Act** comes from, how its text becomes
  ──────────────                  ──────────────────              ────────────────────             ─────
  Constitution JSON (GitHub) ──▶  parse_constitution  ──────────▶ ┐
  6 criminal-law PDFs        ──▶  pdf_text adapters  ──▶ section  │  Provision objects ─▶ apply_mappings ─▶ apply_notes ─▶ build_report ─▶ Corpus.add
- 8 everyday-law PDFs        ──▶  pdf_text adapters      records ─┘  (one per Section)    (old ⇄ new links)  (provision notes) (counts and text) (split → embed)
+17 everyday-law PDFs        ──▶  pdf_text adapters      records ─┘  (one per Section)    (old ⇄ new links)  (provision notes) (counts and text) (split → embed)
  3 NCRB mapping tables      ──▶  mapping_tables parsers ────────────────────────────────▶ ┘
 ```
 
@@ -21,7 +21,7 @@ cd backend && python -m legallens.build_corpus
 
 Entry point: `backend/src/legallens/law/build_corpus.py` (`python -m legallens.build_corpus` goes through a thin shim at `backend/src/legallens/build_corpus.py`). The package `backend/src/legallens/law/ingestion/` holds everything else.
 
-**Result:** the sources now build to 3,696 Provisions across 15 Acts (the Constitution and 14 statutes), which split into 6,606 searchable pieces in a local Chroma vector store at `backend/data/chroma` (gitignored). By Status: 2,320 `in_force`, 1,329 `repealed` and 47 `model`. A store built before the corrections of late December 2026 still holds the old text; `scripts/verify_store.py` says whether a store matches the sources.
+**Result:** the sources now build to 3,895 Provisions across 24 Acts (the Constitution and 23 statutes), which split into 6,924 searchable pieces in a local Chroma vector store at `backend/data/chroma` (gitignored). By Status: 2,519 `in_force`, 1,329 `repealed` and 47 `model`. A store built before the nine family Acts were added on 31 December 2026 does not have them (it holds 3,696 Provisions); `scripts/verify_store.py` says whether a store matches the sources.
 
 **Left out:** every Schedule. So the Corpus cannot say which offences are bailable or which court tries them (the First Schedule of the BNSS does), or which establishments each Chapter of the Code on Social Security applies to (its First Schedule does).
 
@@ -37,6 +37,15 @@ Entry point: `backend/src/legallens/law/build_corpus.py` (`python -m legallens.b
 | Indian Contract Act | 192 | `in_force` | Legislative Department bare-act PDF, via Drishti Judiciary (third-party mirror) |
 | Consumer Protection Act | 107 | `in_force` | Gazette PDF (via PRS) |
 | Transfer of Property Act (Chapter V only) | 14 | `in_force` | International Insolvency Institute PDF (unofficial) |
+| Hindu Marriage Act | 35 | `in_force` | India Code |
+| Special Marriage Act | 57 | `in_force` | India Code |
+| Protection of Women from Domestic Violence Act | 37 | `in_force` | India Code |
+| Dowry Prohibition Act | 13 | `in_force` | India Code |
+| Maintenance and Welfare of Parents and Senior Citizens Act | 32 | `in_force` | India Code |
+| Muslim Personal Law (Shariat) Application Act | 5 | `in_force` | India Code |
+| Dissolution of Muslim Marriages Act | 5 | `in_force` | India Code |
+| Muslim Women (Protection of Rights on Divorce) Act | 7 | `in_force` | India Code |
+| Muslim Women (Protection of Rights on Marriage) Act | 8 | `in_force` | India Code |
 | Model Tenancy Act | 47 | `model` | LiveLaw PDF (unofficial) |
 | Code on Wages | 69 | `in_force` | Gazette PDF |
 | Industrial Relations Code | 104 | `in_force` | Gazette PDF (via PRS) |
@@ -91,6 +100,16 @@ India Code answers automated downloads with 504s and the Gazette needs a manual 
 | `osh` | `osh_prs.pdf` | OSH Code 2020 (No. 37 of 2020), Gazette via PRS |
 | `tpa` | `tpa_ila.pdf` | Transfer of Property Act 1882, International Insolvency Institute print (unofficial); only Chapter V is used |
 | `mta` | `mta_livelaw.pdf` | Model Tenancy Act 2021, MoHUA text as printed by LiveLaw (unofficial) |
+| `hma` | `hma_ic.pdf` | Hindu Marriage Act 1955 (No. 25 of 1955), India Code text as on 15 April 2026 |
+| `sma` | `sma_2019.pdf` | Special Marriage Act 1954 (No. 43 of 1954), India Code, older copy, corrected to the words of `sma_ic` |
+| `dv` | `dv_ic.pdf` | Protection of Women from Domestic Violence Act 2005 (No. 43 of 2005), India Code text as on 27 September 2026 |
+| `dpa` | `dpa_ic.pdf` | Dowry Prohibition Act 1961 (No. 28 of 1961), India Code text as on 30 July 2026 |
+| `sca` | `sca_ic.pdf` | Maintenance and Welfare of Parents and Senior Citizens Act 2007 (No. 56 of 2007), India Code text as on 13 April 2026 |
+| `shariat` | `shariat_ic.pdf` | Muslim Personal Law (Shariat) Application Act 1937 (No. 26 of 1937), India Code, undated |
+| `dmma` | `dmma_ic.pdf` | Dissolution of Muslim Marriages Act 1939 (No. 8 of 1939), India Code, undated |
+| `mw86` | `mw86_ic.pdf` | Muslim Women (Protection of Rights on Divorce) Act 1986 (No. 25 of 1986), India Code text as on 1 July 2026 |
+| `mw19` | `mw19_ic.pdf` | Muslim Women (Protection of Rights on Marriage) Act 2019 (No. 20 of 2019), India Code text as on 1 July 2026 |
+| `sma_ic` | `sma_ic.pdf` | Special Marriage Act, India Code text as on 15 April 2026. Its text layer has spaces inside words, so it is used only to check `sma` |
 | `ss_ic` | `ss_ic.pdf` | Code on Social Security, India Code text as on 21 Nov 2025. Used only to check the Gazette print |
 
 Why pin by hash: the build must be reproducible. A silently different PDF would shift section boundaries and corrupt Provisions without any error.
@@ -106,7 +125,7 @@ Why pin by hash: the build must be reproducible. A silently different PDF would 
 
 ### 1.3 What date each text is current to
 
-`backend/sources/currency.json` records this for each Act in force, with the copies used, the amendments made here and when each came into force. A date here is the date of the newest official text ours was compared with, or of a later amendment made from the Gazette. It is not today's date. On 28 December 2026, amending Acts were searched up to No. 25 of 2026. Notifications, which can also change what applies, were searched in only part of the Gazette of 2026, and not at all from 1 September to 11 December.
+`backend/sources/currency.json` records this for each Act in force, with the copies used, the amendments made here and when each came into force. A date here is the date of the newest official text ours was compared with, or of a later amendment made from the Gazette. It is not today's date. On 28 December 2026, amending Acts were searched up to No. 25 of 2026, for the Acts added before then; no such search was made for the nine family Acts. Notifications, which can also change what applies, were searched in only part of the Gazette of 2026, and not at all from 1 September to 11 December.
 
 | Act | Current to | Amended here from the amending Act | Not confirmed |
 |---|---|---|---|
@@ -121,6 +140,15 @@ Why pin by hash: the build must be reproducible. A silently different PDF would 
 | Industrial Relations Code | 1 September 2026 | Amendment Act of 2026 (104); Tribunals Reforms Act, 2026 (44) | |
 | Code on Social Security | 21 November 2025 | | |
 | Occupational Safety, Health and Working Conditions Code | 28 November 2025 | | |
+| Hindu Marriage Act | 15 April 2026 | |  |
+| Special Marriage Act | 15 April 2026 | |  |
+| Protection of Women from Domestic Violence Act | 27 September 2026 | |  |
+| Dowry Prohibition Act | 30 July 2026 | |  |
+| Maintenance and Welfare of Parents and Senior Citizens Act | 13 April 2026 | |  |
+| Muslim Personal Law (Shariat) Application Act | no date | | India Code's copy is undated; some Acts of 2019 to 2025 were not read |
+| Dissolution of Muslim Marriages Act | no date | | India Code's copy is undated; some Acts of 2019 to 2025 were not read |
+| Muslim Women (Protection of Rights on Divorce) Act | 1 July 2026 | |  |
+| Muslim Women (Protection of Rights on Marriage) Act | 1 July 2026 | |  |
 
 No commencement of the Mediation Act's changes was found. But India Code's copy of that Act, which lists what has started, is as on 6 October 2025, and the Gazette was searched only in part since. So our text is without the changes and may be out of date. The repealed codes no longer change, and the Model Tenancy Act is a template, so neither is listed.
 
@@ -134,7 +162,7 @@ Every statute adapter produces the same intermediate shape, a **section record**
 { "section": "302", "chapter": "Chapter XVI", "text": "…" }
 ```
 
-(an optional `title` is carried by some adapters and ignored later). Because the shape is shared, one parser (`parse_section_records`) serves all 14 statutes; the Constitution has its own because its source is JSON.
+(an optional `title` is carried by some adapters and ignored later). Because the shape is shared, one parser (`parse_section_records`) serves all 23 statutes; the Constitution has its own because its source is JSON.
 
 PDF text is extracted per page with `pypdf` (`pdf_pages()`, or `gazette_pages()` for the Gazette prints, in `law/ingestion/pdf_text.py`). Each Act family then has an adapter that handles that print's quirks. Nothing is machine-learned; these are deterministic, regex- and heuristic-based parsers, each exercised in `backend/tests/` against short real excerpts.
 
@@ -207,6 +235,23 @@ The Legislative Department print puts each section as `27. Agreement in restrain
 - leaves out repealed sections (entries like `76.[…] Rep. by s. 65`) and the repealed Chapters VII and XI, and stops at the repealed Schedule. A section's unnumbered paragraphs (section 1's "Extent, Commencement") stay in its text.
 
 The Chunks are 1-75 (with 19A) and 124-238 (with 178A), in Preliminary and Chapters I-VI, VIII, IX and X. `scripts/verify_everyday_acts.py` checks them against the Act's published numbering and the print's contents list; `scripts/smoke_retrieval.py` checks that s.27 and s.74 each come up in the top 10 for a plain-language Query. The Act was added for the Contract feature, so that Flagged clauses such as a non-compete (s.27) or a penalty (s.74) have a Provision to cite. When it was added (24 November 2026, ticket `contract-explainer/03`), s.27 ranked only 10th for its smoke Query and s.74 3rd.
+
+### 2.7b The nine family Acts (`india_code_sections`, `law/ingestion/india_code.py`)
+
+These are India Code's own prints, which share one layout. The adapter:
+
+- starts after the enacting words, so the cover and the contents list are skipped, and stops at the Schedules or the Statement of Objects and Reasons;
+- drops page numbers, the site's "IndiaCode" stamp and the footnotes at the foot of each page;
+- leaves out **State amendments**, which stand between the sections, from the heading "STATE AMENDMENT" or a State's name to the closing `[Vide …]`; one that is not closed is an error;
+- removes amendment marks (`2[` … `]`) and the stars that stand for repealed words;
+- accepts a heading only if it is the next section number (`follows()`);
+- gives no record to a repealed or omitted section: Hindu Marriage Act 6 and 30, Shariat Act 5, Dissolution of Muslim Marriages Act 6.
+
+**Chapter:** the Hindu Marriage Act has headings instead of chapters ("Nullity of marriage and divorce"), which are used as they are. The Dowry Prohibition, Shariat, Dissolution of Muslim Marriages and 1986 Muslim Women Acts have neither, so their Chapter is empty and the website shows none.
+
+The Special Marriage Act comes from an older India Code copy whose words are whole, corrected by recorded patches to the words of the copy as on 15 April 2026. `test_family_acts.py` checks that the two are the same letter for letter, spaces apart.
+
+Slips in the prints that change no meaning are kept as printed, for example "shall be entitle to" in Dissolution of Muslim Marriages Act 2.
 
 ### 2.8 Section numbers, ordering, and Status
 
@@ -293,7 +338,7 @@ The same operations, listed under each Act's key, applied after its adapter (and
 
 ### Notes (`backend/sources/provision_notes.json`, `law/ingestion/notes.py`)
 
-A note is LegalLens's own words on a Provision, not part of its text. It says that part of the Provision is not in force or has no effect yet, that a later Act, rule or order changes its effect, or that a court has struck part of it down. Each entry has `act`, `number`, `note`, `checked` (the date) and `source` (what it was checked against, and what was not read). A note for a Provision that does not exist, or a second note for one Provision, **fails the build**.
+A note is LegalLens's own words on a Provision, not part of its text. It says that part of the Provision is not in force or has no effect yet, that a later Act, rule or order changes its effect, that a court has struck part of it down or settled how it is read, or that a section of the repealed codes it cites has been replaced. Each entry has `act`, `number`, `note`, `checked` (the date) and `source` (what it was checked against, and what was not read). A note for a Provision that does not exist, or a second note for one Provision, **fails the build**.
 
 The file lists which Provisions have one. There is a note only where LegalLens found the need for one, so a Provision without a note may still be affected by a later Act, a rule, a notification or a court ruling.
 
@@ -307,9 +352,9 @@ Validation happens in two layers: inside every build, and in separate verify scr
 
 `build_report()` produces per-Act counts and a list of warnings. **Any warning stops the build**, before anything is embedded.
 
-- Count outside the Act's expected range (`EXPECTED_COUNTS`). All 14 statutes are exact (min = max); the Constitution is 480-520.
+- Count outside the Act's expected range (`EXPECTED_COUNTS`). All 23 statutes are exact (min = max); the Constitution is 480-520.
 - An Act with Chunks but **no configured range**.
-- A **required Act with no Chunks at all** (a build that silently lost a whole Act). `build_corpus` requires the Constitution and all 14 statutes.
+- A **required Act with no Chunks at all** (a build that silently lost a whole Act). `build_corpus` requires the Constitution and all 23 statutes.
 - Duplicate `(act, number)`.
 - Any Provision with empty text.
 - A **State amendment** (`STATE AMENDMENT` or `[Vide`) or a **footnote mark** (a number before `[`) in the text.
@@ -328,7 +373,7 @@ On top of that, the parsers themselves raise on duplicate numbers, unparseable n
 |---|---|
 | `verify_constitution.py` | At least 97% of each Article's words appear **in order** in the official PDF of 1 May 2024 (`data/raw/coi_2024.pdf`, checked by hash), **no words the PDF prints between two of ours are missing**, no official Article is missing, and each of ours is found in the PDF. Exceptions are listed in `constitution_patches.json`; one in `accepted_missing_words` that no longer applies, or one there or in `not_in_edition` without a reason, fails. **Cannot** detect words lost at the very start or end of an Article, or official words that stand in place of other words of ours: those are not reported, however many, and the 97% counts only our own words. |
 | `verify_criminal_codes.py` | Counts and gap-free numbering; section numbers against an independent index (NCRB's own index for BNS/BNSS/BSA; CrPC and IEA tables of contents); for BNS/BNSS/BSA, every word of each Chunk in order in the NCRB's separately extracted reprint, and **no words of the reprint missing from the Chunk** (accepted differences are listed in `criminal_codes.json`); for all six, every Chunk ending a sentence, apart from those in `no_sentence_end`; mapping coverage in both directions (every section is a mapping target/source, `New Section`, `Deleted`, or listed as absent from the table); IPC compared word for word with two older copies, **failing if the list of unverified sections changes**. |
-| `verify_everyday_acts.py` | CPA, Model Tenancy Act and the four Labour Codes: section and chapter totals against the published ones, gap-free numbering. Code on Social Security: section numbers against the "Arrangement of Sections" of the India Code copy as on 21 Nov 2025. Transfer of Property Act: exactly 105-117 + 114A in Chapter V. Indian Contract Act: exactly the live sections (1-75 with 19A, 124-238 with 178A), the expected chapters, the same numbers in the same order as the print's own contents list, the operative words of ss.27 and 74, and no stray markers (of the contents-list titles, only those of 27 and 74 are checked). All eight: every Chunk ends a sentence, and no leftover Gazette furniture or footnotes (amendment marks are checked for the Transfer of Property Act and Contract Act). Run it from `backend/` (its default `--raw-dir` is relative). |
+| `verify_everyday_acts.py` | CPA, Model Tenancy Act and the four Labour Codes: section and chapter totals against the published ones, gap-free numbering. Code on Social Security: section numbers against the "Arrangement of Sections" of the India Code copy as on 21 Nov 2025. Transfer of Property Act: exactly 105-117 + 114A in Chapter V. Indian Contract Act: exactly the live sections (1-75 with 19A, 124-238 with 178A), the expected chapters, the same numbers in the same order as the print's own contents list, the operative words of ss.27 and 74, and no stray markers (of the contents-list titles, only those of 27 and 74 are checked). The nine family Acts: the same live sections in the same order as the print's own contents list, and as many chapters or headings. All 17: every Chunk ends a sentence, and no leftover Gazette furniture or footnotes (amendment marks are checked for the Transfer of Property Act and Contract Act). Run it from `backend/` (its default `--raw-dir` is relative). |
 | `verify_store.py` | That the built store (`--store`, else `$CHROMA_PATH`, else `backend/data/chroma`) holds the same Provisions, field by field, as the sources parse to now. It reads a copy of the store and embeds nothing. It reads stored Provisions only, **not the search pieces or vectors**. Exits 0 if they match, 1 if they differ, 2 if the store or the sources cannot be read. |
 | `corpus_diff.py` | Not a check of the store: `save FILE` before a change to a parser or source and `compare FILE` after it lists each Provision the change touched. |
 | `smoke_retrieval.py` | With the Voyage API (`VOYAGE_API_KEY`) and the store at `CHROMA_PATH`: Contract Act s.27 and s.74 are each in the top 10 for one plain-language Query. On an empty store it seeds the sample fixture (see [section 8](#8-after-the-build)) and fails. |
@@ -343,12 +388,13 @@ Stated plainly so it is not mistaken for verified text:
 - **CrPC and IEA have no second copy** to diff against, so their body text rests on one PDF plus the table-of-contents check. Sections 110 and 125 of the CrPC, where the PDF lacks words, are corrected from an unofficial copy.
 - **IPC:** 64 sections match only the 2016 copy and 28 match neither older copy (amended or added after 2016, repealed-section notes, small wording differences). For those, only the Kanoon print supports the text. A section matches if at least 97% of its words are in the copy, so a small amendment does not show: 228A counts as matching the official copy, though its sub-section (1) was amended in 2018. The exact lists are `ipc_verification.only_2016_copy` and `neither_copy` in `criminal_codes.json`.
 - **Model Tenancy Act:** only checked for 47 sections in 8 chapters, numbered 1..47 without a gap (side-heading removal is exercised by the adapter's tests). It is not on India Code.
+- **The nine family Acts, apart from the Special Marriage Act:** the text rests on one India Code print each, checked against the print's contents list. Everything the adapter left out of the prints was listed once, on 31 December 2026: only footnotes, State amendments, headings, Schedules and statements of objects. The Gazette was not searched for changes made after each print's date. Only the main citations of the repealed codes have a note; others, such as those in Dowry Prohibition Act 7 or Senior Citizens Act 11, do not.
 - **Words lost inside a section of the CPA or a Labour Code:** there is no second copy that the scripts compare their text with, so only a lost ending would show.
 - **Words split by the Gazette's text layer**, such as `either d escription`, are left as the PDF has them.
 - **Transfer of Property Act section 106** matches India Code's copy, but was not checked against the Gazette of the 2002 Act.
 - **Consumer Protection Act section 38(5):** ours says "sub-sections (1) and (2)", as the Gazette print does. India Code's copy prints "(2) and (3)" in brackets, with no footnote, and no amendment or corrigendum was found.
 - **The notes on Code on Wages 42 and 67** rest on LegalLens's comparison of two notifications, one of which was read only as India Code's footnote.
-- **Court rulings** are not in the Corpus. Words that the official Constitution's footnotes say were struck down stay in the text, with a note: parts of Article 31C, clauses (4) and (5) of Article 368, and clause (5) of Article 371D with its proviso. Struck-down words of the 99th Amendment are not shown (see [section 4](#4-recorded-patches)). Rulings were looked for only in those footnotes, apart from three that notes also rest on: Property Owners Association (2024, on Article 31C), L. Chandra Kumar (1997, on tribunals, Articles 323A and 323B) and Rajendra N. Shah (2021, on co-operative societies, Articles 243ZH to 243ZT). So another Provision may be affected by a ruling that no note mentions.
+- **Court rulings** are not in the Corpus. Words that the official Constitution's footnotes say were struck down stay in the text, with a note: parts of Article 31C, clauses (4) and (5) of Article 368, and clause (5) of Article 371D with its proviso. Struck-down words of the 99th Amendment are not shown (see [section 4](#4-recorded-patches)). Rulings were looked for only in those footnotes, apart from three that notes also rest on: Property Owners Association (2024, on Article 31C), L. Chandra Kumar (1997, on tribunals, Articles 323A and 323B) and Rajendra N. Shah (2021, on co-operative societies, Articles 243ZH to 243ZT), and Hiral P. Harsora (2016, on Domestic Violence Act 2(q)). No other rulings on the family Acts were looked for: for example, how the courts read section 3 of the Muslim Women (Protection of Rights on Divorce) Act is not noted. So another Provision may be affected by a ruling that no note mentions.
 - **Later changes:** the limits in [section 1.3](#13-what-date-each-text-is-current-to), and notifications in general, which are not in the Corpus.
 - **Answers already saved** keep the text they were given.
 
@@ -460,7 +506,7 @@ python scripts/smoke_retrieval.py      # needs the built store
 
 **Correct any statute's text:** add the same kind of entry under the Act's key (`bns`, `crpc`, `cpa` and so on) in `backend/sources/act_patches.json`, with a `reason` naming the source page. Copy the words from that page. If the change is an amendment, record it under the Act's `amendments` in `currency.json`, with its commencement.
 
-**Record a note:** add `act`, `number`, `note`, `checked` and `source` to `backend/sources/provision_notes.json`. Say what is not in force, what a later Act, rule or order changes, or what a court has struck down, and what applies now. Keep the Act's text as it is. In `source`, name what the note rests on and its page: the Act, notification or rule, or the judgment or the footnote that reports it. Say what you did not read. Rebuild.
+**Record a note:** add `act`, `number`, `note`, `checked` and `source` to `backend/sources/provision_notes.json`. Say what is not in force, what a later Act, rule or order changes, or what a court has struck down or settled, and what applies now. Keep the Act's text as it is. In `source`, name what the note rests on and its page: the Act, notification or rule, or the judgment or the footnote that reports it. Say what you did not read. Rebuild.
 
 **Check the notes again** after a delimitation, an amending Act, a new notification, rule, limit or court ruling, or a commencement: some say "yet" or "now", and nothing in the build notices when that stops being true. Correct or remove the note, give it a new `checked` date, and rebuild.
 
@@ -493,6 +539,7 @@ python scripts/smoke_retrieval.py      # needs the built store
 | `backend/src/legallens/law/ingestion/criminal_codes.py` | `CRIMINAL_ACTS`, `parse_section_records`, `apply_mappings` |
 | `backend/src/legallens/law/ingestion/everyday_acts.py` | `EVERYDAY_ACTS` |
 | `backend/src/legallens/law/ingestion/pdf_text.py` | PDF text extraction and the per-source adapters |
+| `backend/src/legallens/law/ingestion/india_code.py` | The adapter for India Code's own prints (the family Acts) |
 | `backend/src/legallens/law/ingestion/mapping_tables.py` | NCRB corresponding-section table parsers |
 | `backend/src/legallens/law/ingestion/record_patches.py` | Patch applier for section records (the IPC's and every Act's) |
 | `backend/src/legallens/law/ingestion/notes.py` | Puts each note on its Provision |

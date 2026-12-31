@@ -116,14 +116,14 @@ describe("LandingPage", () => {
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
 
-  it("shows six Acts and puts the rest, repealed last, behind See all 15", () => {
+  it("shows six Acts and puts the rest, repealed last, behind See all 24", () => {
     render(<LandingPage />);
     const section = screen.getByRole("region", { name: /what the corpus covers/i });
-    const more = within(section).getByText(/see all 15 acts/i).closest("details")!;
+    const more = within(section).getByText(/see all 24 acts/i).closest("details")!;
     expect(more).not.toHaveAttribute("open");
     expect(more).not.toContainElement(within(section).getByText("Bharatiya Nyaya Sanhita"));
     const links = within(more).getAllByRole("link", { hidden: true });
-    expect(links).toHaveLength(9);
+    expect(links).toHaveLength(18);
     expect(links.slice(-3).map((l) => l.textContent)).toEqual([
       "Indian Penal Codenow BNS",
       "Code of Criminal Procedurenow BNSS",

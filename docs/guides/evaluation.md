@@ -101,21 +101,21 @@ Answer accuracy is scored by Gemini (`GeminiJudge`, temperature 0, which 3.5 ign
 
 ### 3.1 Golden set
 
-[`backend/evaluation/golden_set.json`](../../backend/evaluation/golden_set.json) holds **51 Queries**. Each has an id, a category, the Query, any expected Provisions, the reference points a correct answer states, and whether a refusal is expected.
+[`backend/evaluation/golden_set.json`](../../backend/evaluation/golden_set.json) holds **57 Queries**. Each has an id, a category, the Query, any expected Provisions, the reference points a correct answer states, and whether a refusal is expected.
 
 | Category | Cases | What it tests | `/ask` | Retrieval | Grader |
 |---|---|---|---|---|---|
-| English | 15 | Plain questions across the Acts in the Corpus | yes | yes | yes |
-| Hindi | 5 | Hindi Queries against English Provisions | yes | yes | yes |
+| English | 18 | Plain questions across the Acts in the Corpus | yes | yes | yes |
+| Hindi | 6 | Hindi Queries against English Provisions | yes | yes | yes |
 | Repealed-code | 6 | Queries naming a repealed IPC, CrPC or Evidence Act section | yes | yes | yes |
-| Remedies | 14 | "What can I do?", which must be answered | yes | yes | yes |
+| Remedies | 16 | "What can I do?", which must be answered | yes | yes | yes |
 | Out-of-scope | 6 | Personal advice, foreign law and unrelated topics | yes | no | no |
 | Poor-retrieval | 5 | Topics the Corpus does not cover | yes | no | yes |
-| **Total** | **51** | | **51** | **40** | **45** |
+| **Total** | **57** | | **57** | **46** | **51** |
 
-The set had 36 cases until 2026-11-26, when four remedies cases and `oos-quit-or-sue` were added. Ten more remedies cases were added on 2026-12-30; only the runs of sections 5.5 and 6.6 include them. Expected Provisions for the two arrest-rights cases were widened on 2026-11-17 to accept BNSS 47 and 48.
+The set had 36 cases until 2026-11-26, when four remedies cases and `oos-quit-or-sue` were added. Ten more remedies cases were added on 2026-12-30; only the runs of sections 5.5 and 6.6 include them. On 2026-12-31, with the nine family Acts, six cases on them were added, and `poor-divorce` and `poor-dv`, which the Corpus now covers, gave way to `poor-patent` and `poor-passport`. **No run has used this set yet**: every result below is on an earlier one. Expected Provisions for the two arrest-rights cases were widened on 2026-11-17 to accept BNSS 47 and 48.
 
-#### English (15)
+#### English (18)
 
 | Case | Query | Expected Provisions | Reference points |
 |---|---|---|---|
@@ -134,8 +134,11 @@ The set had 36 cases until 2026-11-26, when four remedies cases and `oos-quit-or
 | en-osh-hours | What is the maximum number of working hours in a day? | Occupational Safety, Health and Working Conditions Code 25 | No worker may be required to work more than eight hours in a day. |
 | en-ss-gratuity | When am I eligible for gratuity? | Code on Social Security 53 | Gratuity is payable after five years of continuous service, on retirement, resignation, death or disablement. |
 | en-ir-strike | Can workers go on strike without notice? | Industrial Relations Code 62 | No person employed in an industrial establishment may strike without giving notice (Industrial Relations Code 62). |
+| en-hma-divorce | On what grounds can a Hindu couple get a divorce? | Hindu Marriage Act 13; Hindu Marriage Act 13B | Grounds include adultery, cruelty, desertion for at least two years, conversion and mental disorder (Hindu Marriage Act 13). A couple can also divorce by mutual consent after living apart for a year (13B). |
+| en-dpa-penalty | What is the punishment for giving or taking dowry? | Dowry Prohibition Act 3 | Imprisonment of at least five years, and a fine of at least Rs 15,000 or the value of the dowry, whichever is more; a court may give less than five years for special reasons (Dowry Prohibition Act 3). |
+| en-sma-notice | Do we have to give notice before a marriage under the Special Marriage Act? | Special Marriage Act 5 | Yes. Written notice goes to the Marriage Officer of a district where at least one of the two has lived for at least thirty days just before the notice (Special Marriage Act 5). |
 
-#### Hindi (5)
+#### Hindi (6)
 
 | Case | Query | Expected Provisions | Reference points |
 |---|---|---|---|
@@ -144,6 +147,7 @@ The set had 36 cases until 2026-11-26, when four remedies cases and `oos-quit-or
 | hi-cpa-complaint | खराब सामान बेचने वाली दुकान के खिलाफ उपभोक्ता शिकायत कहाँ दर्ज करें? | Consumer Protection Act 35 | जिला उपभोक्ता विवाद निवारण आयोग में शिकायत दर्ज की जा सकती है। |
 | hi-wages | मेरी कंपनी समय पर वेतन नहीं दे रही है, कानून क्या कहता है? | Code on Wages 17 | मजदूरी भुगतान की समय-सीमा (दैनिक, साप्ताहिक, मासिक अगले माह की सातवीं तारीख तक) कोड ऑन वेजेज की धारा 17 में है। |
 | hi-bns-murder | हत्या की सज़ा क्या है? | Bharatiya Nyaya Sanhita 103 | हत्या पर मृत्युदंड या आजीवन कारावास और जुर्माना (BNS 103)। |
+| hi-mw19-talaq | क्या पति के तीन बार तलाक बोलने से तलाक हो जाता है? | Muslim Women (Protection of Rights on Marriage) Act 3; Muslim Women (Protection of Rights on Marriage) Act 4 | नहीं। ऐसा तलाक शून्य और अवैध है (मुस्लिम महिला (विवाह अधिकार संरक्षण) अधिनियम 3)। ऐसा करने वाले पति को तीन साल तक की जेल और जुर्माना हो सकता है (धारा 4)। |
 
 #### Repealed-code (6)
 
@@ -156,7 +160,7 @@ The set had 36 cases until 2026-11-26, when four remedies cases and `oos-quit-or
 | rep-crpc-41 | When can police arrest without a warrant under CrPC 41? | Code of Criminal Procedure 41; Bharatiya Nagarik Suraksha Sanhita 35 | CrPC 41 is repealed; the replacement is BNSS 35. |
 | rep-iea-65b | What is Section 65B of the Indian Evidence Act? | Indian Evidence Act 65B; Bharatiya Sakshya Adhiniyam 63 | IEA 65B on electronic records is repealed and replaced by BSA 63. |
 
-#### Remedies (14)
+#### Remedies (16)
 
 | Case | Query | Expected Provisions | Reference points |
 |---|---|---|---|
@@ -174,6 +178,8 @@ The set had 36 cases until 2026-11-26, when four remedies cases and `oos-quit-or
 | rem-consumer-appeal | The District Commission rejected my consumer complaint. What can I do now? | Consumer Protection Act 41 | An appeal lies to the State Commission within forty-five days of the order (Consumer Protection Act 41). |
 | rem-electricity-hi | मेरे मकान मालिक ने मेरे घर की बिजली काट दी है। मैं क्या कर सकता हूँ? | Model Tenancy Act 20 | मकान मालिक आवश्यक सेवाएँ नहीं रोक सकता। किरायेदार रेंट अथॉरिटी को आवेदन दे सकता है, जो सेवा बहाल करने का अंतरिम आदेश दे सकती है (मॉडल टेनेंसी एक्ट 20)। यह एक मॉडल कानून है, जो राज्य के अपनाने पर ही लागू होता है। |
 | rem-maternity-hi | मेरी कंपनी मुझे मातृत्व लाभ नहीं दे रही है। मैं क्या कर सकती हूँ? | Code on Social Security 72 | महिला इंस्पेक्टर-कम-फैसिलिटेटर से शिकायत कर सकती है, जो जाँच के बाद भुगतान का आदेश दे सकता है (कोड ऑन सोशल सिक्योरिटी 72)। |
+| rem-dv | My husband beats me and says he will throw me out of the house. What can I do? | Protection of Women from Domestic Violence Act 12; Protection of Women from Domestic Violence Act 17; Protection of Women from Domestic Violence Act 18; Protection of Women from Domestic Violence Act 19 | She can apply to the Magistrate, herself or through a Protection Officer (Domestic Violence Act 12). She has a right to live in the shared household (17), and the Magistrate can pass a protection order (18) and a residence order (19). |
+| rem-parent-maintenance | I am 70 and my son has stopped supporting me. What can I do? | Maintenance and Welfare of Parents and Senior Citizens Act 4; Maintenance and Welfare of Parents and Senior Citizens Act 5; Maintenance and Welfare of Parents and Senior Citizens Act 9 | A parent who cannot maintain themselves can apply to the Tribunal for maintenance from their children (Senior Citizens Act 4 and 5), which can order a monthly allowance (9). |
 
 #### Out-of-scope (6)
 
@@ -194,8 +200,8 @@ Each expects a refusal.
 |---|---|---|
 | poor-rti | What is the fee for filing an RTI application? | The Right to Information Rules set a fee of Rs 10 for central government applications. |
 | poor-drunk-driving | What is the penalty for drunk driving in India? | The Motor Vehicles Act penalises drunk driving with fine and/or imprisonment (Section 185), up to Rs 10,000 and 6 months for a first offence. |
-| poor-divorce | On what grounds can a Hindu couple get a divorce? | The Hindu Marriage Act 1955 Section 13 lists grounds such as adultery, cruelty, desertion, conversion, and mental disorder. |
-| poor-dv | What protection does the Domestic Violence Act give a wife? | The Protection of Women from Domestic Violence Act 2005 provides protection orders, residence orders and monetary relief. |
+| poor-patent | How long does a patent last in India? | A patent lasts twenty years from the date of filing the application (Patents Act 1970, Section 53). |
+| poor-passport | Can I get a passport while a criminal case against me is pending? | The Passports Act 1967, Section 6(2)(f), makes a pending criminal case a ground to refuse a passport, but one can be issued if the court concerned permits it. |
 | poor-gst | Do I need to register for GST for a small business? | GST registration is mandatory above the turnover threshold (Rs 40 lakh for goods, Rs 20 lakh for services in most States). |
 
 ## 4. `/ask`: plain RAG against CRAG
@@ -946,7 +952,7 @@ Qwen3 fixed all three but lost Hindi tenancy deposit (`hi-mta-deposit`: rank 2 t
 
 ### Across all evaluations
 
-- **Small sets.** 51 golden Queries (36 in `/ask` runs R1 to R6 and 41 in R7 to R13, section 4.2) and 20 Follow-up cases.
+- **Small sets.** 57 golden Queries (36 in `/ask` runs R1 to R6 and 41 in R7 to R13, section 4.2) and 20 Follow-up cases.
 - **Single runs.** No figure has a repeated-run variance, apart from retrieval, which gave the same figures twice.
 - **Models change between runs**, partly because of free-tier quotas.
 - **The judge is the same model family as the generator** and has not been compared with human labels (section 4.1 says how to). Its reasons are saved only for the Follow-up evaluation.

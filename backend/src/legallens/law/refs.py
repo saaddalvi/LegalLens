@@ -102,6 +102,60 @@ ACT_ALIASES: dict[str, tuple[str, ...]] = {
         "व्यावसायिक सुरक्षा, स्वास्थ्य और कार्य स्थिति संहिता",
         "व्यावसायिक सुरक्षा, स्वास्थ्य एवं कार्य दशाएं संहिता",
     ),
+    "Hindu Marriage Act": (
+        "hindu marriage act",
+        "hma",
+        "हिन्दू विवाह अधिनियम",
+        "हिंदू विवाह अधिनियम",
+    ),
+    "Special Marriage Act": (
+        "special marriage act",
+        "विशेष विवाह अधिनियम",
+    ),
+    "Protection of Women from Domestic Violence Act": (
+        "protection of women from domestic violence act",
+        "domestic violence act",
+        "pwdva",
+        "dv act",
+        "घरेलू हिंसा से महिला संरक्षण अधिनियम",
+        "घरेलू हिंसा से महिलाओं का संरक्षण अधिनियम",
+        "घरेलू हिंसा अधिनियम",
+    ),
+    "Dowry Prohibition Act": (
+        "dowry prohibition act",
+        "dowry act",
+        "दहेज प्रतिषेध अधिनियम",
+        "दहेज निषेध अधिनियम",
+    ),
+    "Maintenance and Welfare of Parents and Senior Citizens Act": (
+        "maintenance and welfare of parents and senior citizens act",
+        "senior citizens act",
+        "माता-पिता और वरिष्ठ नागरिकों का भरण-पोषण तथा कल्याण अधिनियम",
+        "माता-पिता और वरिष्ठ नागरिकों का भरणपोषण तथा कल्याण अधिनियम",
+        "वरिष्ठ नागरिक अधिनियम",
+    ),
+    "Muslim Personal Law (Shariat) Application Act": (
+        "muslim personal law (shariat) application act",
+        "shariat application act",
+        "shariat act",
+        "मुस्लिम स्वीय विधि (शरीयत) अधिनियम",
+        "शरीयत अधिनियम",
+    ),
+    "Dissolution of Muslim Marriages Act": (
+        "dissolution of muslim marriages act",
+        "मुस्लिम विवाह विघटन अधिनियम",
+    ),
+    "Muslim Women (Protection of Rights on Divorce) Act": (
+        "muslim women (protection of rights on divorce) act",
+        "मुस्लिम स्त्री (विवाह विच्छेद पर अधिकार संरक्षण) अधिनियम",
+    ),
+    "Muslim Women (Protection of Rights on Marriage) Act": (
+        "muslim women (protection of rights on marriage) act",
+        "triple talaq act",
+        "मुस्लिम महिला (विवाह अधिकार संरक्षण) अधिनियम",
+        "तीन तलाक अधिनियम",
+        "तीन तलाक कानून",
+    ),
 }
 
 _ALIAS_TO_ACT = {

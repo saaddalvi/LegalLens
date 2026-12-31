@@ -34,7 +34,7 @@ const STEPS = [
 // From the strongest support to none.
 const TRUST_LABELS: TrustLabel[] = ["corpus", "corpus_and_fallback", "fallback", "none"];
 
-// Six Acts up front; the rest, with the repealed ones last, behind "See all 15".
+// Six Acts up front; the rest, with the repealed ones last, behind "See all".
 const FEATURED_ACTS: ActName[] = [
   "Constitution of India",
   "Bharatiya Nyaya Sanhita",

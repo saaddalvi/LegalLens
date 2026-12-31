@@ -8,7 +8,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .criminal_codes import CRIMINAL_ACTS
-from .everyday_acts import EVERYDAY_ACTS
+from .everyday_acts import EVERYDAY_ACTS, FAMILY_ACTS
+from .india_code import india_code_sections
 from .mapping_tables import (
     parse_bns_table,
     parse_bsa_table,
@@ -151,7 +152,7 @@ def _read_pinned(folder: Path, pdf: PinnedPdf, reader: PageReader) -> list[str]:
     return reader(path)
 
 
-# Texts of the consumer, tenancy and labour Acts, in backend/data/raw/everyday/, pinned by hash.
+# Texts of the consumer, tenancy, labour and family Acts, in backend/data/raw/everyday/, pinned by hash.
 # The CPA and the four Labour Codes are the Gazette of India Extraordinary prints as enacted.
 # India Code serves 504s, so the Transfer of Property Act is an unofficial print instead.
 EVERYDAY_PDFS: dict[str, PinnedPdf] = {
@@ -201,6 +202,56 @@ EVERYDAY_PDFS: dict[str, PinnedPdf] = {
         "53ad67f75fbc874fd837274e9e887fac7a21cc55c7454398b2cdb96046fd7967",
         "Code on Social Security, 2020: India Code text as on 21 November 2025, kept to check the Gazette print",
     ),
+    "hma": PinnedPdf(
+        "hma_ic.pdf",
+        "f219e8e6c6e6cf4b2f73b3b7dcbfabcddc3ccd2cc11d98cdf6b2757cb74d9e9e",
+        "Hindu Marriage Act, 1955 (25 of 1955): India Code text as on 15 April 2026",
+    ),
+    "sma": PinnedPdf(
+        "sma_2019.pdf",
+        "a4f09d373db411bd2611a71c1e069c4a01b64102f0ed38ac2ba1e5b721a1d815",
+        "Special Marriage Act, 1954 (43 of 1954): India Code text of 2019, before Act 6 of 2019; act_patches.json brings it to the text of 2026",
+    ),
+    "sma_ic": PinnedPdf(
+        "sma_ic.pdf",
+        "2c8b872a83e150d8bf56a830d0a8bb3529c6d7e07e69945dd3921566b19108c5",
+        "Special Marriage Act, 1954: India Code text as on 15 April 2026, kept to check the older print: its text layer has spaces inside words",
+    ),
+    "dv": PinnedPdf(
+        "dv_ic.pdf",
+        "4a68d6fc010dd293e5cf3f53821bf4abbd835dfd437235b139321aee6e7325ea",
+        "Protection of Women from Domestic Violence Act, 2005 (43 of 2005): India Code text as on 27 September 2026",
+    ),
+    "dpa": PinnedPdf(
+        "dpa_ic.pdf",
+        "034a4d078ba34e0f4bf5039b46a836a8277ee2260a8a02b5f6d7d0b57e5f999f",
+        "Dowry Prohibition Act, 1961 (28 of 1961): India Code text as on 30 July 2026",
+    ),
+    "sca": PinnedPdf(
+        "sca_ic.pdf",
+        "dc0417c33294052f5faf08510607c9d65d19ebb4c4379874680b5319f8a383d2",
+        "Maintenance and Welfare of Parents and Senior Citizens Act, 2007 (56 of 2007): India Code text as on 13 April 2026",
+    ),
+    "shariat": PinnedPdf(
+        "shariat_ic.pdf",
+        "fd438241bebe4b36c77e336656b1e560450e21daf44bf32173d8d4cbfe1f8f4d",
+        "Muslim Personal Law (Shariat) Application Act, 1937 (26 of 1937): India Code text, undated (file made in February 2020)",
+    ),
+    "dmma": PinnedPdf(
+        "dmma_ic.pdf",
+        "c74b2f54a8bf0544d0396a5f72b2c22d7f6497982609dcb7d507498619ef1d6a",
+        "Dissolution of Muslim Marriages Act, 1939 (8 of 1939): India Code text, undated (file made in November 2019)",
+    ),
+    "mw86": PinnedPdf(
+        "mw86_ic.pdf",
+        "bab9d2150f24cc260094f5aa531f8881eb8f01cff07f2b6c3471db64bf36c7a5",
+        "Muslim Women (Protection of Rights on Divorce) Act, 1986 (25 of 1986): India Code text as on 1 July 2026",
+    ),
+    "mw19": PinnedPdf(
+        "mw19_ic.pdf",
+        "47cc04f72de7ac74c22c83c9902858fd6d79340ceeb3ddac85b277e689c25aab",
+        "Muslim Women (Protection of Rights on Marriage) Act, 2019 (20 of 2019): India Code text as on 1 July 2026",
+    ),
 }
 
 
@@ -234,7 +285,8 @@ def _apply_act_patches(
 def load_everyday_acts(
     raw_dir: Path, act_patches: Path = ACT_PATCHES
 ) -> dict[str, list[dict]]:
-    """Section records for the Contract Act and the consumer, tenancy and labour Acts, by `EVERYDAY_ACTS` key.
+    """Section records for the Contract Act and the consumer, tenancy, labour and family Acts,
+    by `EVERYDAY_ACTS` key.
 
     The fixes in `act_patches` are applied to what the adapters read.
     """
@@ -249,8 +301,23 @@ def load_everyday_acts(
     )
     records["tpa"] = tpa_lease_sections(read_everyday_pdf_pages(raw_dir, "tpa"))
     records["mta"] = model_tenancy_sections(read_everyday_pdf_pages(raw_dir, "mta"))
+    records |= _family_records(raw_dir)
     assert set(records) == set(EVERYDAY_ACTS)
     return _apply_act_patches(records, patches)
+
+
+def _family_records(raw_dir: Path) -> dict[str, list[dict]]:
+    return {
+        key: india_code_sections(read_everyday_pdf_pages(raw_dir, key))
+        for key in FAMILY_ACTS
+    }
+
+
+def load_family_acts(
+    raw_dir: Path, act_patches: Path = ACT_PATCHES
+) -> dict[str, list[dict]]:
+    """The part of `load_everyday_acts` that is the family Acts, by `FAMILY_ACTS` key."""
+    return _apply_act_patches(_family_records(raw_dir), _load_act_patches(act_patches))
 
 
 # Fixes to the Indian Kanoon IPC text; a change to the law's words is checked against the other copies.

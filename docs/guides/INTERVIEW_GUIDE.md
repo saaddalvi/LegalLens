@@ -107,10 +107,11 @@ Full detail: [AUTH_AND_DATABASE.md](AUTH_AND_DATABASE.md).
 
 ## 6. The data
 
-**The Corpus: 3,696 Provisions across 15 Acts**
+**The Corpus: 3,895 Provisions across 24 Acts**
 - **Criminal:** IPC, CrPC, Indian Evidence Act (all repealed), BNS, BNSS, BSA (in force), with mapping tables linking old and new sections.
 - **Constitution of India** (Articles).
 - **Everyday law:** Indian Contract Act, Consumer Protection Act, Transfer of Property Act, Model Tenancy Act (Status `model`, a template States may adopt), Code on Wages, Industrial Relations Code, Code on Social Security, OSH Code.
+- **Family law:** Hindu Marriage Act, Special Marriage Act, Protection of Women from Domestic Violence Act, Dowry Prohibition Act, Maintenance and Welfare of Parents and Senior Citizens Act, Muslim Personal Law (Shariat) Application Act, Dissolution of Muslim Marriages Act, Muslim Women (Protection of Rights on Divorce) Act, Muslim Women (Protection of Rights on Marriage) Act.
 
 **Ingestion** (`law/ingestion/`): a parser per Act family, hash-checked pinned sources, manual patch files for known errors, and an **ingestion report** that makes the build exit non-zero if a count falls outside its expected range or a Provision's text looks wrong. Verification scripts check parts of the text against official PDFs and other copies; for some Acts, such as the Consumer Protection Act and the Labour Codes, they compare no second copy of the text. See [INGESTION.md](INGESTION.md).
 

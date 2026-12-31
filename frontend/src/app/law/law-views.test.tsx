@@ -130,6 +130,43 @@ describe("ProvisionView", () => {
   });
 });
 
+// Short Acts, such as the Dowry Prohibition Act, have no chapters.
+const dowry3: Provision = {
+  act: "Dowry Prohibition Act",
+  chapter: "",
+  number: "3",
+  status: "in_force",
+  text: "(1) If any person gives or takes dowry, he shall be punishable.",
+  superseded_by: null,
+  supersedes: null,
+};
+
+describe("an Act with no chapters", () => {
+  it("shows a Provision's Status alone", () => {
+    const { container } = render(<ProvisionView provision={dowry3} />);
+    expect(screen.getByText("in force")).toBeInTheDocument();
+    expect(container.querySelector("header")).not.toHaveTextContent(/, in force/);
+  });
+
+  it("shows a Citation's Status alone", () => {
+    render(<CitationCard c={dowry3} open={false} onToggle={() => {}} active={false} language="en" />);
+    expect(screen.getByRole("heading", { level: 4 })).toHaveTextContent("(in force)");
+  });
+
+  it("lists its Provisions with no empty heading", () => {
+    render(
+      <ActView
+        index={{
+          act: dowry3.act,
+          provisions: [{ number: "3", chapter: "", status: "in_force", snippet: "If any person gives" }],
+        }}
+      />,
+    );
+    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
+    expect(screen.getByRole("link", { name: /3.*If any person gives/ })).toBeInTheDocument();
+  });
+});
+
 describe("ActView", () => {
   const index = {
     act: "Indian Penal Code",

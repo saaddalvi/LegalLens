@@ -14,7 +14,7 @@ LegalLens answers laypeople's questions about Indian law, in English or Hindi. A
 
 The design puts **verifiability before fluency**. A Citation's text comes from the Corpus, never from the model, and no answer reaches the browser before its Citation check.
 
-The Corpus holds 3,696 Provisions from 15 Acts. Topics outside it are answered from the web, and the Trust label says so.
+The Corpus holds 3,895 Provisions from 24 Acts. Topics outside it are answered from the web, and the Trust label says so.
 
 ## 2. System context
 
