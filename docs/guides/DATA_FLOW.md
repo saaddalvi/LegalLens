@@ -32,11 +32,11 @@ flowchart LR
 
 ## 1. Data used
 
-### 1.1 The Corpus: 3,693 Provisions across 15 Acts
+### 1.1 The Corpus: 3,696 Provisions across 15 Acts
 
 | Act | Status | Provisions | Source |
 |---|---|---|---|
-| Constitution of India | in force (34 omitted or repealed Articles are `repealed`) | 499 | Open dataset `civictech-India/constitution-of-india`, pinned to a commit and a SHA-256 hash, then corrected by `sources/constitution_patches.json` |
+| Constitution of India | in force (34 omitted or repealed Articles are `repealed`) | 502 | Open dataset `civictech-India/constitution-of-india`, pinned to a commit and a SHA-256 hash, then corrected by `sources/constitution_patches.json` |
 | Bharatiya Nyaya Sanhita (BNS) | in force | 358 | Gazette of India Extraordinary 250883 |
 | Bharatiya Nagarik Suraksha Sanhita (BNSS) | in force | 531 | Gazette of India Extraordinary 250884 |
 | Bharatiya Sakshya Adhiniyam (BSA) | in force | 170 | Gazette of India Extraordinary 250882 |
@@ -63,7 +63,8 @@ Where the files live:
 | Data | Where | Used for |
 |---|---|---|
 | Corresponding-section tables (BNS to IPC, BNSS to CrPC, BSA to IEA) | NCRB "Sankalan" PDFs, `backend/data/raw/criminal/` | Linking each repealed Provision to the in-force one that replaced it (`superseded_by` / `supersedes`) |
-| Patches | `sources/constitution_patches.json`, `sources/ipc_patches.json` | Corrections to source text |
+| Patches | `sources/constitution_patches.json`, `sources/ipc_patches.json`, `sources/act_patches.json` | Corrections to source text |
+| Notes | `sources/provision_notes.json` | LegalLens's own words on a Provision: what is not in force or has no effect yet, what a later Act, rule or order changes, or what a court has struck down |
 | Sample Corpus | `backend/fixtures/sample_provisions.json` | A 3-Provision stand-in so the app starts with no built Corpus. It is written into the empty store; `REQUIRE_CORPUS=1` forbids it |
 | Golden set | `backend/evaluation/golden_set.json` | 41 test Queries for the `/ask` evaluation |
 | Evaluation report | `backend/evaluation/report.md` | The saved results of the evaluation (section 3) |
@@ -106,14 +107,14 @@ Run with `cd backend && python -m legallens.build_corpus` (`backend/src/legallen
 
 1. **Fetch and verify.** The Constitution dataset is downloaded (hash-checked). The criminal-law and everyday-law PDFs are read from `data/raw/` and each is hash-checked.
 2. **Extract text.** `law/ingestion/pdf_text.py` turns each PDF into section records of the form `{section, chapter, text}`. There is one adapter per source layout: Gazette prints (BNS, BNSS, BSA, the Consumer Protection Act and the four Labour Codes), the Indian Contract Act, CrPC and IEA from India Code, the IPC from Indian Kanoon, the Transfer of Property Act's lease chapter, and the Model Tenancy Act. The adapters strip page furniture, side-headings, footnotes and amendment marks.
-3. **Patch.** `law/ingestion/record_patches.py` (IPC) and the Constitution patch file apply recorded corrections. A patch that no longer matches is an error, not a silent skip.
+3. **Patch.** `law/ingestion/record_patches.py` (statutes: `ipc_patches.json` and `act_patches.json`) and the Constitution patch file apply recorded corrections. A patch that no longer matches is an error, not a silent skip.
 4. **Parse into Provisions.** `law/ingestion/constitution.py`, `criminal_codes.py` and `everyday_acts.py` turn records into `Provision` objects (Act, chapter, number, Status, text). **One Section or Article is one Provision** (ADR 0002). Duplicate numbers are an error. The Constitution's Preamble is not ingested.
 5. **Assign Status.** The old codes are `repealed`, as are Constitution Articles whose text says they are omitted or repealed. The new codes and the other Acts are `in_force`, and the Model Tenancy Act is `model`.
-6. **Link old to new.** The NCRB tables are parsed (`law/ingestion/mapping_tables.py`). Each repealed Provision gets `superseded_by` (for example IPC 302 to BNS 103) and each in-force one gets `supersedes`. A mapping that names a Provision that does not exist is an error.
-7. **Split long Provisions.** A Provision over 800 characters is split at line ends into pieces, because the embedding model reads only about 512 tokens (ADR 0002 amendment).
-8. **Embed.** Each piece is embedded by Voyage (`voyage-4-large`, input type `document`), in requests of at most 12,000 characters. Queries later use input type `query`.
-9. **Store.** Pieces go into a Chroma collection (`provisions`, cosine distance). The first piece of each Provision carries the whole verbatim text, so a Provision can be fetched whole by `(Act, number)`. The build writes to a `.building` directory.
-10. **Report and gate.** `law/ingestion/report.py` checks each Act's Provision count (an exact number, or a range of 480 to 520 for the Constitution), missing Acts, duplicates and empty text. Any warning stops the build and the existing store is left untouched. Only a clean build replaces the live store at `CHROMA_PATH` (default `backend/data/chroma`).
+6. **Link old to new.** The NCRB tables are parsed (`law/ingestion/mapping_tables.py`). Each repealed Provision gets `superseded_by` (for example IPC 302 to BNS 103) and each in-force one gets `supersedes`. A mapping that names a Provision that does not exist is an error. A note then goes on a Provision where LegalLens found that part of it is not in force or has no effect yet, that a later Act, rule or order changes its effect, or that a court has struck part of it down (`sources/provision_notes.json`). It is kept apart from the text.
+7. **Report and gate.** `law/ingestion/report.py` checks each Act's Provision count (an exact number, or a range of 480 to 520 for the Constitution), missing Acts, duplicates, empty text, State amendments, footnote marks, unpaired square brackets and sub-sections out of order. Any warning stops the build before anything is embedded, and the existing store is left untouched.
+8. **Split long Provisions.** A Provision over 800 characters is split at line ends into pieces, because the embedding model reads only about 512 tokens (ADR 0002 amendment).
+9. **Embed.** Each piece is embedded by Voyage (`voyage-4-large`, input type `document`), in requests of at most 12,000 characters. Queries later use input type `query`.
+10. **Store.** Pieces go into a Chroma collection (`provisions`, cosine distance). The first piece of each Provision carries the whole verbatim text, so a Provision can be fetched whole by `(Act, number)`. The build writes to a `.building` directory, which replaces the live store at `CHROMA_PATH` (default `backend/data/chroma`) once it is complete.
 
 The built store is gitignored. To deploy, `scripts/deploy_image.py` builds the backend image, into which the Dockerfile copies it.
 
@@ -191,7 +192,7 @@ An `AskResponse` JSON object, streamed as Server-Sent Events: `stage` events as 
 - `response_type` (`answer` or `refusal`), `refusal_reason`, `suggested_reformulation`
 - `answer` and `answer_language`
 - `trust_label`
-- `citations`: Act, chapter, number, Status, verbatim text, `superseded_by`, `supersedes`
+- `citations`: Act, chapter, number, Status, verbatim text, `superseded_by`, `supersedes`, `note`
 - `fallback_sources`: title, URL, snippet
 - `points`: each Point's text and the sources the model names for it (Provisions by Act and number, web URLs). Empty for a refusal, a "cannot answer" and an answer saved before Points were recorded
 
@@ -271,8 +272,8 @@ Personal details a user types into a Query can reach Gemini, Voyage and, through
 
 **Sources**
 
-- The IPC, Transfer of Property Act and Model Tenancy Act texts are unofficial prints. The IPC, CrPC and IEA are not yet checked against India Code, and India Code was unreachable for several Acts (see `sources/criminal_codes.json` and `sources/everyday_acts.json`).
-- The Gazette-print Acts are as enacted, so they carry no later amendments.
+- The IPC, Transfer of Property Act and Model Tenancy Act texts are unofficial prints. The IPC, CrPC and IEA are not checked against a second official copy that is current (see `sources/criminal_codes.json`). `sources/currency.json` says what date each Act in force is current to.
+- The Gazette-print Acts are as enacted, so they carry no later amendments except those recorded in `backend/sources/act_patches.json`.
 - Only Chapter V (leases) of the Transfer of Property Act is included.
 - The Model Tenancy Act is a template; the prompts tell the model to say so when citing it.
 

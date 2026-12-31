@@ -179,6 +179,11 @@ def test_the_instructions_define_the_labels_as_the_judge_is_told_to():
     )
     assert "unsupported: the law below neither states nor implies the claim" in intro
     assert "Use only the law shown, including the line under its name" in intro
+    assert (
+        "That line may also hold a note: that part of the law is not in force or has no effect "
+        "yet, that a later Act, rule or order changes its effect, or that a court has struck part of "
+        "it down. The note counts as part of the law shown." in intro
+    )
 
 
 def test_a_claim_is_laid_out_with_its_question_its_point_and_the_law_it_names():

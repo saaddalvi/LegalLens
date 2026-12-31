@@ -48,6 +48,7 @@ type Words = {
   wasRepealed: (day: string | null) => string;
   currentLaw: (law: ReactNode) => ReactNode;
   modelAct: string;
+  note: string; // before LegalLens's note on a Provision, which is in English
   replaces: (law: ReactNode, repealedOn: string | null) => ReactNode;
 
   copy: string;
@@ -124,6 +125,7 @@ const en: Words = {
   currentLaw: (law) => <>The current law is {law}.</>,
   modelAct:
     "This is a model Act, a template that States may adopt. It is not law in force by itself. Your State's own law may differ, so check it.",
+  note: "Note",
   replaces: (law, day) => (
     <>
       Replaces {law}
@@ -213,6 +215,7 @@ const hi: Words = {
   currentLaw: (law) => <>मौजूदा कानून: {law}।</>,
   modelAct:
     "यह एक मॉडल अधिनियम है, यानी एक नमूना जिसे राज्य अपना सकते हैं। यह अपने आप में लागू कानून नहीं है। आपके राज्य का कानून अलग हो सकता है, इसलिए उसे जाँच लें।",
+  note: "टिप्पणी",
   replaces: (law, day) => (
     <>
       इसने {law} की जगह ली है{day && `, जो ${day} को निरस्त हुआ`}।

@@ -1,8 +1,11 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from legallens.core.models import Provision
 from legallens.law.ingestion import build_report, parse_constitution
+from legallens.law.ingestion.report import out_of_order
 
 RAW = json.loads(
     (
@@ -148,8 +151,6 @@ def test_patch_replaces_text_of_existing_article():
 
 
 def test_patch_for_unknown_article_or_duplicate_add_is_an_error():
-    import pytest
-
     with pytest.raises(ValueError):
         parse_constitution(
             RAW,
@@ -161,9 +162,64 @@ def test_patch_for_unknown_article_or_duplicate_add_is_an_error():
         )
 
 
-def test_duplicate_article_numbers_in_source_are_an_error():
-    import pytest
+def edit(number, find, replace):
+    return {
+        "op": "edit",
+        "number": number,
+        "find": find,
+        "replace": replace,
+        "reason": "r",
+    }
 
+
+ART_19 = {
+    "op": "add",
+    "number": "19",
+    "text": "(1) the right—\n(c) to form unions;\n(e) to reside; 1 [and]",
+    "reason": "r",
+}
+
+
+def test_an_edit_changes_only_the_words_it_names():
+    patches = [
+        ART_19,
+        edit("19", "form unions;", "form unions or co-operative societies;"),
+        edit("19", "reside; 1 [and]", "reside; and"),
+        edit("19", "or co-operative", "or other co-operative"),  # sees the first edit
+    ]
+    after = {p.number: p for p in parse_constitution(RAW, patches=patches)}
+    assert after.pop("19").text == (
+        "(1) the right—\n(c) to form unions or other co-operative societies;\n(e) to reside; and"
+    )
+    assert after == by_number()
+
+
+def test_an_edited_articles_status_comes_from_its_new_text():
+    patches = [ART_19, edit("19", "(1) the right—", "Omitted by the Act.")]
+    after = {p.number: p for p in parse_constitution(RAW, patches=patches)}
+    assert after["19"].status == "repealed"
+
+
+@pytest.mark.parametrize(
+    "find, new",
+    [
+        ("trade unions", "x"),  # nowhere
+        ("to", "x"),  # twice
+        ("to reside;", "to  reside;"),  # changes nothing
+        (ART_19["text"], " "),  # leaves nothing
+    ],
+)
+def test_an_edit_that_does_not_fit_is_an_error(find, new):
+    with pytest.raises(ValueError, match=r"^Article 19: "):
+        parse_constitution(RAW, patches=[ART_19, edit("19", find, new)])
+
+
+def test_an_edit_of_an_absent_article_is_an_error():
+    with pytest.raises(ValueError, match=r"^Article 19: "):
+        parse_constitution(RAW, patches=[edit("19", "a", "b")])
+
+
+def test_duplicate_article_numbers_in_source_are_an_error():
     dup = RAW + [
         {"article": 21, "title": "Again", "description": "A second Article 21."}
     ]
@@ -194,3 +250,40 @@ def test_report_flags_a_required_act_that_is_absent_from_the_build():
     )
     assert report.warnings == ["Indian Penal Code: no Chunks, expected 575-575"]
     assert build_report(provisions, required=["Constitution of India"]).warnings == []
+
+
+def warnings_about(text):
+    """The report's warnings about one Provision's text, apart from its Act's Chunk count."""
+    p = Provision(
+        act="Indian Penal Code",
+        chapter="Chapter I",
+        number="1",
+        status="in_force",
+        text=text,
+    )
+    return [w for w in build_report([p]).warnings if w.startswith(f"{p.act} 1:")]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "STATE AMENDMENT\nUttar Pradesh",
+        "x\n[Vide Act 1]",
+        "more than 4 [five hundred]",
+        "any other law]which",
+        "any [other law",
+    ],
+)
+def test_the_report_flags_text_that_is_not_the_acts_own(text):
+    assert warnings_about(text)
+
+
+def test_the_report_allows_the_acts_own_square_brackets():
+    assert warnings_about("[Repealed.] A person [other than [a] child] in 2016.") == []
+
+
+def test_the_report_flags_sub_sections_out_of_order():
+    assert out_of_order("(1) a.\n(3) b.\n(2) c.")
+    assert not out_of_order("(1) a.\n(3) under sub-section\n(2) of this Act.")
+    assert not out_of_order("(1) a.\n(2) b.\n(1) a list of its own.")
+    assert warnings_about("(1) a.\n(3) b.\n(2) c.")

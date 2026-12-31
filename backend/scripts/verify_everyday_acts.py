@@ -16,22 +16,20 @@ Per Act:
   Sections" of the India Code copy as on 21 November 2025, which is a separate document;
 * Transfer of Property Act: Chapter V is sections 105-117 plus the inserted 114A (14), and
   every Chunk's chapter is Chapter V;
-* lost-text check (CPA and the four Labour Codes): every Chunk ends a sentence, except the seven
-  OSH Code sections that end in the heading of the Part after them;
+* lost-text check: every Chunk ends a sentence;
 * text hygiene: no Chunk keeps Gazette furniture or footnotes, and the Transfer of Property
   Act's print leaves no amendment marker (`1[`, `[***]`).
 
-NOT done for the Indian Contract Act: comparison with India Code's own text. India Code answers
-the download with a 504, so the text is the Legislative Department print as mirrored by Drishti
-Judiciary (a third party), not a file taken from the Department or India Code. Count, numbering
-and titles agree with the print's own contents list and the Act's published numbering; the body
-text has not been diffed against an independent copy, and the print's own amendment footnotes
-(which date its currency) are dropped, not checked.
+NOT done by this script for the Indian Contract Act: comparison with India Code's own text
+(done once, on 28 December 2026: see sources/currency.json). The text is the Legislative
+Department print as mirrored by Drishti Judiciary (a third party), not a file taken from the
+Department or India Code. Count, numbering and titles agree with the print's own contents list
+and the Act's published numbering; the print's own amendment footnotes (which date its currency)
+are dropped, not checked.
 
-NOT done: comparison with India Code's own text of the CPA, the other three Labour Codes and
-the Transfer of Property Act (the Model Tenancy Act is not on India Code at all). India Code answers these downloads with 504s, so the last
-checkbox of ticket 09 is only partly met: count and numbering agree with the published totals
-above, the text has not been diffed against India Code.
+NOT done by this script: comparison with India Code's own text of the CPA, the four Labour Codes
+and the Transfer of Property Act. That too was done once, on 28 December 2026. The Model Tenancy
+Act is not on India Code at all.
 
 Usage:
 
@@ -63,9 +61,6 @@ FURNITURE = re.compile(
     r"GAZETTE OF INDIA|MINISTRY OF LAW|REGISTERED NO|CG-DL|jftLV|International Insolvency"
     r"|^\d+ (?:Subs|Ins)\."
 )
-# Sections of the Gazette prints that end in the heading of the Part after them.
-GAZETTE = ("cpa", "wages", "ir", "ss", "osh")
-TRAILING_HEADING = {"osh": ["58", "65", "66", "73", "77", "78", "91"]}
 AMENDMENT_MARKS = re.compile(r"\d\[|\*\*\*")  # the Transfer of Property Act print only
 
 
@@ -186,13 +181,9 @@ def main() -> int:
                     key == "tpa" and AMENDMENT_MARKS.search(line)
                 ):
                     failures.append(f"{act.name} {c.number}: stray text {line[:60]!r}")
-        if key in GAZETTE:
-            cut = [c.number for c in chunks if not ends_a_sentence(c.text)]
-            if cut != TRAILING_HEADING.get(key, []):
-                failures.append(
-                    f"{act.name}: sections not ending a sentence {cut},"
-                    f" expected {TRAILING_HEADING.get(key, [])}"
-                )
+        cut = [c.number for c in chunks if not ends_a_sentence(c.text)]
+        if cut:
+            failures.append(f"{act.name}: sections not ending a sentence {cut}")
         if key == "ss":
             index = india_code_index(args.raw_dir)
             print(f"  India Code index lists {len(index)} sections")

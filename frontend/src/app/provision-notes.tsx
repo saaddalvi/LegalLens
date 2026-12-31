@@ -35,12 +35,14 @@ export function RefLinks({ value, language = "en" }: { value: string; language?:
 }
 
 // The warnings a Provision carries wherever it is shown: a repealed one points to
-// the law that replaced it, and a model Act's is not law in force by itself.
+// the law that replaced it, a model Act's is not law in force by itself, and a note
+// says which part of one is not in force or has no effect yet, that a later Act, rule or order
+// changes its effect, or that a court has struck part of it down.
 export function ProvisionNotes({
   provision,
   language = "en",
 }: {
-  provision: Pick<Provision, "act" | "status" | "superseded_by">;
+  provision: Pick<Provision, "act" | "status" | "superseded_by" | "note">;
   language?: Language;
 }) {
   const words = WORDS[language];
@@ -57,6 +59,13 @@ export function ProvisionNotes({
       {provision.status === "model" && (
         <p role="note" className="border-l-4 border-warn-border bg-warn-bg px-3 py-2 text-warn">
           <span className="measure block">{words.modelAct}</span>
+        </p>
+      )}
+      {provision.note && (
+        <p role="note" className="border-l-4 border-warn-border bg-warn-bg px-3 py-2 text-warn">
+          <span className="measure block">
+            {words.note}: <span lang="en">{provision.note}</span>
+          </span>
         </p>
       )}
     </>

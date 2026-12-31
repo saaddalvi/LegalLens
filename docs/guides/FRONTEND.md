@@ -141,7 +141,7 @@ Shared pieces in `app/`:
 | `marker.tsx` | `Markers`: the numbers that end a Point. `SourceNumber`: the same number beside a source | Answers; `SourceNumber` in the sources panel |
 | `sources-panel.tsx` | `SourcesPanel`: one answer's Citations and web sources, in view with the answer | `/ask` |
 | `citation-card.tsx` | `CitationCard`: one Citation with its Provision's text | The sources panel |
-| `provision-notes.tsx` | Repealed (with the date, if known) and model Act warnings, links to replacements. `ProvisionName`: a name that keeps "Section 103" on one line | Citation cards, `/law` |
+| `provision-notes.tsx` | Repealed (with the date, if known) and model Act warnings, links to replacements, a Provision's note. `ProvisionName`: a name that keeps "Section 103" on one line | Citation cards, `/law` |
 
 Files without a `"use client"` line (for example `stage-list.tsx`) run on the client when a client component imports them.
 
@@ -327,7 +327,7 @@ Pressing a chip opens the sources panel with that card open, at the top and focu
 
 `CitationCard` shows its number if a Point names it, the Provision's name, chapter and Status, its warnings, a link to `/law`, and the verbatim text on demand. `provisionText` (`lib/provision-text.ts`) joins the line breaks that only came from the printed page and keeps those that start a sub-section, proviso, Explanation or Illustration. It changes no words.
 
-The notices in `provision-notes.tsx` give the repeal date, on cards and on `/law` pages: "This Provision was repealed on 1 July 2024", and "Replaces …, repealed on 1 July 2024" on the Provision that took its place. `repealDate` (`lib/corpus.ts`) knows it for the Indian Penal Code, the Code of Criminal Procedure and the Indian Evidence Act only. Any other repealed Provision, such as an omitted Article of the Constitution, "has been repealed", with no date.
+The notices in `provision-notes.tsx` give the repeal date, on cards and on `/law` pages: "This Provision was repealed on 1 July 2024", and "Replaces …, repealed on 1 July 2024" on the Provision that took its place. `repealDate` (`lib/corpus.ts`) knows it for the Indian Penal Code, the Code of Criminal Procedure and the Indian Evidence Act only. Any other repealed Provision, such as an omitted Article of the Constitution, "has been repealed", with no date. A Provision with a `note` (part of it is not in force or has no effect yet, a later Act, rule or order changes its effect, or a court has struck part of it down) shows it too, under "Note" or "टिप्पणी", and the copied text carries it.
 
 ### Copy answer
 
@@ -458,7 +458,7 @@ Put these in `frontend/.env.local` (git-ignored):
 | `CLERK_SECRET_KEY` | Clerk on the Next server | Secret |
 | `NEXT_PUBLIC_API_URL` | `lib/api-url.ts` and `lib/law-api.ts` | Default `http://localhost:8000`. Defined separately in both files |
 
-`NEXT_PUBLIC_` values are fixed at build time, so changing one needs a rebuild. The backend must list the site's origin in `CORS_ORIGINS` and `CLERK_AUTHORIZED_PARTIES` (both default to `http://localhost:3000`). The planned deployment is Vercel with root directory `frontend` (see `README.md` and `scripts/deploy-wizard.sh`).
+`NEXT_PUBLIC_` values are fixed at build time, so changing one needs a rebuild. The backend must list the site's origin in `CORS_ORIGINS` and `CLERK_AUTHORIZED_PARTIES` (both default to `http://localhost:3000`). The live site is deployed on Vercel with root directory `frontend` (see `README.md` and `scripts/deploy-wizard.sh`).
 
 ---
 

@@ -210,8 +210,35 @@ def read_everyday_pdf_pages(
     return _read_pinned(raw_dir / "everyday", EVERYDAY_PDFS[key], reader)
 
 
-def load_everyday_acts(raw_dir: Path) -> dict[str, list[dict]]:
-    """Section records for the Contract Act and the consumer, tenancy and labour Acts, by `EVERYDAY_ACTS` key."""
+# Corrections to any Act's text, by `CRIMINAL_ACTS` and `EVERYDAY_ACTS` key.
+ACT_PATCHES = Path(__file__).resolve().parents[4] / "sources" / "act_patches.json"
+
+
+def _load_act_patches(path: Path) -> dict[str, dict]:
+    patches = json.loads(path.read_text(encoding="utf-8"))
+    unknown = sorted(set(patches) - set(CRIMINAL_ACTS) - set(EVERYDAY_ACTS))
+    if unknown:
+        raise ValueError(f"{path.name} names unknown Acts: {unknown}")
+    return patches
+
+
+def _apply_act_patches(
+    records: dict[str, list[dict]], patches: dict[str, dict]
+) -> dict[str, list[dict]]:
+    return {
+        key: apply_record_patches(recs, patches.get(key, {}), key)
+        for key, recs in records.items()
+    }
+
+
+def load_everyday_acts(
+    raw_dir: Path, act_patches: Path = ACT_PATCHES
+) -> dict[str, list[dict]]:
+    """Section records for the Contract Act and the consumer, tenancy and labour Acts, by `EVERYDAY_ACTS` key.
+
+    The fixes in `act_patches` are applied to what the adapters read.
+    """
+    patches = _load_act_patches(act_patches)
     gazette = ("cpa", "wages", "ir", "ss", "osh")
     records = {
         key: gazette_sections(read_everyday_pdf_pages(raw_dir, key, gazette_pages))
@@ -223,21 +250,23 @@ def load_everyday_acts(raw_dir: Path) -> dict[str, list[dict]]:
     records["tpa"] = tpa_lease_sections(read_everyday_pdf_pages(raw_dir, "tpa"))
     records["mta"] = model_tenancy_sections(read_everyday_pdf_pages(raw_dir, "mta"))
     assert set(records) == set(EVERYDAY_ACTS)
-    return records
+    return _apply_act_patches(records, patches)
 
 
-# Fixes to the Indian Kanoon IPC text, each checked against the other IPC copies.
+# Fixes to the Indian Kanoon IPC text; a change to the law's words is checked against the other copies.
 IPC_PATCHES = Path(__file__).resolve().parents[4] / "sources" / "ipc_patches.json"
 
 
 def load_criminal_codes(
-    raw_dir: Path, ipc_patches: Path = IPC_PATCHES
+    raw_dir: Path, ipc_patches: Path = IPC_PATCHES, act_patches: Path = ACT_PATCHES
 ) -> tuple[dict[str, list[dict]], list[dict]]:
     """Section records for all six Acts, and the BNSS-CrPC, BSA-IEA and BNS-IPC mappings.
 
     The IPC comes from the Indian Kanoon print, the only copy that is both complete and current,
-    with the fixes in `ipc_patches`. No copy of it is official and current.
+    with the fixes in `ipc_patches`. No copy of it is official and current. The fixes in
+    `act_patches` are applied after each Act's adapter and the IPC's own.
     """
+    patches = _load_act_patches(act_patches)
     records = {
         **{
             key: gazette_sections(read_pinned_pdf_pages(raw_dir, key, gazette_pages))
@@ -248,6 +277,7 @@ def load_criminal_codes(
         "ipc": apply_record_patches(
             kanoon_ipc_sections(read_pinned_pdf_pages(raw_dir, "ipc")),
             json.loads(ipc_patches.read_text(encoding="utf-8")),
+            "ipc",
         ),
     }
     table = parse_corresponding_table(
@@ -266,4 +296,5 @@ def load_criminal_codes(
         new_act=CRIMINAL_ACTS["bns"].name,
         old_act=CRIMINAL_ACTS["ipc"].name,
     )
-    return records, table.mappings + bsa_table.mappings + bns_table.mappings
+    mappings = table.mappings + bsa_table.mappings + bns_table.mappings
+    return _apply_act_patches(records, patches), mappings

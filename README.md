@@ -43,7 +43,7 @@ flowchart TD
     API --> S{Scope check<br/>Gemini}
     S -->|out of scope| R[Refusal]
     S -->|in scope| FU[Follow-ups only: rewrite<br/>to stand alone, Gemini]
-    FU --> RET[Retrieve top 10<br/>Chroma + Voyage embeddings]
+    FU --> RET[Retrieve top 15<br/>Chroma + Voyage embeddings]
     RET --> G{Grader<br/>Gemini}
     G -->|correct| GEN[Generate<br/>Gemini]
     G -->|ambiguous: keep Provisions, add web| W[Web Fallback<br/>Tavily]
@@ -67,11 +67,11 @@ lead to its sources. A Marker means the model says the Point rests on that sourc
 
 ## What law it covers
 
-3,693 Provisions from 15 Acts:
+3,696 Provisions from 15 Acts:
 
 | Area | Acts (Provisions) |
 |---|---|
-| Constitution | Constitution of India (499) |
+| Constitution | Constitution of India (502) |
 | Criminal law in force | Bharatiya Nyaya Sanhita (358), Bharatiya Nagarik Suraksha Sanhita (531), Bharatiya Sakshya Adhiniyam (170) |
 | Criminal law, repealed | Indian Penal Code (575), Code of Criminal Procedure (535), Indian Evidence Act (185), linked to their replacements where there is one |
 | Contracts and consumers | Indian Contract Act (192), Consumer Protection Act (107) |
@@ -79,7 +79,7 @@ lead to its sources. A Marker means the model says the Point rests on that sourc
 | Work | Code on Wages (69), Industrial Relations Code (104), Code on Social Security (164), Occupational Safety, Health and Working Conditions Code (143) |
 
 Other topics, such as RTI, divorce or GST, are not in the Corpus and go to the web Fallback, which tries official domains first.
-Some texts are unofficial prints, and several Acts are the text as enacted, without later amendments.
+Some texts are unofficial prints, and several Acts are the text as enacted, with later amendments added from the Gazette.
 [docs/guides/INGESTION.md](docs/guides/INGESTION.md) lists each source and how it was checked.
 
 ## Tech stack
@@ -171,8 +171,9 @@ embedding models do not mix, so changing the model means building again.
 **Without the PDFs** the app still runs: with no Corpus built, it fills the store with a 3-Provision sample on the first
 question. That is enough to try the interface, but most Queries will go to the web Fallback.
 
-To re-verify the Constitution against the official PDF (Ministry of Law and Justice, as on May 2022, hosted on the India
-Code CDN), run `python scripts/verify_constitution.py path/to/official.pdf` from `backend/`.
+To re-verify the Constitution against the official PDF (Ministry of Law and Justice, as on 1 May 2024), save it as
+`backend/data/raw/coi_2024.pdf` and run `python scripts/verify_constitution.py` from `backend/`. The script gives the
+address and checks the file's hash.
 
 ### Frontend setup
 
@@ -313,9 +314,11 @@ What it does, if you would rather do it by hand:
 1. **Build the Corpus** locally ([Build the Corpus](#build-the-corpus)).
 2. **Run the migrations** (`DATABASE_URL=... python -m legallens.migrate`, from your machine), and again before
    any release that adds one. Migration `0007` permanently deletes every Contract stored by an earlier version (ADR 0009).
-3. **Build and push the image**, with a new tag each time:
+3. **Build and push the image**, with a new tag each time. First check that the built Corpus matches the sources, which
+   `deploy_image.py` does not do, and rebuild it if it does not:
 
    ```bash
+   (cd backend && .venv/bin/python scripts/verify_store.py --store data/chroma)
    docker login ghcr.io -u YOUR_GITHUB_USER   # a classic token with write:packages
    cd backend && .venv/bin/python scripts/deploy_image.py ghcr.io/your-github-user/legallens-api:v1 --push
    ```
@@ -412,6 +415,12 @@ label claims by hand to check the judge.
 ## Limits
 
 - The Corpus holds only the Acts above, with no case law or State amendments.
+- Schedules are left out, so the Corpus cannot say which offences are bailable or which court tries them.
+- Each Act in force is current to the date in [INGESTION.md](docs/guides/INGESTION.md#13-what-date-each-text-is-current-to), not to
+  today. The Contract Act and the Transfer of Property Act have no confirmed date.
+- Notifications and rules are not in the Corpus. A note on a Provision says that part of it is not in force or has
+  no effect yet, that a later Act, rule or order changes its effect, or that a court has struck part of it down, but only
+  where LegalLens found this.
 - Answers on topics outside the Corpus rest on web pages, which are listed as sources but not checked as Citations are.
 - "What can I do?" Queries are the weakest: retrieval finds 75% of their expected Provisions, and CRAG got 2 of 4 right
   in the latest run.

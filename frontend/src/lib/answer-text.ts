@@ -15,14 +15,20 @@ const indent = (text: string) =>
     .map((line) => `  ${line}`)
     .join("\n");
 
-// What is said beside a Provision's name: that it is repealed, with the date, if it is known, and
+// The warning of a Provision's Status: that it is repealed, with the date, if it is known, and
 // what replaced it, if anything did; or that it is a model Act's.
-function warning(c: Citation, language: Language): string {
+function statusWarning(c: Citation, language: Language): string {
   const words = WORDS[language];
   if (c.status === "model") return ` (${words.modelCopied})`;
   if (c.status !== "repealed") return "";
   const now = c.superseded_by && refs(c.superseded_by, language);
   return ` (${words.repealedCopied(repealDate(c.act, language), now)})`;
+}
+
+// What is said beside a Provision's name: the warning of its Status, then its note.
+function warning(c: Citation, language: Language): string {
+  const note = c.note ? ` (${WORDS[language].note}: ${c.note})` : "";
+  return statusWarning(c, language) + note;
 }
 
 // A source's place in its list: its number, or a dash when no Point names it.

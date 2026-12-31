@@ -12,6 +12,9 @@ export type Citation = {
   text: string;
   superseded_by: string | null;
   supersedes: string | null;
+  // LegalLens's own: part of the Provision is not in force or has no effect yet, a later Act, rule or
+  // order changes its effect, or a court has struck part of it down. Absent from older saved answers.
+  note?: string | null;
 };
 
 export type FallbackSource = { title: string; url: string; snippet: string };

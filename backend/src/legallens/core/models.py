@@ -49,6 +49,9 @@ class Provision(BaseModel):
     # References are "<Act> <number>", "; "-separated when several (see refs.py).
     superseded_by: str | None = None  # set on a repealed Provision
     supersedes: str | None = None  # set on an in-force Provision: its old equivalent
+    # LegalLens's own: part of it is not in force or has no effect yet, a later Act, rule or order
+    # changes its effect, or a court has struck part of it down (see notes.py)
+    note: str | None = None
 
 
 class Citation(BaseModel):
@@ -59,6 +62,7 @@ class Citation(BaseModel):
     text: str  # verbatim English Provision text, always taken from the Corpus
     superseded_by: str | None = None
     supersedes: str | None = None
+    note: str | None = None
 
 
 class FallbackSource(BaseModel):

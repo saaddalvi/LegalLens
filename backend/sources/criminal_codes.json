@@ -1,22 +1,33 @@
 {
   "sources": "Pinned by sha256 in legallens/ingestion/sources.py (CRIMINAL_PDFS); the PDFs are gitignored in backend/data/raw/criminal/.",
-  "verified_against": "scripts/verify_criminal_codes.py: section counts and numbering; the NCRB Sankalan compilations' own index and re-printed Act text for BNS, BNSS and BSA; the CrPC PDF's and the Evidence Act PDF's tables of contents; the BNSS-CrPC, BSA-IEA and BNS-IPC corresponding-section tables; the IPC against two older copies (see ipc_verification). NOT yet verified against India Code (ticket 08, last checkbox).",
+  "verified_against": "scripts/verify_criminal_codes.py: section counts and numbering; the NCRB Sankalan compilations' own index and re-printed Act text for BNS, BNSS and BSA; the CrPC PDF's and the Evidence Act PDF's tables of contents; the BNSS-CrPC, BSA-IEA and BNS-IPC corresponding-section tables; the IPC against two older copies (see ipc_verification). The script does not compare with India Code. The BNS, BNSS and BSA were compared with its copies once, on 28 December 2026 (sources/currency.json); the CrPC, the Evidence Act and the IPC were not.",
   "notes": [
-    "No patches to the source text are needed: the adapters' output matched every independent check except the four accepted differences below.",
+    "The adapters' output matched every independent check except the four accepted differences below, which need no correction. What those checks cannot see is corrected in sources/act_patches.json, each correction with the page that shows it. The text layer of the BNSS Gazette puts all of section 480(2) except its last line after 480(5), leaving that last line alone before (3), and the patch puts it back, as Gazette page 145 and the NCRB copy print it. Other patches remove headings left at the end of sections of the BSA and the Evidence Act, footnote numbers in the Evidence Act, and put back two brackets in CrPC section 378 and words the print lacks or misprints in 110 and 125.",
     "BNS, BNSS and BSA are the Gazette of India Extraordinary prints (Nos. 250883, 250884, 250882). Side-headings and Act-citation margin notes are stripped, so a Chunk is the section's operative text without its marginal title; BNS and BNSS carry no titles in the Chunk.",
     "The Gazette PDFs break a few words mid-token where the text layer is irregular (for example 'either d escription' in BNS 323). The Chunk keeps the split; it does not change meaning but slightly lowers lexical match.",
-    "The CrPC is the India Code consolidated text with State amendments, footnotes and amendment markers removed, so a Chunk is the central Act's text only. Its 535 Chunks include 105-I and 265-I (printed hyphenated in the PDF, stored as 105I and 265I).",
-    "Side-headings and Act-citation notes are told from the law by type size and position on the page (8-point in the margins, against 10-point). Until 26 December 2026 they were told by length, which also removed short last lines of a page: 60 sections of the BNS, BNSS and BSA had lost words (BNS 109 ended 'as is hereinbefore'). The recall check missed it, as it only asked whether our words are in the NCRB text; the verify script now also checks that no words of the NCRB text are missing from ours and that every Chunk ends a sentence.",
+    "The CrPC is the India Code consolidated text with State amendments, footnotes, amendment markers and the stars that stand for deleted words removed, so a Chunk is the central Act's text only. Its 535 Chunks include 105-I and 265-I (printed hyphenated in the PDF, stored as 105I and 265I).",
+    "Side-headings and Act-citation notes are told from the law by type size and position on the page (8-point in the margins, against 10-point). Until 26 December 2026 they were told by length, which also removed short last lines of a page: 60 sections of the BNS, BNSS and BSA had lost words (BNS 109 ended 'as is hereinbefore'). The recall check missed it, as it only asked whether our words are in the NCRB text; the verify script now also checks that no words of the NCRB text are missing from ours and that every Chunk ends a sentence, apart from those in no_sentence_end.",
     "BNSS section 359 (the compounding tables) is a table flattened by the PDF text layer; word order inside the table cells is not reliable.",
     "BNSS-CrPC mappings come from the NCRB table: sub-section rows collapse to whole sections, and one BNSS section can map to several CrPC sections (35 to 41 and 41A). CrPC sections marked 'Deleted' and BNSS sections marked 'New Section' (10 and 9; scripts/verify_criminal_codes.py reports them) get no Superseding-provision link.",
-    "The Indian Evidence Act is the India Code consolidated text 'last updated 13-3-2020': 185 Chunks, the 167 numbered sections plus 18 lettered insertions (22A, 45A, 47A, 53A, 65A, 65B, 67A, 73A, 81A, 85A-85C, 88A, 90A, 111A, 113A, 113B, 114A). Section 2 (and 22A, 82, 88, 113, 166 in the BSA table) are kept as repealed or deleted Chunks. Page footnotes and amendment markers are stripped, but footnote reference digits inside the text (for example 'Judges 9 and Magistrates 10') stay: they cannot be told from numbers safely. Each Chunk is the section text without its title.",
+    "The Indian Evidence Act is the India Code consolidated text 'last updated 13-3-2020': 185 Chunks, the 167 numbered sections plus 18 lettered insertions (22A, 45A, 47A, 53A, 65A, 65B, 67A, 73A, 81A, 85A-85C, 88A, 90A, 111A, 113A, 113B, 114A). Section 2 (and 22A, 82, 88, 113, 166 in the BSA table) are kept as repealed or deleted Chunks. Page footnotes, the State amendment printed after section 114A (Chhattisgarh's section 114B), amendment markers and the stars that stand for deleted words are stripped. Footnote reference digits inside the text cannot be told from numbers safely, so the adapter keeps them; sources/act_patches.json removes them, from sections 1, 3, 5, 14, 24, 25, 26, 30 and 100. A comparison with every small raised digit of the print, on 28 December 2026, found none left. Each Chunk is the section text without its title.",
     "BSA-IEA mappings (179) come from the NCRB BSA table, which has its own parser (`parse_bsa_table`, not the BNSS one): BSA numbers run 1..170 with no lettered sections, so the next number starts the next row; provisos and sub-section rows collapse to whole sections. IEA sections marked 'Deleted' or 'Repealed' (2, 22A, 82, 88, 113, 166) and BSA sections 61 and 170 ('New Section') get no Superseding-provision link. The check covers every BSA and IEA section in both directions.",
-    "The IPC is the Indian Kanoon print dated 7 February 2022 (ipc_ik.pdf), the only copy of the three obtained that is both complete and current: India Code does not list the IPC (repealed 1 July 2024), its older copy predates the 2013 and 2018 amendments, and the third (about 2016) lacks 376AB, 376DA, 376DB and 376E and has section 376(1) as it stood before 2018. The Kanoon PDF is unofficial and its text layer is damaged; `repair_kanoon` repairs the characters (a dash printed as a euro sign, quotation marks, apostrophes, words split at a line end, footnote digits stuck to words) and the case-law notes Kanoon appends to sections 303, 377 and 497 are removed. It also loses section 333 and prints 334 twice, and has a few typos; the fixes are in sources/ipc_patches.json, each recorded only where both older copies agree. Other single-word differences from the older copies (spelling such as 'authorised') are left as Kanoon prints them.",
+    "The IPC is the Indian Kanoon print dated 7 February 2022 (ipc_ik.pdf), the only copy of the three obtained that is both complete and current: India Code does not list the IPC (repealed 1 July 2024), its older copy predates the 2013 and 2018 amendments, and the third (about 2016) lacks 376AB, 376DA, 376DB and 376E and has section 376(1) as it stood before 2018. The Kanoon PDF is unofficial and its text layer is damaged; `repair_kanoon` repairs the characters (a dash printed as a euro sign, quotation marks, apostrophes, words split at a line end, footnote digits stuck to words) and the case-law notes Kanoon appends to sections 303, 377 and 497 are removed. It also loses section 333 and prints 334 twice, has a few typos, and runs a heading or an amendment note into the text of some sections; the fixes are in sources/ipc_patches.json. A change to the words of the law is recorded only where both older copies agree, with two exceptions, both on the words of Act 22 of 2018: clause (i) of section 376(2), which it omitted, is left out, and section 228A(1) lists section 376A once, not twice. Other single-word differences from the older copies (spelling such as 'authorised') are left as Kanoon prints them.",
     "575 IPC Chunks: 511 numbered sections with their lettered insertions, including 21 repealed sections that survive as one-line repeal notes (for example 13, 58, 161 to 165A). A Chunk is the section text without its title.",
     "BNS-IPC mappings come from the NCRB table with the same parser family as BSA-IEA (`parse_bns_table`): every sub-section row collapses to a whole-section pair, and 29 IPC sections the table has no row for are listed in not_in_mapping_table. BNS sections 48, 69, 95, 111, 112, 113, 152, 226, 304 and 358 are marked 'New Section' and get no link. Indian Kanoon's text keeps square brackets round amended passages (for example in 376); they are left in."
   ],
-  "trailing_heading": {
-    "bsa": ["2", "3", "14", "25", "27", "32", "33", "38", "45", "50", "73", "77", "103", "170"]
+  "no_sentence_end": {
+    "ipc": {
+      "13": "A repealed or omitted section: page 3 of the Indian Kanoon print gives only this note, with no full stop.",
+      "15": "A repealed or omitted section: page 3 of the Indian Kanoon print gives only this note, with no full stop.",
+      "16": "A repealed or omitted section: page 3 of the Indian Kanoon print gives only this note, with no full stop.",
+      "163": "A repealed or omitted section: page 39 of the Indian Kanoon print gives only this note, with no full stop.",
+      "326B": "The print ends the section without a full stop: page 86 of the Indian Kanoon print.",
+      "376": "The print ends the section without a full stop: page 101 of the Indian Kanoon print.",
+      "376AB": "The print ends the section without a full stop: page 101 of the Indian Kanoon print."
+    },
+    "iea": {
+      "15": "The print ends the section without a full stop: page 18 of the Evidence Act PDF, at the end of illustration (c)."
+    }
   },
   "accepted_differences": {
     "bsa": {
@@ -27,8 +38,7 @@
     },
     "bnss": {
       "1": "The Gazette reads 'Chapters IX, XI and XII'; the NCRB copy drops 'XI'. Our Chunk follows the Gazette.",
-      "359": "Compounding tables: the two PDFs flatten the table cells in different orders, so in-order word recall is low although the words are present.",
-      "480": "The NCRB copy lays out sub-sections (2) to (5) in a different order across a page break; the same words are present in both PDFs."
+      "359": "Compounding tables: the two PDFs flatten the table cells in different orders, so in-order word recall is low although the words are present."
     }
   },
   "not_in_mapping_table": {
@@ -65,7 +75,7 @@
     }
   },
   "ipc_verification": {
-    "explanation": "Each IPC section is compared word for word with the India Code text of before 2013 (official) and an unattributed text of about 2016. 'only_2016_copy': the section differs from the official copy but matches the 2016 one (amended between them, mostly by the IT Act 2000 and the 2013 criminal-law amendments). 'neither_copy': it matches neither (added or amended after 2016, repealed sections whose notes differ, or small wording differences), so nothing but the Kanoon print itself supports it. The remaining sections match the official copy. Regenerate with scripts/verify_criminal_codes.py after any change.",
+    "explanation": "Each IPC section is compared word for word with the India Code text of before 2013 (official) and an unattributed text of about 2016. 'only_2016_copy': the section differs from the official copy but matches the 2016 one (amended between them, mostly by the IT Act 2000 and the 2013 criminal-law amendments). 'neither_copy': it matches neither (added or amended after 2016, repealed sections whose notes differ, or small wording differences), so nothing but the Kanoon print itself supports it. The remaining sections match the official copy. To match is to have at least 97% of our words in the copy, so a section amended in a few words can still count: 228A matches the official copy, though the list in its sub-section (1) is that of Act 22 of 2018. Regenerate with scripts/verify_criminal_codes.py after any change.",
     "only_2016_copy": [
       "29A",
       "30",
@@ -77,11 +87,14 @@
       "119",
       "120",
       "124",
+      "153AA",
+      "153B",
       "167",
       "171A",
       "171D",
       "171I",
       "172",
+      "174A",
       "175",
       "177",
       "182",
@@ -91,7 +104,6 @@
       "214",
       "216A",
       "221",
-      "228A",
       "229A",
       "241",
       "254",
@@ -136,8 +148,6 @@
       "33",
       "58",
       "59",
-      "153AA",
-      "153B",
       "161",
       "162",
       "163",
@@ -146,7 +156,6 @@
       "165A",
       "166A",
       "166B",
-      "174A",
       "226",
       "326A",
       "326B",

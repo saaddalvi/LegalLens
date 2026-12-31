@@ -311,6 +311,8 @@ IMAGE="$IMAGE_REPO:$(date +%Y%m%d-%H%M%S)"
 say "This builds $IMAGE"
 say "with the backend code and the built Corpus (about 66 MB), and pushes it."
 say "No keys or secrets are in the image: you add those in Railway."
+note "It does not check that the Corpus is up to date. To check, run this in backend/ first:"
+note "  .venv/bin/python scripts/verify_store.py --store data/chroma"
 if confirm "Build and push now?"; then
   if ! "$PYTHON" "$ROOT/backend/scripts/deploy_image.py" "$IMAGE" --push; then
     warn "The image was not pushed, so there is nothing new to deploy."

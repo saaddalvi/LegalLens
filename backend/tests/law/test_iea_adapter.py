@@ -1,5 +1,7 @@
 """India Code Indian Evidence Act text -> section records, on excerpts of real pypdf output."""
 
+import pytest
+
 from legallens.law.ingestion.pdf_text import iea_sections
 
 # The contents list comes first and must not yield sections (its "1. Short title." lacks the text).
@@ -194,4 +196,67 @@ def test_schedule_ends_the_act():
     assert (
         "SCHEDULE" not in by["9"]["text"]
         and "Enactments repealed" not in by["9"]["text"]
+    )
+
+
+PREAMBLE = "WHEREAS it is expedient to consolidate the law of Evidence;\n"
+STATE_AMENDMENT = """114A. Presumption as to absence of consent in certain prosecution for rape.  ––In a prosecution 
+for rape the court shall presume that she did not consent.] 
+STATE AMENDMENT  
+Chhattisgarh 
+Insertion of new Section 114B. –– After section 114A of the Indian Evidence Act, the following 
+shall be inserted, namely: ––  
+114B. Presumption as to offences committed under section 354.-When 
+the question is whether a person has committed an offence, the court may presume it. 
+[Vide  Chhattisgarh Act 25 of 2015, s. 14.] 
+CHAPTER  VIII. –– ESTOPPEL  
+115. Estoppel. ––When one person has intentionally caused another person to believe a thing. 
+"""
+
+
+def sections_from(first: int, text: str) -> dict[str, dict]:
+    """Sections of `text`, whose first section is `first`, after stand-ins for those before."""
+    before = "\n".join(f"{n}. Section {n}.––Text {n}." for n in range(1, first))
+    return {r["section"]: r for r in iea_sections([PREAMBLE + before, text])}
+
+
+def test_a_state_amendment_is_left_out_and_the_act_goes_on():
+    recs = sections_from(115, STATE_AMENDMENT)
+    assert list(recs)[-2:] == ["114A", "115"]
+    assert recs["114A"]["text"].endswith("shall presume that she did not consent.")
+    assert recs["115"]["chapter"] == "Chapter VIII"
+    assert recs["115"]["text"] == (
+        "When one person has intentionally caused another person to believe a thing."
+    )
+
+
+def test_a_state_amendment_that_never_closes_is_an_error():
+    with pytest.raises(ValueError, match="STATE AMENDMENT"):
+        sections_from(115, STATE_AMENDMENT.replace("[Vide", "Vide"))
+
+
+def test_deleted_words_leave_no_stars():
+    _, by = by_number()
+    assert "the whole of India and applies" in by["1"]["text"]
+    text = sections_from(
+        37,
+        """37. Relevancy of statement as to fact of public nature.  ––Any statement of it is a 
+relevant fact]. 
+7*    *    *    *    * 
+38. Relevancy of statements as to any law contained in law-books .––Any copy of any judicial record of 7[8* * * any country not forming 
+part of India or] of Her Majesty’s Dominions. """,
+    )
+    assert text["37"]["text"] == "Any statement of it is a\nrelevant fact."
+    assert "record of any country not forming" in text["38"]["text"]
+
+
+def test_a_spaced_amendment_mark_is_dropped():
+    recs = sections_from(
+        2,
+        """2. Presumption as to certified copies.––Certified by any representative of 10 [the Central Government] 
+under the Naval Discipline Act [29 & 30 Vict., 109]. """,
+    )
+    assert recs["2"]["text"] == (
+        "Certified by any representative of the Central Government\n"
+        "under the Naval Discipline Act [29 & 30 Vict., 109]."
     )

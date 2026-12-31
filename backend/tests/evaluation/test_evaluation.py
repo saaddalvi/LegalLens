@@ -338,6 +338,13 @@ def test_the_judge_is_told_the_repeal_date_of_the_old_codes_only():
         "Repealed."
     )
 
+    noted = bns.model_copy(update={"note": "Sub-section (2) is not in force."})
+    assert provision_evidence(Citation(**noted.model_dump())) == (
+        "In force; replaces Indian Penal Code 302 (repealed on 1 July 2024), "
+        "Indian Penal Code 303 (repealed on 1 July 2024); "
+        "note: Sub-section (2) is not in force.\n" + bns.text
+    )
+
     prompt = faithfulness_prompt(
         answer_of([Point(text="Murder.", citations=[key(bns)])], ipc, bns, article)
     )
@@ -346,6 +353,10 @@ def test_the_judge_is_told_the_repeal_date_of_the_old_codes_only():
             f"[{provision.act} {provision.number}]\n{provision_evidence(provision)}"
             in prompt
         )
+    assert (
+        "any note that part of it is not in force or has no effect yet, that a later Act, rule"
+        " or order changes its effect, or that a court has struck part of it down."
+    ) in " ".join(prompt.split())
 
 
 def test_an_answer_with_points_and_no_citations_is_judged(tmp_path):

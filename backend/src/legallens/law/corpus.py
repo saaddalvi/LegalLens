@@ -72,6 +72,7 @@ class Corpus:
                     "status": p.status,
                     "superseded_by": p.superseded_by or "",
                     "supersedes": p.supersedes or "",
+                    "note": p.note or "",
                     "piece": i,
                 }
                 if i == 0:
@@ -96,6 +97,7 @@ class Corpus:
             text=m["text"],
             superseded_by=m["superseded_by"] or None,
             supersedes=m.get("supersedes") or None,
+            note=m.get("note") or None,
         )
 
     def get(self, act: str, number: str) -> Provision | None:

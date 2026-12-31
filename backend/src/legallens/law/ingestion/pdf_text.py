@@ -162,27 +162,41 @@ def follows(prev: tuple[int, str] | None, base: int, suffix: str, gap: int = 1) 
 _CRPC_HEAD = re.compile(
     r"^(?:\d+\[)?(\d+)(-?[A-Z]{0,3})\.\s+([A-Z].{0,240}?)\.\s*[—–-](.*)$", re.DOTALL
 )  # "154. Information in cognizable cases.—(1) ..."; the title may wrap onto a second line
+_CRPC_CHAPTER = re.compile(
+    r"^(?:\d+\[)?CHAPTER\s+([IVXL]+[A-Z]{0,2})\d?\s*$"
+)  # "2[CHAPTER VIIA", "CHAPTER XXXVI1": with an amendment or a footnote mark
 _CRPC_END = re.compile(r"^THE FIRST SCHEDULE")
 _FOOTNOTE_RULE_MIN = (
     20  # a blank line of this many spaces separates body from footnotes
 )
 _AMENDMENT_MARK = re.compile(r"\d+\[")
+_DELETED = re.compile(r"\s*\d*\[\*+\]")  # "5[***]": words the amendments deleted
+_STARS = re.compile(
+    r"\s?\d*\s?\*(?:\s*\*)*\.?(?=[\s,:;\]]|$)"
+)  # "India 1***:", "7*  *  *", "2[ 3***]": words an amendment removed
+_STATE_AMENDMENT = "STATE AMENDMENT"  # starts the heading line; some are plural
 
 
 def crpc_sections(pages: list[str]) -> list[dict]:
     """Sections of the Code of Criminal Procedure from the India Code PDF text.
 
-    Skips the table of contents (its headings lack the ".—" before the text), the
-    footnotes under each page's rule, State amendment blocks, and amendment markers
-    ("1[" and "]"). Each record also carries the section's `title`.
+    Skips the table of contents (its headings lack the ".—" before the text), page numbers,
+    the footnotes under each page's rule, State amendment blocks, the stars left for deleted
+    words, and amendment markers ("1[" and "]"). Each record also carries the section's
+    `title`.
     """
     lines: list[str] = []
     for page in pages:
+        at_top = True
         for line in page.splitlines():
-            if not line.strip() and len(line) >= _FOOTNOTE_RULE_MIN:
-                break  # footnotes follow
-            if line.strip() and not line.strip().isdigit():
+            if not line.strip():
+                if len(line) >= _FOOTNOTE_RULE_MIN:
+                    break  # footnotes follow
+                continue
+            # digits further down are text: "358" in the table of section 320
+            if not (at_top and line.strip().isdigit()):
                 lines.append(line.strip())
+            at_top = False
     records: list[dict] = []
     chapter, in_chapter_heading, skipping, vide_closed = "", False, False, False
     prev: tuple[int, str] | None = None
@@ -205,13 +219,13 @@ def crpc_sections(pages: list[str]) -> list[dict]:
             skipping = in_chapter_heading = False
             i += used
             continue
-        if line.startswith("STATE AMENDMENT"):  # also the plural
+        if line.startswith(_STATE_AMENDMENT):
             skipping = True
         if skipping and not _SUBHEADING.match(line):
             vide_closed = line.endswith(
                 "]"
             )  # a state block's last line closes its [Vide ..]
-        m = _CHAPTER.match(line)
+        m = _CRPC_CHAPTER.match(line)
         if m:
             chapter, in_chapter_heading, skipping = f"Chapter {m.group(1)}", True, False
         elif (
@@ -222,10 +236,11 @@ def crpc_sections(pages: list[str]) -> list[dict]:
         ):
             records[-1]["text"] += "\n" + line
         i += 1
-    return [
-        {**r, "text": _AMENDMENT_MARK.sub("", r["text"]).replace("]", "").strip()}
-        for r in records
-    ]
+    for r in records:
+        text = _STARS.sub("", _DELETED.sub("", r["text"]))
+        text = _AMENDMENT_MARK.sub("", text)
+        r["text"] = text.replace("]", "").strip()
+    return records
 
 
 def _crpc_heading(
@@ -253,6 +268,32 @@ def _increases(prev: tuple[int, str] | None, head: tuple[int, str, str, str]) ->
     )
 
 
+def _drop_state_amendments(lines: list[str]) -> list[str]:
+    """Drop what a State changed in the Act: from its heading to its "[Vide ... Act ...]" line.
+
+    A block with no such line before the next block or the end is an error: the Act's own
+    text after it would go too.
+    """
+    out: list[str] = []
+    block: list[str] = []  # the open block's lines
+    for line in lines:
+        if line.startswith(_STATE_AMENDMENT):
+            if block:
+                break
+            block = [line]
+        elif not block:
+            out.append(line)
+        elif line.startswith("[Vide") and line.endswith("]"):
+            block = []
+        else:
+            block.append(line)
+    if block:
+        raise ValueError(
+            f"a {_STATE_AMENDMENT} block has no [Vide ...] line after {block[:3]}"
+        )
+    return out
+
+
 _IEA_HEAD = re.compile(
     r"^(?:\d+\[)?(\d+)([A-Z]{0,2})\.\s+(\S.{0,240}?)\s*[–—―]{1,3}\s*(.*)$", re.DOTALL
 )  # "1. Short title.  ––This Act ..."; a hyphen is not a dash, so "Interpretation-clause" is safe
@@ -271,9 +312,9 @@ def iea_sections(pages: list[str]) -> list[dict]:
     """Sections of the Indian Evidence Act from the India Code PDF text, in order.
 
     Skips the contents list (everything before the preamble), page footnotes (under a line of
-    spaces), page numbers, PART headings and amendment markers. A heading counts only if it
-    is the next section number and has the "––" between title and text. Each record also
-    carries the section's `title`.
+    spaces), page numbers, PART headings, State amendment blocks, the stars left for deleted
+    words and amendment markers. A heading counts only if it is the next section number and
+    has the "––" between title and text. Each record also carries the section's `title`.
     """
     lines: list[str] = []
     for page in pages:
@@ -282,6 +323,7 @@ def iea_sections(pages: list[str]) -> list[dict]:
                 break  # footnotes follow
             if line.strip() and not line.strip().isdigit():
                 lines.append(line.strip())
+    lines = _drop_state_amendments(lines)
     start = next((i for i, l in enumerate(lines) if _IEA_START in l), None)
     if start is None:
         raise ValueError(f"no line has the preamble marker {_IEA_START!r}")
@@ -349,11 +391,13 @@ def _iea_heading(
 
 
 def _tidy_iea(text: str) -> str:
-    """Drop amendment markers ("2[" ... "]") but keep the Act's own square brackets."""
+    """Drop deleted-text stars and amendment markers ("2[" ... "]", "10 [" ... "]") but keep
+    the Act's own square brackets."""
+    text = _STARS.sub("", text)
     out: list[str] = []
     stack: list[bool] = []  # True for an amendment marker's bracket
     pos = 0
-    for m in re.finditer(r"(\d+)?\[|\]", text):
+    for m in re.finditer(r"(\d+ ?)?\[|\]", text):
         out.append(text[pos : m.start()])
         pos = m.end()
         if m.group(0) == "]":
@@ -548,7 +592,6 @@ _TPA_FOOTNOTE_END = (
 _TPA_SUBHEADING_MAX = 60
 _TPA_BODY_STARTS = ("Illustration", "Provided", "Explanation", "Exception", "Nothing")
 _TPA_PUNCT_END = (".", ";", ":", ",", "—", "-")
-_DELETED = re.compile(r"\s*\d*\[\*+\]")  # "5[***]": words the amendments deleted
 
 
 def _drop_tpa_footnotes(lines: list[str]) -> list[str]:
@@ -794,18 +837,19 @@ _CA_DELETED = re.compile(
     r"\d*\*(?:\s*\*)*\.?"
 )  # "1*  *  *.", "3*****", "4***": text a repeal removed
 _CA_NOTE_DIGIT = re.compile(
-    r"(?<=[A-Za-z’”])\d{1,2}(?!\d)"
-)  # "arbitration4.": a footnote mark
+    r"(?<=[A-Za-z’”])\d{1,2}(?!\d)|(?<=[a-z]\.)\d{1,2}(?=\n|$)"
+)  # "arbitration4.", "joint promisors.1" at a line's end: a footnote mark
 
 
 def contract_act_sections(pages: list[str], gap: int = 1) -> list[dict]:
     """Sections of the Indian Contract Act from the Legislative Department print, in order.
 
-    Skips the contents list (everything before the date line), page numbers, the footer line
-    and the footnotes under a line of spaces. Repealed sections (76-123 and 239-266 have no
-    text, only a note of the repealing Act) are not returned. Each record also carries the
-    section's `title`; the chapter is "Preliminary" before Chapter I. `gap` > 1 lets a short
-    excerpt skip section numbers (tests only; the whole Act must have none missing).
+    Skips the contents list (everything before the date line), page numbers, the footer line,
+    the footnotes under a line of spaces and State amendment blocks. Repealed sections
+    (76-123 and 239-266 have no text, only a note of the repealing Act) are not returned.
+    Each record also carries the section's `title`; the chapter is "Preliminary" before
+    Chapter I. `gap` > 1 lets a short excerpt skip section numbers (tests only; the whole
+    Act must have none missing).
     """
     lines: list[str] = []
     for page in pages:
@@ -815,6 +859,7 @@ def contract_act_sections(pages: list[str], gap: int = 1) -> list[dict]:
             line = line.strip()
             if line and not line.isdigit() and not _CA_FURNITURE.match(line):
                 lines.append(line)
+    lines = _drop_state_amendments(lines)
     start = next((i for i, l in enumerate(lines) if _CA_START in l), None)
     if start is None:
         raise ValueError(f"no line has the date marker {_CA_START!r}")

@@ -178,6 +178,13 @@ replaces, mention that old equivalent.
 Provisions marked "model" come from a model Act, a template that States may adopt: it is not
 law in force by itself. Whenever you cite one, say it is a template and not binding law, and
 tell the user their own State's law may differ and that they should check it.
+A "note" on a Provision is LegalLens's own, not statute text. It says that part of the Provision
+is not in force or has no effect yet, that a later Act, rule or order changes its effect, or that a
+court has struck part of it down. Whenever you rely on the part a note concerns, say what the note
+says, its exceptions included, and never state that part's words alone as the law today.
+When a note changes an amount, limit, rate or date, give the note's figure as the current one,
+and never give the figure in the Provision's text without it. Check each such figure in your
+answer against the note before you finish, whatever language you write in.
 
 Provisions:
 {provisions}
@@ -262,6 +269,9 @@ Latest question: {query}"""
 
 _GRADE_PROMPT = """Rate from 0.0 to 1.0 how well the Provisions below answer the question
 (1.0 = they directly answer it, 0.5 = partly relevant or incomplete, 0.0 = irrelevant).
+A "note" on a Provision is LegalLens's own, not statute text: it says that part of the Provision
+is not in force or has no effect yet, that a later Act, rule or order changes its effect, or that a
+court has struck part of it down.
 
 Provisions:
 {provisions}
@@ -335,7 +345,8 @@ class GeminiLLM:
             "\n\n".join(
                 f"[Act: {p.act} | Section: {p.number}]"
                 + (f" ({p.status})" if p.status != "in_force" else "")
-                + f" {p.text}"
+                + (f"\nnote: {p.note}\n" if p.note else " ")
+                + p.text
                 for p in provisions
             )
             or "(none)"

@@ -101,6 +101,24 @@ describe("answerAsText", () => {
     expect(text).toContain("- Model Tenancy Act, Section 11 (model Act, not in force by itself)");
   });
 
+  it("copies the note with the Citation", () => {
+    const note = "Sub-section (2) is not in force.";
+    const text = asText({ ...answer, citations: [{ ...citation, note }] });
+    expect(text).toContain(`- Constitution of India, Article 14 (Note: ${note})\n`);
+  });
+
+  it("copies the note after another warning, under the Hindi label in a Hindi answer", () => {
+    const note = "Sub-section (2) is not in force.";
+    const text = asText({
+      ...answer,
+      answer_language: "hi",
+      citations: [{ ...citation, act: "Model Tenancy Act", number: "11", status: "model", note }],
+    });
+    expect(text).toContain(
+      `- Model Tenancy Act, Section 11 (मॉडल अधिनियम, अपने आप में लागू नहीं) (टिप्पणी: ${note})\n`,
+    );
+  });
+
   it("lists web sources with their addresses", () => {
     const text = asText({
       ...answer,

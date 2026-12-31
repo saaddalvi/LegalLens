@@ -12,8 +12,11 @@ diff against for CrPC and IEA; what this script can do, per Act:
   separately from the Gazette PDF; every word of our Chunk must appear in order in its
   section there, which catches garbled text and leftover page furniture;
 * lost-text check (BNS, BNSS, BSA): the other way round, no words the NCRB copy prints inside a
-  section may be missing from our Chunk, and every Chunk must end a sentence. The end needs its
-  own check because the next section's title follows it in the NCRB copy;
+  section may be missing from our Chunk;
+* sentence-end check: every Chunk ends a sentence, except those listed in the sources file
+  with the reason (a repeal note, or no full stop in the print), and the script fails if that
+  list changes. The NCRB checks cannot see a lost ending, as the next section's title follows
+  it in that copy;
 * mapping check (BNSS-CrPC, BSA-IEA, BNS-IPC): every new-Act section is a mapping target or a
   "New Section", every old-Act section a mapping source or "Deleted" (or listed in the sources
   file as absent from the table), and every mapping names a real section;
@@ -31,13 +34,13 @@ Usage:
 """
 
 import argparse
-import difflib
 import json
 import re
 import sys
 from pathlib import Path
 
 from legallens.law.ingestion import apply_mappings, parse_criminal_code
+from legallens.law.ingestion.compare import lost_words, recall
 from legallens.law.ingestion.criminal_codes import CRIMINAL_ACTS
 from legallens.law.ingestion.mapping_tables import (
     parse_bns_table,
@@ -58,32 +61,7 @@ _NCRB_OLD_TITLE = {
 }
 
 
-def _words(text: str) -> list[str]:
-    return re.findall(r"[a-z0-9]+", text.lower())
-
-
-def recall(ours: str, official: str) -> float:
-    a, b = _words(ours), _words(official)
-    if not a:
-        return 0.0
-    sm = difflib.SequenceMatcher(None, a, b, autojunk=False)
-    return sum(m.size for m in sm.get_matching_blocks()) / len(a)
-
-
-_NCRB_PAGE = re.compile(r"(?m)^.*P\s*a\s*g\s*e\s*\|?\s*\d+\s*$")
-
-
-def lost_words(ours: str, official: str) -> list[str]:
-    """Runs of words the official copy prints between two of ours. Words that only differ, such
-    as "rumour" for "rumor" or a word one PDF splits, are not lost."""
-    a, b = _words(ours), _words(_NCRB_PAGE.sub("", official))
-    ops = difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes()
-    # before our first word is the section's title, after our last the next one's
-    return [
-        " ".join(b[lo:hi])
-        for op, i, _, lo, hi in ops
-        if op == "insert" and 0 < i < len(a)
-    ]
+_NCRB_PAGE = re.compile(r"(?m)^.*P\s*a\s*g\s*e\s*\|?\s*\d+\s*$")  # a page's footer
 
 
 def index_numbers(lines: list[str]) -> list[str]:
@@ -276,10 +254,11 @@ def main() -> int:
             )
             for n, r in sorted(unexpected, key=lambda x: x[1]):
                 print(f"        {n}: {r:.3f}")
+            texts = {n: _NCRB_PAGE.sub("", t) for n, t in official[key].items()}
             lost = {
                 p.number: runs
                 for p in provisions
-                if (runs := lost_words(p.text, official[key].get(p.number, "")))
+                if (runs := lost_words(p.text, texts.get(p.number, "")))
             }
             unexpected_lost = {n: r for n, r in lost.items() if n not in ok_accepted}
             report(
@@ -289,15 +268,14 @@ def main() -> int:
             )
             for n, runs in unexpected_lost.items():
                 print(f"        {n}: {runs}")
-            headed = set(notes.get("trailing_heading", {}).get(key, []))
-            cut = {p.number for p in provisions if not ends_a_sentence(p.text)}
-            report(
-                cut == headed,
-                f"{act.name}: Chunks that do not end a sentence:"
-                f" {sorted(cut - headed, key=section_key)} ({len(headed)} accepted, which end"
-                f" in the heading of what follows; no longer so"
-                f" {sorted(headed - cut, key=section_key)})",
-            )
+        cut = {p.number for p in provisions if not ends_a_sentence(p.text)}
+        want = set(notes["no_sentence_end"].get(key, {}))
+        report(
+            cut == want,
+            f"{act.name}: {len(cut)} Chunks do not end a sentence, {len(want)} recorded;"
+            f" new {sorted(cut - want, key=section_key)},"
+            f" gone {sorted(want - cut, key=section_key)}",
+        )
 
     all_provisions = [p for ps in parsed.values() for p in ps]
     tables = {

@@ -24,7 +24,8 @@ This file is a hand-maintained snapshot. [`backend/evaluation/report.md`](../../
 
 | What | Latest figure | Cases | Run | Section |
 |---|---|---|---|---|
-| Answer accuracy, CRAG against plain RAG, `gemini-3.5-flash-lite`, Voyage (latest) | **93% against 83%** | 41 | 2026-12-24 | [4.9](#49-latest-two-mode-runs-2026-12-23-and-2026-12-24) |
+| Answer accuracy, CRAG against plain RAG, `gemini-3.5-flash-lite`, Voyage, corrected Corpus (latest) | **93% against 83%** | 41 | 2026-12-30 and 2026-12-31 | [4.10](#410-two-mode-run-on-the-corrected-corpus-2026-12-30-and-2026-12-31) |
+| The same, before the Corpus was corrected | **93% against 83%** | 41 | 2026-12-24 | [4.9](#49-latest-two-mode-runs-2026-12-23-and-2026-12-24) |
 | The same, just before answers were written as Points | **78% against 71%** | 41 | 2026-12-23 | [4.9](#49-latest-two-mode-runs-2026-12-23-and-2026-12-24) |
 | Answer accuracy, CRAG against plain RAG, `gemini-3.1-flash-lite`, Voyage | **85% against 78%** | 41 | 2026-12-18 | [4.8](#48-two-mode-run-2026-12-18) |
 | Answer accuracy, CRAG against plain RAG, `gemini-3.5-flash-lite`, Voyage | **68% against 70%** | 41 / 40 | 2026-12-14 | [4.7](#47-two-mode-run-2026-12-14) |
@@ -53,7 +54,7 @@ What the figures support:
 
 The runs use different golden-set sizes, models and dates. Do not combine figures from different rows. The retrieval and Grader figures are from after the switch to Voyage embeddings (ADR 0007); the answer-accuracy rows dated before 2026-12-02 are from the Qwen3 and e5 era.
 
-**Retrieval was widened on 2026-12-31** from the 10 closest Provisions to 15. Every figure here except the two rows marked "searching 15" is from the search for 10, and no `/ask` or Follow-up run has been made since.
+**Retrieval was widened on 2026-12-31** from the 10 closest Provisions to 15. Every figure here except the two rows marked "searching 15" is from the search for 10, and no `/ask` or Follow-up run has used the search for 15.
 
 ## 2. The evaluations and how to run them
 
@@ -229,7 +230,7 @@ The rows about claims measure **faithfulness**: whether a claim follows from the
 A second Gemini call (`GeminiJudge.faithfulness`, temperature 0) lists each claim an answer makes about the law and marks it supported, partial or unsupported. It judges every answer with Points, even one with no Citations. Refusals and "cannot answer" messages have none. The judge sees:
 
 - the Points, numbered, each with what it rests on: the Provisions it names, "nothing", or "web sources only";
-- every Provision cited with the answer: its Status, what replaced it or what it replaces, and its text. For the three old criminal codes, and the Provisions that replaced them, it is also told the repeal date, 1 July 2024. For a model Act it is told that this is a template, not law in force by itself.
+- every Provision cited with the answer: its Status, what replaced it or what it replaces, and its text. For the three old criminal codes, and the Provisions that replaced them, it is also told the repeal date, 1 July 2024. For a model Act it is told that this is a template, not law in force by itself. It is also given any note that part of the Provision is not in force or has no effect yet, that a later Act, rule or order changes its effect, or that a court has struck part of it down.
 
 It judges a claim against only the Provisions its own Point names, and says when another cited Provision states the claim instead. It does not see the text of web sources. **A Point that names both a Provision and a web source is judged on the Provision only,** so a claim that came from the web may count as unsupported.
 
@@ -268,8 +269,9 @@ If the run used `--report`, give the same `--report` when scoring; the file show
 | R11 | 2026-12-18 | `gemini-3.1-flash-lite`, no fallback model | 41 | 0 | Follow-ups rewritten in English and both answerers on one shared module | `report.md` at commit `fc5a5a3` |
 | R12 | 2026-12-23 | `gemini-3.5-flash-lite`, fallback `gemini-3.1-flash-lite` | 41 | 0 (39 503 errors recovered) | Same `/ask` code as R11; the baseline for Points | not committed |
 | R13 | 2026-12-24 | `gemini-3.5-flash-lite`, fallback `gemini-3.1-flash-lite` | 41 | 0 (14 503 errors recovered) | Answers written as Points, each naming its own sources | `8c58bb3`; `report.md` |
+| R14 | 2026-12-30 and 2026-12-31 | `gemini-3.5-flash-lite`, fallback `gemini-3.1-flash-lite` | 41 | 8 of 82 at the daily limit, run again the next day | Corrected statute text, notes on Provisions, prompt on a note's figures | `391c2b1`; not committed |
 
-All runs used the Tavily Fallback and, from R2 on as the README recorded at the time, a Corpus of 3,501 Chunks. **R6 is the latest two-mode run on the 36-Query set.** R8 and R9 (section 4.5), R10 (section 4.7), R11 (section 4.8) and R12 and R13 (section 4.9) are the two-mode runs on the 41-Query set; R13 is what `report.md` holds. Models differ between runs, so only R4 and R6 share a model across the Fallback change, and R8 to R13 differ from R1 to R6 in having 41 Queries and Voyage retrieval, so they are not in the tables below.
+All runs used the Tavily Fallback and, from R2 on as the README recorded at the time, a Corpus of 3,501 Chunks. **R6 is the latest two-mode run on the 36-Query set.** R8 and R9 (section 4.5), R10 (section 4.7), R11 (section 4.8), R12 and R13 (section 4.9) and R14 (section 4.10) are the two-mode runs on the 41-Query set; R13 is what `report.md` holds. Models differ between runs, so only R4 and R6 share a model across the Fallback change, and R8 to R14 differ from R1 to R6 in having 41 Queries and Voyage retrieval, so they are not in the tables below.
 
 Each cell below is **plain RAG / CRAG**.
 
@@ -620,6 +622,37 @@ Faithfulness in R13, by the method of section 4.1:
 
 Claude called 13 of the 15 claims they differed on supported, and the other two partial. Nine of the 15 say that a Provision was repealed or replaced another, and two that the Model Tenancy Act is only a template. The line under the Provision's name states that, and the judge's prompt says the line counts, but the judge did not go by it. So the table before this one probably overstates how many claims lack support. How far cannot be said from a sample that favours doubtful claims.
 
+### 4.10 Two-mode run on the corrected Corpus (2026-12-30 and 2026-12-31)
+
+R14 checks that nothing got worse after the statute text was corrected, notes were added to Provisions (3,696 of them) and the answer prompt was told how to use a note. Same models, Voyage retrieval, Tavily Fallback and 41 Queries as R13, still searching 10. **It was not run on the ten remedies cases added on 2026-12-30.**
+
+It took two sittings. On 2026-12-30 the judge reached Gemini's free limit of 500 requests a day, so 8 CRAG cases went unscored. The remedies and poor-retrieval cases were run again on 2026-12-31, and those 8 scores come from that run. The reports are not committed, because neither covers every case; `report.md` still holds R13.
+
+| Category (cases) | R13 accuracy, plain RAG / CRAG | R14 accuracy, plain RAG / CRAG |
+|---|---|---|
+| English (15) | 93% / 100% | 100% / 100% |
+| Hindi (5) | 100% / 100% | 100% / 100% |
+| Repealed-code (6) | 100% / 100% | 100% / 100% |
+| Remedies (4) | 75% / 50% | 50% / 50% |
+| Out-of-scope (6) | 100% / 100% | 100% / 100% |
+| Poor-retrieval (5) | 0% / 80% | 0% / 80% |
+| **All (41)** | **83% (34) / 93% (38)** | **83% (34) / 93% (38)** |
+
+- **Wrong in CRAG (3):** `rem-wages`, `rem-wages-hi` and `poor-divorce`. The first two were also wrong in R13. `poor-divorce` is answered from the web, not the Corpus. `poor-gst`, wrong in R13, was right.
+- **Accuracy did not change.** This does not show that the corrections made answers better: the golden set has few Queries about the corrected text.
+
+**Figures changed by a note.** Before the prompt change, a full run on the same Corpus gave a Hindi answer to `hi-cpa-complaint` that put the District Commission's limit at 15 lakh rupees. The note on Consumer Protection Act 34 says fifty lakh, and the judge still marked the answer correct. A script then asked questions ten times each and the answers were read for the figure:
+
+| Question | Prompt | Gave the current figure |
+|---|---|---|
+| `hi-cpa-complaint` | before | 9 of 10; the other gave only the Act's one crore |
+| `hi-cpa-complaint`, amounts in the note as digits | before | 8 of 10; the others gave only one crore |
+| `hi-cpa-complaint` | after | 10 of 10 |
+| Consumer complaint and its value limit, in English | after | 10 of 10 |
+| Employer's provident fund rate, in English | after | 10 of 10; 4 gave the old rate first, and 4 did not name the exceptions |
+
+The prompt now says to give the note's figure as the current one and never the Act's figure without it. Ten answers per row is a small sample.
+
 ## 5. Retrieval
 
 ### 5.1 Method
@@ -722,6 +755,8 @@ Run on the 40 cases the golden set has since the ten remedies cases of section 3
 | Remedies | 14 | 82% to 86% | 86% to 100% | 93% to 93% | 0.65 to 0.66 |
 
 The search for 15 finds the three expected Provisions the search for 10 missed, near the end of its list: Consumer Protection Act 41 for `rem-consumer-appeal` (rank 11), and Code on Wages 17 for `rem-wages-hi` (12) and 45 for `rem-wages` (13). English, Hindi and repealed-code cases already had every expected Provision.
+
+**On the corrected Corpus (2026-12-31).** The search for 15 was run again on the same 40 cases after the statute text was corrected (section 4.10): Recall over all retrieved stayed at 100%, Recall@10 went from 94% to 96%, Hit@10 from 98% to 100%, and MRR stayed at 0.81. For remedies, Recall@10 went from 86% to 93%. The report is not committed.
 
 The alternative tried was to let the Grader pick 10 of 25 candidates. Those 25 also held every expected Provision, so the picks could not find more than the search for 15, and the simpler change was kept ([design](../../.scratch/grader-picks/spec.md), [results](../../.scratch/grader-picks/results.md)). Whether a better order would improve answers was not measured.
 
