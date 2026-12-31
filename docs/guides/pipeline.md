@@ -187,11 +187,11 @@ The rewrite also reaches the web search, so what the earlier turns said can end 
 
 **(a) Explicitly named Provisions.** `refs.find_references()` scans the Query with regular expressions for things like `IPC 302`, `section 302 of the IPC`, `BNS 103`, `धारा 302 IPC`, `भारतीय न्याय संहिता की धारा 103`, `BNS, section 103`, and for the Constitution `Article 21`, `Art. 21`, `अनुच्छेद 21` or `Article 19(1)(a) of the Constitution`. "Article 300-A" is read as 300A. An Article with no Act beside it is the Constitution's, unless it is "of" something else ("Article 14 of the GDPR"). A table of aliases (`ACT_ALIASES`) maps each spelling (`ipc`, `i.p.c.`, `indian penal code`, `भारतीय दंड संहिता`, ...) to the exact Act name. The Evidence Act of 1872 and the BSA share one Hindi name, `भारतीय साक्ष्य अधिनियम`: alone it is read as the BSA, and with the year 1872 as the old Act. Each match is fetched **directly by key**, `Corpus.get(act, number)`; a number that does not exist is dropped. This matters because embeddings are poor at matching a bare section number (ADR 0003 reports that cases depending on naming a section, such as IPC 302 and IEA 65B, were missed by the long-input models it compared). On the one Follow-up case it can change, run on 2026-12-25, Article 19 moved from rank 4 to rank 1 for the Query as asked; how often it helps more widely has not been measured.
 
-**(b) Semantic search.** `Corpus.search(query, 10)`:
+**(b) Semantic search.** `Corpus.search(query, 15)`:
 
 1. The Query is embedded by **Voyage** (`voyage-4-large`, `VoyageEmbedder` in `embeddings.py`, [ADR 0007](../adr/0007-voyage-for-the-corpus-and-gemini-for-contract-clauses.md)) with input type `query`, producing a unit-length 1,024-dimension vector. Because the model is multilingual, a Hindi Query can land near the English Provision text without translation.
-2. Chroma is asked for the nearest `k × 5 = 50` stored **pieces** by cosine distance. (Long Provisions are stored as several pieces of about 800 characters, because the model reads about 512 tokens. See ADR 0002.)
-3. Pieces are collapsed to their Provision, keeping the order of each Provision's *best* piece, and the first 10 distinct Provisions are kept.
+2. Chroma is asked for the nearest `k × 5 = 75` stored **pieces** by cosine distance. (Long Provisions are stored as several pieces of about 800 characters, because the model reads about 512 tokens. See ADR 0002.)
+3. Pieces are collapsed to their Provision, keeping the order of each Provision's *best* piece, and the first 15 distinct Provisions are kept.
 4. Each is re-fetched whole from piece 0, which stores the full verbatim text. So **the pipeline only ever sees whole Provisions, never pieces.**
 
 Provisions already found in (a) are removed from the semantic results so there are no duplicates.
@@ -201,7 +201,7 @@ Provisions already found in (a) are removed from the semantic results so there a
 - Semantic matches that **have** a Superseding provision are sorted *behind* those that do not (a stable sort, so similarity order is otherwise kept). Named Provisions stay at the front.
 - For every Provision in the list that has a `superseded_by` link, the Superseding provision is **appended** if not already present.
 
-The final list is `named + semantic + superseding`. It is usually about 10 whole Provisions, and can be more when explicit references or superseding links add to it. An empty Corpus search yields an empty list.
+The final list is `named + semantic + superseding`. It is usually about 15 whole Provisions, and can be more when explicit references or superseding links add to it. An empty Corpus search yields an empty list.
 
 ### Stage `grading` (LLM call) and the Verdict
 
@@ -446,7 +446,7 @@ The settings that shape this pipeline. [API_ROUTES.md](API_ROUTES.md) covers the
 | `WARM_START` | `1` loads the Corpus and makes one embedding request at startup | unset |
 | `CORS_ORIGINS` | Allowed browser origins | `http://localhost:3000` |
 
-Constants in code: `TOP_K = 10`, `CORRECT_THRESHOLD = 0.7`, `INCORRECT_THRESHOLD = 0.3` (`ask/retrieval.py`); `PIECE_CHARS = 800` (`law/corpus.py`); `PREFERRED_DOMAINS`, `MAX_SNIPPET_CHARS = 1000` (`ask/fallback.py`); `KEEPALIVE_SECONDS = 10` (`core/sse.py`).
+Constants in code: `TOP_K = 15`, `CORRECT_THRESHOLD = 0.7`, `INCORRECT_THRESHOLD = 0.3` (`ask/retrieval.py`); `PIECE_CHARS = 800` (`law/corpus.py`); `PREFERRED_DOMAINS`, `MAX_SNIPPET_CHARS = 1000` (`ask/fallback.py`); `KEEPALIVE_SECONDS = 10` (`core/sse.py`).
 
 ## 10. Worked examples
 
