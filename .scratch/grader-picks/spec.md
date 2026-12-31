@@ -1,6 +1,8 @@
 # Let the Grader pick the best Provisions
 
-**Status:** approved 2026-12-30
+Status: wontfix
+
+Approved 2026-12-30, closed 2026-12-31: `TOP_K = 15` ships instead. See the last comment and `results.md`.
 
 Terms are defined in `GLOSSARY.md`. "Piece" is the searchable part of a long Provision (ADR 0002 amendment).
 
@@ -35,7 +37,7 @@ Search for 25 candidates instead of 10. The Grader, which already reads what was
 1. Provisions the Query names, and their Superseding provisions, are found as today. They are always kept, and the Grader is shown them whole.
 2. Semantic search returns 25 candidates, leaving out any already kept.
 3. The Grader returns a relevance score and up to 10 picks, best first. It picks among the candidates only.
-4. Today's ordering rules run on the picks: named first, then picks with superseded ones behind, then any missing Superseding provisions.
+4. The named Provisions and their Superseding provisions come first, then the picks with superseded ones behind, then any missing Superseding provisions.
 5. The Verdict comes from the score, with today's thresholds (ADR 0004). Generation gets whole Provisions, as today.
 
 Plain RAG has no Grader and keeps the embedding top 10.
@@ -52,17 +54,17 @@ Plain RAG has no Grader and keeps the embedding top 10.
 
 ## Evaluation changes
 
-- `--retrieval` alone still measures the embedding top 10, needs no Gemini, and says so. It also reports how many expected Provisions are among the 25 candidates: the most the Grader can reach.
+- `--retrieval` alone still measures the embedding top 10, needs no Gemini, and says so. It also reports how many expected Provisions are among what the Grader reads: the named ones, their Superseding ones and the 25 candidates. The final list can hold more, because a repealed pick brings in its Superseding provision.
 - `--grader` also reports Recall and MRR for the final set, and how often picks were dropped or filled in.
 - The Follow-up evaluation compares the raw Query with its rewrite. Both sides use the embedding top 10, so that it keeps measuring the rewrite and not the picks.
 
 ## Acceptance
 
-The trial (2026-12-30, 30 retrieval cases, 5 uncovered ones) found 100% of expected Provisions in the top 10, against 97% today. It is encouraging, not proof:
+The trial (2026-12-30, 30 retrieval cases, 5 uncovered ones) found 100% of expected Provisions among all the Provisions sent (named, picked and Superseding), against 97% today. It is encouraging, not proof:
 
 - It was one run, and Flash-Lite ignores the temperature setting.
 - The prompt asked for text saying where to claim, which is what the weak cases lacked.
-- It ranked semantic matches only, without named or Superseding provisions. That is why "What is IPC 302?" scored 0.5: IPC 302 was not in the list.
+- The Grader was shown, and ranked, only the 25 semantic matches. That is why "What is IPC 302?" scored 0.5: IPC 302 was not among them. Named and Superseding provisions were added afterwards, in the old order, when the shares were counted. The Voyage figures were made the same way.
 - Several scores that are 1.00 today came out at 0.80 to 0.85, nearer the 0.7 threshold.
 
 Before merging:
@@ -93,3 +95,8 @@ The exact prompt wording, the names of new types, and how the evaluation switche
 ## Related, not part of this
 
 `gemini-3.1-flash-lite`, the current `GEMINI_FALLBACK_MODEL`, shuts down on 7 May 2027 and needs replacing.
+
+## Comments
+
+- 2026-12-30: step 4 changed during the build, because on the real Corpus the current law fell from rank 2 or 3 to 12 in five of the six repealed-code cases. Only the order changes, not which Provisions are sent.
+- 2026-12-31: closed. `TOP_K = 15` already sends every expected Provision in all 40 retrieval cases, so by the agreed early stop the picks do not ship. The code stays on the unmerged branch `grader-picks`. Whether the picks' order would improve answers was not measured.

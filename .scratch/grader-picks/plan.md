@@ -217,24 +217,51 @@ Definitions:
 
 ### Task 7: Acceptance runs and the decision
 
-**Ask the user before starting.** It uses several hundred Gemini requests per arm, plus Voyage and Tavily. Ask them to read the daily limit for `gemini-3.5-flash-lite` in AI Studio first, and split the runs over days to fit. The live site may share the quota.
+_Corrected 2026-12-30 after the final review. The first version did not save the answers that Step 7 reads, let the backup model mix into the arms, and did not work out the cost. The user approved the early stop and the two added conditions in Step 9 on 2026-12-30, before any run._
+
+**Ask the user before starting.** Ask them to read the daily limit for `gemini-3.5-flash-lite` in AI Studio first; `docs/guides/evaluation.md` records 500 requests a day. The live site may share the quota.
+
+| Step | Gemini requests (estimate) |
+|---|---|
+| 1 Coverage | none (Voyage only) |
+| 2 The Grader: C three times, A and B once | 225 |
+| 3 The backup model | 45, on that model's own quota |
+| 4 Remedies answers, three times per arm | 1,200 |
+| 5 The other answers, once per arm | 1,000 to 1,100 |
+| 6 Grader time | about 110 |
+| 7 Follow-up answers, A and C | 80 to 120 |
+| **All, without the backup model** | **2,600 to 2,800, so six days at 500 a day** |
+
+Never start a run that cannot finish on that day's quota.
 
 **Files:**
 - Create: `.scratch/grader-picks/results/` (one folder per run) and `.scratch/grader-picks/results.md`
 
-Arms, each in its own worktree, all with the same `CHROMA_PATH`, `GEMINI_MODEL` and `GEMINI_FALLBACK_MODEL`, never two at once:
+Arms, each in its own worktree, never two at once:
 - **A, today:** the tag `grader-picks-baseline`.
 - **B, top 15:** the same tag with `TOP_K = 15`, uncommitted.
 - **C, picks:** the tip of `grader-picks`.
 
-- [ ] **Step 1: The Grader, three times on C:** `python -m legallens.evaluate --retrieval --grader --report <run folder>/report.md`, about 45 calls each. On the 35 original cases every run needs at most 2 false Fallbacks and 0 false passes. Record the lowest answerable score. If a run fails this, stop and report; do not tune the prompt on these cases.
-- [ ] **Step 2: The backup model, once on C:** the same with `GEMINI_MODEL=gemini-3.1-flash-lite` and `GEMINI_FALLBACK_MODEL` empty. Record it; it has no pass mark.
-- [ ] **Step 3: Remedies answers, three times per arm:** `python -m legallens.evaluate --category remedies --report <run folder>/report.md` (14 cases).
-- [ ] **Step 4: All answers, once per arm:** the same without `--category`. Plain RAG is the same code in A and C, so the difference between those two columns shows how much runs vary by themselves.
-- [ ] **Step 5: Grader time, A and C:** the evaluation paces its calls, which would inflate the figure. Instead use a throwaway script outside the repo that asks an unpaced `Answerer` the 14 remedies Queries 20 seconds apart and reads `stages_ms.grading` from the request log record. Compare medians and maximums.
-- [ ] **Step 6: Write `results.md`:** a table per step, then the cases whose CRAG answers were judged differently between arms, with the answers' differences read by a person and not only by the judge.
-- [ ] **Step 7: Apply the decision rule and bring it to the user.** C ships only if both hold, otherwise ship B:
+Rules for every run:
+- The same `CHROMA_PATH` and `GEMINI_MODEL=gemini-3.5-flash-lite` in all arms, and `GEMINI_FALLBACK_MODEL` set to empty, so that one model serves every call. The recorded runs differ by up to 9 cases between the two models.
+- `PYTHONPATH` is that worktree's own `backend/src`. The shared `.venv` has an editable install of the main checkout, so without this an arm silently runs other code. Print `legallens.__file__` and `TOP_K` first and check both.
+- Create the run folder first, and give `--report` an absolute path. At the tag, a missing folder loses the run after every call is spent.
+- Steps 4 and 5 use one throwaway runner outside the repo, the same file for all arms: it calls `run_evaluation` as `evaluation/runner.py` does, saves `result.model_dump_json()` in the run folder, then renders the report. `evaluation/answer.py` and the golden set are the same at the tag and at the tip.
+- A case that ends in an error is run again, in both modes, before anything is counted.
+
+- [ ] **Step 1: Coverage, B and C:** `python -m legallens.evaluate --retrieval --report <run folder>/report.md`. Compare B's "Recall (all retrieved)" with C's "Recall (25 candidates)", by category and case by case. C's figure is close to the most its picks can reach.
+- [ ] **Step 2: The Grader:** the same with `--grader`, three times on C and once each on A and B. On the 35 original cases every run on C needs at most 2 false Fallbacks and 0 false passes; count them from the per-case table, because the printed rates cover all 45. Record the lowest answerable score. Compare C's "Final Recall (all sent)" with B's "Recall (all retrieved)". If a run fails this, stop and report; do not tune the prompt on these cases.
+  - **Early stop:** if in no run C sends more of the expected remedies Provisions than B, ship B and skip Steps 3 to 7. C then has only its order to offer, which Steps 4 and 5 are too small to measure.
+- [ ] **Step 3: The backup model, once on C:** Step 2's command with `GEMINI_MODEL=gemini-3.1-flash-lite`. Record it; it has no pass mark.
+- [ ] **Step 4: Remedies answers, three times per arm** (14 cases).
+- [ ] **Step 5: The answers outside remedies, once per arm** (37 cases; the other five categories). Plain RAG is the same code in A and C, so the difference between those two columns shows how much runs vary by themselves.
+- [ ] **Step 6: Grader time, A and C:** the evaluation paces its calls, which would inflate the figure. Instead use a throwaway script outside the repo that asks an unpaced `Answerer` the 14 remedies Queries 20 seconds apart and reads `stages_ms.grading` from the request log record. Compare medians and maximums.
+- [ ] **Step 7: Follow-up answers, once each on A and C:** `python -m legallens.evaluate --follow-ups --report <run folder>/report.md`. They now answer from the picks too. Record it, and have a person read the answers that differ.
+- [ ] **Step 8: Write `results.md`:** a table per step, then the cases whose CRAG answers were judged differently between arms, with the answers' differences read by a person and not only by the judge.
+- [ ] **Step 9: Apply the decision rule and bring it to the user.** C ships only if all hold, otherwise ship B:
   - Over the three remedies runs, C has at least 3 more correct CRAG answers than B, out of 42.
-  - In the full run, C has at most 2 fewer correct CRAG answers than B outside remedies.
+  - In Step 5, C has at most 2 fewer correct CRAG answers than B.
+  - The gain comes from at least two different cases. The 42 are 14 cases asked three times, so one case could otherwise decide it alone.
+  - What ships, B or C, has at most 2 fewer correct CRAG answers than A in Step 5, and over the three remedies runs no fewer than A. Otherwise A stays.
 
   The user decides, and also decides on merging and deploying. If B ships, change `TOP_K` and its comment on a new branch from the tag, and set the spec's status to `wontfix` with the reason.

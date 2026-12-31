@@ -1,0 +1,4 @@
+Wed Dec 30 16:30:59 IST 2026
+arm B, commit 6751987, model gemini-3.5-flash-lite, no fallback, args: --retrieval
+/private/tmp/claude-501/s/762008409955/scratchpad/arms/B/backend/src/legallens/__init__.py TOP_K 15 CANDIDATES None
+Wed Dec 30 18:39:27 IST 2026

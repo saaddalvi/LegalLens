@@ -1,0 +1,4 @@
+Wed Dec 30 18:39:27 IST 2026
+arm C, commit 0012ab8, model gemini-3.5-flash-lite, no fallback, args: --retrieval
+/Users/saad/Projects/LegalLens/.claude/worktrees/grader-picks/backend/src/legallens/__init__.py TOP_K 10 CANDIDATES 25
+Wed Dec 30 18:52:16 IST 2026
