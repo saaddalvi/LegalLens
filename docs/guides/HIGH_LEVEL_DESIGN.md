@@ -140,7 +140,7 @@ flowchart TD
     AGAIN -->|still hallucinated| BL[Blocked]
 ```
 
-- **Retrieval** fetches any Provision the Query names ("IPC 302") directly, adds the 10 nearest by embedding, and brings in the Superseding provision of anything repealed.
+- **Retrieval** fetches any Provision the Query names ("IPC 302") directly, adds the 15 nearest by embedding, and brings in the Superseding provision of anything repealed.
 - **A Follow-up's rewrite** drives retrieval, grading and the Fallback. Generation still sees the user's own words, with up to 10 earlier turns.
 - **Two kinds of failed check.** A Hallucinated citation blocks the answer if the rewrite has one too. A source that exists but was not shown to the model is dropped, and the answer is kept.
 - **The Fallback** searches official domains first, then the open web only if they return nothing.
