@@ -2,9 +2,9 @@
   {
     "act": "Bharatiya Nyaya Sanhita",
     "number": "106",
-    "note": "Sub-section (2) is not in force: it was left out when this Act came into force on 1 July 2024. Sub-section (1) is in force.",
-    "checked": "2026-12-28",
-    "source": "S.O. 850(E) of 23 February 2024 (Gazette ID CG-DL-E-24022024-252353), as reproduced at https://www.livelaw.in/pdf_upload/bns-524228.pdf (PDF page 2): in force on 1 July 2024 \"except the provision of sub-section (2) of section 106\". A search on 28 December 2026 found no later notification that starts it."
+    "note": "Sub-section (2), on drivers who flee, is not in force: it was left out when this Act came into force on 1 July 2024. Sub-section (1) is in force and applies to a driver who causes death by negligence, whether or not they flee: up to five years in prison and a fine.",
+    "checked": "2026-12-31",
+    "source": "S.O. 850(E) of 23 February 2024 (Gazette ID CG-DL-E-24022024-252353), as reproduced at https://www.livelaw.in/pdf_upload/bns-524228.pdf (PDF page 2): in force on 1 July 2024 \"except the provision of sub-section (2) of section 106\". Searches on 28 and 31 December 2026 found no later notification that starts it. The penalty is that of sub-section (1) as printed in the Act."
   },
   {
     "act": "Constitution of India",
@@ -159,6 +159,13 @@
     "note": "Clauses (4) and (5) have no effect: the Supreme Court declared the section that added them invalid (Minerva Mills, 1980).",
     "checked": "2026-12-29",
     "source": "https://www.legislative.gov.in/static/uploads/2025/07/95ef471035ee0b5e4e5b1cac3d3584c1.pdf (the official Constitution as on 10 September 2026, PDF page 260, footnote 3: section 55 of the Constitution (Forty-second Amendment) Act, 1976, AIR 1980 SC 1789). The edition as on 1 May 2024 (coi_2024.pdf, the same page) says the same. The judgment was not read."
+  },
+  {
+    "act": "Constitution of India",
+    "number": "370",
+    "note": "Since 6 August 2019 this paragraph is the only part of the article in effect. The earlier clauses, which gave Jammu and Kashmir special status, ceased to be operative that day (C.O. 273).",
+    "checked": "2026-12-31",
+    "source": "https://www.legislative.gov.in/static/uploads/2025/07/95ef471035ee0b5e4e5b1cac3d3584c1.pdf (the official Constitution as on 10 September 2026, PDF page 262, footnote: \"as from the 6th August, 2019 all clauses of said article 370 shall cease to be operative except the following\"). The edition as on 1 May 2024 (coi_2024.pdf) says the same on that page, and prints C.O. 273 (G.S.R. 562(E) of 6 August 2019) in Appendix III, PDF page 402."
   },
   {
     "act": "Constitution of India",
