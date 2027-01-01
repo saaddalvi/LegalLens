@@ -66,7 +66,7 @@ Where the files live:
 | Patches | `sources/constitution_patches.json`, `sources/ipc_patches.json`, `sources/act_patches.json` | Corrections to source text |
 | Notes | `sources/provision_notes.json` | LegalLens's own words on a Provision: what is not in force or has no effect yet, what a later Act, rule or order changes, or what a court has struck down |
 | Sample Corpus | `backend/fixtures/sample_provisions.json` | A 3-Provision stand-in so the app starts with no built Corpus. It is written into the empty store; `REQUIRE_CORPUS=1` forbids it |
-| Golden set | `backend/evaluation/golden_set.json` | 41 test Queries for the `/ask` evaluation |
+| Golden set | `backend/evaluation/golden_set.json` | 51 test Queries for the `/ask` evaluation |
 | Evaluation report | `backend/evaluation/report.md` | The saved results of the evaluation (section 3) |
 | Embedding models | None run locally. `voyage-4-large` (Voyage), asked for 1,024 dimensions | Turning Provisions and Queries into vectors over HTTP ([ADR 0007](../adr/0007-voyage-for-the-corpus-and-gemini-for-contract-clauses.md)) |
 

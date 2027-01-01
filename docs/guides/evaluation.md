@@ -24,7 +24,8 @@ This file is a hand-maintained snapshot. [`backend/evaluation/report.md`](../../
 
 | What | Latest figure | Cases | Run | Section |
 |---|---|---|---|---|
-| Answer accuracy, CRAG against plain RAG, `gemini-3.5-flash-lite`, Voyage, corrected Corpus (latest) | **93% against 83%** | 41 | 2026-12-30 and 2026-12-31 | [4.10](#410-two-mode-run-on-the-corrected-corpus-2026-12-30-and-2026-12-31) |
+| Answer accuracy, CRAG against plain RAG, `gemini-3.5-flash-lite`, Voyage, corrected Corpus, searching 15 (latest) | **94% against 82%** | 51 | 2027-01-01 | [4.11](#411-two-mode-run-on-all-51-queries-searching-15-2027-01-01) |
+| The same, searching 10 | **93% against 83%** | 41 | 2026-12-30 and 2026-12-31 | [4.10](#410-two-mode-run-on-the-corrected-corpus-2026-12-30-and-2026-12-31) |
 | The same, before the Corpus was corrected | **93% against 83%** | 41 | 2026-12-24 | [4.9](#49-latest-two-mode-runs-2026-12-23-and-2026-12-24) |
 | The same, just before answers were written as Points | **78% against 71%** | 41 | 2026-12-23 | [4.9](#49-latest-two-mode-runs-2026-12-23-and-2026-12-24) |
 | Answer accuracy, CRAG against plain RAG, `gemini-3.1-flash-lite`, Voyage | **85% against 78%** | 41 | 2026-12-18 | [4.8](#48-two-mode-run-2026-12-18) |
@@ -42,19 +43,19 @@ This file is a hand-maintained snapshot. [`backend/evaluation/report.md`](../../
 | Grader accuracy | **94%** (33 of 35) | 35 graded | 2026-12-25 | [6](#6-grader) |
 | False Fallback rate / false pass rate | **7%** (2 of 30) / **0%** (0 of 5) | 35 | 2026-12-25 | [6](#6-grader) |
 | Follow-up scope check / rewrite Recall@10 (raw Query 44%) / answer accuracy, `gemini-3.5-flash-lite` | **100%** (20 of 20) / **94%** / **50%** (8 of 16; see the judge errors in 11.4) | 20 | 2026-12-18 | [11.4](#114-results) |
-| Hallucinated Citations before blocking | **0%** | 41 | 2026-12-24 | [4.9](#49-latest-two-mode-runs-2026-12-23-and-2026-12-24) |
+| Hallucinated Citations before blocking | **0%** | 51 | 2027-01-01 | [4.11](#411-two-mode-run-on-all-51-queries-searching-15-2027-01-01) |
 
 What the figures support:
 
 - **CRAG's clear advantage is on topics the Corpus does not cover.** It held in every run since R3. Elsewhere neither mode is reliably ahead.
-- **Answer accuracy moves a lot from run to run, on the same model too.** On the 41 Queries, CRAG has scored 68% to 93% on 3.5 and 85% to 95% on 3.1 (sections 4.5 and 4.7 to 4.9). Compare a run only with another on the same model, and do not read much into one difference.
+- **Answer accuracy moves a lot from run to run, on the same model too.** On the 41 Queries, CRAG has scored 68% to 93% on 3.5 and 85% to 95% on 3.1 (sections 4.5 and 4.7 to 4.11). Compare a run only with another on the same model, and do not read much into one difference.
 - **Retrieval is strong in English and weaker in Hindi and on "What can I do?" Queries.**
 - **The faithfulness figures are not reliable yet.** The run of 2026-12-24 has the first by the current method, which judges claims against the Provisions their own Point names. The judge is not validated against human labels, and a check by another AI found it too harsh on claims about repeals (section 4.9). Do not compare them with the older figures (section 4.1).
 - **Every set is small and almost every figure rests on a single run.** One case can move a category figure by 20 points or more.
 
 The runs use different golden-set sizes, models and dates. Do not combine figures from different rows. The retrieval and Grader figures are from after the switch to Voyage embeddings (ADR 0007); the answer-accuracy rows dated before 2026-12-02 are from the Qwen3 and e5 era.
 
-**Retrieval was widened on 2026-12-31** from the 10 closest Provisions to 15. Every figure here except the two rows marked "searching 15" is from the search for 10, and no `/ask` or Follow-up run has used the search for 15.
+**Retrieval was widened on 2026-12-31** from the 10 closest Provisions to 15. Every figure here is from the search for 10, except the rows marked "searching 15" and the one on Hallucinated Citations. No Follow-up run has used the search for 15.
 
 ## 2. The evaluations and how to run them
 
@@ -62,7 +63,7 @@ All commands run from `backend/` and, except `--score-labels`, need a built Corp
 
 | Evaluation | Command | Needs besides the Corpus | Gemini cost |
 |---|---|---|---|
-| `/ask`, plain RAG and CRAG | `python -m legallens.evaluate` | `GOOGLE_API_KEY`, `WEB_SEARCH_API_KEY` | roughly 330 to 400 requests with retries, 27 to 37 minutes for 41 Queries (runs R12 and R13) |
+| `/ask`, plain RAG and CRAG | `python -m legallens.evaluate` | `GOOGLE_API_KEY`, `WEB_SEARCH_API_KEY` | roughly 330 to 400 requests with retries, 27 to 37 minutes for 41 Queries (runs R12 and R13); about 480 requests for 51 (R15), close to the free 500 a day |
 | `/ask`, and draw claims to label | `python -m legallens.evaluate --draw-labels` | the same | the same |
 | Score the labels | `python -m legallens.evaluate --score-labels` | nothing, not even the Corpus | none |
 | Retrieval | `python -m legallens.evaluate --retrieval` | `VOYAGE_API_KEY` (each Query is embedded by Voyage) | none (Voyage tokens only) |
@@ -268,10 +269,11 @@ If the run used `--report`, give the same `--report` when scoring; the file show
 | R10 | 2026-12-14 | `gemini-3.5-flash-lite`, fallback `gemini-3.1-flash-lite` | 41 | 1 of 82 (about 60 503 errors, the rest recovered) | Judge gives a reason before its verdict; faithfulness added | `ddeceee`; `report.md` at that commit |
 | R11 | 2026-12-18 | `gemini-3.1-flash-lite`, no fallback model | 41 | 0 | Follow-ups rewritten in English and both answerers on one shared module | `report.md` at commit `fc5a5a3` |
 | R12 | 2026-12-23 | `gemini-3.5-flash-lite`, fallback `gemini-3.1-flash-lite` | 41 | 0 (39 503 errors recovered) | Same `/ask` code as R11; the baseline for Points | not committed |
-| R13 | 2026-12-24 | `gemini-3.5-flash-lite`, fallback `gemini-3.1-flash-lite` | 41 | 0 (14 503 errors recovered) | Answers written as Points, each naming its own sources | `8c58bb3`; `report.md` |
+| R13 | 2026-12-24 | `gemini-3.5-flash-lite`, fallback `gemini-3.1-flash-lite` | 41 | 0 (14 503 errors recovered) | Answers written as Points, each naming its own sources | `8c58bb3`; `report.md` at that commit |
 | R14 | 2026-12-30 and 2026-12-31 | `gemini-3.5-flash-lite`, fallback `gemini-3.1-flash-lite` | 41 | 8 of 82 at the daily limit, run again the next day | Corrected statute text, notes on Provisions, prompt on a note's figures | `391c2b1`; not committed |
+| R15 | 2027-01-01 | `gemini-3.5-flash-lite`, fallback `gemini-3.1-flash-lite` | 51 | 0 (one case spoiled by Voyage's rate limit, run again) | Searching 15, ten more remedies cases, notes on Article 370 and BNS 106 | `bea7a0e`; `report.md` |
 
-All runs used the Tavily Fallback and, from R2 on as the README recorded at the time, a Corpus of 3,501 Chunks. **R6 is the latest two-mode run on the 36-Query set.** R8 and R9 (section 4.5), R10 (section 4.7), R11 (section 4.8), R12 and R13 (section 4.9) and R14 (section 4.10) are the two-mode runs on the 41-Query set; R13 is what `report.md` holds. Models differ between runs, so only R4 and R6 share a model across the Fallback change, and R8 to R14 differ from R1 to R6 in having 41 Queries and Voyage retrieval, so they are not in the tables below.
+All runs used the Tavily Fallback and, from R2 on as the README recorded at the time, a Corpus of 3,501 Chunks. **R6 is the latest two-mode run on the 36-Query set.** R8 and R9 (section 4.5), R10 (section 4.7), R11 (section 4.8), R12 and R13 (section 4.9) and R14 (section 4.10) are the two-mode runs on the 41-Query set. R15 (section 4.11) is the only one on all 51, and is what `report.md` holds. Models differ between runs, so only R4 and R6 share a model across the Fallback change, and R8 to R15 differ from R1 to R6 in having more Queries and Voyage retrieval, so they are not in the tables below.
 
 Each cell below is **plain RAG / CRAG**.
 
@@ -626,7 +628,7 @@ Claude called 13 of the 15 claims they differed on supported, and the other two 
 
 R14 checks that nothing got worse after the statute text was corrected, notes were added to Provisions (3,696 of them) and the answer prompt was told how to use a note. Same models, Voyage retrieval, Tavily Fallback and 41 Queries as R13, still searching 10. **It was not run on the ten remedies cases added on 2026-12-30.**
 
-It took two sittings. On 2026-12-30 the judge reached Gemini's free limit of 500 requests a day, so 8 CRAG cases went unscored. The remedies and poor-retrieval cases were run again on 2026-12-31, and those 8 scores come from that run. The reports are not committed, because neither covers every case; `report.md` still holds R13.
+It took two sittings. On 2026-12-30 the judge reached Gemini's free limit of 500 requests a day, so 8 CRAG cases went unscored. The remedies and poor-retrieval cases were run again on 2026-12-31, and those 8 scores come from that run. The reports are not committed, because neither covers every case.
 
 | Category (cases) | R13 accuracy, plain RAG / CRAG | R14 accuracy, plain RAG / CRAG |
 |---|---|---|
@@ -652,6 +654,28 @@ It took two sittings. On 2026-12-30 the judge reached Gemini's free limit of 500
 | Employer's provident fund rate, in English | after | 10 of 10; 4 gave the old rate first, and 4 did not name the exceptions |
 
 The prompt now says to give the note's figure as the current one and never the Act's figure without it. Ten answers per row is a small sample.
+
+### 4.11 Two-mode run on all 51 Queries, searching 15 (2027-01-01)
+
+R15 is the first `/ask` run to search for 15 Provisions instead of 10, and the first with the ten remedies cases added on 2026-12-30. Same models, Voyage retrieval and Tavily Fallback as R14, on the corrected Corpus (3,696 Provisions).
+
+| Category (cases) | Accuracy, plain RAG / CRAG |
+|---|---|
+| English (15) | 100% / 100% |
+| Hindi (5) | 80% / 100% |
+| Repealed-code (6) | 100% / 100% |
+| Remedies (14) | 79% / 86% |
+| Out-of-scope (6) | 100% / 100% |
+| Poor-retrieval (5) | 0% / 80% |
+| **All (51)** | **82% (42) / 94% (48)** |
+| The 41 Queries of R14 | 80% (33) / 93% (38) |
+| The ten new remedies cases | 90% (9) / 100% (10) |
+
+- **Wrong in CRAG (3):** `rem-wages`, `rem-wages-hi` and `poor-divorce`, the same three as in R14. Both wages answers explain the claim under Code on Wages 45 but leave out that wages are due by the seventh of the next month (section 17). Searching 15 retrieves both sections for both Queries (section 5.5), so finding them was not enough. `poor-divorce` is answered from the web and leaves out cruelty and desertion.
+- **Searching 15 made nothing worse.** It does not show that answers got better: on the 41 older Queries CRAG got 38 right both times, and this is a single run.
+- **Claims:** 91% of CRAG's were fully supported by their Marker (87% for plain RAG), and 33% of its answers had an unsupported claim (44%). The judge behind these figures is still not validated (section 4.9).
+
+**How it was run.** A one-off script ran each case in both modes through `run_evaluation`, in several sittings to stay inside Gemini's 500 requests a day, on a frozen copy of the code and the Corpus. The results were merged into one report. Cases ran up to three at a time. `en-tpa-lease` failed when another job was using Voyage's per-minute limit; it was run again, and no case is excluded.
 
 ## 5. Retrieval
 
@@ -946,7 +970,7 @@ Qwen3 fixed all three but lost Hindi tenancy deposit (`hi-mta-deposit`: rank 2 t
 
 ### Across all evaluations
 
-- **Small sets.** 51 golden Queries (36 in `/ask` runs R1 to R6 and 41 in R7 to R13, section 4.2) and 20 Follow-up cases.
+- **Small sets.** 51 golden Queries (36 in `/ask` runs R1 to R6 and 41 in R7 to R14, section 4.2) and 20 Follow-up cases.
 - **Single runs.** No figure has a repeated-run variance, apart from retrieval, which gave the same figures twice.
 - **Models change between runs**, partly because of free-tier quotas.
 - **The judge is the same model family as the generator** and has not been compared with human labels (section 4.1 says how to). Its reasons are saved only for the Follow-up evaluation.
