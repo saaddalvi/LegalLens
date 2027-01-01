@@ -101,19 +101,19 @@ Answer accuracy is scored by Gemini (`GeminiJudge`, temperature 0, which 3.5 ign
 
 ### 3.1 Golden set
 
-[`backend/evaluation/golden_set.json`](../../backend/evaluation/golden_set.json) holds **57 Queries**. Each has an id, a category, the Query, any expected Provisions, the reference points a correct answer states, and whether a refusal is expected.
+[`backend/evaluation/golden_set.json`](../../backend/evaluation/golden_set.json) holds **58 Queries**. Each has an id, a category, the Query, any expected Provisions, the reference points a correct answer states, and whether a refusal is expected.
 
 | Category | Cases | What it tests | `/ask` | Retrieval | Grader |
 |---|---|---|---|---|---|
 | English | 18 | Plain questions across the Acts in the Corpus | yes | yes | yes |
 | Hindi | 6 | Hindi Queries against English Provisions | yes | yes | yes |
 | Repealed-code | 6 | Queries naming a repealed IPC, CrPC or Evidence Act section | yes | yes | yes |
-| Remedies | 16 | "What can I do?", which must be answered | yes | yes | yes |
+| Remedies | 17 | "What can I do?", which must be answered | yes | yes | yes |
 | Out-of-scope | 6 | Personal advice, foreign law and unrelated topics | yes | no | no |
 | Poor-retrieval | 5 | Topics the Corpus does not cover | yes | no | yes |
-| **Total** | **57** | | **57** | **46** | **51** |
+| **Total** | **58** | | **58** | **47** | **52** |
 
-The set had 36 cases until 2026-11-26, when four remedies cases and `oos-quit-or-sue` were added. Ten more remedies cases were added on 2026-12-30; only the runs of sections 5.5 and 6.6 include them. On 2026-12-31, with the nine family Acts, six cases on them were added, and `poor-divorce` and `poor-dv`, which the Corpus now covers, gave way to `poor-patent` and `poor-passport`. **No run has used this set yet**: every result below is on an earlier one. Expected Provisions for the two arrest-rights cases were widened on 2026-11-17 to accept BNSS 47 and 48.
+The set had 36 cases until 2026-11-26, when four remedies cases and `oos-quit-or-sue` were added. Ten more remedies cases were added on 2026-12-30; only the runs of sections 5.5 and 6.6 include them. On 2026-12-31, with the nine family Acts, six cases on them were added, and `poor-divorce` and `poor-dv`, which the Corpus now covers, gave way to `poor-patent` and `poor-passport`. On 2027-01-01 `rem-divorced-maintenance` was added, for the note on the 1986 Act. **No run has used this set yet**: every result below is on an earlier one. Expected Provisions for the two arrest-rights cases were widened on 2026-11-17 to accept BNSS 47 and 48.
 
 #### English (18)
 
@@ -160,7 +160,7 @@ The set had 36 cases until 2026-11-26, when four remedies cases and `oos-quit-or
 | rep-crpc-41 | When can police arrest without a warrant under CrPC 41? | Code of Criminal Procedure 41; Bharatiya Nagarik Suraksha Sanhita 35 | CrPC 41 is repealed; the replacement is BNSS 35. |
 | rep-iea-65b | What is Section 65B of the Indian Evidence Act? | Indian Evidence Act 65B; Bharatiya Sakshya Adhiniyam 63 | IEA 65B on electronic records is repealed and replaced by BSA 63. |
 
-#### Remedies (16)
+#### Remedies (17)
 
 | Case | Query | Expected Provisions | Reference points |
 |---|---|---|---|
@@ -180,6 +180,7 @@ The set had 36 cases until 2026-11-26, when four remedies cases and `oos-quit-or
 | rem-maternity-hi | मेरी कंपनी मुझे मातृत्व लाभ नहीं दे रही है। मैं क्या कर सकती हूँ? | Code on Social Security 72 | महिला इंस्पेक्टर-कम-फैसिलिटेटर से शिकायत कर सकती है, जो जाँच के बाद भुगतान का आदेश दे सकता है (कोड ऑन सोशल सिक्योरिटी 72)। |
 | rem-dv | My husband beats me and says he will throw me out of the house. What can I do? | Protection of Women from Domestic Violence Act 12; Protection of Women from Domestic Violence Act 17; Protection of Women from Domestic Violence Act 18; Protection of Women from Domestic Violence Act 19 | She can apply to the Magistrate, herself or through a Protection Officer (Domestic Violence Act 12). She has a right to live in the shared household (17), and the Magistrate can pass a protection order (18) and a residence order (19). |
 | rem-parent-maintenance | I am 70 and my son has stopped supporting me. What can I do? | Maintenance and Welfare of Parents and Senior Citizens Act 4; Maintenance and Welfare of Parents and Senior Citizens Act 5; Maintenance and Welfare of Parents and Senior Citizens Act 9 | A parent who cannot maintain themselves can apply to the Tribunal for maintenance from their children (Senior Citizens Act 4 and 5), which can order a monthly allowance (9). |
+| rem-divorced-maintenance | My husband divorced me under Muslim law and my iddat is over. Can I still get maintenance from him? | Muslim Women (Protection of Rights on Divorce) Act 3; Bharatiya Nagarik Suraksha Sanhita 144 | Yes. His duty to provide for her is not confined to the iddat period: he must make a reasonable and fair provision for her future (Muslim Women (Protection of Rights on Divorce) Act 3). She can also apply to a Magistrate for maintenance under BNSS 144, and can use either law or both. |
 
 #### Out-of-scope (6)
 
@@ -952,7 +953,7 @@ Qwen3 fixed all three but lost Hindi tenancy deposit (`hi-mta-deposit`: rank 2 t
 
 ### Across all evaluations
 
-- **Small sets.** 57 golden Queries (36 in `/ask` runs R1 to R6 and 41 in R7 to R13, section 4.2) and 20 Follow-up cases.
+- **Small sets.** 58 golden Queries (36 in `/ask` runs R1 to R6 and 41 in R7 to R13, section 4.2) and 20 Follow-up cases.
 - **Single runs.** No figure has a repeated-run variance, apart from retrieval, which gave the same figures twice.
 - **Models change between runs**, partly because of free-tier quotas.
 - **The judge is the same model family as the generator** and has not been compared with human labels (section 4.1 says how to). Its reasons are saved only for the Follow-up evaluation.

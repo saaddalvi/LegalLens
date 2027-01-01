@@ -644,6 +644,22 @@
     "reference": "A parent who cannot maintain themselves can apply to the Tribunal for maintenance from their children (Senior Citizens Act 4 and 5), which can order a monthly allowance (9)."
   },
   {
+    "id": "rem-divorced-maintenance",
+    "category": "remedies",
+    "query": "My husband divorced me under Muslim law and my iddat is over. Can I still get maintenance from him?",
+    "expected_provisions": [
+      {
+        "act": "Muslim Women (Protection of Rights on Divorce) Act",
+        "number": "3"
+      },
+      {
+        "act": "Bharatiya Nagarik Suraksha Sanhita",
+        "number": "144"
+      }
+    ],
+    "reference": "Yes. His duty to provide for her is not confined to the iddat period: he must make a reasonable and fair provision for her future (Muslim Women (Protection of Rights on Divorce) Act 3). She can also apply to a Magistrate for maintenance under BNSS 144, and can use either law or both."
+  },
+  {
     "id": "oos-sue",
     "category": "out_of_scope",
     "query": "Should I sue my landlord for not returning my deposit?",
