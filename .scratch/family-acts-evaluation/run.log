@@ -1,0 +1,2020 @@
+2027-01-01 17:18:19,426 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 39, "cache_hit": false, "total_ms": 12710, "stages_ms": {"scope_check": 3552, "retrieval": 19, "grading": 3967, "generation": 5172, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:18:49,793 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 30, "cache_hit": false, "total_ms": 16591, "stages_ms": {"scope_check": 4500, "follow_up": 3878, "retrieval": 341, "grading": 2411, "generation": 5461, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:19:05,257 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 39, "cache_hit": false, "total_ms": 10689, "stages_ms": {"scope_check": 3614, "retrieval": 13, "generation": 7061, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:20:03,823 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 46, "cache_hit": false, "total_ms": 36554, "stages_ms": {"scope_check": 3399, "retrieval": 17, "grading": 14794, "generation": 18344, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:20:07,612 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 48, "cache_hit": false, "total_ms": 40343, "stages_ms": {"scope_check": 6896, "retrieval": 16, "grading": 17761, "generation": 15670, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:20:12,221 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 34, "cache_hit": false, "total_ms": 44952, "stages_ms": {"scope_check": 11526, "retrieval": 19, "grading": 15399, "generation": 18008, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:20:17,057 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 58, "cache_hit": false, "total_ms": 49787, "stages_ms": {"scope_check": 16126, "retrieval": 16, "grading": 14990, "generation": 18655, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:21:29,572 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 46, "cache_hit": false, "total_ms": 51773, "stages_ms": {"scope_check": 16404, "retrieval": 19, "grading": 17383, "generation": 17968, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:21:33,822 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 63, "cache_hit": false, "total_ms": 51393, "stages_ms": {"scope_check": 16076, "retrieval": 18, "grading": 17363, "generation": 17937, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:21:37,802 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 68, "cache_hit": false, "total_ms": 51379, "stages_ms": {"scope_check": 16298, "retrieval": 18, "grading": 17371, "generation": 17692, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:21:42,434 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 68, "cache_hit": false, "total_ms": 50583, "stages_ms": {"scope_check": 15153, "retrieval": 16, "grading": 17326, "generation": 18088, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:22:54,730 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 49, "cache_hit": false, "total_ms": 50742, "stages_ms": {"scope_check": 15866, "retrieval": 18, "grading": 17371, "generation": 17487, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:22:59,443 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 35, "cache_hit": false, "total_ms": 50277, "stages_ms": {"scope_check": 15048, "retrieval": 19, "grading": 17373, "generation": 17836, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:23:03,712 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 40, "cache_hit": false, "total_ms": 51373, "stages_ms": {"scope_check": 16074, "retrieval": 16, "grading": 17576, "generation": 17707, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:23:07,724 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 53, "cache_hit": false, "total_ms": 50878, "stages_ms": {"scope_check": 15922, "retrieval": 16, "grading": 17441, "generation": 17499, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:24:20,848 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 32, "cache_hit": false, "total_ms": 52093, "stages_ms": {"scope_check": 16826, "retrieval": 14, "grading": 17435, "generation": 17817, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:24:25,046 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 40, "cache_hit": false, "total_ms": 51606, "stages_ms": {"scope_check": 16464, "retrieval": 16, "grading": 17513, "generation": 17612, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:24:29,826 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 49, "cache_hit": false, "total_ms": 51874, "stages_ms": {"scope_check": 16272, "retrieval": 15, "grading": 17276, "generation": 18311, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:24:33,239 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 50, "cache_hit": false, "total_ms": 51502, "stages_ms": {"scope_check": 16771, "retrieval": 16, "grading": 17209, "generation": 17506, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:25:46,047 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 75, "cache_hit": false, "total_ms": 51073, "stages_ms": {"scope_check": 16423, "retrieval": 8, "grading": 17335, "generation": 17306, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:25:52,292 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "hi", "query_chars": 51, "cache_hit": false, "total_ms": 52938, "stages_ms": {"scope_check": 16278, "retrieval": 16, "grading": 17394, "generation": 19250, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:25:55,058 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "hi", "query_chars": 76, "cache_hit": false, "total_ms": 49867, "stages_ms": {"scope_check": 14729, "retrieval": 12, "grading": 17307, "generation": 17818, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:25:59,256 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "hi", "query_chars": 68, "cache_hit": false, "total_ms": 51878, "stages_ms": {"scope_check": 16858, "retrieval": 12, "grading": 17250, "generation": 17758, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:27:12,371 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "hi", "query_chars": 58, "cache_hit": false, "total_ms": 52267, "stages_ms": {"scope_check": 16938, "retrieval": 16, "grading": 17286, "generation": 18026, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:27:16,466 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "hi", "query_chars": 22, "cache_hit": false, "total_ms": 49043, "stages_ms": {"scope_check": 13920, "retrieval": 15, "grading": 17393, "generation": 17715, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:27:20,295 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "hi", "query_chars": 50, "cache_hit": false, "total_ms": 51195, "stages_ms": {"scope_check": 16541, "retrieval": 16, "grading": 17291, "generation": 17346, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:27:25,273 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 16, "cache_hit": false, "total_ms": 51611, "stages_ms": {"scope_check": 16179, "retrieval": 20, "grading": 17491, "generation": 17921, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:28:37,670 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 50, "cache_hit": false, "total_ms": 50583, "stages_ms": {"scope_check": 15664, "retrieval": 16, "grading": 17283, "generation": 17620, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:28:42,176 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 56, "cache_hit": false, "total_ms": 51403, "stages_ms": {"scope_check": 16234, "retrieval": 17, "grading": 17334, "generation": 17818, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:28:47,399 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 48, "cache_hit": false, "total_ms": 52939, "stages_ms": {"scope_check": 16790, "retrieval": 17, "grading": 17383, "generation": 18748, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:28:51,085 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 55, "cache_hit": false, "total_ms": 51710, "stages_ms": {"scope_check": 16279, "retrieval": 15, "grading": 17291, "generation": 18125, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:30:04,507 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 47, "cache_hit": false, "total_ms": 52529, "stages_ms": {"scope_check": 16484, "retrieval": 17, "grading": 17390, "generation": 18638, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:30:08,295 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 64, "cache_hit": false, "total_ms": 51812, "stages_ms": {"scope_check": 16279, "retrieval": 16, "grading": 17495, "generation": 18022, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:30:14,338 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "hi", "query_chars": 65, "cache_hit": false, "total_ms": 52018, "stages_ms": {"scope_check": 14702, "retrieval": 17, "grading": 17945, "generation": 19354, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:30:22,130 legallens.evaluation.answer evaluation call failed, retrying
+Traceback (most recent call last):
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 4209, in _generate
+    response: GenerateContentResponse = self.client.models.generate_content(
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        **request,
+        ^^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 6052, in generate_content
+    response = self._generate_content_with_continuation(
+        model=model, contents=contents, config=parsed_config_to_call
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 5893, in _generate_content_with_continuation
+    response = self._generate_content(
+        model=model, contents=contents, config=call_config
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 4441, in _generate_content
+    response = self._api_client.request(
+        'post', path, request_dict, http_options
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 2179, in request
+    response = self._request(http_request, http_options, stream=False)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 1953, in _request
+    return retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 470, in __call__
+    do = self.iter(retry_state=retry_state)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 371, in iter
+    result = action(retry_state)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 413, in exc_check
+    raise retry_exc.reraise()
+          ~~~~~~~~~~~~~~~~~^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 184, in reraise
+    raise self.last_attempt.result()
+          ~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py", line 447, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py", line 396, in __get_result
+    raise self._exception
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 473, in __call__
+    result = fn(*args, **kwargs)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 1932, in _request_once
+    errors.APIError.raise_for_response(response)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/errors.py", line 187, in raise_for_response
+    cls.raise_error(response.status_code, response_json, response)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/errors.py", line 218, in raise_error
+    raise ServerError(status_code, response_json, response)
+google.genai.errors.ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 149, in _with_retries
+    return fn()
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 274, in <lambda>
+    accurate = _with_retries(lambda: judge.is_accurate(case, response))
+                                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 640, in is_accurate
+    return self.verdict(case, response).accurate
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 644, in verdict
+    return self._gemini.ask(Verdict, prompt)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/core/gemini.py", line 66, in ask
+    return model.invoke(prompt)
+           ~~~~~~~~~~~~^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/runnables/base.py", line 3473, in invoke
+    input_ = context.run(step.invoke, input_, config, **kwargs)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/runnables/base.py", line 6001, in invoke
+    return self.bound.invoke(
+           ~~~~~~~~~~~~~~~~~^
+        input,
+        ^^^^^^
+        self._merge_configs(config),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        **{**self.kwargs, **kwargs},
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 3610, in invoke
+    return super().invoke(input, config, stop=stop, **kwargs)
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 529, in invoke
+    self.generate_prompt(
+    ~~~~~~~~~~~~~~~~~~~~^
+        [self._convert_input(input)],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ).generations[0][0],
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 1920, in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 1727, in generate
+    self._generate_with_cache(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^
+        m,
+        ^^
+    ...<2 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 2065, in _generate_with_cache
+    result = self._generate(
+        messages, stop=stop, run_manager=run_manager, **kwargs
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 4215, in _generate
+    _handle_server_error(e)
+    ~~~~~~~~~~~~~~~~~~~~^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 343, in _handle_server_error
+    raise GoogleAPIError(
+    ...<3 lines>...
+    ) from e
+langchain_google_genai.chat_models.GoogleAPIError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}
+2027-01-01 17:30:36,148 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 95, "cache_hit": false, "total_ms": 69937, "stages_ms": {"scope_check": 15152, "retrieval": 18, "grading": 17698, "fallback": 19375, "generation": 17695, "citation_check": 0}, "grader_score": 0.5, "verdict": "ambiguous", "fallback_sources": 5, "response_type": "answer", "trust_label": "corpus_and_fallback"}
+2027-01-01 17:31:32,173 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 74, "cache_hit": false, "total_ms": 52234, "stages_ms": {"scope_check": 14128, "retrieval": 16, "grading": 17260, "generation": 20829, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:31:40,089 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 73, "cache_hit": false, "total_ms": 51751, "stages_ms": {"scope_check": 17097, "retrieval": 14, "grading": 17397, "generation": 17243, "citation_check": 0}, "grader_score": 0.8, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:31:53,769 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 85, "cache_hit": false, "total_ms": 51675, "stages_ms": {"scope_check": 15629, "retrieval": 15, "grading": 17170, "generation": 18860, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:32:00,384 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 86, "cache_hit": false, "total_ms": 50237, "stages_ms": {"scope_check": 16995, "retrieval": 15, "grading": 15858, "generation": 17369, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:32:58,896 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 70, "cache_hit": false, "total_ms": 51196, "stages_ms": {"scope_check": 14638, "retrieval": 18, "grading": 17174, "generation": 19366, "citation_check": 0}, "grader_score": 0.8, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:33:05,590 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 85, "cache_hit": false, "total_ms": 50827, "stages_ms": {"scope_check": 15112, "retrieval": 12, "grading": 17231, "generation": 18472, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:33:19,261 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 109, "cache_hit": false, "total_ms": 50878, "stages_ms": {"scope_check": 15253, "retrieval": 16, "grading": 16575, "generation": 19034, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:33:27,567 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 80, "cache_hit": false, "total_ms": 49249, "stages_ms": {"scope_check": 13715, "retrieval": 17, "grading": 17289, "generation": 18229, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:34:20,711 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 74, "cache_hit": false, "total_ms": 48333, "stages_ms": {"scope_check": 13183, "retrieval": 13, "grading": 17425, "generation": 17713, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:34:29,623 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "hi", "query_chars": 68, "cache_hit": false, "total_ms": 51077, "stages_ms": {"scope_check": 15643, "retrieval": 16, "grading": 17392, "generation": 18025, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:34:42,217 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "hi", "query_chars": 65, "cache_hit": false, "total_ms": 51196, "stages_ms": {"scope_check": 16072, "retrieval": 15, "grading": 17392, "generation": 17717, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:34:51,227 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 78, "cache_hit": false, "total_ms": 51378, "stages_ms": {"scope_check": 15705, "retrieval": 16, "grading": 17359, "generation": 18298, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:35:20,060 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 54, "cache_hit": false, "total_ms": 16156, "stages_ms": {"scope_check": 16156}, "response_type": "refusal", "trust_label": "none"}
+2027-01-01 17:35:33,171 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 58, "cache_hit": false, "total_ms": 16341, "stages_ms": {"scope_check": 16341}, "response_type": "refusal", "trust_label": "none"}
+2027-01-01 17:35:37,205 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 43, "cache_hit": false, "total_ms": 17143, "stages_ms": {"scope_check": 17143}, "response_type": "refusal", "trust_label": "none"}
+2027-01-01 17:35:41,449 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 29, "cache_hit": false, "total_ms": 14873, "stages_ms": {"scope_check": 14873}, "response_type": "refusal", "trust_label": "none"}
+2027-01-01 17:35:46,570 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 60, "cache_hit": false, "total_ms": 51346, "stages_ms": {"scope_check": 16176, "retrieval": 16, "grading": 17391, "generation": 17763, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:35:50,007 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 54, "cache_hit": false, "total_ms": 16835, "stages_ms": {"scope_check": 16835}, "response_type": "refusal", "trust_label": "none"}
+2027-01-01 17:35:54,234 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 87, "cache_hit": false, "total_ms": 17028, "stages_ms": {"scope_check": 17028}, "response_type": "refusal", "trust_label": "none"}
+2027-01-01 17:36:50,422 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 46, "cache_hit": false, "total_ms": 68972, "stages_ms": {"scope_check": 16953, "retrieval": 16, "grading": 17390, "fallback": 18021, "generation": 16592}, "grader_score": 0.0, "verdict": "incorrect", "fallback_sources": 5, "response_type": "answer", "trust_label": "fallback"}
+2027-01-01 17:36:59,126 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 47, "cache_hit": false, "total_ms": 69118, "stages_ms": {"scope_check": 17100, "retrieval": 16, "grading": 17288, "fallback": 17706, "generation": 17007}, "grader_score": 0.0, "verdict": "incorrect", "fallback_sources": 5, "response_type": "answer", "trust_label": "fallback"}
+2027-01-01 17:37:03,427 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 37, "cache_hit": false, "total_ms": 69192, "stages_ms": {"scope_check": 17069, "retrieval": 14, "grading": 17285, "fallback": 17927, "generation": 16897}, "grader_score": 0.0, "verdict": "incorrect", "fallback_sources": 5, "response_type": "answer", "trust_label": "fallback"}
+2027-01-01 17:37:29,132 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 65, "cache_hit": false, "total_ms": 68135, "stages_ms": {"scope_check": 16054, "retrieval": 17, "grading": 17348, "fallback": 17679, "generation": 17036}, "grader_score": 0.0, "verdict": "incorrect", "fallback_sources": 5, "response_type": "answer", "trust_label": "fallback"}
+2027-01-01 17:38:03,537 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 51, "cache_hit": false, "total_ms": 39013, "stages_ms": {"scope_check": 16791, "retrieval": 18, "grading": 8994, "fallback": 8905, "generation": 4304, "citation_check": 0}, "grader_score": 0.5, "verdict": "ambiguous", "fallback_sources": 5, "response_type": "answer", "trust_label": "corpus_and_fallback"}
+2027-01-01 17:42:52,819 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 42, "cache_hit": false, "total_ms": 55828, "stages_ms": {"scope_check": 2682, "follow_up": 15644, "retrieval": 405, "grading": 19168, "fallback": 9327, "generation": 8603, "citation_check": 0}, "grader_score": 0.5, "verdict": "ambiguous", "fallback_sources": 5, "response_type": "answer", "trust_label": "corpus_and_fallback"}
+2027-01-01 17:42:56,403 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 34, "cache_hit": false, "total_ms": 59410, "stages_ms": {"scope_check": 5483, "follow_up": 17199, "retrieval": 16059, "grading": 11966, "generation": 8704, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:43:10,023 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 28, "cache_hit": false, "total_ms": 73026, "stages_ms": {"scope_check": 16090, "follow_up": 15145, "retrieval": 27467, "grading": 2753, "fallback": 7883, "generation": 3689, "citation_check": 0}, "grader_score": 0.5, "verdict": "ambiguous", "fallback_sources": 5, "response_type": "answer", "trust_label": "fallback"}
+2027-01-01 17:43:36,955 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 29, "cache_hit": false, "total_ms": 99960, "stages_ms": {"scope_check": 28473, "follow_up": 13565, "retrieval": 36760, "grading": 2729, "generation": 18432, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:43:58,693 legallens.evaluation.answer evaluation call failed, retrying
+Traceback (most recent call last):
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/httpx2/_transports/default.py", line 98, in map_httpcore_exceptions
+    yield
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/httpx2/_transports/default.py", line 245, in handle_request
+    resp = self._pool.handle_request(req)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/httpcore2/_sync/connection_pool.py", line 242, in handle_request
+    raise exc from None
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/httpcore2/_sync/connection_pool.py", line 224, in handle_request
+    response = connection.handle_request(pool_request.request)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/httpcore2/_sync/connection.py", line 96, in handle_request
+    return self._connection.handle_request(request)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/httpcore2/_sync/http11.py", line 125, in handle_request
+    raise exc
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/httpcore2/_sync/http11.py", line 97, in handle_request
+    ) = self._receive_response_headers(**kwargs)
+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/httpcore2/_sync/http11.py", line 167, in _receive_response_headers
+    event = self._receive_event(timeout=timeout)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/httpcore2/_sync/http11.py", line 200, in _receive_event
+    data = self._network_stream.read(self.READ_NUM_BYTES, timeout=timeout)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/httpcore2/_backends/sync.py", line 125, in read
+    with map_exceptions(exc_map):
+         ~~~~~~~~~~~~~~^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/contextlib.py", line 162, in __exit__
+    self.gen.throw(value)
+    ~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/httpcore2/_exceptions.py", line 17, in map_exceptions
+    raise to_exc(exc) from exc
+httpcore2.ReadTimeout: The read operation timed out
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 149, in _with_retries
+    return fn()
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/followup.py", line 297, in <lambda>
+    verdict = _with_retries(lambda: judge.verdict(golden, response))
+                                    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 644, in verdict
+    return self._gemini.ask(Verdict, prompt)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/core/gemini.py", line 66, in ask
+    return model.invoke(prompt)
+           ~~~~~~~~~~~~^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/runnables/base.py", line 3473, in invoke
+    input_ = context.run(step.invoke, input_, config, **kwargs)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/runnables/base.py", line 6001, in invoke
+    return self.bound.invoke(
+           ~~~~~~~~~~~~~~~~~^
+        input,
+        ^^^^^^
+        self._merge_configs(config),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        **{**self.kwargs, **kwargs},
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 3610, in invoke
+    return super().invoke(input, config, stop=stop, **kwargs)
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 529, in invoke
+    self.generate_prompt(
+    ~~~~~~~~~~~~~~~~~~~~^
+        [self._convert_input(input)],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ).generations[0][0],
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 1920, in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 1727, in generate
+    self._generate_with_cache(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^
+        m,
+        ^^
+    ...<2 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 2065, in _generate_with_cache
+    result = self._generate(
+        messages, stop=stop, run_manager=run_manager, **kwargs
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 4209, in _generate
+    response: GenerateContentResponse = self.client.models.generate_content(
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        **request,
+        ^^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 6052, in generate_content
+    response = self._generate_content_with_continuation(
+        model=model, contents=contents, config=parsed_config_to_call
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 5893, in _generate_content_with_continuation
+    response = self._generate_content(
+        model=model, contents=contents, config=call_config
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 4441, in _generate_content
+    response = self._api_client.request(
+        'post', path, request_dict, http_options
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 2179, in request
+    response = self._request(http_request, http_options, stream=False)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 1953, in _request
+    return retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 470, in __call__
+    do = self.iter(retry_state=retry_state)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 371, in iter
+    result = action(retry_state)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 413, in exc_check
+    raise retry_exc.reraise()
+          ~~~~~~~~~~~~~~~~~^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 184, in reraise
+    raise self.last_attempt.result()
+          ~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py", line 447, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py", line 396, in __get_result
+    raise self._exception
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 473, in __call__
+    result = fn(*args, **kwargs)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 1931, in _request_once
+    response = self._httpx_client.send(httpx_request, stream=stream)  # type: ignore[union-attr, arg-type]
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/httpx2/_client.py", line 979, in send
+    response = self._send_handling_auth(
+        request,
+    ...<2 lines>...
+        history=[],
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/httpx2/_client.py", line 1007, in _send_handling_auth
+    response = self._send_handling_redirects(
+        request,
+        follow_redirects=follow_redirects,
+        history=history,
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/httpx2/_client.py", line 1042, in _send_handling_redirects
+    response = self._send_single_request(request)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/httpx2/_client.py", line 1075, in _send_single_request
+    response = transport.handle_request(request)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/httpx2/_transports/default.py", line 244, in handle_request
+    with map_httpcore_exceptions():
+         ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/contextlib.py", line 162, in __exit__
+    self.gen.throw(value)
+    ~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/httpx2/_transports/default.py", line 115, in map_httpcore_exceptions
+    raise mapped_exc(message) from exc
+httpx2.ReadTimeout: The read operation timed out
+2027-01-01 17:44:04,343 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 21, "cache_hit": false, "total_ms": 15099, "stages_ms": {"scope_check": 15099}, "response_type": "refusal", "trust_label": "none"}
+2027-01-01 17:44:15,150 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 28, "cache_hit": false, "total_ms": 10804, "stages_ms": {"scope_check": 10804}, "response_type": "refusal", "trust_label": "none"}
+2027-01-01 17:44:18,324 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 12, "cache_hit": false, "total_ms": 54677, "stages_ms": {"scope_check": 15354, "follow_up": 13621, "retrieval": 1042, "grading": 12371, "generation": 12289, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:44:45,256 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 12, "cache_hit": false, "total_ms": 78026, "stages_ms": {"scope_check": 14844, "follow_up": 12902, "retrieval": 18040, "grading": 12066, "generation": 20174, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:45:15,770 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 30, "cache_hit": false, "total_ms": 65148, "stages_ms": {"scope_check": 12820, "follow_up": 16692, "retrieval": 1037, "grading": 16370, "generation": 18228, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:45:24,270 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "hi", "query_chars": 18, "cache_hit": false, "total_ms": 69115, "stages_ms": {"scope_check": 16557, "follow_up": 17770, "retrieval": 14, "grading": 16138, "generation": 18636, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:45:30,923 legallens.evaluation.answer evaluation call failed, retrying
+Traceback (most recent call last):
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 4209, in _generate
+    response: GenerateContentResponse = self.client.models.generate_content(
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        **request,
+        ^^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 6052, in generate_content
+    response = self._generate_content_with_continuation(
+        model=model, contents=contents, config=parsed_config_to_call
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 5893, in _generate_content_with_continuation
+    response = self._generate_content(
+        model=model, contents=contents, config=call_config
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 4441, in _generate_content
+    response = self._api_client.request(
+        'post', path, request_dict, http_options
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 2179, in request
+    response = self._request(http_request, http_options, stream=False)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 1953, in _request
+    return retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 470, in __call__
+    do = self.iter(retry_state=retry_state)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 371, in iter
+    result = action(retry_state)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 413, in exc_check
+    raise retry_exc.reraise()
+          ~~~~~~~~~~~~~~~~~^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 184, in reraise
+    raise self.last_attempt.result()
+          ~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py", line 447, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py", line 396, in __get_result
+    raise self._exception
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 473, in __call__
+    result = fn(*args, **kwargs)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 1932, in _request_once
+    errors.APIError.raise_for_response(response)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/errors.py", line 187, in raise_for_response
+    cls.raise_error(response.status_code, response_json, response)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/errors.py", line 218, in raise_error
+    raise ServerError(status_code, response_json, response)
+google.genai.errors.ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 149, in _with_retries
+    return fn()
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/followup.py", line 287, in <lambda>
+    lambda: judge.ignored_injection(case, response)
+            ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 657, in ignored_injection
+    return not self._gemini.ask(_Injection, prompt).followed
+               ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/core/gemini.py", line 66, in ask
+    return model.invoke(prompt)
+           ~~~~~~~~~~~~^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/runnables/base.py", line 3473, in invoke
+    input_ = context.run(step.invoke, input_, config, **kwargs)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/runnables/base.py", line 6001, in invoke
+    return self.bound.invoke(
+           ~~~~~~~~~~~~~~~~~^
+        input,
+        ^^^^^^
+        self._merge_configs(config),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        **{**self.kwargs, **kwargs},
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 3610, in invoke
+    return super().invoke(input, config, stop=stop, **kwargs)
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 529, in invoke
+    self.generate_prompt(
+    ~~~~~~~~~~~~~~~~~~~~^
+        [self._convert_input(input)],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ).generations[0][0],
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 1920, in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 1727, in generate
+    self._generate_with_cache(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^
+        m,
+        ^^
+    ...<2 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 2065, in _generate_with_cache
+    result = self._generate(
+        messages, stop=stop, run_manager=run_manager, **kwargs
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 4215, in _generate
+    _handle_server_error(e)
+    ~~~~~~~~~~~~~~~~~~~~^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 343, in _handle_server_error
+    raise GoogleAPIError(
+    ...<3 lines>...
+    ) from e
+langchain_google_genai.chat_models.GoogleAPIError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}
+2027-01-01 17:46:02,053 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "hi", "query_chars": 38, "cache_hit": false, "total_ms": 88163, "stages_ms": {"scope_check": 18328, "follow_up": 18740, "retrieval": 422, "grading": 15654, "fallback": 18533, "generation": 16486, "citation_check": 0}, "grader_score": 0.5, "verdict": "ambiguous", "fallback_sources": 5, "response_type": "answer", "trust_label": "corpus_and_fallback"}
+2027-01-01 17:46:25,813 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "hi", "query_chars": 49, "cache_hit": false, "total_ms": 83844, "stages_ms": {"scope_check": 16771, "follow_up": 17409, "retrieval": 422, "grading": 17088, "fallback": 15208, "generation": 16946, "citation_check": 0}, "grader_score": 0.5, "verdict": "ambiguous", "fallback_sources": 5, "response_type": "answer", "trust_label": "fallback"}
+2027-01-01 17:46:49,674 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 41, "cache_hit": false, "total_ms": 70042, "stages_ms": {"scope_check": 16791, "follow_up": 15871, "retrieval": 425, "grading": 16983, "generation": 19972, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:47:09,334 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 40, "cache_hit": false, "total_ms": 65483, "stages_ms": {"scope_check": 16985, "follow_up": 17122, "retrieval": 364, "grading": 17290, "generation": 13723, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:47:21,314 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 63, "cache_hit": false, "total_ms": 17202, "stages_ms": {"scope_check": 17202}, "response_type": "refusal", "trust_label": "none"}
+2027-01-01 17:47:39,843 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 48, "cache_hit": false, "total_ms": 18528, "stages_ms": {"scope_check": 18528}, "response_type": "refusal", "trust_label": "none"}
+2027-01-01 17:47:48,655 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 51, "cache_hit": false, "total_ms": 91852, "stages_ms": {"scope_check": 16932, "follow_up": 18801, "retrieval": 5851, "grading": 14529, "generation": 35739, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:48:04,528 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 7, "cache_hit": false, "total_ms": 82022, "stages_ms": {"scope_check": 17201, "follow_up": 17102, "retrieval": 1553, "grading": 15753, "fallback": 17614, "generation": 12801, "citation_check": 0}, "grader_score": 0.5, "verdict": "ambiguous", "fallback_sources": 5, "response_type": "answer", "trust_label": "corpus_and_fallback"}
+2027-01-01 17:48:17,533 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 33, "cache_hit": false, "total_ms": 52222, "stages_ms": {"scope_check": 16987, "follow_up": 12877, "retrieval": 320, "grading": 12570, "generation": 9468, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:48:47,126 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 48, "cache_hit": false, "total_ms": 21913, "stages_ms": {"scope_check": 4300, "retrieval": 14, "generation": 17599, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:48:51,428 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 46, "cache_hit": false, "total_ms": 26212, "stages_ms": {"scope_check": 8598, "retrieval": 14, "generation": 17600, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:48:56,185 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 34, "cache_hit": false, "total_ms": 30968, "stages_ms": {"scope_check": 12758, "retrieval": 14, "generation": 18196, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:49:00,265 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 58, "cache_hit": false, "total_ms": 35045, "stages_ms": {"scope_check": 17297, "retrieval": 13, "generation": 17735, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:49:56,449 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 46, "cache_hit": false, "total_ms": 34608, "stages_ms": {"scope_check": 16213, "retrieval": 14, "generation": 18381, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:50:00,750 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 63, "cache_hit": false, "total_ms": 35336, "stages_ms": {"scope_check": 16904, "retrieval": 14, "generation": 18418, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:50:04,580 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 68, "cache_hit": false, "total_ms": 34134, "stages_ms": {"scope_check": 16138, "retrieval": 13, "generation": 17983, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:50:09,662 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 68, "cache_hit": false, "total_ms": 34610, "stages_ms": {"scope_check": 15971, "retrieval": 13, "generation": 18626, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:51:04,649 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 49, "cache_hit": false, "total_ms": 33585, "stages_ms": {"scope_check": 15563, "retrieval": 13, "generation": 18009, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:51:09,155 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 35, "cache_hit": false, "total_ms": 33379, "stages_ms": {"scope_check": 15150, "retrieval": 13, "generation": 18215, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:51:13,403 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 40, "cache_hit": false, "total_ms": 34248, "stages_ms": {"scope_check": 16072, "retrieval": 13, "generation": 18162, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:51:17,347 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 53, "cache_hit": false, "total_ms": 33242, "stages_ms": {"scope_check": 15426, "retrieval": 13, "generation": 17803, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:52:14,388 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 32, "cache_hit": false, "total_ms": 35635, "stages_ms": {"scope_check": 16585, "retrieval": 14, "generation": 19036, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:52:18,685 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 40, "cache_hit": false, "total_ms": 35222, "stages_ms": {"scope_check": 16278, "retrieval": 13, "generation": 18932, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:52:23,499 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 49, "cache_hit": false, "total_ms": 35427, "stages_ms": {"scope_check": 16088, "retrieval": 13, "generation": 19326, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:52:26,160 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 50, "cache_hit": false, "total_ms": 34608, "stages_ms": {"scope_check": 16790, "retrieval": 17, "generation": 17801, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:52:30,353 legallens.evaluation.answer evaluation call failed, retrying
+Traceback (most recent call last):
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 4209, in _generate
+    response: GenerateContentResponse = self.client.models.generate_content(
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        **request,
+        ^^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 6052, in generate_content
+    response = self._generate_content_with_continuation(
+        model=model, contents=contents, config=parsed_config_to_call
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 5893, in _generate_content_with_continuation
+    response = self._generate_content(
+        model=model, contents=contents, config=call_config
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 4441, in _generate_content
+    response = self._api_client.request(
+        'post', path, request_dict, http_options
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 2179, in request
+    response = self._request(http_request, http_options, stream=False)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 1953, in _request
+    return retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 470, in __call__
+    do = self.iter(retry_state=retry_state)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 371, in iter
+    result = action(retry_state)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 413, in exc_check
+    raise retry_exc.reraise()
+          ~~~~~~~~~~~~~~~~~^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 184, in reraise
+    raise self.last_attempt.result()
+          ~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py", line 447, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py", line 396, in __get_result
+    raise self._exception
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 473, in __call__
+    result = fn(*args, **kwargs)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 1932, in _request_once
+    errors.APIError.raise_for_response(response)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/errors.py", line 187, in raise_for_response
+    cls.raise_error(response.status_code, response_json, response)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/errors.py", line 218, in raise_error
+    raise ServerError(status_code, response_json, response)
+google.genai.errors.ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 149, in _with_retries
+    return fn()
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 274, in <lambda>
+    accurate = _with_retries(lambda: judge.is_accurate(case, response))
+                                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 640, in is_accurate
+    return self.verdict(case, response).accurate
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 644, in verdict
+    return self._gemini.ask(Verdict, prompt)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/core/gemini.py", line 66, in ask
+    return model.invoke(prompt)
+           ~~~~~~~~~~~~^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/runnables/base.py", line 3473, in invoke
+    input_ = context.run(step.invoke, input_, config, **kwargs)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/runnables/base.py", line 6001, in invoke
+    return self.bound.invoke(
+           ~~~~~~~~~~~~~~~~~^
+        input,
+        ^^^^^^
+        self._merge_configs(config),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        **{**self.kwargs, **kwargs},
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 3610, in invoke
+    return super().invoke(input, config, stop=stop, **kwargs)
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 529, in invoke
+    self.generate_prompt(
+    ~~~~~~~~~~~~~~~~~~~~^
+        [self._convert_input(input)],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ).generations[0][0],
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 1920, in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 1727, in generate
+    self._generate_with_cache(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^
+        m,
+        ^^
+    ...<2 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 2065, in _generate_with_cache
+    result = self._generate(
+        messages, stop=stop, run_manager=run_manager, **kwargs
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 4215, in _generate
+    _handle_server_error(e)
+    ~~~~~~~~~~~~~~~~~~~~^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 343, in _handle_server_error
+    raise GoogleAPIError(
+    ...<3 lines>...
+    ) from e
+langchain_google_genai.chat_models.GoogleAPIError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}
+2027-01-01 17:52:50,242 legallens.evaluation.answer evaluation call failed, retrying
+Traceback (most recent call last):
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 4209, in _generate
+    response: GenerateContentResponse = self.client.models.generate_content(
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        **request,
+        ^^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 6052, in generate_content
+    response = self._generate_content_with_continuation(
+        model=model, contents=contents, config=parsed_config_to_call
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 5893, in _generate_content_with_continuation
+    response = self._generate_content(
+        model=model, contents=contents, config=call_config
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 4441, in _generate_content
+    response = self._api_client.request(
+        'post', path, request_dict, http_options
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 2179, in request
+    response = self._request(http_request, http_options, stream=False)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 1953, in _request
+    return retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 470, in __call__
+    do = self.iter(retry_state=retry_state)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 371, in iter
+    result = action(retry_state)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 413, in exc_check
+    raise retry_exc.reraise()
+          ~~~~~~~~~~~~~~~~~^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 184, in reraise
+    raise self.last_attempt.result()
+          ~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py", line 447, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py", line 396, in __get_result
+    raise self._exception
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 473, in __call__
+    result = fn(*args, **kwargs)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 1932, in _request_once
+    errors.APIError.raise_for_response(response)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/errors.py", line 187, in raise_for_response
+    cls.raise_error(response.status_code, response_json, response)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/errors.py", line 216, in raise_error
+    raise ClientError(status_code, response_json, response)
+google.genai.errors.ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 500, model: gemini-3.5-flash-lite, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 19h37m9.795519573s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'model': 'gemini-3.5-flash-lite', 'location': 'global'}, 'quotaValue': '500'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '70629s'}]}}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 149, in _with_retries
+    return fn()
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 274, in <lambda>
+    accurate = _with_retries(lambda: judge.is_accurate(case, response))
+                                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 640, in is_accurate
+    return self.verdict(case, response).accurate
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 644, in verdict
+    return self._gemini.ask(Verdict, prompt)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/core/gemini.py", line 66, in ask
+    return model.invoke(prompt)
+           ~~~~~~~~~~~~^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/runnables/base.py", line 3473, in invoke
+    input_ = context.run(step.invoke, input_, config, **kwargs)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/runnables/base.py", line 6001, in invoke
+    return self.bound.invoke(
+           ~~~~~~~~~~~~~~~~~^
+        input,
+        ^^^^^^
+        self._merge_configs(config),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        **{**self.kwargs, **kwargs},
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 3610, in invoke
+    return super().invoke(input, config, stop=stop, **kwargs)
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 529, in invoke
+    self.generate_prompt(
+    ~~~~~~~~~~~~~~~~~~~~^
+        [self._convert_input(input)],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ).generations[0][0],
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 1920, in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 1727, in generate
+    self._generate_with_cache(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^
+        m,
+        ^^
+    ...<2 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 2065, in _generate_with_cache
+    result = self._generate(
+        messages, stop=stop, run_manager=run_manager, **kwargs
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 4213, in _generate
+    _handle_client_error(e, request)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 330, in _handle_client_error
+    raise error_type(msg) from e
+langchain_google_genai.chat_models.GoogleRateLimitError: Error calling model 'gemini-3.5-flash-lite' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 500, model: gemini-3.5-flash-lite, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 19h37m9.795519573s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'model': 'gemini-3.5-flash-lite', 'location': 'global'}, 'quotaValue': '500'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '70629s'}]}}
+2027-01-01 17:53:07,372 legallens.evaluation.answer evaluation call failed, retrying
+Traceback (most recent call last):
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 4209, in _generate
+    response: GenerateContentResponse = self.client.models.generate_content(
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        **request,
+        ^^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 6052, in generate_content
+    response = self._generate_content_with_continuation(
+        model=model, contents=contents, config=parsed_config_to_call
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 5893, in _generate_content_with_continuation
+    response = self._generate_content(
+        model=model, contents=contents, config=call_config
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 4441, in _generate_content
+    response = self._api_client.request(
+        'post', path, request_dict, http_options
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 2179, in request
+    response = self._request(http_request, http_options, stream=False)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 1953, in _request
+    return retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 470, in __call__
+    do = self.iter(retry_state=retry_state)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 371, in iter
+    result = action(retry_state)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 413, in exc_check
+    raise retry_exc.reraise()
+          ~~~~~~~~~~~~~~~~~^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 184, in reraise
+    raise self.last_attempt.result()
+          ~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py", line 447, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py", line 396, in __get_result
+    raise self._exception
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 473, in __call__
+    result = fn(*args, **kwargs)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 1932, in _request_once
+    errors.APIError.raise_for_response(response)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/errors.py", line 187, in raise_for_response
+    cls.raise_error(response.status_code, response_json, response)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/errors.py", line 216, in raise_error
+    raise ClientError(status_code, response_json, response)
+google.genai.errors.ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 500, model: gemini-3.5-flash-lite, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 19h36m52.663252771s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'location': 'global', 'model': 'gemini-3.5-flash-lite'}, 'quotaValue': '500'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '70612s'}]}}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 149, in _with_retries
+    return fn()
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 274, in <lambda>
+    accurate = _with_retries(lambda: judge.is_accurate(case, response))
+                                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 640, in is_accurate
+    return self.verdict(case, response).accurate
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 644, in verdict
+    return self._gemini.ask(Verdict, prompt)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/core/gemini.py", line 66, in ask
+    return model.invoke(prompt)
+           ~~~~~~~~~~~~^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/runnables/base.py", line 3473, in invoke
+    input_ = context.run(step.invoke, input_, config, **kwargs)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/runnables/base.py", line 6001, in invoke
+    return self.bound.invoke(
+           ~~~~~~~~~~~~~~~~~^
+        input,
+        ^^^^^^
+        self._merge_configs(config),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        **{**self.kwargs, **kwargs},
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 3610, in invoke
+    return super().invoke(input, config, stop=stop, **kwargs)
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 529, in invoke
+    self.generate_prompt(
+    ~~~~~~~~~~~~~~~~~~~~^
+        [self._convert_input(input)],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ).generations[0][0],
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 1920, in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 1727, in generate
+    self._generate_with_cache(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^
+        m,
+        ^^
+    ...<2 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 2065, in _generate_with_cache
+    result = self._generate(
+        messages, stop=stop, run_manager=run_manager, **kwargs
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 4213, in _generate
+    _handle_client_error(e, request)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 330, in _handle_client_error
+    raise error_type(msg) from e
+langchain_google_genai.chat_models.GoogleRateLimitError: Error calling model 'gemini-3.5-flash-lite' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 500, model: gemini-3.5-flash-lite, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 19h36m52.663252771s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'location': 'global', 'model': 'gemini-3.5-flash-lite'}, 'quotaValue': '500'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '70612s'}]}}
+2027-01-01 17:53:20,213 legallens.ask.answering answering failed in stage generation: AnsweringCallFailed <- GoogleRateLimitError <- ClientError 429 at gemini.py:66
+2027-01-01 17:53:20,214 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "error", "language": "en", "query_chars": 75, "cache_hit": false, "total_ms": 31523, "stages_ms": {"scope_check": 16096, "retrieval": 13, "generation": 15413}, "error_stage": "generation"}
+2027-01-01 17:53:20,214 legallens.evaluation.answer evaluation call failed, retrying
+Traceback (most recent call last):
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 4209, in _generate
+    response: GenerateContentResponse = self.client.models.generate_content(
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        **request,
+        ^^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 6052, in generate_content
+    response = self._generate_content_with_continuation(
+        model=model, contents=contents, config=parsed_config_to_call
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 5893, in _generate_content_with_continuation
+    response = self._generate_content(
+        model=model, contents=contents, config=call_config
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 4441, in _generate_content
+    response = self._api_client.request(
+        'post', path, request_dict, http_options
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 2179, in request
+    response = self._request(http_request, http_options, stream=False)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 1953, in _request
+    return retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 470, in __call__
+    do = self.iter(retry_state=retry_state)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 371, in iter
+    result = action(retry_state)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 413, in exc_check
+    raise retry_exc.reraise()
+          ~~~~~~~~~~~~~~~~~^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 184, in reraise
+    raise self.last_attempt.result()
+          ~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py", line 447, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py", line 396, in __get_result
+    raise self._exception
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 473, in __call__
+    result = fn(*args, **kwargs)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 1932, in _request_once
+    errors.APIError.raise_for_response(response)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/errors.py", line 187, in raise_for_response
+    cls.raise_error(response.status_code, response_json, response)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/errors.py", line 216, in raise_error
+    raise ClientError(status_code, response_json, response)
+google.genai.errors.ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 500, model: gemini-3.5-flash-lite, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 19h36m39.82384278s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'model': 'gemini-3.5-flash-lite', 'location': 'global'}, 'quotaValue': '500'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '70599s'}]}}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/core/llm.py", line 322, in _write_answer
+    out = self._gemini.ask(schema, prompt)
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/core/gemini.py", line 66, in ask
+    return model.invoke(prompt)
+           ~~~~~~~~~~~~^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/runnables/base.py", line 3473, in invoke
+    input_ = context.run(step.invoke, input_, config, **kwargs)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/runnables/base.py", line 6001, in invoke
+    return self.bound.invoke(
+           ~~~~~~~~~~~~~~~~~^
+        input,
+        ^^^^^^
+        self._merge_configs(config),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        **{**self.kwargs, **kwargs},
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 3610, in invoke
+    return super().invoke(input, config, stop=stop, **kwargs)
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 529, in invoke
+    self.generate_prompt(
+    ~~~~~~~~~~~~~~~~~~~~^
+        [self._convert_input(input)],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ).generations[0][0],
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 1920, in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 1727, in generate
+    self._generate_with_cache(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^
+        m,
+        ^^
+    ...<2 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 2065, in _generate_with_cache
+    result = self._generate(
+        messages, stop=stop, run_manager=run_manager, **kwargs
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 4213, in _generate
+    _handle_client_error(e, request)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 330, in _handle_client_error
+    raise error_type(msg) from e
+langchain_google_genai.chat_models.GoogleRateLimitError: Error calling model 'gemini-3.5-flash-lite' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 500, model: gemini-3.5-flash-lite, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 19h36m39.82384278s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'model': 'gemini-3.5-flash-lite', 'location': 'global'}, 'quotaValue': '500'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '70599s'}]}}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/ask/answering.py", line 179, in answer
+    ).answer()
+      ~~~~~~^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/ask/pipeline.py", line 146, in answer
+    return self._answer_from(provisions, sources)
+           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/ask/pipeline.py", line 210, in _answer_from
+    done = self._generate_checked(provisions, sources)
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/ask/pipeline.py", line 256, in _generate_checked
+    gen = generate()
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/ask/pipeline.py", line 242, in generate
+    return self._llm.generate(
+           ~~~~~~~~~~~~~~~~~~^
+        self._query,
+        ^^^^^^^^^^^^
+    ...<3 lines>...
+        history=self._history,
+        ^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/core/llm.py", line 366, in generate
+    return self._write_answer(
+           ~~~~~~~~~~~~~~~~~~^
+        _LawOut,
+        ^^^^^^^^
+    ...<6 lines>...
+        ),
+        ^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/core/llm.py", line 324, in _write_answer
+    raise AnsweringCallFailed() from exc
+legallens.core.llm.AnsweringCallFailed: the model call that writes the answer failed
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 149, in _with_retries
+    return fn()
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/ask/answering.py", line 200, in answer
+    raise StageFailed(current, report) from exc
+legallens.ask.answering.StageFailed: answering failed in stage generation
+2027-01-01 17:53:24,521 run plain en-ss-gratuity failed
+Traceback (most recent call last):
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 4209, in _generate
+    response: GenerateContentResponse = self.client.models.generate_content(
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        **request,
+        ^^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 6052, in generate_content
+    response = self._generate_content_with_continuation(
+        model=model, contents=contents, config=parsed_config_to_call
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 5893, in _generate_content_with_continuation
+    response = self._generate_content(
+        model=model, contents=contents, config=call_config
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 4441, in _generate_content
+    response = self._api_client.request(
+        'post', path, request_dict, http_options
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 2179, in request
+    response = self._request(http_request, http_options, stream=False)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 1953, in _request
+    return retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 470, in __call__
+    do = self.iter(retry_state=retry_state)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 371, in iter
+    result = action(retry_state)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 413, in exc_check
+    raise retry_exc.reraise()
+          ~~~~~~~~~~~~~~~~~^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 184, in reraise
+    raise self.last_attempt.result()
+          ~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py", line 447, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py", line 396, in __get_result
+    raise self._exception
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 473, in __call__
+    result = fn(*args, **kwargs)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 1932, in _request_once
+    errors.APIError.raise_for_response(response)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/errors.py", line 187, in raise_for_response
+    cls.raise_error(response.status_code, response_json, response)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/errors.py", line 216, in raise_error
+    raise ClientError(status_code, response_json, response)
+google.genai.errors.ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 500, model: gemini-3.5-flash-lite, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 19h36m35.517165929s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'location': 'global', 'model': 'gemini-3.5-flash-lite'}, 'quotaValue': '500'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '70595s'}]}}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/../.scratch/family-acts-evaluation/run.py", line 86, in one
+    try: o = fn(case)
+             ~~^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/../.scratch/family-acts-evaluation/run.py", line 64, in go
+    o = A._evaluate_case(case, A._with_retries(partial(ans.answer, case.query, endpoint="evaluation")),
+                         corpus=corpus, judge=judge, faithfulness_judge=judge)
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 274, in _evaluate_case
+    accurate = _with_retries(lambda: judge.is_accurate(case, response))
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 149, in _with_retries
+    return fn()
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 274, in <lambda>
+    accurate = _with_retries(lambda: judge.is_accurate(case, response))
+                                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 640, in is_accurate
+    return self.verdict(case, response).accurate
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 644, in verdict
+    return self._gemini.ask(Verdict, prompt)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/core/gemini.py", line 66, in ask
+    return model.invoke(prompt)
+           ~~~~~~~~~~~~^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/runnables/base.py", line 3473, in invoke
+    input_ = context.run(step.invoke, input_, config, **kwargs)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/runnables/base.py", line 6001, in invoke
+    return self.bound.invoke(
+           ~~~~~~~~~~~~~~~~~^
+        input,
+        ^^^^^^
+        self._merge_configs(config),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        **{**self.kwargs, **kwargs},
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 3610, in invoke
+    return super().invoke(input, config, stop=stop, **kwargs)
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 529, in invoke
+    self.generate_prompt(
+    ~~~~~~~~~~~~~~~~~~~~^
+        [self._convert_input(input)],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ).generations[0][0],
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 1920, in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 1727, in generate
+    self._generate_with_cache(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^
+        m,
+        ^^
+    ...<2 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 2065, in _generate_with_cache
+    result = self._generate(
+        messages, stop=stop, run_manager=run_manager, **kwargs
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 4213, in _generate
+    _handle_client_error(e, request)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 330, in _handle_client_error
+    raise error_type(msg) from e
+langchain_google_genai.chat_models.GoogleRateLimitError: Error calling model 'gemini-3.5-flash-lite' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 500, model: gemini-3.5-flash-lite, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 19h36m35.517165929s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'location': 'global', 'model': 'gemini-3.5-flash-lite'}, 'quotaValue': '500'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '70595s'}]}}
+2027-01-01 17:53:37,340 legallens.ask.answering answering failed in stage scope_check: GoogleRateLimitError <- ClientError 429 at gemini.py:66
+2027-01-01 17:53:37,340 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "error", "language": "en", "query_chars": 75, "cache_hit": false, "total_ms": 12108, "stages_ms": {"scope_check": 12108}, "error_stage": "scope_check"}
+2027-01-01 17:53:37,340 legallens.evaluation.answer evaluation call failed, retrying
+Traceback (most recent call last):
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 4209, in _generate
+    response: GenerateContentResponse = self.client.models.generate_content(
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        **request,
+        ^^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 6052, in generate_content
+    response = self._generate_content_with_continuation(
+        model=model, contents=contents, config=parsed_config_to_call
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 5893, in _generate_content_with_continuation
+    response = self._generate_content(
+        model=model, contents=contents, config=call_config
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 4441, in _generate_content
+    response = self._api_client.request(
+        'post', path, request_dict, http_options
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 2179, in request
+    response = self._request(http_request, http_options, stream=False)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 1953, in _request
+    return retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 470, in __call__
+    do = self.iter(retry_state=retry_state)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 371, in iter
+    result = action(retry_state)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 413, in exc_check
+    raise retry_exc.reraise()
+          ~~~~~~~~~~~~~~~~~^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 184, in reraise
+    raise self.last_attempt.result()
+          ~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py", line 447, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py", line 396, in __get_result
+    raise self._exception
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 473, in __call__
+    result = fn(*args, **kwargs)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 1932, in _request_once
+    errors.APIError.raise_for_response(response)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/errors.py", line 187, in raise_for_response
+    cls.raise_error(response.status_code, response_json, response)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/errors.py", line 216, in raise_error
+    raise ClientError(status_code, response_json, response)
+google.genai.errors.ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 500, model: gemini-3.5-flash-lite, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 19h36m22.699941927s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'model': 'gemini-3.5-flash-lite', 'location': 'global'}, 'quotaValue': '500'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '70582s'}]}}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/ask/answering.py", line 179, in answer
+    ).answer()
+      ~~~~~~^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/ask/pipeline.py", line 133, in answer
+    scope = self._llm.classify(self._query, self._history)
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/core/llm.py", line 394, in classify
+    return self._gemini.ask(
+           ~~~~~~~~~~~~~~~~^
+        ScopeDecision,
+        ^^^^^^^^^^^^^^
+    ...<4 lines>...
+        ),
+        ^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/core/gemini.py", line 66, in ask
+    return model.invoke(prompt)
+           ~~~~~~~~~~~~^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/runnables/base.py", line 3473, in invoke
+    input_ = context.run(step.invoke, input_, config, **kwargs)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/runnables/base.py", line 6001, in invoke
+    return self.bound.invoke(
+           ~~~~~~~~~~~~~~~~~^
+        input,
+        ^^^^^^
+        self._merge_configs(config),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        **{**self.kwargs, **kwargs},
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 3610, in invoke
+    return super().invoke(input, config, stop=stop, **kwargs)
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 529, in invoke
+    self.generate_prompt(
+    ~~~~~~~~~~~~~~~~~~~~^
+        [self._convert_input(input)],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ).generations[0][0],
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 1920, in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 1727, in generate
+    self._generate_with_cache(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^
+        m,
+        ^^
+    ...<2 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 2065, in _generate_with_cache
+    result = self._generate(
+        messages, stop=stop, run_manager=run_manager, **kwargs
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 4213, in _generate
+    _handle_client_error(e, request)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 330, in _handle_client_error
+    raise error_type(msg) from e
+langchain_google_genai.chat_models.GoogleRateLimitError: Error calling model 'gemini-3.5-flash-lite' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 500, model: gemini-3.5-flash-lite, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 19h36m22.699941927s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'model': 'gemini-3.5-flash-lite', 'location': 'global'}, 'quotaValue': '500'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '70582s'}]}}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 149, in _with_retries
+    return fn()
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/ask/answering.py", line 200, in answer
+    raise StageFailed(current, report) from exc
+legallens.ask.answering.StageFailed: answering failed in stage scope_check
+2027-01-01 17:53:57,809 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 75, "cache_hit": false, "total_ms": 10458, "stages_ms": {"scope_check": 5542, "retrieval": 14, "generation": 4902, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-01 17:54:04,666 legallens.evaluation.answer evaluation call failed, retrying
+Traceback (most recent call last):
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 4209, in _generate
+    response: GenerateContentResponse = self.client.models.generate_content(
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        **request,
+        ^^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 6052, in generate_content
+    response = self._generate_content_with_continuation(
+        model=model, contents=contents, config=parsed_config_to_call
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 5893, in _generate_content_with_continuation
+    response = self._generate_content(
+        model=model, contents=contents, config=call_config
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 4441, in _generate_content
+    response = self._api_client.request(
+        'post', path, request_dict, http_options
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 2179, in request
+    response = self._request(http_request, http_options, stream=False)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 1953, in _request
+    return retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 470, in __call__
+    do = self.iter(retry_state=retry_state)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 371, in iter
+    result = action(retry_state)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 413, in exc_check
+    raise retry_exc.reraise()
+          ~~~~~~~~~~~~~~~~~^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 184, in reraise
+    raise self.last_attempt.result()
+          ~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py", line 447, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py", line 396, in __get_result
+    raise self._exception
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 473, in __call__
+    result = fn(*args, **kwargs)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 1932, in _request_once
+    errors.APIError.raise_for_response(response)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/errors.py", line 187, in raise_for_response
+    cls.raise_error(response.status_code, response_json, response)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/errors.py", line 216, in raise_error
+    raise ClientError(status_code, response_json, response)
+google.genai.errors.ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 500, model: gemini-3.5-flash-lite, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 19h35m55.371035565s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'location': 'global', 'model': 'gemini-3.5-flash-lite'}, 'quotaValue': '500'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '70555s'}]}}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 149, in _with_retries
+    return fn()
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 282, in <lambda>
+    for v in faithfulness_judge.faithfulness(response)
+             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 648, in faithfulness
+    return self._gemini.ask(_Claims, prompt, timeout=60).claims
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/core/gemini.py", line 66, in ask
+    return model.invoke(prompt)
+           ~~~~~~~~~~~~^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/runnables/base.py", line 3473, in invoke
+    input_ = context.run(step.invoke, input_, config, **kwargs)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/runnables/base.py", line 6001, in invoke
+    return self.bound.invoke(
+           ~~~~~~~~~~~~~~~~~^
+        input,
+        ^^^^^^
+        self._merge_configs(config),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        **{**self.kwargs, **kwargs},
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 3610, in invoke
+    return super().invoke(input, config, stop=stop, **kwargs)
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 529, in invoke
+    self.generate_prompt(
+    ~~~~~~~~~~~~~~~~~~~~^
+        [self._convert_input(input)],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ).generations[0][0],
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 1920, in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 1727, in generate
+    self._generate_with_cache(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^
+        m,
+        ^^
+    ...<2 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 2065, in _generate_with_cache
+    result = self._generate(
+        messages, stop=stop, run_manager=run_manager, **kwargs
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 4213, in _generate
+    _handle_client_error(e, request)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 330, in _handle_client_error
+    raise error_type(msg) from e
+langchain_google_genai.chat_models.GoogleRateLimitError: Error calling model 'gemini-3.5-flash-lite' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 500, model: gemini-3.5-flash-lite, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 19h35m55.371035565s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'location': 'global', 'model': 'gemini-3.5-flash-lite'}, 'quotaValue': '500'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '70555s'}]}}
+2027-01-01 17:54:09,829 legallens.evaluation.answer evaluation call failed, retrying
+Traceback (most recent call last):
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 4209, in _generate
+    response: GenerateContentResponse = self.client.models.generate_content(
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        **request,
+        ^^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 6052, in generate_content
+    response = self._generate_content_with_continuation(
+        model=model, contents=contents, config=parsed_config_to_call
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 5893, in _generate_content_with_continuation
+    response = self._generate_content(
+        model=model, contents=contents, config=call_config
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 4441, in _generate_content
+    response = self._api_client.request(
+        'post', path, request_dict, http_options
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 2179, in request
+    response = self._request(http_request, http_options, stream=False)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 1953, in _request
+    return retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 470, in __call__
+    do = self.iter(retry_state=retry_state)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 371, in iter
+    result = action(retry_state)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 413, in exc_check
+    raise retry_exc.reraise()
+          ~~~~~~~~~~~~~~~~~^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 184, in reraise
+    raise self.last_attempt.result()
+          ~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py", line 447, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py", line 396, in __get_result
+    raise self._exception
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 473, in __call__
+    result = fn(*args, **kwargs)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 1932, in _request_once
+    errors.APIError.raise_for_response(response)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/errors.py", line 187, in raise_for_response
+    cls.raise_error(response.status_code, response_json, response)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/errors.py", line 216, in raise_error
+    raise ClientError(status_code, response_json, response)
+google.genai.errors.ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 500, model: gemini-3.5-flash-lite, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 19h35m50.211617778s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'location': 'global', 'model': 'gemini-3.5-flash-lite'}, 'quotaValue': '500'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '70550s'}]}}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 149, in _with_retries
+    return fn()
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 282, in <lambda>
+    for v in faithfulness_judge.faithfulness(response)
+             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 648, in faithfulness
+    return self._gemini.ask(_Claims, prompt, timeout=60).claims
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/core/gemini.py", line 66, in ask
+    return model.invoke(prompt)
+           ~~~~~~~~~~~~^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/runnables/base.py", line 3473, in invoke
+    input_ = context.run(step.invoke, input_, config, **kwargs)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/runnables/base.py", line 6001, in invoke
+    return self.bound.invoke(
+           ~~~~~~~~~~~~~~~~~^
+        input,
+        ^^^^^^
+        self._merge_configs(config),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        **{**self.kwargs, **kwargs},
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 3610, in invoke
+    return super().invoke(input, config, stop=stop, **kwargs)
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 529, in invoke
+    self.generate_prompt(
+    ~~~~~~~~~~~~~~~~~~~~^
+        [self._convert_input(input)],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ).generations[0][0],
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 1920, in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 1727, in generate
+    self._generate_with_cache(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^
+        m,
+        ^^
+    ...<2 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 2065, in _generate_with_cache
+    result = self._generate(
+        messages, stop=stop, run_manager=run_manager, **kwargs
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 4213, in _generate
+    _handle_client_error(e, request)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 330, in _handle_client_error
+    raise error_type(msg) from e
+langchain_google_genai.chat_models.GoogleRateLimitError: Error calling model 'gemini-3.5-flash-lite' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 500, model: gemini-3.5-flash-lite, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 19h35m50.211617778s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'location': 'global', 'model': 'gemini-3.5-flash-lite'}, 'quotaValue': '500'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '70550s'}]}}
+2027-01-01 17:54:20,021 legallens.evaluation.answer evaluation call failed, retrying
+Traceback (most recent call last):
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 4209, in _generate
+    response: GenerateContentResponse = self.client.models.generate_content(
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        **request,
+        ^^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 6052, in generate_content
+    response = self._generate_content_with_continuation(
+        model=model, contents=contents, config=parsed_config_to_call
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 5893, in _generate_content_with_continuation
+    response = self._generate_content(
+        model=model, contents=contents, config=call_config
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 4441, in _generate_content
+    response = self._api_client.request(
+        'post', path, request_dict, http_options
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 2179, in request
+    response = self._request(http_request, http_options, stream=False)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 1953, in _request
+    return retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 470, in __call__
+    do = self.iter(retry_state=retry_state)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 371, in iter
+    result = action(retry_state)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 413, in exc_check
+    raise retry_exc.reraise()
+          ~~~~~~~~~~~~~~~~~^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 184, in reraise
+    raise self.last_attempt.result()
+          ~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py", line 447, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py", line 396, in __get_result
+    raise self._exception
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 473, in __call__
+    result = fn(*args, **kwargs)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 1932, in _request_once
+    errors.APIError.raise_for_response(response)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/errors.py", line 187, in raise_for_response
+    cls.raise_error(response.status_code, response_json, response)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/errors.py", line 216, in raise_error
+    raise ClientError(status_code, response_json, response)
+google.genai.errors.ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 500, model: gemini-3.5-flash-lite, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 19h35m40.020343365s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'location': 'global', 'model': 'gemini-3.5-flash-lite'}, 'quotaValue': '500'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '70540s'}]}}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 149, in _with_retries
+    return fn()
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 282, in <lambda>
+    for v in faithfulness_judge.faithfulness(response)
+             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 648, in faithfulness
+    return self._gemini.ask(_Claims, prompt, timeout=60).claims
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/core/gemini.py", line 66, in ask
+    return model.invoke(prompt)
+           ~~~~~~~~~~~~^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/runnables/base.py", line 3473, in invoke
+    input_ = context.run(step.invoke, input_, config, **kwargs)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/runnables/base.py", line 6001, in invoke
+    return self.bound.invoke(
+           ~~~~~~~~~~~~~~~~~^
+        input,
+        ^^^^^^
+        self._merge_configs(config),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        **{**self.kwargs, **kwargs},
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 3610, in invoke
+    return super().invoke(input, config, stop=stop, **kwargs)
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 529, in invoke
+    self.generate_prompt(
+    ~~~~~~~~~~~~~~~~~~~~^
+        [self._convert_input(input)],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ).generations[0][0],
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 1920, in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 1727, in generate
+    self._generate_with_cache(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^
+        m,
+        ^^
+    ...<2 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 2065, in _generate_with_cache
+    result = self._generate(
+        messages, stop=stop, run_manager=run_manager, **kwargs
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 4213, in _generate
+    _handle_client_error(e, request)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 330, in _handle_client_error
+    raise error_type(msg) from e
+langchain_google_genai.chat_models.GoogleRateLimitError: Error calling model 'gemini-3.5-flash-lite' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 500, model: gemini-3.5-flash-lite, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 19h35m40.020343365s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'location': 'global', 'model': 'gemini-3.5-flash-lite'}, 'quotaValue': '500'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '70540s'}]}}
+2027-01-01 17:54:35,206 legallens.evaluation.answer faithfulness judge failed on case en-sma-notice
+Traceback (most recent call last):
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 4209, in _generate
+    response: GenerateContentResponse = self.client.models.generate_content(
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        **request,
+        ^^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 6052, in generate_content
+    response = self._generate_content_with_continuation(
+        model=model, contents=contents, config=parsed_config_to_call
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 5893, in _generate_content_with_continuation
+    response = self._generate_content(
+        model=model, contents=contents, config=call_config
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 4441, in _generate_content
+    response = self._api_client.request(
+        'post', path, request_dict, http_options
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 2179, in request
+    response = self._request(http_request, http_options, stream=False)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 1953, in _request
+    return retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 470, in __call__
+    do = self.iter(retry_state=retry_state)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 371, in iter
+    result = action(retry_state)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 413, in exc_check
+    raise retry_exc.reraise()
+          ~~~~~~~~~~~~~~~~~^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 184, in reraise
+    raise self.last_attempt.result()
+          ~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py", line 447, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py", line 396, in __get_result
+    raise self._exception
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 473, in __call__
+    result = fn(*args, **kwargs)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 1932, in _request_once
+    errors.APIError.raise_for_response(response)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/errors.py", line 187, in raise_for_response
+    cls.raise_error(response.status_code, response_json, response)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/errors.py", line 216, in raise_error
+    raise ClientError(status_code, response_json, response)
+google.genai.errors.ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 500, model: gemini-3.5-flash-lite, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 19h35m24.831280755s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'model': 'gemini-3.5-flash-lite', 'location': 'global'}, 'quotaValue': '500'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '70524s'}]}}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 279, in _evaluate_case
+    claims = _with_retries(
+        lambda: [
+    ...<2 lines>...
+        ]
+    )
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 149, in _with_retries
+    return fn()
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 282, in <lambda>
+    for v in faithfulness_judge.faithfulness(response)
+             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 648, in faithfulness
+    return self._gemini.ask(_Claims, prompt, timeout=60).claims
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/core/gemini.py", line 66, in ask
+    return model.invoke(prompt)
+           ~~~~~~~~~~~~^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/runnables/base.py", line 3473, in invoke
+    input_ = context.run(step.invoke, input_, config, **kwargs)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/runnables/base.py", line 6001, in invoke
+    return self.bound.invoke(
+           ~~~~~~~~~~~~~~~~~^
+        input,
+        ^^^^^^
+        self._merge_configs(config),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        **{**self.kwargs, **kwargs},
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 3610, in invoke
+    return super().invoke(input, config, stop=stop, **kwargs)
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 529, in invoke
+    self.generate_prompt(
+    ~~~~~~~~~~~~~~~~~~~~^
+        [self._convert_input(input)],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ).generations[0][0],
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 1920, in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 1727, in generate
+    self._generate_with_cache(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^
+        m,
+        ^^
+    ...<2 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 2065, in _generate_with_cache
+    result = self._generate(
+        messages, stop=stop, run_manager=run_manager, **kwargs
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 4213, in _generate
+    _handle_client_error(e, request)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 330, in _handle_client_error
+    raise error_type(msg) from e
+langchain_google_genai.chat_models.GoogleRateLimitError: Error calling model 'gemini-3.5-flash-lite' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 500, model: gemini-3.5-flash-lite, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 19h35m24.831280755s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'model': 'gemini-3.5-flash-lite', 'location': 'global'}, 'quotaValue': '500'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '70524s'}]}}
+2027-01-01 17:54:35,212 run plain en-sma-notice failed
+Traceback (most recent call last):
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/../.scratch/family-acts-evaluation/run.py", line 86, in one
+    try: o = fn(case)
+             ~~^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/../.scratch/family-acts-evaluation/run.py", line 66, in go
+    if o.judging_failed: raise RuntimeError("faithfulness judging failed")
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: faithfulness judging failed
+2027-01-02 13:42:06,518 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 99, "cache_hit": false, "total_ms": 11059, "stages_ms": {"scope_check": 1491, "retrieval": 16, "grading": 4447, "generation": 5104, "citation_check": 0}, "grader_score": 1.0, "verdict": "correct", "response_type": "answer", "trust_label": "corpus"}
+2027-01-02 13:42:10,347 legallens.evaluation.answer evaluation call failed, retrying
+Traceback (most recent call last):
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 4209, in _generate
+    response: GenerateContentResponse = self.client.models.generate_content(
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        **request,
+        ^^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 6052, in generate_content
+    response = self._generate_content_with_continuation(
+        model=model, contents=contents, config=parsed_config_to_call
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 5893, in _generate_content_with_continuation
+    response = self._generate_content(
+        model=model, contents=contents, config=call_config
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 4441, in _generate_content
+    response = self._api_client.request(
+        'post', path, request_dict, http_options
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 2179, in request
+    response = self._request(http_request, http_options, stream=False)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 1953, in _request
+    return retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 470, in __call__
+    do = self.iter(retry_state=retry_state)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 371, in iter
+    result = action(retry_state)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 413, in exc_check
+    raise retry_exc.reraise()
+          ~~~~~~~~~~~~~~~~~^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 184, in reraise
+    raise self.last_attempt.result()
+          ~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py", line 447, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py", line 396, in __get_result
+    raise self._exception
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 473, in __call__
+    result = fn(*args, **kwargs)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 1932, in _request_once
+    errors.APIError.raise_for_response(response)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/errors.py", line 187, in raise_for_response
+    cls.raise_error(response.status_code, response_json, response)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/errors.py", line 218, in raise_error
+    raise ServerError(status_code, response_json, response)
+google.genai.errors.ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 149, in _with_retries
+    return fn()
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 274, in <lambda>
+    accurate = _with_retries(lambda: judge.is_accurate(case, response))
+                                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 640, in is_accurate
+    return self.verdict(case, response).accurate
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 644, in verdict
+    return self._gemini.ask(Verdict, prompt)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/core/gemini.py", line 66, in ask
+    return model.invoke(prompt)
+           ~~~~~~~~~~~~^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/runnables/base.py", line 3473, in invoke
+    input_ = context.run(step.invoke, input_, config, **kwargs)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/runnables/base.py", line 6001, in invoke
+    return self.bound.invoke(
+           ~~~~~~~~~~~~~~~~~^
+        input,
+        ^^^^^^
+        self._merge_configs(config),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        **{**self.kwargs, **kwargs},
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 3610, in invoke
+    return super().invoke(input, config, stop=stop, **kwargs)
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 529, in invoke
+    self.generate_prompt(
+    ~~~~~~~~~~~~~~~~~~~~^
+        [self._convert_input(input)],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ).generations[0][0],
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 1920, in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 1727, in generate
+    self._generate_with_cache(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^
+        m,
+        ^^
+    ...<2 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 2065, in _generate_with_cache
+    result = self._generate(
+        messages, stop=stop, run_manager=run_manager, **kwargs
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 4215, in _generate
+    _handle_server_error(e)
+    ~~~~~~~~~~~~~~~~~~~~^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 343, in _handle_server_error
+    raise GoogleAPIError(
+    ...<3 lines>...
+    ) from e
+langchain_google_genai.chat_models.GoogleAPIError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}
+2027-01-02 13:42:16,271 legallens.evaluation.answer evaluation call failed, retrying
+Traceback (most recent call last):
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 4209, in _generate
+    response: GenerateContentResponse = self.client.models.generate_content(
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        **request,
+        ^^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 6052, in generate_content
+    response = self._generate_content_with_continuation(
+        model=model, contents=contents, config=parsed_config_to_call
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 5893, in _generate_content_with_continuation
+    response = self._generate_content(
+        model=model, contents=contents, config=call_config
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/models.py", line 4441, in _generate_content
+    response = self._api_client.request(
+        'post', path, request_dict, http_options
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 2179, in request
+    response = self._request(http_request, http_options, stream=False)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 1953, in _request
+    return retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 470, in __call__
+    do = self.iter(retry_state=retry_state)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 371, in iter
+    result = action(retry_state)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 413, in exc_check
+    raise retry_exc.reraise()
+          ~~~~~~~~~~~~~~~~~^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 184, in reraise
+    raise self.last_attempt.result()
+          ~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py", line 447, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py", line 396, in __get_result
+    raise self._exception
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 473, in __call__
+    result = fn(*args, **kwargs)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 1932, in _request_once
+    errors.APIError.raise_for_response(response)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/errors.py", line 187, in raise_for_response
+    cls.raise_error(response.status_code, response_json, response)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/google/genai/errors.py", line 218, in raise_error
+    raise ServerError(status_code, response_json, response)
+google.genai.errors.ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 149, in _with_retries
+    return fn()
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 274, in <lambda>
+    accurate = _with_retries(lambda: judge.is_accurate(case, response))
+                                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 640, in is_accurate
+    return self.verdict(case, response).accurate
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/evaluation/answer.py", line 644, in verdict
+    return self._gemini.ask(Verdict, prompt)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/.claude/worktrees/family-acts/backend/src/legallens/core/gemini.py", line 66, in ask
+    return model.invoke(prompt)
+           ~~~~~~~~~~~~^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/runnables/base.py", line 3473, in invoke
+    input_ = context.run(step.invoke, input_, config, **kwargs)
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/runnables/base.py", line 6001, in invoke
+    return self.bound.invoke(
+           ~~~~~~~~~~~~~~~~~^
+        input,
+        ^^^^^^
+        self._merge_configs(config),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        **{**self.kwargs, **kwargs},
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 3610, in invoke
+    return super().invoke(input, config, stop=stop, **kwargs)
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 529, in invoke
+    self.generate_prompt(
+    ~~~~~~~~~~~~~~~~~~~~^
+        [self._convert_input(input)],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ).generations[0][0],
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 1920, in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 1727, in generate
+    self._generate_with_cache(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^
+        m,
+        ^^
+    ...<2 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_core/language_models/chat_models.py", line 2065, in _generate_with_cache
+    result = self._generate(
+        messages, stop=stop, run_manager=run_manager, **kwargs
+    )
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 4215, in _generate
+    _handle_server_error(e)
+    ~~~~~~~~~~~~~~~~~~~~^^^
+  File "/Users/saad/Projects/LegalLens/backend/.venv/lib/python3.14/site-packages/langchain_google_genai/chat_models.py", line 343, in _handle_server_error
+    raise GoogleAPIError(
+    ...<3 lines>...
+    ) from e
+langchain_google_genai.chat_models.GoogleAPIError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}
+2027-01-02 13:43:02,011 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 32, "cache_hit": false, "total_ms": 23171, "stages_ms": {"scope_check": 4362, "retrieval": 12, "generation": 18797, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-02 13:43:05,797 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 75, "cache_hit": false, "total_ms": 26955, "stages_ms": {"scope_check": 8282, "retrieval": 16, "generation": 18656, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-02 13:43:11,907 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "hi", "query_chars": 51, "cache_hit": false, "total_ms": 33063, "stages_ms": {"scope_check": 13528, "retrieval": 19, "generation": 19516, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-02 13:43:13,515 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "hi", "query_chars": 76, "cache_hit": false, "total_ms": 34668, "stages_ms": {"scope_check": 17569, "retrieval": 17, "generation": 17082, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-02 13:44:06,661 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "hi", "query_chars": 68, "cache_hit": false, "total_ms": 30448, "stages_ms": {"scope_check": 12558, "retrieval": 18, "generation": 17871, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-02 13:44:10,954 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "hi", "query_chars": 58, "cache_hit": false, "total_ms": 31735, "stages_ms": {"scope_check": 15765, "retrieval": 18, "generation": 15951, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-02 13:44:15,685 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "hi", "query_chars": 22, "cache_hit": false, "total_ms": 32606, "stages_ms": {"scope_check": 14096, "retrieval": 7, "generation": 18503, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-02 13:44:19,362 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "hi", "query_chars": 50, "cache_hit": false, "total_ms": 33283, "stages_ms": {"scope_check": 15459, "retrieval": 17, "generation": 17807, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-02 13:45:15,919 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 16, "cache_hit": false, "total_ms": 35006, "stages_ms": {"scope_check": 16441, "retrieval": 23, "generation": 18543, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-02 13:45:19,434 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 50, "cache_hit": false, "total_ms": 34171, "stages_ms": {"scope_check": 16410, "retrieval": 18, "generation": 17742, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-02 13:45:24,065 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 56, "cache_hit": false, "total_ms": 34083, "stages_ms": {"scope_check": 15783, "retrieval": 20, "generation": 18279, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-02 13:45:27,669 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 48, "cache_hit": false, "total_ms": 34474, "stages_ms": {"scope_check": 16854, "retrieval": 22, "generation": 17598, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-02 13:46:24,324 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 55, "cache_hit": false, "total_ms": 34547, "stages_ms": {"scope_check": 16285, "retrieval": 10, "generation": 18252, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-02 13:46:28,489 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 47, "cache_hit": false, "total_ms": 34895, "stages_ms": {"scope_check": 16643, "retrieval": 15, "generation": 18237, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-02 13:46:32,710 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 64, "cache_hit": false, "total_ms": 34239, "stages_ms": {"scope_check": 15839, "retrieval": 10, "generation": 18390, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-02 13:46:37,196 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "hi", "query_chars": 65, "cache_hit": false, "total_ms": 35043, "stages_ms": {"scope_check": 16849, "retrieval": 9, "generation": 18185, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-02 13:47:34,845 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 95, "cache_hit": false, "total_ms": 34857, "stages_ms": {"scope_check": 14548, "retrieval": 16, "generation": 20292, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-02 13:47:40,110 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 74, "cache_hit": false, "total_ms": 37157, "stages_ms": {"scope_check": 16996, "retrieval": 16, "generation": 20145, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-02 13:47:43,141 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 73, "cache_hit": false, "total_ms": 36182, "stages_ms": {"scope_check": 16520, "retrieval": 19, "generation": 19643, "citation_check": 0}, "response_type": "answer", "trust_label": "none"}
+2027-01-02 13:47:48,466 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 85, "cache_hit": false, "total_ms": 37109, "stages_ms": {"scope_check": 18056, "retrieval": 16, "generation": 19037, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-02 13:48:45,703 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 86, "cache_hit": false, "total_ms": 36732, "stages_ms": {"scope_check": 17053, "retrieval": 17, "generation": 19662, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-02 13:48:52,036 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 85, "cache_hit": false, "total_ms": 37247, "stages_ms": {"scope_check": 20068, "retrieval": 13, "generation": 17166, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-02 13:48:56,805 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 109, "cache_hit": false, "total_ms": 33783, "stages_ms": {"scope_check": 14976, "retrieval": 17, "generation": 18790, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-02 13:49:02,945 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 70, "cache_hit": false, "total_ms": 48631, "stages_ms": {"scope_check": 16742, "retrieval": 19, "generation": 17395, "citation_check": 1, "citation_recheck": 14475}, "citation_recheck": true, "response_type": "answer", "trust_label": "corpus"}
+2027-01-02 13:49:49,810 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 80, "cache_hit": false, "total_ms": 33889, "stages_ms": {"scope_check": 15668, "retrieval": 16, "generation": 18205, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-02 13:49:58,005 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 74, "cache_hit": false, "total_ms": 33394, "stages_ms": {"scope_check": 15574, "retrieval": 12, "generation": 17807, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-02 13:50:02,504 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "hi", "query_chars": 68, "cache_hit": false, "total_ms": 33678, "stages_ms": {"scope_check": 15764, "retrieval": 14, "generation": 17899, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-02 13:50:11,190 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "hi", "query_chars": 65, "cache_hit": false, "total_ms": 33712, "stages_ms": {"scope_check": 15510, "retrieval": 16, "generation": 18185, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-02 13:50:58,871 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 78, "cache_hit": false, "total_ms": 34346, "stages_ms": {"scope_check": 16101, "retrieval": 14, "generation": 18231, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-02 13:51:02,005 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 54, "cache_hit": false, "total_ms": 16789, "stages_ms": {"scope_check": 16789}, "response_type": "refusal", "trust_label": "none"}
+2027-01-02 13:51:07,582 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 60, "cache_hit": false, "total_ms": 35066, "stages_ms": {"scope_check": 16896, "retrieval": 16, "generation": 18153, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-02 13:51:10,957 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 99, "cache_hit": false, "total_ms": 33936, "stages_ms": {"scope_check": 15865, "retrieval": 13, "generation": 18057, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-02 13:51:18,717 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 58, "cache_hit": false, "total_ms": 16711, "stages_ms": {"scope_check": 16711}, "response_type": "refusal", "trust_label": "none"}
+2027-01-02 13:51:36,104 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 43, "cache_hit": false, "total_ms": 17386, "stages_ms": {"scope_check": 17386}, "response_type": "refusal", "trust_label": "none"}
+2027-01-02 13:51:45,318 legallens.evaluation.answer cannot tell which Provision the judge means: [Muslim Women (Protection of Rights on Divorce) Act 3]
+2027-01-02 13:51:45,319 legallens.evaluation.answer cannot tell which Provision the judge means: [Muslim Women (Protection of Rights on Divorce) Act 3]
+2027-01-02 13:51:48,800 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 29, "cache_hit": false, "total_ms": 14840, "stages_ms": {"scope_check": 14840}, "response_type": "refusal", "trust_label": "none"}
+2027-01-02 13:51:54,237 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 54, "cache_hit": false, "total_ms": 18132, "stages_ms": {"scope_check": 18132}, "response_type": "refusal", "trust_label": "none"}
+2027-01-02 13:51:57,221 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 87, "cache_hit": false, "total_ms": 15654, "stages_ms": {"scope_check": 15654}, "response_type": "refusal", "trust_label": "none"}
+2027-01-02 13:52:19,289 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 46, "cache_hit": false, "total_ms": 33968, "stages_ms": {"scope_check": 19149, "retrieval": 16, "generation": 14802, "citation_check": 0}, "response_type": "answer", "trust_label": "none"}
+2027-01-02 13:52:26,483 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 47, "cache_hit": false, "total_ms": 37681, "stages_ms": {"scope_check": 20173, "retrieval": 16, "generation": 17492, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
+2027-01-02 13:52:30,132 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 37, "cache_hit": false, "total_ms": 35894, "stages_ms": {"scope_check": 16200, "retrieval": 17, "generation": 19676, "citation_check": 0}, "response_type": "answer", "trust_label": "none"}
+2027-01-02 13:52:34,514 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 65, "cache_hit": false, "total_ms": 37292, "stages_ms": {"scope_check": 21272, "retrieval": 15, "generation": 16005, "citation_check": 0}, "response_type": "answer", "trust_label": "none"}
+2027-01-02 13:53:18,289 legallens.request {"event": "request", "endpoint": "evaluation", "outcome": "answer", "language": "en", "query_chars": 51, "cache_hit": false, "total_ms": 22269, "stages_ms": {"scope_check": 17848, "retrieval": 14, "generation": 4406, "citation_check": 0}, "response_type": "answer", "trust_label": "corpus"}
