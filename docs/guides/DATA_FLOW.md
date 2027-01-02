@@ -32,7 +32,7 @@ flowchart LR
 
 ## 1. Data used
 
-### 1.1 The Corpus: 3,696 Provisions across 15 Acts
+### 1.1 The Corpus: 3,895 Provisions across 24 Acts
 
 | Act | Status | Provisions | Source |
 |---|---|---|---|
@@ -50,6 +50,15 @@ flowchart LR
 | Code on Social Security, 2020 | in force | 164 | Gazette print via PRS India |
 | Occupational Safety, Health and Working Conditions Code, 2020 | in force | 143 | Gazette print via PRS India |
 | Transfer of Property Act, 1882 (Chapter V, leases, only) | in force | 14 | International Insolvency Institute print (unofficial) |
+| Hindu Marriage Act, 1955 | in force | 35 | India Code's own print |
+| Special Marriage Act, 1954 | in force | 57 | India Code's own print |
+| Protection of Women from Domestic Violence Act, 2005 | in force | 37 | India Code's own print |
+| Dowry Prohibition Act, 1961 | in force | 13 | India Code's own print |
+| Maintenance and Welfare of Parents and Senior Citizens Act, 2007 | in force | 32 | India Code's own print |
+| Muslim Personal Law (Shariat) Application Act, 1937 | in force | 5 | India Code's own print |
+| Dissolution of Muslim Marriages Act, 1939 | in force | 5 | India Code's own print |
+| Muslim Women (Protection of Rights on Divorce) Act, 1986 | in force | 7 | India Code's own print |
+| Muslim Women (Protection of Rights on Marriage) Act, 2019 | in force | 8 | India Code's own print |
 | Model Tenancy Act, 2021 | **model** (a template, not law by itself) | 47 | LiveLaw copy of the Ministry of Housing text (unofficial) |
 
 Where the files live:
@@ -64,9 +73,9 @@ Where the files live:
 |---|---|---|
 | Corresponding-section tables (BNS to IPC, BNSS to CrPC, BSA to IEA) | NCRB "Sankalan" PDFs, `backend/data/raw/criminal/` | Linking each repealed Provision to the in-force one that replaced it (`superseded_by` / `supersedes`) |
 | Patches | `sources/constitution_patches.json`, `sources/ipc_patches.json`, `sources/act_patches.json` | Corrections to source text |
-| Notes | `sources/provision_notes.json` | LegalLens's own words on a Provision: what is not in force or has no effect yet, what a later Act, rule or order changes, or what a court has struck down |
+| Notes | `sources/provision_notes.json` | LegalLens's own words on a Provision: what is not in force or has no effect yet, what a later Act, rule or order changes, or what a court has struck down or settled |
 | Sample Corpus | `backend/fixtures/sample_provisions.json` | A 3-Provision stand-in so the app starts with no built Corpus. It is written into the empty store; `REQUIRE_CORPUS=1` forbids it |
-| Golden set | `backend/evaluation/golden_set.json` | 51 test Queries for the `/ask` evaluation |
+| Golden set | `backend/evaluation/golden_set.json` | 58 test Queries for the `/ask` evaluation |
 | Evaluation report | `backend/evaluation/report.md` | The saved results of the evaluation (section 3) |
 | Embedding models | None run locally. `voyage-4-large` (Voyage), asked for 1,024 dimensions | Turning Provisions and Queries into vectors over HTTP ([ADR 0007](../adr/0007-voyage-for-the-corpus-and-gemini-for-contract-clauses.md)) |
 
@@ -110,7 +119,7 @@ Run with `cd backend && python -m legallens.build_corpus` (`backend/src/legallen
 3. **Patch.** `law/ingestion/record_patches.py` (statutes: `ipc_patches.json` and `act_patches.json`) and the Constitution patch file apply recorded corrections. A patch that no longer matches is an error, not a silent skip.
 4. **Parse into Provisions.** `law/ingestion/constitution.py`, `criminal_codes.py` and `everyday_acts.py` turn records into `Provision` objects (Act, chapter, number, Status, text). **One Section or Article is one Provision** (ADR 0002). Duplicate numbers are an error. The Constitution's Preamble is not ingested.
 5. **Assign Status.** The old codes are `repealed`, as are Constitution Articles whose text says they are omitted or repealed. The new codes and the other Acts are `in_force`, and the Model Tenancy Act is `model`.
-6. **Link old to new.** The NCRB tables are parsed (`law/ingestion/mapping_tables.py`). Each repealed Provision gets `superseded_by` (for example IPC 302 to BNS 103) and each in-force one gets `supersedes`. A mapping that names a Provision that does not exist is an error. A note then goes on a Provision where LegalLens found that part of it is not in force or has no effect yet, that a later Act, rule or order changes its effect, or that a court has struck part of it down (`sources/provision_notes.json`). It is kept apart from the text.
+6. **Link old to new.** The NCRB tables are parsed (`law/ingestion/mapping_tables.py`). Each repealed Provision gets `superseded_by` (for example IPC 302 to BNS 103) and each in-force one gets `supersedes`. A mapping that names a Provision that does not exist is an error. A note then goes on a Provision where LegalLens found that part of it is not in force or has no effect yet, that a later Act, rule or order changes its effect, or that a court has struck part of it down or settled how it is read (`sources/provision_notes.json`). It is kept apart from the text.
 7. **Report and gate.** `law/ingestion/report.py` checks each Act's Provision count (an exact number, or a range of 480 to 520 for the Constitution), missing Acts, duplicates, empty text, State amendments, footnote marks, unpaired square brackets and sub-sections out of order. Any warning stops the build before anything is embedded, and the existing store is left untouched.
 8. **Split long Provisions.** A Provision over 800 characters is split at line ends into pieces, because the embedding model reads only about 512 tokens (ADR 0002 amendment).
 9. **Embed.** Each piece is embedded by Voyage (`voyage-4-large`, input type `document`), in requests of at most 12,000 characters. Queries later use input type `query`.

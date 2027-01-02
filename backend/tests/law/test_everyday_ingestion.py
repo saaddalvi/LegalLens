@@ -1,7 +1,7 @@
-"""Ingestion of the consumer, tenancy and labour Acts, on real section text kept as fixtures.
+"""Ingestion of the consumer, tenancy, labour and family Acts, on real section text kept as fixtures.
 
-The fixtures hold real records from each adapter's output (CPA, TPA Chapter V, and the four
-Labour Codes), so each Act's source format reaches the parser.
+The fixtures hold real records from each adapter's output (CPA, TPA Chapter V, the four
+Labour Codes and the nine family Acts), so each Act's source format reaches the parser.
 """
 
 import json
@@ -32,7 +32,14 @@ def test_each_act_yields_one_in_force_chunk_per_section(key):
     assert [c.number for c in chunks] == [r["section"] for r in RAW[key]]
     assert {c.act for c in chunks} == {EVERYDAY_ACTS[key].name}
     assert {c.status for c in chunks} == {"model" if key == "mta" else "in_force"}
-    assert all(c.text and c.chapter.startswith("Chapter ") for c in chunks)
+    assert all(c.text for c in chunks)
+    # The Hindu Marriage Act has headings in place of chapters, and four short Acts have neither.
+    if key == "hma":
+        assert [c.chapter for c in chunks] == ["Nullity of marriage and divorce"]
+    elif key in ("dpa", "shariat", "dmma", "mw86"):
+        assert {c.chapter for c in chunks} == {""}
+    else:
+        assert all(c.chapter.startswith("Chapter ") for c in chunks)
     assert all(c.superseded_by is None and c.supersedes is None for c in chunks)
 
 
@@ -72,6 +79,15 @@ def test_every_act_has_an_exact_expected_count():
         "ir": (104, 104),
         "ss": (164, 164),
         "osh": (143, 143),
+        "hma": (35, 35),
+        "sma": (57, 57),
+        "dv": (37, 37),
+        "dpa": (13, 13),
+        "sca": (32, 32),
+        "shariat": (5, 5),
+        "dmma": (5, 5),
+        "mw86": (7, 7),
+        "mw19": (8, 8),
     }
 
 

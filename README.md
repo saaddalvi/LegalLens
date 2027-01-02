@@ -67,7 +67,7 @@ lead to its sources. A Marker means the model says the Point rests on that sourc
 
 ## What law it covers
 
-3,696 Provisions from 15 Acts:
+3,895 Provisions from 24 Acts:
 
 | Area | Acts (Provisions) |
 |---|---|
@@ -76,9 +76,10 @@ lead to its sources. A Marker means the model says the Point rests on that sourc
 | Criminal law, repealed | Indian Penal Code (575), Code of Criminal Procedure (535), Indian Evidence Act (185), linked to their replacements where there is one |
 | Contracts and consumers | Indian Contract Act (192), Consumer Protection Act (107) |
 | Renting | Transfer of Property Act, Chapter V on leases only (14); Model Tenancy Act (47), a template that States may adopt, not law in force by itself |
+| Family | Hindu Marriage Act (35), Special Marriage Act (57), Protection of Women from Domestic Violence Act (37), Dowry Prohibition Act (13), Maintenance and Welfare of Parents and Senior Citizens Act (32), Muslim Personal Law (Shariat) Application Act (5), Dissolution of Muslim Marriages Act (5), Muslim Women (Protection of Rights on Divorce) Act (7), Muslim Women (Protection of Rights on Marriage) Act (8) |
 | Work | Code on Wages (69), Industrial Relations Code (104), Code on Social Security (164), Occupational Safety, Health and Working Conditions Code (143) |
 
-Other topics, such as RTI, divorce or GST, are not in the Corpus and go to the web Fallback, which tries official domains first.
+Other topics, such as RTI, inheritance or GST, are not in the Corpus and go to the web Fallback, which tries official domains first.
 Some texts are unofficial prints, and several Acts are the text as enacted, with later amendments added from the Gazette.
 [docs/guides/INGESTION.md](docs/guides/INGESTION.md) lists each source and how it was checked.
 

@@ -22,7 +22,13 @@ export function CitationName({ c, language }: { c: Citation; language: Language 
         <ProvisionName p={c} />
       </span>{" "}
       <span className="text-muted">
-        (<span lang="en">{c.chapter}</span>, {WORDS[language].status[c.status]})
+        (
+        {c.chapter && (
+          <>
+            <span lang="en">{c.chapter}</span>,{" "}
+          </>
+        )}
+        {WORDS[language].status[c.status]})
       </span>
     </>
   );

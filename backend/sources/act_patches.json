@@ -536,5 +536,162 @@
         "reason": "The end of sub-section (1), and sub-section (1A), as substituted by the same section of the Industrial Relations Code (Amendment) Act, 2026. 'becomes' is the Gazette's own word."
       }
     ]
+  },
+  "sma": {
+    "source": "India Code's print of the Special Marriage Act, 1954 as on 15 April 2026 (sma_ic.pdf). Its text layer has spaces inside words, so the older print (sma_2019.pdf) is the source, and these bring it to the newer one's words. tests/law/test_family_acts.py checks that the two are then the same but for spaces.",
+    "replacements": [
+      {
+        "section": "1",
+        "find": "such date4 as",
+        "replace": "such date as",
+        "reason": "The digit is the mark of a footnote on this word, not the Act's."
+      },
+      {
+        "section": "3",
+        "find": "may, by, notification",
+        "replace": "may, by notification",
+        "reason": "The India Code print as on 15 April 2026 (sma_ic.pdf) has no comma after 'by'."
+      },
+      {
+        "section": "15",
+        "find": "they have.been",
+        "replace": "they have been",
+        "reason": "The India Code print as on 15 April 2026 (sma_ic.pdf) has no full stop after 'have'."
+      },
+      {
+        "section": "27",
+        "find": "(g) has been suffering from leprosy, the disease not having been contacted from the petitioner; or (h)",
+        "replace": "(h)",
+        "reason": "The India Code print as on 15 April 2026 (sma_ic.pdf) omits clause (g): the Personal Laws (Amendment) Act, 2019 (6 of 2019), s. 4, in force from 1 March 2019, by its footnote. Leprosy is no longer a ground for divorce."
+      },
+      {
+        "section": "30",
+        "find": "by a decree of divorce, and either",
+        "replace": "by a decree of divorce;\nand either",
+        "reason": "The India Code print as on 15 April 2026 (sma_ic.pdf) has a semicolon."
+      },
+      {
+        "section": "31",
+        "find": "civil jurisdiction--",
+        "replace": "civil jurisdiction—",
+        "reason": "The India Code print as on 15 April 2026 (sma_ic.pdf) has one dash."
+      },
+      {
+        "section": "31",
+        "find": "respondent is at that time residing",
+        "replace": "respondent is, at that time residing",
+        "reason": "The India Code print as on 15 April 2026 (sma_ic.pdf) has the comma."
+      },
+      {
+        "section": "32",
+        "find": "collusion between, the petitioner",
+        "replace": "collusion between the petitioner",
+        "reason": "The India Code print as on 15 April 2026 (sma_ic.pdf) has no comma after 'between'."
+      },
+      {
+        "section": "37",
+        "find": "has remarried",
+        "replace": "has re-married",
+        "reason": "The India Code print as on 15 April 2026 (sma_ic.pdf) has the hyphen."
+      },
+      {
+        "section": "38",
+        "find": "were still pending. Provided",
+        "replace": "were still pending:\nProvided",
+        "reason": "The India Code print as on 15 April 2026 (sma_ic.pdf) has a colon before the proviso."
+      },
+      {
+        "section": "43",
+        "find": "Indian Penal Code (45 of 1860)",
+        "replace": "Indian Penal Code, 1860 (45 of 1860)",
+        "reason": "The India Code print as on 15 April 2026 (sma_ic.pdf) gives the year."
+      },
+      {
+        "section": "44",
+        "find": "Indian Penal Code (45 of 1860)",
+        "replace": "Indian Penal Code, 1860 (45 of 1860)",
+        "reason": "The India Code print as on 15 April 2026 (sma_ic.pdf) gives the year."
+      },
+      {
+        "section": "45",
+        "find": "Indian Penal Code (45 of 1860)",
+        "replace": "Indian Penal Code, 1860 (45 of 1860)",
+        "reason": "The India Code print as on 15 April 2026 (sma_ic.pdf) gives the year."
+      },
+      {
+        "section": "51",
+        "find": "corresponding to the Special Marriage Act, 1872 (3 of 1872), in force",
+        "replace": "corresponding to the Special Marriage Act, 1872, in force",
+        "reason": "The India Code print as on 15 April 2026 (sma_ic.pdf) gives the Act's number only the first time and in sub-section (2)."
+      }
+    ]
+  },
+  "dv": {
+    "source": "The India Code print as on 27 September 2026 (dv_ic.pdf) itself: slips of its text layer.",
+    "replacements": [
+      {
+        "section": "1",
+        "find": "such date2 as",
+        "replace": "such date as",
+        "reason": "The digit is the mark of a footnote on this word, not the Act's."
+      },
+      {
+        "section": "19",
+        "find": "section12, the",
+        "replace": "section 12, the",
+        "reason": "The print's text layer runs the words together."
+      },
+      {
+        "section": "28",
+        "find": "sections 12,18, 19",
+        "replace": "sections 12, 18, 19",
+        "reason": "The print's text layer runs the words together."
+      }
+    ]
+  },
+  "dpa": {
+    "source": "The India Code print as on 30 July 2026 (dpa_ic.pdf) itself: slips of its text layer.",
+    "replacements": [
+      {
+        "section": "1",
+        "find": "such date2as",
+        "replace": "such date as",
+        "reason": "The digit is the mark of a footnote on this word, not the Act's."
+      },
+      {
+        "section": "7",
+        "find": "(b) nocourt shall",
+        "replace": "(b) no court shall",
+        "reason": "The print's text layer runs the words together."
+      },
+      {
+        "section": "7",
+        "find": "organisationrecognised",
+        "replace": "organisation recognised",
+        "reason": "The print's text layer runs the words together."
+      }
+    ]
+  },
+  "shariat": {
+    "source": "The India Code print (shariat_ic.pdf) itself.",
+    "replacements": [
+      {
+        "section": "1",
+        "find": "whole of India. 5",
+        "replace": "whole of India.",
+        "reason": "The digit is the mark of a footnote on Pondicherry, not the Act's."
+      }
+    ]
+  },
+  "dmma": {
+    "source": "The India Code print (dmma_ic.pdf) itself.",
+    "replacements": [
+      {
+        "section": "1",
+        "find": "whole of India 3.",
+        "replace": "whole of India.",
+        "reason": "The digit is the mark of a footnote on Pondicherry, not the Act's."
+      }
+    ]
   }
 }

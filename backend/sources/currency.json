@@ -1,5 +1,5 @@
 {
-  "explanation": "What date the text of each Act in force is current to. `current_to` is the date of the newest official text ours was compared with, or of a later amendment made here from the Gazette; null where the official copy has no date. On the day `checked`, amending Acts were searched up to No. 25 of 2026. `amendments` lists the changes made to our source from an amending Act itself, with the Provisions changed and the date each came into force. `unconfirmed` says what could not be confirmed. Notifications, which can also change what applies, were searched in only part of the Gazette of 2026, and not from 1 September to 11 December. The repealed codes no longer change, and the Model Tenancy Act is a template, so neither is here.",
+  "explanation": "What date the text of each Act in force is current to. `current_to` is the date of the newest official text ours was compared with, or of a later amendment made here from the Gazette; null where the official copy has no date. For the Acts `checked` on 28 December 2026, amending Acts were searched up to No. 25 of 2026. For the nine family Acts, `checked` on 31 December 2026, no such search was made: only the Repealing and Amending Act, 2025 and the Union Territories Laws (Amendment) Act, 2026 were read, and neither names them. `amendments` lists the changes made to our source from an amending Act itself, with the Provisions changed and the date each came into force. `unconfirmed` says what could not be confirmed. Notifications, which can also change what applies, were searched in only part of the Gazette of 2026, and not from 1 September to 11 December. The repealed codes no longer change, and the Model Tenancy Act is a template, so neither is here.",
   "acts": [
     {
       "act": "Constitution of India",
@@ -180,6 +180,97 @@
       "checked": "2026-12-28",
       "sources": [
         "India Code's copy as on 28 November 2025: https://indiacode.gov.in/server/api/core/bitstreams/3a7333e5-1f94-4f64-aff7-be67c0e63435/content"
+      ],
+      "amendments": [],
+      "unconfirmed": null
+    },
+    {
+      "act": "Hindu Marriage Act",
+      "current_to": "2026-04-15",
+      "checked": "2026-12-31",
+      "sources": [
+        "India Code's copy as on 15 April 2026: https://indiacode.gov.in/server/api/core/bitstreams/526166d6-239d-4b6c-8999-c776179dea69/content (our source)"
+      ],
+      "amendments": [],
+      "unconfirmed": null
+    },
+    {
+      "act": "Special Marriage Act",
+      "current_to": "2026-04-15",
+      "checked": "2026-12-31",
+      "sources": [
+        "India Code's copy as on 15 April 2026: https://indiacode.gov.in/server/api/core/bitstreams/ec3f21c1-cdda-4c2f-a290-f877dab8b380/content (compared letter for letter, spaces apart, by tests/law/test_family_acts.py)",
+        "India Code's older copy, file of 2019 (our source, as its text layer keeps words whole): https://indiacode.gov.in/server/api/core/bitstreams/c93b4014-f2b7-416e-a8c9-9fbd730ead88/content"
+      ],
+      "amendments": [],
+      "unconfirmed": null
+    },
+    {
+      "act": "Protection of Women from Domestic Violence Act",
+      "current_to": "2026-09-27",
+      "checked": "2026-12-31",
+      "sources": [
+        "India Code's copy as on 27 September 2026: https://indiacode.gov.in/server/api/core/bitstreams/6b88d866-050f-4779-a212-6676d85e1519/content (our source)"
+      ],
+      "amendments": [],
+      "unconfirmed": null
+    },
+    {
+      "act": "Dowry Prohibition Act",
+      "current_to": "2026-07-30",
+      "checked": "2026-12-31",
+      "sources": [
+        "India Code's copy as on 30 July 2026: https://indiacode.gov.in/server/api/core/bitstreams/62b128dc-7764-48dc-a95d-7b137fde39b3/content (our source)"
+      ],
+      "amendments": [],
+      "unconfirmed": null
+    },
+    {
+      "act": "Maintenance and Welfare of Parents and Senior Citizens Act",
+      "current_to": "2026-04-13",
+      "checked": "2026-12-31",
+      "sources": [
+        "India Code's copy as on 13 April 2026: https://indiacode.gov.in/server/api/core/bitstreams/467eed4e-4e94-4fd8-9f5e-b6e81c9641a9/content (our source)"
+      ],
+      "amendments": [],
+      "unconfirmed": null
+    },
+    {
+      "act": "Muslim Personal Law (Shariat) Application Act",
+      "current_to": null,
+      "checked": "2026-12-31",
+      "sources": [
+        "India Code's copy, undated: https://indiacode.gov.in/server/api/core/bitstreams/f90c1548-c945-48fd-bfaa-26c25862e8b4/content (our source)"
+      ],
+      "amendments": [],
+      "unconfirmed": "India Code's copy is undated. It carries the change of Act 34 of 2019, and the Repealing and Amending Act, 2025 does not name this Act, but the other Acts of 2019 to 2025 were not read."
+    },
+    {
+      "act": "Dissolution of Muslim Marriages Act",
+      "current_to": null,
+      "checked": "2026-12-31",
+      "sources": [
+        "India Code's copy, undated: https://indiacode.gov.in/server/api/core/bitstreams/bc981c64-4cef-406c-9a00-7daab1b25e3f/content (our source)"
+      ],
+      "amendments": [],
+      "unconfirmed": "India Code's copy is undated. It carries the changes of Acts 6 and 34 of 2019, and the Repealing and Amending Act, 2025 does not name this Act, but the other Acts of 2019 to 2025 were not read."
+    },
+    {
+      "act": "Muslim Women (Protection of Rights on Divorce) Act",
+      "current_to": "2026-07-01",
+      "checked": "2026-12-31",
+      "sources": [
+        "India Code's copy as on 1 July 2026: https://indiacode.gov.in/server/api/core/bitstreams/19b73132-f816-4d11-9017-55364aacbb01/content (our source)"
+      ],
+      "amendments": [],
+      "unconfirmed": null
+    },
+    {
+      "act": "Muslim Women (Protection of Rights on Marriage) Act",
+      "current_to": "2026-07-01",
+      "checked": "2026-12-31",
+      "sources": [
+        "India Code's copy as on 1 July 2026: https://indiacode.gov.in/server/api/core/bitstreams/1b8494e3-bb79-4a5d-a723-63a16d9e7149/content (our source)"
       ],
       "amendments": [],
       "unconfirmed": null

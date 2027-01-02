@@ -126,7 +126,10 @@ def test_a_name_the_app_writes_is_read_back(act):
     [
         ("Section 376(2) IPC, Section 64(2) BNS", []),
         ("Section 302(1) of the IPC, section 103(1) BNS", []),
-        ("sections 498A and 406 IPC, section 4 Dowry Prohibition Act", []),
+        (
+            "sections 498A and 406 IPC, section 4 Dowry Prohibition Act",
+            [("Dowry Prohibition Act", "4")],
+        ),
         ("FIR under sections 302, 34 IPC, section 25 Arms Act", []),
         ("offences under the IPC, section 66 of the IT Act", []),
         (
@@ -231,3 +234,28 @@ def test_no_alias_belongs_to_two_acts():
 )
 def test_a_section_already_tied_to_an_act_is_not_lent_to_the_next(query):
     assert find_references(query) == [(IPC, "302"), (BNS, "103")]
+
+
+@pytest.mark.parametrize(
+    "query, act, number",
+    [
+        ("Section 13B of the Hindu Marriage Act", "Hindu Marriage Act", "13B"),
+        ("हिन्दू विवाह अधिनियम की धारा 13", "Hindu Marriage Act", "13"),
+        ("हिंदू विवाह अधिनियम धारा 9", "Hindu Marriage Act", "9"),
+        ("Special Marriage Act section 5", "Special Marriage Act", "5"),
+        ("विशेष विवाह अधिनियम की धारा 4", "Special Marriage Act", "4"),
+        ("section 12 of the Domestic Violence Act", "Protection of Women from Domestic Violence Act", "12"),
+        ("section 12 of the Protection of Women from Domestic Violence Act", "Protection of Women from Domestic Violence Act", "12"),
+        ("घरेलू हिंसा से महिला संरक्षण अधिनियम की धारा 18", "Protection of Women from Domestic Violence Act", "18"),
+        ("Section 3 Dowry Prohibition Act", "Dowry Prohibition Act", "3"),
+        ("दहेज प्रतिषेध अधिनियम की धारा 4", "Dowry Prohibition Act", "4"),
+        ("Section 23 of the Senior Citizens Act", "Maintenance and Welfare of Parents and Senior Citizens Act", "23"),
+        ("Section 2 of the Shariat Act", "Muslim Personal Law (Shariat) Application Act", "2"),
+        ("Section 2 of the Dissolution of Muslim Marriages Act", "Dissolution of Muslim Marriages Act", "2"),
+        ("Muslim Women (Protection of Rights on Divorce) Act, Section 3", "Muslim Women (Protection of Rights on Divorce) Act", "3"),
+        ("Section 4 of the Muslim Women (Protection of Rights on Marriage) Act", "Muslim Women (Protection of Rights on Marriage) Act", "4"),
+        ("Triple Talaq Act section 4", "Muslim Women (Protection of Rights on Marriage) Act", "4"),
+    ],
+)  # fmt: skip
+def test_the_family_acts_are_found_by_the_names_people_use(query, act, number):
+    assert find_references(query) == [(act, number)]

@@ -27,8 +27,9 @@ export default function ActView({ index }: { index: ActIndex }) {
         <p className="text-muted">{index.provisions.length} Provisions</p>
       </header>
       {byChapter(index.provisions).map((group, i) => (
-        <section key={`${i}-${group.chapter}`} aria-label={group.chapter} className="flex flex-col gap-2">
-          <h2 className="condensed text-xl">{group.chapter}</h2>
+        <section key={`${i}-${group.chapter}`} aria-label={group.chapter || undefined} className="flex flex-col gap-2">
+          {/* A short Act may have no chapters. */}
+          {group.chapter && <h2 className="condensed text-xl">{group.chapter}</h2>}
           <ul>
             {group.provisions.map((p) => (
               <li key={p.number} className="border-b border-rule">

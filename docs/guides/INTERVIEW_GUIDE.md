@@ -107,10 +107,11 @@ Full detail: [AUTH_AND_DATABASE.md](AUTH_AND_DATABASE.md).
 
 ## 6. The data
 
-**The Corpus: 3,696 Provisions across 15 Acts**
+**The Corpus: 3,895 Provisions across 24 Acts**
 - **Criminal:** IPC, CrPC, Indian Evidence Act (all repealed), BNS, BNSS, BSA (in force), with mapping tables linking old and new sections.
 - **Constitution of India** (Articles).
 - **Everyday law:** Indian Contract Act, Consumer Protection Act, Transfer of Property Act, Model Tenancy Act (Status `model`, a template States may adopt), Code on Wages, Industrial Relations Code, Code on Social Security, OSH Code.
+- **Family law:** Hindu Marriage Act, Special Marriage Act, Protection of Women from Domestic Violence Act, Dowry Prohibition Act, Maintenance and Welfare of Parents and Senior Citizens Act, Muslim Personal Law (Shariat) Application Act, Dissolution of Muslim Marriages Act, Muslim Women (Protection of Rights on Divorce) Act, Muslim Women (Protection of Rights on Marriage) Act.
 
 **Ingestion** (`law/ingestion/`): a parser per Act family, hash-checked pinned sources, manual patch files for known errors, and an **ingestion report** that makes the build exit non-zero if a count falls outside its expected range or a Provision's text looks wrong. Verification scripts check parts of the text against official PDFs and other copies; for some Acts, such as the Consumer Protection Act and the Labour Codes, they compare no second copy of the text. See [INGESTION.md](INGESTION.md).
 
@@ -120,9 +121,11 @@ Full detail: [AUTH_AND_DATABASE.md](AUTH_AND_DATABASE.md).
 
 ### 7a. `/ask`: plain RAG vs CRAG
 
-The **golden set has 51 Queries** (41 until 2026-12-30): 15 English, 5 Hindi, 6 repealed-code, 14 remedies ("What can I do?"), 6 out-of-scope, 5 poor-retrieval. Each is answered by the same `Answerer` the endpoints use; a Gemini judge scores accuracy against reference points.
+The **golden set has 58 Queries** (41 until 2026-12-30, 51 until 2026-12-31): 18 English, 6 Hindi, 6 repealed-code, 17 remedies ("What can I do?"), 6 out-of-scope, 5 poor-retrieval. Each is answered by the same `Answerer` the endpoints use; a Gemini judge scores accuracy against reference points.
 
-**Latest two-mode run: 2027-01-01, all 51 Queries, corrected Corpus, searching 15** (in `report.md`), on `gemini-3.5-flash-lite`: accuracy **94% (48 of 51) for CRAG against 82% (42 of 51) for plain RAG**. On the 41 older Queries CRAG got 38 right, the same as on 2026-12-24, so say the changes since then made nothing worse, not that they made answers better.
+**Latest two-mode run on all 24 Acts: 2027-01-01 and 2027-01-02, all 58 Queries**: accuracy **93% (54 of 58) for CRAG against 88% (51 of 58) for plain RAG** ([evaluation.md](evaluation.md), section 4.12).
+
+**Two-mode run before the nine family Acts: 2027-01-01, the 51 Queries of the time, corrected Corpus, searching 15** (in `report.md`), on `gemini-3.5-flash-lite`: accuracy **94% (48 of 51) for CRAG against 82% (42 of 51) for plain RAG**. On the 41 older Queries CRAG got 38 right, the same as on 2026-12-24, so say the changes since then made nothing worse, not that they made answers better.
 
 **Two-mode runs of 2026-12-23 and 2026-12-24, on the 41 Queries of the time, Corpus embedded with Voyage**, before and after answers were written as Points:
 

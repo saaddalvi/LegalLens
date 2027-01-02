@@ -28,7 +28,8 @@ export default function ProvisionView({ provision: p }: { provision: Provision }
           </span>
         </h1>
         <p className="text-muted">
-          {p.chapter}, {WORDS.en.status[p.status]}
+          {p.chapter && `${p.chapter}, `}
+          {WORDS.en.status[p.status]}
         </p>
       </header>
 

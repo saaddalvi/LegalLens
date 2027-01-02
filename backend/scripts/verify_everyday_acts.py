@@ -1,5 +1,5 @@
-"""Check the Contract Act, consumer, tenancy and labour Chunks (tickets 09 and contract-explainer 03)
-against independent evidence.
+"""Check the Contract Act, consumer, tenancy, labour and family Chunks (tickets 09 and
+contract-explainer 03) against independent evidence.
 
 Per Act:
 
@@ -16,6 +16,9 @@ Per Act:
   Sections" of the India Code copy as on 21 November 2025, which is a separate document;
 * Transfer of Property Act: Chapter V is sections 105-117 plus the inserted 114A (14), and
   every Chunk's chapter is Chapter V;
+* the nine family Acts: the sections equal, in order, the live entries of the print's own
+  "Arrangement of Sections" (a separate list from the body), and the chapters equal the list's.
+  The Dowry Prohibition Act's list leaves out section 8A, which its body has;
 * lost-text check: every Chunk ends a sentence;
 * text hygiene: no Chunk keeps Gazette furniture or footnotes, and the Transfer of Property
   Act's print leaves no amendment marker (`1[`, `[***]`).
@@ -42,6 +45,7 @@ import sys
 from pathlib import Path
 
 from legallens.law.ingestion import EVERYDAY_ACTS, parse_everyday_act
+from legallens.law.ingestion.everyday_acts import FAMILY_ACTS
 from legallens.law.ingestion.report import ends_a_sentence
 from legallens.law.ingestion.sources import load_everyday_acts, read_everyday_pdf_pages
 
@@ -59,7 +63,7 @@ TPA_SECTIONS.insert(TPA_SECTIONS.index("115"), "114A")
 
 FURNITURE = re.compile(
     r"GAZETTE OF INDIA|MINISTRY OF LAW|REGISTERED NO|CG-DL|jftLV|International Insolvency"
-    r"|^\d+ (?:Subs|Ins)\."
+    r"|^\d+ (?:Subs|Ins)\.|IndiaCode|STATE AMENDMENT"
 )
 AMENDMENT_MARKS = re.compile(r"\d\[|\*\*\*")  # the Transfer of Property Act print only
 
@@ -110,6 +114,49 @@ def contract_act_index(raw_dir: Path) -> list[tuple[str, str]]:
             title += " " + lines[i + 1]
         entries.append((m.group(1), title))
     return entries
+
+
+NOT_IN_CONTENTS = {"dpa": {"8A"}}  # sections the print's contents list leaves out
+_CONTENTS_ENTRY = re.compile(r"^\s*(\d+[A-Z]{0,2})\.\s*(\S.*)$")
+_CONTENTS_HEADING = re.compile(r"^[A-Z][A-Z ,.’'-]{4,}$")
+
+
+def family_act_contents(key: str, raw_dir: Path) -> tuple[list[str], int]:
+    """The live section numbers in a family Act's contents list, and how many chapters (or, in an
+    Act without them, headings) the list has."""
+    pages = "\n".join(read_everyday_pdf_pages(raw_dir, key)[:5])
+    contents = pages.split("ARRANGEMENT OF SECTIONS", 1)[1]
+    numbers, chapters, headings = [], 0, 0
+    for line in map(str.strip, contents.splitlines()):
+        if re.match(r"THE [A-Z ,()]+(?:ACT, \d{4}|AND)?$|ACT\s+NO", line):
+            break  # the Act itself begins
+        entry = _CONTENTS_ENTRY.match(line)
+        if entry and not re.match(r"\[\s*(?:Omitted|Repealed)", entry[2]):
+            numbers.append(entry[1])
+        chapters += line.startswith("CHAPTER ")
+        headings += bool(_CONTENTS_HEADING.match(line)) and line != "SECTIONS"
+    return numbers, chapters or headings
+
+
+def check_family_act(key: str, chunks, raw_dir: Path) -> list[str]:
+    name = EVERYDAY_ACTS[key].name
+    listed, n_chapters = family_act_contents(key, raw_dir)
+    print(f"  print's contents list has {len(listed)} live sections")
+    failures: list[str] = []
+    left_out = NOT_IN_CONTENTS.get(key, set())
+    numbers = [c.number for c in chunks]
+    if [n for n in numbers if n not in left_out] != listed:
+        failures.append(
+            f"{name}: sections differ from the print's own contents list "
+            f"(missing {sorted(set(listed) - set(numbers))}, "
+            f"extra {sorted(set(numbers) - set(listed) - left_out)})"
+        )
+    chapters = {c.chapter for c in chunks} - {""}
+    if len(chapters) != n_chapters:
+        failures.append(
+            f"{name}: chapters {sorted(chapters)}, but the contents list has {n_chapters}"
+        )
+    return failures
 
 
 def check_contract_act(chunks, raw_dir: Path) -> list[str]:
@@ -163,6 +210,8 @@ def main() -> int:
         print(f"{act.name}: {len(chunks)} Chunks, {len(chapters)} chapters")
         if key == "contract":
             failures += check_contract_act(chunks, args.raw_dir)
+        elif key in FAMILY_ACTS:
+            failures += check_family_act(key, chunks, args.raw_dir)
         elif key == "tpa":
             expected = TPA_SECTIONS
             if numbers != expected or chapters != ["Chapter V"]:
@@ -178,7 +227,7 @@ def main() -> int:
         for c in chunks:
             for line in c.text.splitlines():
                 if FURNITURE.search(line) or (
-                    key == "tpa" and AMENDMENT_MARKS.search(line)
+                    key in ("tpa", *FAMILY_ACTS) and AMENDMENT_MARKS.search(line)
                 ):
                     failures.append(f"{act.name} {c.number}: stray text {line[:60]!r}")
         cut = [c.number for c in chunks if not ends_a_sentence(c.text)]
