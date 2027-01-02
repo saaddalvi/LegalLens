@@ -1,0 +1,52 @@
+{
+ "points": [
+  {
+   "text": "The law sets out duties for the police when you report a crime, and provides steps you can take if they refuse to record your information.",
+   "citations": [
+    {
+     "act": "Bharatiya Nagarik Suraksha Sanhita",
+     "number": "173"
+    }
+   ],
+   "web_sources": []
+  },
+  {
+   "text": "If an officer in charge of a police station refuses to record information relating to the commission of a cognizable offence, the law allows you to send the substance of that information in writing and by post to the concerned Superintendent of Police. If the Superintendent of Police is satisfied that the information discloses a cognizable offence, they shall either investigate the case themselves or direct an investigation by a subordinate police officer.",
+   "citations": [
+    {
+     "act": "Bharatiya Nagarik Suraksha Sanhita",
+     "number": "173"
+    }
+   ],
+   "web_sources": []
+  },
+  {
+   "text": "If the Superintendent of Police fails to act, you may make an application to the Magistrate. Additionally, for a non-cognizable offence, a police officer shall enter the information in a book and refer the informant to the Magistrate, as police officers shall not investigate a non-cognizable case without the order of a Magistrate having power to try such case.",
+   "citations": [
+    {
+     "act": "Bharatiya Nagarik Suraksha Sanhita",
+     "number": "173"
+    },
+    {
+     "act": "Bharatiya Nagarik Suraksha Sanhita",
+     "number": "174"
+    }
+   ],
+   "web_sources": []
+  },
+  {
+   "text": "For the offence of assault or using criminal force with intent to dishonour, which carries a punishment of imprisonment of either description for a term extending up to two years, or with fine, or with both under Section 133 of the Bharatiya Nyaya Sanhita, a witness or any other person may file a complaint.",
+   "citations": [
+    {
+     "act": "Bharatiya Nyaya Sanhita",
+     "number": "133"
+    },
+    {
+     "act": "Bharatiya Nagarik Suraksha Sanhita",
+     "number": "216"
+    }
+   ],
+   "web_sources": []
+  }
+ ]
+}

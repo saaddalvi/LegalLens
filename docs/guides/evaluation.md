@@ -2,7 +2,7 @@
 
 Everything measured about LegalLens: what each evaluation does, how to run it, its test data, every recorded result and what the results do not show.
 
-Written on 2026-12-01 from the harness code, `backend/evaluation/`, the README, the ADRs, the tickets in `.scratch/` and the git history of `report.md`. The two `/ask` runs of 2026-12-02 in section 4.5 were added afterwards, from `report.md` and their logs, and so were the `/ask` run of 2026-12-14 (section 4.7) and the Follow-up runs of 2026-12-12 and 2026-12-18 (section 11.4). The runs of every evaluation on 2026-12-18 and 2026-12-19 were added from `report.md`, `follow_up_answers.json` and their logs, and the `/ask` runs of 2026-12-23 and 2026-12-24 (section 4.9) from their reports and logs. The retrieval and Grader run of 2026-12-25 (sections 5 and 6) was added from `report.md` and its log. The runs of 2026-12-30 and 2026-12-31 on the larger golden set (sections 5.5 and 6.6) were added from the reports in `.scratch/grader-picks/results/`. The runs of every evaluation on 2027-01-01 and 2027-01-02, with the nine family Acts (sections 4.12, 5.6, 6.7 and 11.4), were added from `.scratch/family-acts-evaluation/`. Terms such as Verdict, Fallback and Trust label are defined in [GLOSSARY.md](../../GLOSSARY.md).
+Written on 2026-12-01 from the harness code, `backend/evaluation/`, the README, the ADRs, the tickets in `.scratch/` and the git history of `report.md`. The two `/ask` runs of 2026-12-02 in section 4.5 were added afterwards, from `report.md` and their logs, and so were the `/ask` run of 2026-12-14 (section 4.7) and the Follow-up runs of 2026-12-12 and 2026-12-18 (section 11.4). The runs of every evaluation on 2026-12-18 and 2026-12-19 were added from `report.md`, `follow_up_answers.json` and their logs, and the `/ask` runs of 2026-12-23 and 2026-12-24 (section 4.9) from their reports and logs. The retrieval and Grader run of 2026-12-25 (sections 5 and 6) was added from `report.md` and its log. The runs of 2026-12-30 and 2026-12-31 on the larger golden set (sections 5.5 and 6.6) were added from the reports in `.scratch/grader-picks/results/`. The runs of every evaluation on 2027-01-01 and 2027-01-02, with the nine family Acts (sections 4.12, 4.13, 5.6, 6.7 and 11.4), were added from `.scratch/family-acts-evaluation/`. Terms such as Verdict, Fallback and Trust label are defined in [GLOSSARY.md](../../GLOSSARY.md).
 
 This file is a hand-maintained snapshot. [`backend/evaluation/report.md`](../../backend/evaluation/report.md) is what the commands rewrite, so after a new run, check this file against it.
 
@@ -30,7 +30,8 @@ This file is a hand-maintained snapshot. [`backend/evaluation/report.md`](../../
 | Follow-up scope check / rewrite Recall@10 (raw Query 47%) / answer accuracy (latest) | **100%** (20 of 20) / **94%** / **88%** (14 of 16) | 20 | 2027-01-01 | [11.4](#114-results) |
 | Answer accuracy, CRAG against plain RAG, `gemini-3.5-flash-lite`, Voyage, corrected Corpus, 15 Acts, searching 15 | **94% against 82%** | 51 | 2027-01-01 | [4.11](#411-two-mode-run-on-all-51-queries-searching-15-2027-01-01) |
 | The same, searching 10 | **93% against 83%** | 41 | 2026-12-30 and 2026-12-31 | [4.10](#410-two-mode-run-on-the-corrected-corpus-2026-12-30-and-2026-12-31) |
-| The same, before the Corpus was corrected | **93% against 83%** | 41 | 2026-12-24 | [4.9](#49-latest-two-mode-runs-2026-12-23-and-2026-12-24) |
+| Remedies cases, CRAG only, after the answer prompt was told to state the law before the remedies | **94%** (16 of 17), the same as before | 17 | 2027-01-02 | [4.13](#413-two-changes-to-the-answer-prompt-2027-01-02) |
+| The same as 4.10, before the Corpus was corrected | **93% against 83%** | 41 | 2026-12-24 | [4.9](#49-latest-two-mode-runs-2026-12-23-and-2026-12-24) |
 | The same, just before answers were written as Points | **78% against 71%** | 41 | 2026-12-23 | [4.9](#49-latest-two-mode-runs-2026-12-23-and-2026-12-24) |
 | Answer accuracy, CRAG against plain RAG, `gemini-3.1-flash-lite`, Voyage | **85% against 78%** | 41 | 2026-12-18 | [4.8](#48-two-mode-run-2026-12-18) |
 | Answer accuracy, CRAG against plain RAG, `gemini-3.5-flash-lite`, Voyage | **68% against 70%** | 41 / 40 | 2026-12-14 | [4.7](#47-two-mode-run-2026-12-14) |
@@ -691,7 +692,7 @@ R15 is the first `/ask` run to search for 15 Provisions instead of 10, and the f
 
 ### 4.12 Two-mode run with the nine family Acts (2027-01-01 and 2027-01-02)
 
-R16 is the first run with the nine family and women's Acts in the Corpus, and the first on the 58-Query golden set. Like R15 it searches 15. It was run before the answer prompt was told, on 2027-01-02, to state what the law required before the remedies (commit `079a81d`), so it does not show the effect of that change. The app and the judge both used `gemini-3.5-flash-lite`, with Voyage retrieval and the Tavily Fallback.
+R16 is the first run with the nine family and women's Acts in the Corpus, and the first on the 58-Query golden set. Like R15 it searches 15. It was run before the answer prompt was told, on 2027-01-02, to state what the law required before the remedies (commit `079a81d`), so it does not show the effect of that change. Section 4.13 does. The app and the judge both used `gemini-3.5-flash-lite`, with Voyage retrieval and the Tavily Fallback.
 
 How it was run:
 
@@ -740,6 +741,55 @@ Reading:
 - **CRAG's lead comes from topics the Corpus does not cover** (4 of 5 against 0 of 5). On the other 53 cases plain RAG got 51 right and CRAG 49.
 - **Many "unsupported" claims are opening lines** such as "You have several legal remedies", or statements that one Act replaced another, which section 4.9 found the judge too harsh on.
 - **Limits.** One run, scored by a model of the same family as the app's, with no check by a person. Seven cases are few for nine Acts: nothing tests the Shariat Act or the Dissolution of Muslim Marriages Act.
+
+### 4.13 Two changes to the answer prompt (2027-01-02)
+
+Two instructions were added to the answer prompt after R16:
+
+- **Duty first** (`079a81d`): when the user asks what they can do, first state what the law required of the other side, then the remedies.
+- **General rule** (`c9280e1`): a Provision in general terms answers a question about a particular case it covers.
+
+All the checks below used `gemini-3.5-flash-lite` with no fallback model, on the 24-Act Corpus, searching 15. The scripts and every answer are in [`.scratch/family-acts-evaluation/`](../../.scratch/family-acts-evaluation/).
+
+**Duty first: the 17 remedies cases, CRAG only, one run.**
+
+| Figure | Before (R16) | After |
+|---|---|---|
+| Answer accuracy | 94% (16 of 17) | 94% (16 of 17) |
+| Cited an expected Provision | 17 of 17 | 15 of 17 |
+| Claims fully supported by their Marker | 90% | 87% |
+| Answers with an unsupported claim | 35% (6) | 12% (2) |
+
+- **It did what it was for.** `rem-wages`, wrong in R12 to R16, is right: it now says when wages are due. `rem-wages-hi` says so too.
+- **`rem-fir` became wrong.** The answer said that nothing covered a refused theft complaint, though BNSS 173 had been retrieved first. It also said that it rested on web sources, and had none.
+- **`rem-electricity-hi` was marked right but left out that the Model Tenancy Act is only a template,** which its reference asks for.
+- `rem-defective` was right but cited other sections of the Consumer Protection Act than the one expected.
+
+**Was that change the cause?** The answer to each of the two Queries was generated eight times with the old prompt and eight with the new, in turn, from the same Provisions. Only the generation step was run.
+
+| Query | Old prompt | New prompt |
+|---|---|---|
+| `rem-fir`: gives the remedy of BNSS 173 | 4 of 8 | 5 of 8 |
+| `rem-electricity-hi`: says it is a template | 8 of 8 | 8 of 8 |
+
+It was not. `rem-fir` failed about half the time before the change too, which single runs had not shown. The missing template warning was seen once in nine answers with the new prompt.
+
+**General rule: the same step, with both changes in the prompt.**
+
+| Query | Gives the remedy of BNSS 173 |
+|---|---|
+| `rem-fir` (theft) | 8 of 8 (9 of 16 before) |
+| Police refuse a complaint about cheating | 8 of 8 |
+| Police refuse a complaint about a slap | 8 of 8 (2 calls failed and were run again) |
+
+The five poor-retrieval cases were also run in full, to see whether the app would now stretch law that does not apply. It did not: all five were answered from the web, said so and cited no Provision. All five were marked right, against 4 of 5 in R16; `poor-gst` gave both thresholds this time, which may be chance.
+
+**Limits.**
+
+- The eight answers were checked for naming BNSS 173, the Superintendent of Police and the Magistrate, then read by Claude, not by a person or the judge.
+- The cheating and slap Queries were not tested with the old prompt, and are not in the golden set.
+- The other categories have not been run since either change.
+- **Still open:** several answers say the law "requires you" to write to the Superintendent, which the Provision only allows.
 
 ## 5. Retrieval
 
