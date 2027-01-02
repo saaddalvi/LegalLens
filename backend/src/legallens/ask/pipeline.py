@@ -4,11 +4,18 @@ the checked answer. `Pipeline.answer` reads in the order the Stages run.
 Only the Answerer (answering.py) makes a Pipeline. It surrounds one with what is not part of the
 answer: the cache, the Stage labels, cancellation, the request log line and saving. Everything
 here blocks.
+
+Most of the time goes on waiting for the model's service, whatever a call asks of it. So a
+Pipeline can overlap its calls: each starts as soon as what it needs is known, before it is
+certain to be wanted. What is asked, and what is made of the replies, is the same either way.
 """
 
 import logging
 from collections.abc import Callable, Sequence
+from concurrent.futures import Future
 from dataclasses import dataclass
+from functools import cache
+from threading import Event, Thread
 
 from ..core.errors import error_summary
 from ..core.language import Language, detect_language
@@ -101,6 +108,13 @@ class Pipeline:
     is named inside a `try` that carries on after an error.
     `decisions` and `report` are filled in as the work goes, so that they hold what was known
     when it is cut short.
+
+    With `overlap`, the scope check, a Follow-up's rewrite and retrieval, and then the Grader
+    and an answer from the Provisions alone, run at the same time. It costs calls whose result
+    is not used: a refusal may have been searched for, graded and answered, and an answer is
+    thrown away when web sources are added to it. Nothing is sent to the web ahead of the Verdict.
+    Only the thread that calls `answer` names a Stage or fills in `decisions` and `report`, in
+    the same order as without `overlap`.
     """
 
     def __init__(
@@ -112,6 +126,7 @@ class Pipeline:
         llm: LLM,
         fallback: WebFallback,
         crag: bool,
+        overlap: bool,
         stage: StageCallback,
         decisions: Decisions,
         report: SearchReport,
@@ -119,6 +134,8 @@ class Pipeline:
         self._query, self._history = query, history
         self._corpus, self._llm, self._fallback = corpus, llm, fallback
         self._crag = crag
+        self._overlap = overlap
+        self._over = Event()  # set once no more calls are wanted
         self._stage = stage
         self._decisions, self._report = decisions, report
         self._language = detect_language(query)
@@ -129,21 +146,67 @@ class Pipeline:
         A Follow-up's standalone rewrite drives retrieval, the Grader and the Fallback.
         Generation gets the Query as asked, alongside the history.
         """
+        try:
+            return self._answer()
+        finally:
+            self._over.set()
+
+    def _answer(self) -> AskResponse:
         self._stage("scope_check")
-        scope = self._llm.classify(self._query, self._history)
+        scope_check = self._begin(
+            lambda: self._llm.classify(self._query, self._history)
+        )
+        rewrite = self._begin(self._standalone_query)
+        search = self._begin(
+            lambda rewritten: retrieve(rewritten or self._query, self._corpus), rewrite
+        )
+        grading = self._begin(
+            lambda rewritten, found: (
+                self._llm.grade(rewritten or self._query, found) if self._crag else None
+            ),
+            rewrite,
+            search,
+        )
+        from_corpus = self._begin(lambda found: self._generate(found, []), search)
+
+        scope = scope_check()
         if scope.category != "in_scope":
             return self._refuse(scope)
 
         search_query = self._query  # what is searched for and graded
         if self._history:
             self._stage("follow_up")
-            search_query = self._standalone_query()
+            rewritten = rewrite()
+            self._report.rewrite_failed = rewritten is None
+            search_query = rewritten or self._query
         self._report.search_query = search_query
 
-        provisions, sources = self._consult_corpus(search_query)
+        provisions, sources = self._consult_corpus(search_query, search, grading)
         if self._decisions.verdict == "incorrect" and not sources:
             return refusal(CANNOT_ANSWER_NO_SOURCES, self._language)
-        return self._answer_from(provisions, sources)
+        return self._answer_from(provisions, sources, from_corpus)
+
+    def _begin[T](self, call: Callable[..., T], *needs: Callable[[], object]):
+        """A function giving the result of `call`, or raising its error. `call` is made once,
+        with the results of `needs`: on a thread of its own as soon as it has them when calls
+        overlap, and otherwise when its result is first asked for."""
+        if not self._overlap:
+            return cache(lambda: call(*(need() for need in needs)))
+        result: Future[T] = Future()
+
+        def run() -> None:
+            try:
+                given = [need() for need in needs]
+                if self._over.is_set():
+                    raise Cancelled()  # nobody is left to ask for the result
+                result.set_result(call(*given))
+            except BaseException as exc:  # noqa: BLE001 (raised where the result is asked for)
+                result.set_exception(exc)
+
+        # Daemon threads, not a pool: a call nobody is waiting for must not hold up the answer,
+        # or the server when it stops.
+        Thread(target=run, daemon=True).start()
+        return result.result
 
     def _refuse(self, scope: ScopeDecision) -> AskResponse:
         reason = scope.reason or DEFAULT_REFUSAL_REASON[self._language]
@@ -159,33 +222,38 @@ class Pipeline:
             suggested_reformulation=scope.suggested_reformulation.strip() or None,
         )
 
-    def _standalone_query(self) -> str:
-        """The Follow-up rewritten to stand on its own, or the Query as asked when the
-        rewrite fails: a vaguer search is better than no answer."""
+    def _standalone_query(self) -> str | None:
+        """The Follow-up rewritten to stand on its own, or the Query when it is not a Follow-up.
+        None when the rewrite fails, and the Query is then searched for as asked: a vaguer
+        search is better than no answer."""
+        if not self._history:
+            return self._query
         try:
             rewritten = self._llm.standalone_law_query(self._query, self._history)
         except Exception as exc:  # noqa: BLE001
             log.error("follow-up rewrite failed: %s", error_summary(exc))
-            self._report.rewrite_failed = True
-            return self._query
+            return None
         return rewritten.strip() or self._query
 
     def _consult_corpus(
-        self, search_query: str
+        self,
+        search_query: str,
+        search: Callable[[], list[Provision]],
+        grading: Callable[[], float],
     ) -> tuple[list[Provision], list[FallbackSource]]:
         """The Provisions and web sources to answer from, by the Grader's Verdict (ADR 0001).
 
         Correct: the Chunks. Ambiguous: the Chunks plus Fallback results. Incorrect: Fallback
-        results only. Plain RAG: the Chunks, ungraded. `search_query` is what is retrieved and
-        graded, and what the Fallback is given: nothing else reaches the web.
+        results only. Plain RAG: the Chunks, ungraded. `search_query` is what `search` retrieves
+        for and `grading` scores, and what the Fallback is given: nothing else reaches the web.
         """
         self._stage("retrieval")
-        provisions = retrieve(search_query, self._corpus)
+        provisions = search()
         self._report.provisions = provisions
         if not self._crag:
             return provisions, []
         self._stage("grading")
-        score = self._llm.grade(search_query, provisions)
+        score = grading()
         verdict = verdict_for(score)
         self._decisions.grader_score = round(score, 2)
         self._decisions.verdict = verdict
@@ -205,9 +273,12 @@ class Pipeline:
             return []
 
     def _answer_from(
-        self, provisions: list[Provision], sources: list[FallbackSource]
+        self,
+        provisions: list[Provision],
+        sources: list[FallbackSource],
+        from_corpus: Callable[[], Generation],
     ) -> AskResponse:
-        done = self._generate_checked(provisions, sources)
+        done = self._generate_checked(provisions, sources, from_corpus)
         if done is None:
             return refusal(CANNOT_ANSWER_RELIABLY, self._language)
         gen, checked = done
@@ -221,12 +292,28 @@ class Pipeline:
             points=checked.points,
         )
 
-    def _generate_checked(
+    def _generate(
         self, provisions: list[Provision], sources: list[FallbackSource]
+    ) -> Generation:
+        return self._llm.generate(
+            self._query,
+            provisions,
+            sources,
+            language=self._language,
+            history=self._history,
+        )
+
+    def _generate_checked(
+        self,
+        provisions: list[Provision],
+        sources: list[FallbackSource],
+        from_corpus: Callable[[], Generation],
     ) -> tuple[Generation, CheckedPoints] | None:
         """Generate, check that each Point's sources were shown to the model, and regenerate
         once if any was not. Returns the generation to use with its checked Points, or None
-        when the answer is blocked.
+        when the answer is blocked. `from_corpus` gives the first generation when there are no
+        web sources: it is written from everything retrieval found, which is then what
+        `provisions` holds.
 
         A generation whose only fault is a source that was not shown can be used, since the
         check has dropped that source: it stands when the model call for its rewrite fails, or
@@ -238,22 +325,13 @@ class Pipeline:
         then not named and `citation_recheck` stays None, as no Citation was checked.
         """
 
-        def generate() -> Generation:
-            return self._llm.generate(
-                self._query,
-                provisions,
-                sources,
-                language=self._language,
-                history=self._history,
-            )
-
         def check(gen: Generation) -> CheckedPoints:
             return check_points(
                 gen.points, corpus=self._corpus, provisions=provisions, sources=sources
             )
 
         self._stage("generation")
-        gen = generate()
+        gen = self._generate(provisions, sources) if sources else from_corpus()
         if provisions:
             self._stage("citation_check")
         checked = check(gen)
@@ -266,7 +344,7 @@ class Pipeline:
             return gen, checked
         self._stage("citation_recheck")
         try:
-            rewrite = generate()
+            rewrite = self._generate(provisions, sources)
         except AnsweringCallFailed as exc:
             if failed:
                 raise

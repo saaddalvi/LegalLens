@@ -891,10 +891,10 @@ describe("answer reveal", () => {
   });
 
   it("writes out a shorter answer at a steady pace, so it takes less time", async () => {
-    await startAnswering({ ...base, answer: longAnswer.split(" ").slice(0, 60).join(" ") });
-    await advance(1500);
+    await startAnswering({ ...base, answer: longAnswer.split(" ").slice(0, 30).join(" ") });
+    await advance(900);
     expect(sourcesButton()).not.toBeInTheDocument();
-    await advance(700);
+    await advance(300);
     expect(sourcesButton()).toBeInTheDocument();
   });
 
@@ -903,9 +903,9 @@ describe("answer reveal", () => {
     const section = screen.getByRole("region", { name: "Answer" });
     const written = () => section.querySelectorAll(".reveal-word").length;
     const early = written();
-    await advance(1500);
+    await advance(600);
     const middle = written();
-    await advance(1500);
+    await advance(600);
     expect(early).toBeLessThan(5);
     expect(middle).toBeGreaterThan(early + 30);
     expect(written()).toBeGreaterThan(middle + 30);
@@ -920,10 +920,10 @@ describe("answer reveal", () => {
     expect(screen.getByText("From statute text")).toBeInTheDocument();
     expect(sourcesButton()).not.toBeInTheDocument();
 
-    await advance(5000);
+    await advance(1700);
     expect(sourcesButton()).not.toBeInTheDocument();
-    // However long the answer, the reader is not kept from its Citations for more than 6 seconds.
-    await advance(1000);
+    // However long the answer, the reader is not kept from its Citations for more than 2 seconds.
+    await advance(300);
     expect(sourcesButton()).toBeInTheDocument();
   });
 

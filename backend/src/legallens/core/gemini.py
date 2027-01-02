@@ -3,6 +3,7 @@ and the pace. What is asked is the caller's: `GeminiLLM` for the app, `GeminiJud
 evaluation."""
 
 import os
+import threading
 from collections.abc import Callable
 from typing import Any
 
@@ -44,6 +45,7 @@ class Gemini:
         self._pace = pace
         self._chat_factory = chat_factory
         self._chats: dict[tuple[str, int], Any] = {}
+        self._building = threading.Lock()  # calls may be made at the same time
 
     @property
     def model_name(self) -> str:
@@ -65,12 +67,19 @@ class Gemini:
             model = model.with_fallbacks([second.with_structured_output(schema)])
         return model.invoke(prompt)
 
+    def warm_up(self, timeout: int = 30) -> None:
+        """Builds the chat models that `ask` uses with this timeout, so that the first call does
+        not wait for it. Sends nothing."""
+        for name in filter(None, (self._model_name, self._fallback_name)):
+            self._chat(name, timeout)
+
     def _chat(self, name: str, timeout: int):
         """The timeout belongs to the chat model, so each one has a model of its own."""
         key = (name, timeout)
-        if key not in self._chats:
-            self._chats[key] = self._new_chat(name, timeout)
-        return self._chats[key]
+        with self._building:
+            if key not in self._chats:
+                self._chats[key] = self._new_chat(name, timeout)
+            return self._chats[key]
 
     def _new_chat(self, name: str, timeout: int):
         if self._chat_factory:

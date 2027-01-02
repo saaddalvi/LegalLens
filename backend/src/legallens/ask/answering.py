@@ -104,6 +104,8 @@ class Answerer:
 
     cache remembers answers to repeated Queries; None means every Query is answered afresh.
     Its key is the Query alone, so a cache belongs to one Answerer: do not share it across modes.
+    overlap answers sooner at the cost of some model calls whose result is not used (see
+    `Pipeline`). It is off unless asked for, as the evaluation needs nearly all of a day's quota.
     """
 
     def __init__(
@@ -114,10 +116,12 @@ class Answerer:
         fallback: WebFallback,
         crag: bool = True,
         cache: AnswerCache | None = None,
+        overlap: bool = False,
     ):
         self._corpus, self._llm, self._fallback = corpus, llm, fallback
         self._crag = crag
         self._cache = cache
+        self._overlap = overlap
 
     def answer(
         self,
@@ -173,6 +177,7 @@ class Answerer:
                     llm=self._llm,
                     fallback=self._fallback,
                     crag=self._crag,
+                    overlap=self._overlap,
                     stage=stage,
                     decisions=decisions,
                     report=report,

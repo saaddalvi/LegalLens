@@ -19,7 +19,7 @@ import { provisionKey, provisionName, shortProvisionName, type ProvisionKey } fr
 // chat model's reply arrives. A long text goes faster, so that the whole reveal finishes within
 // MAX_REVEAL_MS. FADE_MS is how long `.reveal-word` takes in globals.css.
 const WORD_DELAY_MS = 30;
-const MAX_REVEAL_MS = 6000;
+const MAX_REVEAL_MS = 2000;
 const FADE_MS = 200;
 
 // Splits on whitespace only, so a word is never broken mid-grapheme (Hindi

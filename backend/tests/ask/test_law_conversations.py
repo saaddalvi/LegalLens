@@ -519,9 +519,10 @@ class HistoryScopeLLM(FollowUpLLM):
         return ScopeDecision(category="in_scope")
 
 
-def test_the_scope_check_reads_a_follow_up_with_the_history(make_client):
+@pytest.mark.parametrize("overlap", [False, True])
+def test_the_scope_check_reads_a_follow_up_with_the_history(make_client, overlap):
     llm = HistoryScopeLLM()
-    client = make_client(llm=llm)
+    client = make_client(llm=llm, overlap=overlap)
     conversation, _ = asked(client)
 
     _, minor = asked(client, FOLLOW_UP, conversation["id"])
@@ -530,7 +531,8 @@ def test_the_scope_check_reads_a_follow_up_with_the_history(make_client):
     assert minor["response_type"] == "answer"
     assert parse_sse(r.text)[-1][1]["response_type"] == "refusal"
     assert stages(r) == ["scope_check"]  # refused before any rewrite or search
-    assert len(llm.rewrites) == 1
+    if not overlap:  # the rewrite is started during the scope check
+        assert len(llm.rewrites) == 1
 
 
 def test_a_follow_up_neither_reads_nor_writes_the_answer_cache(make_client):

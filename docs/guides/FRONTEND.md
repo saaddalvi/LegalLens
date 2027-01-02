@@ -293,7 +293,7 @@ An answer's sources are not in the answer. `SourcesPanel` shows them, Citations 
 
 ### The reveal
 
-A fresh answer fades in word by word (`useReveal`), about one word every 30 ms, and faster for a long answer so that it finishes within 6 seconds. Words split only on whitespace, so Hindi graphemes stay whole, and the full text is in the DOM from the start. The sources, the Markers and the links appear once it has "settled". Clicking the text (unless selecting it) or pressing Escape skips the reveal. `Answer` is wrapped in `memo`, so typing the next Query does not draw every answer above it again; what `Conversation` passes to it has to stay the same between renders for that to hold. It is off for answers already read (`instant`) and under `prefers-reduced-motion`.
+A fresh answer fades in word by word (`useReveal`), about one word every 30 ms, and faster for a long answer so that it finishes within 2 seconds. Words split only on whitespace, so Hindi graphemes stay whole, and the full text is in the DOM from the start. The sources, the Markers and the links appear once it has "settled". Clicking the text (unless selecting it) or pressing Escape skips the reveal. `Answer` is wrapped in `memo`, so typing the next Query does not draw every answer above it again; what `Conversation` passes to it has to stay the same between renders for that to hold. It is off for answers already read (`instant`) and under `prefers-reduced-motion`.
 
 ### Markers
 

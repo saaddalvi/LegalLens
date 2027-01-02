@@ -49,6 +49,20 @@ def devanagari(text) -> bool:
     return bool(re.search(r"[ऀ-ॿ]", text))
 
 
+@pytest.fixture(params=[False, True], ids=["in_turn", "overlapped"])
+def overlap(request) -> bool:
+    """Every test here holds whether the model calls are made one after another or overlap."""
+    return request.param
+
+
+@pytest.fixture
+def make_answerer(make_answerer, overlap):
+    def make(*args, **kw):
+        return make_answerer(*args, overlap=overlap, **kw)
+
+    return make
+
+
 def ask(answerer, query=QUERY, **kw) -> Answered:
     return answerer.answer(query, endpoint="ask", **kw)
 
@@ -529,6 +543,17 @@ class InTurnLLM(FakeLLM):
         return result
 
 
+class WebInTurnLLM(InTurnLLM):
+    """Gives its Generations in turn for the web sources alone. When calls overlap, an answer
+    from the Provisions is asked for too, before the Verdict drops them; were it used, the
+    answer would say so."""
+
+    def generate(self, query, provisions, sources=(), language="en", history=()):
+        if not sources:
+            return generation("From the dropped Provisions.")
+        return super().generate(query, provisions, sources, language, history)
+
+
 @pytest.fixture
 def ask_wages(make_answerer):
     """Asks about wages, with IPC 302 in the Corpus but never shown to the model."""
@@ -626,7 +651,7 @@ def test_a_rewrite_without_sources_replaces_a_first_answer_without_any(ask_wages
 
 
 def test_a_web_source_is_kept_over_a_rewrite_that_names_none(make_answerer):
-    llm = InTurnLLM(
+    llm = WebInTurnLLM(
         generation("First.", web_sources=[1, 2]), generation("Second."), score=0.1
     )
     answered = ask(make_answerer(llm, RecordingFallback()))
@@ -748,7 +773,7 @@ def test_an_answer_left_with_no_source_is_labelled_none_and_not_cached(ask_wages
 
 
 def test_a_web_only_answer_ties_its_points_to_web_sources(make_answerer):
-    llm = InTurnLLM(generation("From the web.", web_sources=[1]), score=0.1)
+    llm = WebInTurnLLM(generation("From the web.", web_sources=[1]), score=0.1)
     answered = ask(make_answerer(llm, RecordingFallback()))
     r = answered.response
     assert llm.calls == 1
@@ -758,7 +783,7 @@ def test_a_web_only_answer_ties_its_points_to_web_sources(make_answerer):
 
 
 def test_a_web_only_answer_naming_an_unlisted_source_is_rewritten(make_answerer):
-    llm = InTurnLLM(
+    llm = WebInTurnLLM(
         generation("First.", web_sources=[2]),
         generation("Second.", web_sources=[1]),
         score=0.1,
@@ -870,7 +895,7 @@ def test_a_cancel_set_before_the_first_stage_stops_the_work_at_once(make_answere
     assert seen == [] and llm.questions == 0
 
 
-def test_a_cancel_is_noticed_at_the_next_stage_boundary(make_answerer):
+def test_a_cancel_is_noticed_at_the_next_stage_boundary(make_answerer, overlap):
     cancel = threading.Event()
     llm = FakeLLM(score=0.9)
     seen = []
@@ -883,11 +908,12 @@ def test_a_cancel_is_noticed_at_the_next_stage_boundary(make_answerer):
     with pytest.raises(Cancelled):
         ask(make_answerer(llm), cancel=cancel, on_stage=on_stage)
     assert seen == ["scope_check", "retrieval"]  # grading never started
-    assert llm.seen == []  # nothing was generated
+    if not overlap:  # a call that was started ahead is not taken back
+        assert llm.seen == []  # nothing was generated
 
 
-def test_a_cancel_during_the_fallback_stage_is_not_swallowed(make_answerer):
-    cancel = threading.Event()
+def test_a_cancel_during_the_fallback_stage_is_not_swallowed(make_answerer, overlap):
+    cancel, seen = threading.Event(), []
 
     class CancellingFallback:
         def search(self, query):
@@ -896,8 +922,14 @@ def test_a_cancel_during_the_fallback_stage_is_not_swallowed(make_answerer):
 
     llm = FakeLLM(score=0.5)
     with pytest.raises(Cancelled):
-        ask(make_answerer(llm, CancellingFallback()), cancel=cancel)
-    assert llm.seen == []  # the generation Stage never started
+        ask(
+            make_answerer(llm, CancellingFallback()),
+            cancel=cancel,
+            on_stage=lambda s: seen.append(s.id),
+        )
+    assert seen[-1] == "fallback"  # the generation Stage never started
+    if not overlap:
+        assert llm.seen == []
 
 
 def test_a_cancel_that_arrives_when_the_answer_is_done_still_returns_it(make_answerer):
@@ -1035,10 +1067,16 @@ def cannot_save(_response):
 
 
 def test_a_cancel_during_the_follow_up_rewrite_is_not_swallowed(make_answerer):
-    cancel, seen = threading.Event(), []
+    cancel, rewriting, seen = threading.Event(), threading.Event(), []
+
+    def on_stage(stage):
+        seen.append(stage.id)
+        if stage.id == "follow_up":
+            rewriting.set()
 
     class LeavesWhileRewriting(FakeLLM):
         def standalone_law_query(self, *args):
+            assert rewriting.wait(timeout=5)
             cancel.set()
             raise RuntimeError("provider down")
 
@@ -1048,7 +1086,7 @@ def test_a_cancel_during_the_follow_up_rewrite_is_not_swallowed(make_answerer):
             FOLLOW_UP,
             history=EARLIER,
             cancel=cancel,
-            on_stage=lambda s: seen.append(s.id),
+            on_stage=on_stage,
         )
     assert seen == ["scope_check", "follow_up"]
 

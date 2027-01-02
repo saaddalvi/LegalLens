@@ -1,3 +1,5 @@
+import queue
+
 import pytest
 from conftest import (
     ART_21,
@@ -11,6 +13,7 @@ from conftest import (
 )
 
 from legallens import main
+from legallens.core.llm import GeminiLLM
 from legallens.law.corpus import Corpus
 from legallens.main import create_app
 
@@ -128,6 +131,30 @@ def test_warm_start_loads_the_embedder_before_the_first_question(tmp_path, monke
     assert embedder.query_embeds == 0
     with signed_in(app):  # entering runs the app's startup
         assert embedder.query_embeds == 1
+
+
+def test_warm_start_builds_the_gemini_model_without_calling_it(tmp_path, monkeypatch):
+    import langchain_google_genai
+
+    monkeypatch.setenv("WARM_START", "1")
+    monkeypatch.setenv("GEMINI_MODEL", "primary")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "secondary")
+    built = queue.Queue()
+    # A plain record of its settings: any call to it would fail.
+    monkeypatch.setattr(
+        langchain_google_genai,
+        "ChatGoogleGenerativeAI",
+        lambda **kw: built.put((kw["model"], kw["timeout"])),
+    )
+    corpus = Corpus(tmp_path / "chroma", RecordingEmbedder())
+    corpus.add([ART_21])
+    app = create_app(
+        verifier=FakeVerifier(), corpus=corpus, llm=GeminiLLM(), fallback=FakeFallback()
+    )
+    with signed_in(app):
+        # The timeout is the one answering uses: each timeout has a model of its own.
+        assert built.get(timeout=5) == ("primary", 30)
+        assert built.get(timeout=5) == ("secondary", 30)
 
 
 def test_without_warm_start_nothing_loads_until_the_first_question(tmp_path):

@@ -236,7 +236,7 @@ With `crag=False` the pipeline skips grading and the Fallback: scope check, retr
 | `event`, `endpoint` | `request`; `ask` or `ask_stream` (the evaluation uses `evaluation`) |
 | `outcome` | `answer`, `error` or `client_gone` |
 | `language`, `query_chars` | The Query's language and **length**, never its text |
-| `cache_hit`, `total_ms`, `stages_ms` | Timings per Stage |
+| `cache_hit`, `total_ms`, `stages_ms` | Timings per Stage: how long the answer waited in each |
 | `grader_score`, `verdict`, `fallback_sources`, `citation_recheck`, `unshown_recheck`, `citation_blocked` | Decisions, when reached; the last three only when true. `unshown_recheck` is a rewrite for a Provision or web source that was not shown, counted apart from `citation_recheck` (a Hallucinated citation) |
 | `response_type`, `trust_label` | For an answered Query |
 | `error_stage` | The Stage running when it failed |

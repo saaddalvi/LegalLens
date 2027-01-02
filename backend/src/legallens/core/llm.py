@@ -320,6 +320,10 @@ class GeminiLLM:
         """None when a call is not retried on a second model."""
         return self._gemini.fallback_model_name
 
+    def warm_up(self) -> None:
+        """Gets ready for the first call, without making one."""
+        self._gemini.warm_up()
+
     def _write_answer(self, schema, prompt: str) -> Generation:
         """Asks once more when the answer has no Points. A call that raises is not made again:
         `Gemini` has already retried it."""

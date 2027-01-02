@@ -1123,7 +1123,8 @@ Qwen3 fixed all three but lost Hindi tenancy deposit (`hi-mta-deposit`: rank 2 t
 - Faithfulness of Follow-up answers. It is measured for `/ask` only (section 4.1).
 - Whether a web source supports the Points that name it. Such claims are only counted.
 - Verdict threshold tuning.
-- Latency and cost, including what reading 15 Provisions instead of 10 adds.
+- Cost, and what reading 15 Provisions instead of 10 adds to it. Time was measured once, on 14 answers to 9 Queries ([ADR 0010](../adr/0010-model-calls-of-one-answer-overlap.md)).
+- The app's own way of calling: it overlaps the model calls of one answer and the evaluation does not. What is asked is the same, which `tests/ask/test_overlap.py` checks.
 - Whether answers are better since retrieval was widened to 15 (section 5.5).
 - How much of the accuracy gap between the two Gemini models comes from the answers and how much from the judge (section 4.7).
 

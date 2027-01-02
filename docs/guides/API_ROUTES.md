@@ -312,7 +312,8 @@ The app reads only the process environment; locally, start it with `uvicorn lega
 | `ANSWER_CACHE_TTL_SECONDS` | `86400` | Cache lifetime |
 | `CHROMA_PATH` | `backend/data/chroma` | Where the Corpus store lives |
 | `REQUIRE_CORPUS` | unset | `1`: fail instead of seeding the 3-Provision sample Corpus when the store is empty |
-| `WARM_START` | unset | `1`: load the Corpus and make one embedding request at startup, so the first question is fast and a bad `VOYAGE_API_KEY` shows at once |
+| `OVERLAP_CALLS` | `1` | `0`: make the model calls of one answer one after another |
+| `WARM_START` | unset | `1`: load the Corpus, make one embedding request and load the Gemini library at startup, so the first question is fast and a bad `VOYAGE_API_KEY` shows at once |
 | `GOOGLE_API_KEY` | none | Gemini access, for answering |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | The Gemini model |
 | `GEMINI_FALLBACK_MODEL` | none | A second model tried when a call to the first still fails after its retries |
