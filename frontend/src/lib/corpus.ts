@@ -1,6 +1,8 @@
 import actNames from "./act-names.json";
 import { CONSTITUTION, type ActName } from "./provision-names";
 
+export { lawHref } from "./law-href";
+
 // The Acts in the Corpus, by name.
 export const CORPUS_ACTS = Object.keys(actNames) as ActName[];
 
@@ -107,11 +109,6 @@ export function queryAwaitingSignIn(search: URLSearchParams): string | undefined
     return undefined;
   }
 }
-
-// The page that shows an Act's Provisions, or one Provision in full. Names go in
-// the address as they are written in the Corpus, encoded.
-export const lawHref = (act: string, number?: string) =>
-  `/law/${encodeURIComponent(act)}${number === undefined ? "" : `/${encodeURIComponent(number)}`}`;
 
 // Route params arrive from the address, so they may still be encoded; decoding a decoded
 // Act name or number changes nothing, as neither contains a "%".

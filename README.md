@@ -346,7 +346,7 @@ What it does, if you would rather do it by hand:
 
 A push to GitHub redeploys the frontend but not the backend. To release the backend, push a new image (step 3,
 or re-run the wizard) and set the image in the service's settings to the new tag. If the Corpus changed, redeploy the
-frontend once the new backend is live, not before: its `/law` pages cache what they read for up to a day, and that
+frontend once the new backend is live, not before: its `/law` pages cache what they read for a day or two, and that
 includes "Not in the Corpus" for an Act the old backend does not have.
 
 Limits of Railway's [Free plan](https://docs.railway.com/pricing/free-plan) (1 vCPU and 0.5 GB of memory per

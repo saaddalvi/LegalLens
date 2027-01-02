@@ -65,6 +65,7 @@ What follows from them, and from Next 16:
 |---|---|
 | **Cache Components.** Data is fetched per request unless a function opts in with `"use cache"` or `"use cache: remote"`. Next prerenders a static shell and streams the rest into `<Suspense>` boundaries. | `lib/law-api.ts`, the `/law` pages |
 | **Route params and search params are only known per request,** so they are read inside `<Suspense>`. | `app/ask/layout.tsx`, `app/law/[act]/...` |
+| **A route that exports `generateStaticParams` keeps its finished pages.** The first visit to an address gets the static shell and the rest streamed in; Next then stores the whole page and serves that. Without the export, every visit streams. | `app/law/[act]/page.tsx` |
 | **Partial Prefetching.** A `<Link>` prefetches the reusable static shell of its route, not the content that depends on the address. | All links, except that those to `/ask` wait until the reader is signed in (`ask-link.tsx`) |
 | **Pages you leave are kept, not unmounted.** Next hides them with React's `<Activity>` (the bundled docs say up to 3 routes). State and DOM survive; effects are cleaned up on hide and run again on show. | `ask/address.ts`, `ask/conversation.tsx` |
 | **Middleware is now called Proxy.** | `proxy.ts` |
@@ -84,7 +85,7 @@ The "pages you leave are kept" row explains a lot of otherwise odd code: effects
 | `/ask/[id]` | signed in | Same screen | One Law conversation |
 | `/sign-in`, `/sign-up`, and the addresses below them | public | Static frame, with Clerk's form on the client | The sign-in and sign-up forms beside Article 14, and the Query the visitor had asked, if any |
 | `/law` | public | Server, cached | Every Act with its Provision count |
-| `/law/[act]` | public | Server, cached | One Act's Provisions grouped by chapter |
+| `/law/[act]` | public | Server, kept whole after the first visit | One Act's Provisions grouped by chapter |
 | `/law/[act]/[number]` | public | Server, cached | One Provision in full |
 
 ### How a route is protected
@@ -360,9 +361,12 @@ The cache key includes the function and its arguments, so each Act and Provision
 
 - **Not found is a result.** A 404 becomes `null`, is cached like any other value, and the page calls `notFound()` (`law/not-found.tsx`, "Not in the Corpus").
 - **Failures are thrown,** so they are not cached. `law/error.tsx` explains that the service may be waking up and offers Try again. Each read times out after 15 seconds.
-- **`/law` is never read during the build:** its page calls `connection()` first. The other two depend on route params.
+- **The backend is never read during the build:** the `/law` page calls `connection()` first, and the other two depend on route params. `generateStaticParams` must name at least one Act, so the Act page names one that does not exist (`__placeholder__`) and answers it with `notFound()`.
 - **The cache is the host's shared one.** On Vercel, `"use cache: remote"` stores entries in its [Runtime Cache](https://vercel.com/docs/runtime-cache), which every server instance in a region reads. A plain `"use cache"` is held in memory, which on serverless hosting rarely lasts from one request to the next. Under `next start` both are in memory.
-- After a Corpus release, old text can be served for up to a day, and so can "Not in the Corpus" for an Act that is new. Redeploying the frontend once the backend is live starts an empty cache (on Next 16.4; from 16.5 entries can outlive a deploy, so purge the Runtime Cache in Vercel instead).
+- **An Act's page is also stored whole** (see section 2), so a repeat visit is served from the edge without running the page. It follows the same `cacheLife`: refreshed in the background after an hour, and streamed again on the first visit after a day with none. If a refresh fails, the old page stays. A page that failed to load is not stored.
+- **Hosting it other than on Vercel:** Vercel makes the browser check before it reuses a stored page. `next start` sends `s-maxage` with `stale-while-revalidate`, so after a deploy a browser can mix the old build with the new, and a click can change the address but not the page (seen locally). Send `max-age=0, must-revalidate` instead.
+- **`ActView` is a Client Component** so that the page carries the list once as data. Rendered on the server only, the markup of every row was sent twice, and the Constitution has about 500. It takes `lawHref` from `lib/law-href.ts`, not `lib/corpus.ts`, to keep the rest of that file out of the browser.
+- After a Corpus release, old text can be served for up to a day, and so can "Not in the Corpus" for an Act that is new. For an Act's page it can be nearly two, as the page can be stored from a day-old entry. Redeploying the frontend once the backend is live starts both caches empty (on Next 16.4; from 16.5 data entries can outlive a deploy, so purge the Runtime Cache in Vercel as well).
 
 The views: `ActsView` strikes through repealed Acts and names the replacement (`REPLACED_BY`); `ActView` groups consecutive Provisions by chapter, showing each one's first line; `ProvisionView` shows the full text, Status warnings, links to superseding or superseded Provisions and "Ask LegalLens about this Provision". Act names and numbers go into addresses URL-encoded (`lawHref`) and are decoded by `decodeParam`.
 
@@ -498,6 +502,7 @@ frontend/
    │  ├─ act-names.json           each Act and its aliases, checked against the backend
    │  ├─ provision-names.ts       how a Provision is named, parse "<Act> <number>" references
    │  ├─ corpus.ts                the list of Acts, example Queries, address helpers
+   │  ├─ law-href.ts              the address of an Act or Provision page
    │  ├─ repeal-date.ts           when the three old criminal codes were repealed
    │  ├─ answer-reading.ts        an answer's paragraphs, sources and their numbers
    │  ├─ mentions.ts              Provision mentions in answer text

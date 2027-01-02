@@ -1,6 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import type { ActIndex, ProvisionSummary } from "@/lib/ask-types";
-import { lawHref } from "@/lib/corpus";
+import { lawHref } from "@/lib/law-href";
 
 // Consecutive Provisions of the same chapter, in the order the Act prints them.
 function byChapter(provisions: ProvisionSummary[]) {
@@ -14,6 +16,8 @@ function byChapter(provisions: ProvisionSummary[]) {
 }
 
 // An Act's Provisions, grouped by chapter, each linking to its full text.
+// A Client Component so that the page carries the list once as data. From the server, the markup of
+// every row would be sent a second time: most of the weight of a long Act such as the Constitution.
 export default function ActView({ index }: { index: ActIndex }) {
   return (
     <div className="flex flex-col gap-8">
