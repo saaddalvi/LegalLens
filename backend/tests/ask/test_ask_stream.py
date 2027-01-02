@@ -130,7 +130,8 @@ def test_a_cache_hit_streams_no_stages(make_app):
     assert events[-1][1] == answer
 
 
-def test_a_reader_who_leaves_cancels_the_work(make_app, caplog):
+@pytest.mark.parametrize("overlap", [False, True])
+def test_a_reader_who_leaves_cancels_the_work(make_app, caplog, overlap):
     caplog.set_level(logging.INFO, logger=LOGGER_NAME)
     gate = threading.Event()
 
@@ -147,7 +148,7 @@ def test_a_reader_who_leaves_cancels_the_work(make_app, caplog):
 
     llm = GatedLLM()
     sent = post_then_leave(
-        make_app(llm),
+        make_app(llm, overlap=overlap),
         "/ask/stream",
         json.dumps({"query": QUERY}).encode(),
         "application/json",
@@ -160,4 +161,5 @@ def test_a_reader_who_leaves_cancels_the_work(make_app, caplog):
     while "client_gone" not in caplog.text and time.monotonic() < deadline:
         time.sleep(0.01)
     assert '"outcome": "client_gone"' in caplog.text
-    assert not llm.graded
+    if not overlap:  # the Grader was started ahead, while the reader was there
+        assert not llm.graded

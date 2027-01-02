@@ -130,7 +130,7 @@ It returns `Answered(response, decisions, report)`; `report` is what the pipelin
 `/ask/stream` runs `Answerer.answer()` on a background thread. Its `on_stage` callback pushes a `stage` event (`id` and `label`) onto a queue, and the HTTP response drains the queue as SSE frames. Details:
 
 - A `: keepalive` comment frame is sent every 10 seconds of silence so proxies do not time the connection out.
-- If the client disconnects and the response's frame generator is closed, a `cancelled` event is set. The `Answerer` then raises `Cancelled` when the *next* Stage starts, which saves Gemini quota. A call already in flight is not interrupted, and if no further Stage follows, the answer is finished (and cached), but not saved.
+- If the client disconnects and the response's frame generator is closed, a `cancelled` event is set. The `Answerer` then raises `Cancelled` when the *next* Stage starts, which saves Gemini quota. Calls already in flight are not interrupted, and if no further Stage follows, the answer is finished (and cached), but not saved.
 - Once the answer is ready, the `Answerer` calls the route's `save`, which writes the Query and answer to the Law conversation (creating it for a first Query). A failure to save is a `StageFailed` like any other, so nothing is shown that would later disappear.
 - `StageFailed` becomes an `error` event naming the Stage that was running, with a generic "service is unavailable" message. The exception is logged server-side, never sent to the browser. `POST /ask` turns the same failure into HTTP 503.
 
@@ -138,7 +138,15 @@ It returns `Answered(response, decisions, report)`; `report` is what the pipelin
 
 ## 3. The pipeline, Stage by Stage
 
-`Pipeline(query, *, history, corpus, llm, fallback, crag, stage, decisions, report)` in `ask/pipeline.py`, one per Query. Its `answer()` reads in the order of the Stages below. `history` is the earlier turns of the Law conversation, oldest first; empty for a first Query. The `stage` callback names each Stage as it starts, and is where cancellation is noticed. `decisions` is a `Decisions` dataclass the pipeline fills in: `grader_score`, `verdict`, `fallback_sources`, `citation_recheck`, `unshown_recheck`, `citation_blocked`. A field left unset means that decision was never reached. `report` is a `SearchReport`, filled in likewise with what was searched for (`search_query`), the `provisions` retrieval returned and whether the Follow-up rewrite failed (`rewrite_failed`); the evaluation reads it, and it is never logged.
+`Pipeline(query, *, history, corpus, llm, fallback, crag, overlap, stage, decisions, report)` in `ask/pipeline.py`, one per Query. Its `answer()` reads in the order of the Stages below. `history` is the earlier turns of the Law conversation, oldest first; empty for a first Query. The `stage` callback names each Stage as it starts, and is where cancellation is noticed. `decisions` is a `Decisions` dataclass the pipeline fills in: `grader_score`, `verdict`, `fallback_sources`, `citation_recheck`, `unshown_recheck`, `citation_blocked`. A field left unset means that decision was never reached. `report` is a `SearchReport`, filled in likewise with what was searched for (`search_query`), the `provisions` retrieval returned and whether the Follow-up rewrite failed (`rewrite_failed`); the evaluation reads it, and it is never logged.
+
+With `overlap` (on in the app, off in the evaluation), calls start before their Stage is named, as soon as what they need is known ([ADR 0010](../adr/0010-model-calls-of-one-answer-overlap.md)):
+
+- At once: the scope check, and the Follow-up's rewrite. Retrieval follows the rewrite, or starts at once for a first Query.
+- When retrieval is done: the Grader, and an answer written from the Provisions alone. That answer is used when no web source is added to them, and dropped otherwise.
+- Only after the Verdict: anything sent to the web, and the answer that uses it.
+
+Results are read in the order of the Stages, and only then can an error in one fail the Query. So a refusal does not wait for, or fail with, the search begun beside it. Once the Query is refused, fails or is cancelled, calls not yet made are not made.
 
 | Stage id | English label | When it runs |
 |---|---|---|
@@ -367,7 +375,7 @@ grader_score, verdict, fallback_sources, citation_recheck, unshown_recheck, cita
 response_type, trust_label, error_stage
 ```
 
-The `Decisions` fields appear only when reached, and `citation_recheck`, `unshown_recheck` and `citation_blocked` only when true. A Stage's duration is the time until the next Stage starts, so the second generation and its check are counted under `citation_recheck`. That Stage runs for either kind of rewrite, so read the fields to tell them apart.
+The `Decisions` fields appear only when reached, and `citation_recheck`, `unshown_recheck` and `citation_blocked` only when true. A Stage's duration is the time until the next Stage starts. With overlap that is how long the answer waited in it, not how long its call took. The second generation and its check are counted under `citation_recheck`. That Stage runs for either kind of rewrite, so read the fields to tell them apart.
 
 **Privacy rule:** this line never holds the Query or the answer, only the Query's *length* and language, because Queries may describe people's personal situations.
 
@@ -443,7 +451,8 @@ The settings that shape this pipeline. [API_ROUTES.md](API_ROUTES.md) covers the
 | `DATABASE_URL` | Postgres for users and Law conversations; only `POST /ask` works without it | unset |
 | `CHROMA_PATH` | Location of the built Corpus | `backend/data/chroma` |
 | `REQUIRE_CORPUS` | `1` refuses to use an empty Corpus | unset |
-| `WARM_START` | `1` loads the Corpus and makes one embedding request at startup | unset |
+| `OVERLAP_CALLS` | `0` makes the model calls of one answer one after another | `1` |
+| `WARM_START` | `1` loads the Corpus, makes one embedding request and loads the Gemini library at startup | unset |
 | `CORS_ORIGINS` | Allowed browser origins | `http://localhost:3000` |
 
 Constants in code: `TOP_K = 15`, `CORRECT_THRESHOLD = 0.7`, `INCORRECT_THRESHOLD = 0.3` (`ask/retrieval.py`); `PIECE_CHARS = 800` (`law/corpus.py`); `PREFERRED_DOMAINS`, `MAX_SNIPPET_CHARS = 1000` (`ask/fallback.py`); `KEEPALIVE_SECONDS = 10` (`core/sse.py`).

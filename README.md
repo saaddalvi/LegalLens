@@ -56,6 +56,10 @@ flowchart TD
     A --> DB[(Postgres<br/>Law conversations)]
 ```
 
+The chart shows what depends on what. To save waiting, steps that can run at the same time do: the scope check runs
+alongside the search, and the answer is begun while the Grader works, then dropped if its Verdict calls for the web
+([ADR 0010](docs/adr/0010-model-calls-of-one-answer-overlap.md)).
+
 An answer is a list of Points, each naming the sources it rests on. The Citation check regenerates once
 when a Point names a Provision that is not in the Corpus, then blocks the answer. A Provision or web source
 that was not shown to the model also causes one rewrite, then is dropped as a source and the answer is kept.
@@ -223,10 +227,11 @@ Environment variables for the backend (`backend/.env.example` has most of them, 
 | `CLERK_AUTHORIZED_PARTIES` | `http://localhost:3000` | Comma-separated frontend origins whose tokens are accepted (the token's `azp` claim). |
 | `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_PER_DAY` | 5 and 50 | Per signed-in user, on `/ask` and `/ask/stream`; over the limit gets HTTP 429 with `Retry-After`. Set both to 0 to turn it off, for example for local work. |
 | `ANSWER_CACHE_SIZE`, `ANSWER_CACHE_TTL_SECONDS` | 500 and 86400 | Answers to repeated Queries are remembered in memory. Size 0 turns it off. An answer labelled `none` (such as a "cannot answer") is never remembered; a refusal is. |
+| `OVERLAP_CALLS` | on | Makes the model calls of one answer at the same time where it can. A refusal can then spend two or three Gemini calls it does not use, and an answer with web sources one. Set to `0` to make them one after another. |
 | `DATABASE_URL` | none | Postgres (Neon) for users and Law conversations. A secret. The web app needs it: without it `/ask/stream` answers 503 (`/ask` still works). Run `python -m legallens.migrate` against it first, and again after pulling a new migration. |
 | `CLERK_WEBHOOK_SECRET` | none | Clerk's Svix signing secret (`whsec_...`) for `POST /webhooks/clerk`. A `user.deleted` event deletes that user's row and, by cascade, their data. A secret. |
 | `REQUIRE_CORPUS` | off | Set to `1` to fail, instead of seeding the 3-Provision sample Corpus, when the store is empty. |
-| `WARM_START` | off | Set to `1` to load the Corpus and make one embedding request at startup instead of on the first question. |
+| `WARM_START` | off | Set to `1` to load the Corpus, make one embedding request and load the Gemini library at startup instead of on the first question. |
 
 For the frontend (`frontend/.env.local`):
 
@@ -282,6 +287,9 @@ time and Gemini quota go:
  "generation": 3300, "citation_check": 2}, "grader_score": 0.82, "verdict": "correct",
  "response_type": "answer", "trust_label": "corpus"}
 ```
+
+A Stage's time is how long the answer waited in it. Calls overlap, so one that finished during an earlier Stage shows as
+almost nothing; `OVERLAP_CALLS=0` shows each call's own time.
 
 It also records the Fallback's source count, `citation_recheck`, `unshown_recheck` and `citation_blocked` when they
 happen, and `error_stage` when a request fails. The Grader's score and Verdict are there to tune the 0.7 and 0.3

@@ -2,6 +2,7 @@ import asyncio
 import json
 import logging
 import os
+import threading
 import uuid
 from contextlib import asynccontextmanager
 from functools import lru_cache
@@ -97,6 +98,7 @@ class RouteContext:
         rate_limiter: RateLimiter | None,
         verifier: TokenVerifier | None,
         cache: AnswerCache | None,
+        overlap: bool,
         database: Database | None,
     ) -> None:
         self.database = database
@@ -105,6 +107,7 @@ class RouteContext:
         self._fallback = fallback
         self._crag = crag
         self._cache = cache
+        self._overlap = overlap
         self._verifier = verifier
         self._rate_limiter = rate_limiter
         # Built on first use, and again after a failed build.
@@ -128,7 +131,14 @@ class RouteContext:
 
     def _build_answerer(self) -> Answerer:
         c, l, f = self.deps()
-        return Answerer(corpus=c, llm=l, fallback=f, crag=self._crag, cache=self._cache)
+        return Answerer(
+            corpus=c,
+            llm=l,
+            fallback=f,
+            crag=self._crag,
+            cache=self._cache,
+            overlap=self._overlap,
+        )
 
     async def _current_user(self, request: Request) -> str:
         """The Clerk user id behind the bearer token; 401 before any work starts. The first
@@ -222,6 +232,7 @@ def create_app(
     rate_limiter: RateLimiter | None = None,
     verifier: TokenVerifier | None = None,
     cache: AnswerCache | None = None,
+    overlap: bool = True,
     database: Database | None = None,
     webhook_secret: str | None = None,
 ) -> FastAPI:
@@ -232,6 +243,8 @@ def create_app(
     with None they refuse every request.
     rate_limiter limits /ask and /ask/stream per signed-in user; None means no limit.
     cache remembers answers to repeated Queries; None means every Query is answered afresh.
+    overlap makes the model calls of one answer at the same time where it can, which is quicker
+    and uses some more of the quota; False makes them one after another.
     database holds users and their Law conversations; None means no database, and /ask needs
     none.
     webhook_secret is Clerk's Svix signing secret for /webhooks/clerk; None disables that route.
@@ -246,6 +259,7 @@ def create_app(
         rate_limiter=rate_limiter,
         verifier=verifier,
         cache=cache,
+        overlap=overlap,
         database=database,
     )
 
@@ -257,7 +271,11 @@ def create_app(
         if os.environ.get("WARM_START") == "1":
 
             def warm() -> None:
-                c, _, _ = ctx.deps()
+                c, model, _ = ctx.deps()
+                if isinstance(model, GeminiLLM):
+                    # Loading the model's library takes a while, and reading the law does not
+                    # need it, so the server starts without waiting for it.
+                    threading.Thread(target=model.warm_up, daemon=True).start()
                 c.search("warm-up", 1)  # the first search calls the embedding service
 
             try:
@@ -327,6 +345,7 @@ app = create_app(
     rate_limiter=RateLimiter.from_env(),
     verifier=ClerkVerifier.from_env(),
     cache=AnswerCache.from_env(),
+    overlap=os.environ.get("OVERLAP_CALLS", "1") != "0",
     database=Database.from_env(),
     webhook_secret=os.environ.get("CLERK_WEBHOOK_SECRET") or None,
 )
