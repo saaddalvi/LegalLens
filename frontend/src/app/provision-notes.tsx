@@ -2,8 +2,9 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { WORDS } from "@/lib/answer-words";
 import type { Language, Provision } from "@/lib/ask-types";
-import { lawHref, repealDate } from "@/lib/corpus";
+import { lawHref } from "@/lib/corpus";
 import { parseRefs, provisionName, type ProvisionKey } from "@/lib/provision-names";
+import { repealDate } from "@/lib/repeal-date";
 
 // A Provision's name in running text, which may wrap within the Act but keeps "Section 103" on one
 // line.

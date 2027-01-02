@@ -20,10 +20,12 @@ const anekDevanagari = Anek_Devanagari({
   preload: false,
 });
 
-// The law: answers, statute text and Citations, in English and Hindi alike.
+// The law: answers, statute text and Citations, in English and Hindi alike. `subsets` only says
+// which files are preloaded: the Hindi ones are fetched by a page that has Hindi in this face,
+// which most do not.
 const tiro = Tiro_Devanagari_Hindi({
   variable: "--font-tiro",
-  subsets: ["latin", "devanagari"],
+  subsets: ["latin"],
   weight: "400",
   style: ["normal", "italic"],
 });

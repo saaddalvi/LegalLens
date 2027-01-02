@@ -1,9 +1,10 @@
 import { readAnswer } from "./answer-reading";
 import { languageOf, WORDS } from "./answer-words";
 import type { AskResponse, Citation, Language } from "./ask-types";
-import { lawHref, repealDate } from "./corpus";
+import { lawHref } from "./corpus";
 import { parseRefs, provisionName } from "./provision-names";
 import { provisionText } from "./provision-text";
+import { repealDate } from "./repeal-date";
 
 // A value that is not a reference is shown as it is, as on screen.
 const refs = (value: string, language: Language) =>

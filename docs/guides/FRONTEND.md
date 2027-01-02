@@ -63,7 +63,7 @@ What follows from them, and from Next 16:
 
 | Behaviour | Where you see it |
 |---|---|
-| **Cache Components.** Data is fetched per request unless a function opts in with `"use cache"`. Next prerenders a static shell and streams the rest into `<Suspense>` boundaries. | `lib/law-api.ts`, the `/law` pages |
+| **Cache Components.** Data is fetched per request unless a function opts in with `"use cache"` or `"use cache: remote"`. Next prerenders a static shell and streams the rest into `<Suspense>` boundaries. | `lib/law-api.ts`, the `/law` pages |
 | **Route params and search params are only known per request,** so they are read inside `<Suspense>`. | `app/ask/layout.tsx`, `app/law/[act]/...` |
 | **Partial Prefetching.** A `<Link>` prefetches the reusable static shell of its route, not the content that depends on the address. | All links, except that those to `/ask` wait until the reader is signed in (`ask-link.tsx`) |
 | **Pages you leave are kept, not unmounted.** Next hides them with React's `<Activity>` (the bundled docs say up to 3 routes). State and DOM survive; effects are cleaned up on hide and run again on show. | `ask/address.ts`, `ask/conversation.tsx` |
@@ -327,7 +327,7 @@ Pressing a chip opens the sources panel with that card open, at the top and focu
 
 `CitationCard` shows its number if a Point names it, the Provision's name, chapter and Status, its warnings, a link to `/law`, and the verbatim text on demand. `provisionText` (`lib/provision-text.ts`) joins the line breaks that only came from the printed page and keeps those that start a sub-section, proviso, Explanation or Illustration. It changes no words.
 
-The notices in `provision-notes.tsx` give the repeal date, on cards and on `/law` pages: "This Provision was repealed on 1 July 2024", and "Replaces …, repealed on 1 July 2024" on the Provision that took its place. `repealDate` (`lib/corpus.ts`) knows it for the Indian Penal Code, the Code of Criminal Procedure and the Indian Evidence Act only. Any other repealed Provision, such as an omitted Article of the Constitution, "has been repealed", with no date. A Provision with a `note` (part of it is not in force or has no effect yet, a later Act, rule or order changes its effect, or a court has struck part of it down) shows it too, under "Note" or "टिप्पणी", and the copied text carries it.
+The notices in `provision-notes.tsx` give the repeal date, on cards and on `/law` pages: "This Provision was repealed on 1 July 2024", and "Replaces …, repealed on 1 July 2024" on the Provision that took its place. `repealDate` (`lib/repeal-date.ts`) knows it for the Indian Penal Code, the Code of Criminal Procedure and the Indian Evidence Act only. Any other repealed Provision, such as an omitted Article of the Constitution, "has been repealed", with no date. A Provision with a `note` (part of it is not in force or has no effect yet, a later Act, rule or order changes its effect, or a court has struck part of it down) shows it too, under "Note" or "टिप्पणी", and the copied text carries it.
 
 ### Copy answer
 
@@ -342,13 +342,13 @@ The notices in `provision-notes.tsx` give the repeal date, on cards and on `/law
 ## 8. The law browser (`/law`)
 
 ```
-page → params (inside Suspense) → getActs / getAct / getProvision  ("use cache")
+page → params (inside Suspense) → getActs / getAct / getProvision  ("use cache: remote")
                                     → backend → view component
                                     → null → notFound()
                                     → thrown → law/error.tsx
 ```
 
-`lib/law-api.ts` holds three cached functions. Each starts with `"use cache"` and `cacheLife("hours")`, which in this version of Next means:
+`lib/law-api.ts` holds three cached functions. Each starts with `"use cache: remote"` and `cacheLife("hours")`, which in this version of Next means:
 
 | Setting | Value | Meaning |
 |---|---|---|
@@ -361,8 +361,8 @@ The cache key includes the function and its arguments, so each Act and Provision
 - **Not found is a result.** A 404 becomes `null`, is cached like any other value, and the page calls `notFound()` (`law/not-found.tsx`, "Not in the Corpus").
 - **Failures are thrown,** so they are not cached. `law/error.tsx` explains that the service may be waking up and offers Try again. Each read times out after 15 seconds.
 - **`/law` is never read during the build:** its page calls `connection()` first. The other two depend on route params.
-- After a Corpus rebuild, old text can be served until the cache refreshes.
-- The default cache is in memory. Next's bundled docs warn that on serverless hosting entries may not persist between requests.
+- **The cache is the host's shared one.** On Vercel, `"use cache: remote"` stores entries in its [Runtime Cache](https://vercel.com/docs/runtime-cache), which every server instance in a region reads. A plain `"use cache"` is held in memory, which on serverless hosting rarely lasts from one request to the next. Under `next start` both are in memory.
+- After a Corpus release, old text can be served for up to a day, and so can "Not in the Corpus" for an Act that is new. Redeploying the frontend once the backend is live starts an empty cache (on Next 16.4; from 16.5 entries can outlive a deploy, so purge the Runtime Cache in Vercel instead).
 
 The views: `ActsView` strikes through repealed Acts and names the replacement (`REPLACED_BY`); `ActView` groups consecutive Provisions by chapter, showing each one's first line; `ProvisionView` shows the full text, Status warnings, links to superseding or superseded Provisions and "Ask LegalLens about this Provision". Act names and numbers go into addresses URL-encoded (`lawHref`) and are decoded by `decodeParam`.
 
@@ -408,7 +408,7 @@ Theme selection:
 3. An inline script in `<head>` applies a saved choice before first paint, so there is no flash (`suppressHydrationWarning` on `<html>` allows the difference from the server's HTML).
 4. `ThemeToggle` reads the current theme with `useSyncExternalStore`, watching the attribute and the media query. The server renders it as light.
 
-Fonts are loaded with `next/font` as CSS variables: Anek for the interface, Tiro for law and quotations, both covering Devanagari. Only Anek Latin has the width axis that condensed headings use. Anek Devanagari is not preloaded, so a page without Hindi in the interface, such as those under `/law`, does not fetch it.
+Fonts are loaded with `next/font` as CSS variables: Anek for the interface, Tiro for law and quotations, both covering Devanagari. Only Anek Latin has the width axis that condensed headings use. Anek Devanagari is not preloaded, so a page without Hindi in the interface, such as those under `/law`, does not fetch it. Tiro preloads only its Latin files, and its Hindi ones are fetched when Hindi is first shown in it, as in a Hindi answer.
 
 ---
 
@@ -497,7 +497,8 @@ frontend/
    │  ├─ law-api.ts               cached server reads of the law
    │  ├─ act-names.json           each Act and its aliases, checked against the backend
    │  ├─ provision-names.ts       how a Provision is named, parse "<Act> <number>" references
-   │  ├─ corpus.ts                the list of Acts, repeal date, example Queries, address helpers
+   │  ├─ corpus.ts                the list of Acts, example Queries, address helpers
+   │  ├─ repeal-date.ts           when the three old criminal codes were repealed
    │  ├─ answer-reading.ts        an answer's paragraphs, sources and their numbers
    │  ├─ mentions.ts              Provision mentions in answer text
    │  ├─ provision-text.ts        tidy a Provision's line breaks

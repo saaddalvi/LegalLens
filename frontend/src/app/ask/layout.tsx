@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
+import { preconnect } from "react-dom";
 import SiteHeader from "../site-header";
 import AskView from "./ask-view";
+import { API_URL } from "@/lib/api-url";
 
 export const metadata: Metadata = {
   title: "Ask a question | LegalLens",
@@ -16,6 +18,8 @@ export const viewport: Viewport = { interactiveWidget: "resizes-content" };
 // those addresses. The address is only known per request, so it is read inside Suspense, whose
 // fallback holds the header's place.
 export default function AskLayout({ children }: LayoutProps<"/ask">) {
+  // The list of conversations is asked for as soon as Clerk has a token, so the way is opened now.
+  preconnect(API_URL, { crossOrigin: "anonymous" });
   return (
     <div className="flex h-dvh flex-col overflow-clip">
       <Suspense
