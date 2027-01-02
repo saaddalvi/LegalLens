@@ -18,14 +18,17 @@ from legallens.evaluation.retrieval import run_retrieval_evaluation
 from legallens.law.corpus import Corpus
 
 HERE = Path(__file__).resolve().parent
-ap = argparse.ArgumentParser(); ap.add_argument("--limit", type=int); args = ap.parse_args()
+ap = argparse.ArgumentParser(); ap.add_argument("--limit", type=int)
+ap.add_argument("--category"); ap.add_argument("--part", action="append"); ap.add_argument("--out", type=Path, default=HERE)
+ap.add_argument("--backend", type=Path, default=Path(".")); args = ap.parse_args()
+OUT, B = args.out, args.backend; (OUT / "cases").mkdir(parents=True, exist_ok=True)
 stop = threading.Event()
 calls = {"gemini": 0, "voyage": 0}
 
 class Watch(logging.Handler):
     def emit(self, r):
         if r.exc_info and "PerDay" in str(r.exc_info[1]): stop.set()
-logging.basicConfig(filename=HERE / "run.log", level=logging.WARNING, format="%(asctime)s %(name)s %(message)s")
+logging.basicConfig(filename=OUT / "run.log", level=logging.WARNING, format="%(asctime)s %(name)s %(message)s")
 logging.getLogger().addHandler(Watch())
 
 class Paced:
@@ -46,11 +49,11 @@ class Cached:
             return [s.c[t] for t in texts]
 
 emb = Cached()
-store = Path("data/chroma").resolve()
+store = (B / "data/chroma").resolve()
 corpus = Corpus(store, emb)
 assert corpus.count() == 3895, corpus.count()
-golden = load_golden_set(Path("evaluation/golden_set.json"))
-follow = load_followup_cases(Path("evaluation/follow_up_cases.json"))
+golden = [c for c in load_golden_set(B / "evaluation/golden_set.json") if args.category in (None, c.category)]
+follow = load_followup_cases(B / "evaluation/follow_up_cases.json")
 emb.embed([c.query for c in golden] + [c.follow_up for c in follow], is_query=True)
 llm = GeminiLLM(Gemini(pace=gem.wait))
 judge = GeminiJudge(judging_gemini(gem.wait)); fjudge = GeminiJudge(judging_gemini(gem.wait), show_citations=True)
@@ -80,7 +83,7 @@ def foll(case):
 
 fails = [0]
 def one(part, fn, case):
-    f = HERE / "cases" / f"{part}__{case.id}.pkl"
+    f = OUT / "cases" / f"{part}__{case.id}.pkl"
     if f.exists() or stop.is_set(): return
     t = time.time()
     try: o = fn(case)
@@ -94,7 +97,9 @@ def one(part, fn, case):
     print("ok", part, case.id, f"{time.time()-t:.0f}s", calls, flush=True)
 
 for part, fn, cases in (("crag", ask("crag"), golden), ("retrieval", retr, golden), ("followup", foll, follow), ("plain", ask("plain"), golden)):
+    if args.part and part not in args.part: continue
     with ThreadPoolExecutor(4) as t: list(t.map(lambda c: one(part, fn, c), cases[:args.limit]))
-    n = len(list((HERE / "cases").glob(part + "__*.pkl")))
+    n = len(list((OUT / "cases").glob(part + "__*.pkl")))
     print(f"== {part}: {n}/{len(cases)} saved", flush=True)
+import legallens; print("== code", legallens.__file__, "store", store)
 print("STOPPED EARLY" if stop.is_set() else "FINISHED", calls)
