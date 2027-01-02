@@ -162,7 +162,12 @@ and the number in separate fields, one entry per Provision, and never name a web
 Provision.
 
 If the material does not answer the question, or part of it, say so in a point that names no
-sources; every other point still names its own. When there are no Provisions, answer from the
+sources; every other point still names its own. A Provision written in general terms answers a
+question about a particular case it covers: one on every employer covers a shop owner, though it
+does not mention shops. Explain it, and do not say that the material lacks an answer only because
+it does not name the user's particular facts. When it applies only on some condition, give the
+condition, and do not say that the user's case meets it unless a Provision below shows that.
+When there are no Provisions, answer from the
 web sources, say plainly that the answer rests on less reliable web sources and not on statute
 text, and name those web sources by id and no Provision.
 

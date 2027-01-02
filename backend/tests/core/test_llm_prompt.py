@@ -371,6 +371,17 @@ def test_a_gap_in_the_material_does_not_empty_the_sources_of_other_points():
     assert "every other point still names its own" in " ".join(_PROMPT.split())
 
 
+def test_a_general_provision_is_not_passed_over_for_lacking_the_users_facts():
+    # Asked about the police refusing a theft complaint, answers said nothing covered theft,
+    # with the Provision on refusing to record any cognizable offence in front of them.
+    prompt = " ".join(_PROMPT.split())
+    assert (
+        "written in general terms answers a question about a particular case" in prompt
+    )
+    assert "only because it does not name the user's particular facts" in prompt
+    assert "do not say that the user's case meets it unless a Provision" in prompt
+
+
 # ── Asking what can be done is not asking for a choice ─────────────────────
 
 
