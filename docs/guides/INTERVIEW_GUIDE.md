@@ -121,9 +121,13 @@ Full detail: [AUTH_AND_DATABASE.md](AUTH_AND_DATABASE.md).
 
 ### 7a. `/ask`: plain RAG vs CRAG
 
-The **golden set has 41 Queries**: 15 English, 5 Hindi, 6 repealed-code, 4 remedies ("What can I do?"), 6 out-of-scope, 5 poor-retrieval. Each is answered by the same `Answerer` the endpoints use; a Gemini judge scores accuracy against reference points.
+The **golden set has 58 Queries** (41 until 2026-12-30, 51 until 2026-12-31): 18 English, 6 Hindi, 6 repealed-code, 17 remedies ("What can I do?"), 6 out-of-scope, 5 poor-retrieval. Each is answered by the same `Answerer` the endpoints use; a Gemini judge scores accuracy against reference points.
 
-**Latest two-mode runs: 2026-12-23 and 2026-12-24, all 41 Queries, Corpus embedded with Voyage**, before and after answers were written as Points (`report.md` holds the second):
+**Latest two-mode run on all 24 Acts: 2027-01-01 and 2027-01-02, all 58 Queries**: accuracy **93% (54 of 58) for CRAG against 88% (51 of 58) for plain RAG** ([evaluation.md](evaluation.md), section 4.12).
+
+**Two-mode run before the nine family Acts: 2027-01-01, the 51 Queries of the time, corrected Corpus, searching 15** (in `report.md`), on `gemini-3.5-flash-lite`: accuracy **94% (48 of 51) for CRAG against 82% (42 of 51) for plain RAG**. On the 41 older Queries CRAG got 38 right, the same as on 2026-12-24, so say the changes since then made nothing worse, not that they made answers better.
+
+**Two-mode runs of 2026-12-23 and 2026-12-24, on the 41 Queries of the time, Corpus embedded with Voyage**, before and after answers were written as Points:
 
 | Model and run | Mode | Retrieval hit-rate | Answer accuracy |
 |---|---|---|---|

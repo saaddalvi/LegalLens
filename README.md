@@ -370,19 +370,19 @@ docker run --rm -p 7860:7860 --env-file backend/.env legallens-api   # then: cur
 
 ## Evaluation
 
-The evaluation compares CRAG with plain RAG (retrieve and generate, with no Grader and no Fallback) on 41 hand-written
+The evaluation compares CRAG with plain RAG (retrieve and generate, with no Grader and no Fallback) on 51 hand-written
 Queries: English, Hindi, repealed codes, remedies, out-of-scope, and topics the Corpus does not cover.
 
-**Answers** (2026-12-24, `gemini-3.5-flash-lite` with `gemini-3.1-flash-lite` as fallback):
+**Answers** (2027-01-01, `gemini-3.5-flash-lite` with `gemini-3.1-flash-lite` as fallback):
 
 | Metric | Plain RAG | CRAG |
 |---|---|---|
-| Answer accuracy | 83% (34 of 41) | **93%** (38 of 41) |
+| Answer accuracy | 82% (42 of 51) | **94%** (48 of 51) |
 | Accuracy on topics the Corpus does not cover | 0% (0 of 5) | **80%** (4 of 5) |
-| Answers citing an expected Provision (retrieval hit-rate) | 97% | 100% |
+| Answers citing an expected Provision (retrieval hit-rate) | 98% | 100% |
 | Hallucinated citations before blocking | 0% | 0% |
-| Claims fully supported by their Marker | 87% | 85% |
-| Answers with an unsupported claim | 35% | 56% |
+| Claims fully supported by their Marker | 87% | 91% |
+| Answers with an unsupported claim | 44% | 33% |
 
 **Parts of the pipeline** (retrieval and Grader 2026-12-25; Follow-ups 2026-12-18, not rerun since answers began to be written as Points):
 
@@ -395,7 +395,7 @@ Queries: English, Hindi, repealed codes, remedies, out-of-scope, and topics the 
 How to read these:
 
 - **CRAG's clear advantage is on topics the Corpus does not cover.** Elsewhere neither mode is reliably ahead.
-- **Do not read much into one run.** CRAG has scored 68% to 93% on this model and these Queries.
+- **Do not read much into one run.** CRAG has scored 68% to 94% on this model, most of it on 41 of these Queries.
 - **A Gemini model is the judge, and it has not been checked against human labels.** Its claim-support figures are
   probably too harsh: another AI model labelled 30 of the claims and disagreed with all 15 the judge had not called
   supported. The 50% for Follow-ups is probably too low: on a read-through, five of the eight wrong answers were judge errors.
@@ -404,7 +404,7 @@ To run them, from `backend/` with the virtualenv active and a built Corpus:
 
 | Command (after `dotenv -f .env run --`) | Measures | Keys it needs |
 |---|---|---|
-| `python -m legallens.evaluate` | Answers, both modes. About 30 to 40 minutes and 330 to 400 Gemini requests | Gemini, Voyage, Tavily |
+| `python -m legallens.evaluate` | Answers, both modes. About 480 Gemini requests, of the free tier's 500 a day | Gemini, Voyage, Tavily |
 | `python -m legallens.evaluate --retrieval` | Retrieval | Voyage |
 | `python -m legallens.evaluate --retrieval --grader` | Retrieval and the Grader | Gemini, Voyage |
 | `python -m legallens.evaluate --follow-ups` | Follow-ups | Gemini, Voyage |
@@ -423,8 +423,7 @@ label claims by hand to check the judge.
   no effect yet, that a later Act, rule or order changes its effect, or that a court has struck part of it down, but only
   where LegalLens found this.
 - Answers on topics outside the Corpus rest on web pages, which are listed as sources but not checked as Citations are.
-- "What can I do?" Queries are the weakest: retrieval finds 75% of their expected Provisions, and CRAG got 2 of 4 right
-  in the latest run.
+- "What can I do?" Queries are the weakest of those the Corpus covers: CRAG got 12 of 14 right in the latest run.
 - Queries go to Gemini and Voyage, and to Tavily (rewritten as a search) when the Fallback runs.
   Voyage's terms allow training on what it is sent unless the account opts out.
   [docs/guides/DATA_FLOW.md](docs/guides/DATA_FLOW.md) says what is sent and stored where.

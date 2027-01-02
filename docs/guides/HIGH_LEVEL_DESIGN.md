@@ -140,7 +140,7 @@ flowchart TD
     AGAIN -->|still hallucinated| BL[Blocked]
 ```
 
-- **Retrieval** fetches any Provision the Query names ("IPC 302") directly, adds the 10 nearest by embedding, and brings in the Superseding provision of anything repealed.
+- **Retrieval** fetches any Provision the Query names ("IPC 302") directly, adds the 15 nearest by embedding, and brings in the Superseding provision of anything repealed.
 - **A Follow-up's rewrite** drives retrieval, grading and the Fallback. Generation still sees the user's own words, with up to 10 earlier turns.
 - **Two kinds of failed check.** A Hallucinated citation blocks the answer if the rewrite has one too. A source that exists but was not shown to the model is dropped, and the answer is kept.
 - **The Fallback** searches official domains first, then the open web only if they return nothing.
@@ -157,10 +157,12 @@ A first Query makes three Gemini calls on the straight path (scope, grade, gener
 flowchart LR
     S["Pinned sources<br/>17 PDFs and a JSON dataset"] --> P["Parse into Provisions,<br/>apply patches"]
     P --> M["Link repealed Provisions<br/>to replacements"]
-    M --> E["Split and embed<br/>with Voyage"]
+    M --> N["Add notes"]
+    N --> R{"Check the result:<br/>any warnings?"}
+    R -->|yes| KEEP["Embed nothing,<br/>keep the old Corpus"]
+    R -->|no| E["Split and embed<br/>with Voyage"]
     E --> ST["Staging Chroma store"]
-    ST -->|no warnings| LIVE["Replace the Corpus"]
-    ST -->|warnings| KEEP["Keep the old Corpus"]
+    ST --> LIVE["Replace the Corpus"]
     LIVE --> IMG["Bake into the<br/>Docker image"]
 ```
 

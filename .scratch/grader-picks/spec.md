@@ -99,4 +99,4 @@ The exact prompt wording, the names of new types, and how the evaluation switche
 ## Comments
 
 - 2026-12-30: step 4 changed during the build, because on the real Corpus the current law fell from rank 2 or 3 to 12 in five of the six repealed-code cases. Only the order changes, not which Provisions are sent.
-- 2026-12-31: closed. `TOP_K = 15` already sends every expected Provision in all 40 retrieval cases, so by the agreed early stop the picks do not ship. The code stays on the unmerged branch `grader-picks`. Whether the picks' order would improve answers was not measured.
+- 2026-12-31: closed. `TOP_K = 15` already sends every expected Provision in all 40 retrieval cases, so by the agreed early stop the picks do not ship. The code was never merged, and its branch `grader-picks` (last commit 9ec0a83) was deleted on 2027-01-01. Whether the picks' order would improve answers was not measured.

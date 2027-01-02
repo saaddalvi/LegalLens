@@ -436,6 +436,16 @@ def test_the_generation_prompt_sets_out_remedies_without_choosing_one():
     assert "which one to choose" in prompt
 
 
+def test_the_generation_prompt_states_the_duty_before_the_remedies():
+    # Answers on unpaid wages gave the claim to file but left out when the wages were due.
+    prompt = sent_to_the_llm(
+        lambda llm: llm.generate("What can I do?", [provision("in_force")], [])
+    )
+    duty = prompt.index("first state what the law required of the other side")
+    assert "any deadline, amount or period" in prompt[duty:]
+    assert duty < prompt.index("Then set out each remedy")
+
+
 # ── Follow-ups in a Law conversation ───────────────────────────────────────
 
 EARLIER = [
